@@ -1,11 +1,9 @@
+from graph.mission_graph import mission_graph
 from graph.state import MissionState
-from safety.battery_guard import check_battery_safety
-from safety.wind_guard import check_wind_safety
-from tools.flight_dynamics import calculate_flight_time
 
 
 def main() -> None:
-    mission_state: MissionState = {
+    initial_state: MissionState = {
         "distance_km": 15.0,
         "drone_speed_kmh": 40.0,
         "wind_speed_kmh": 12.0,
@@ -17,40 +15,31 @@ def main() -> None:
         "max_safe_wind_speed_kmh": 30.0,
     }
 
-    print("\nMISSION STATE")
-    print(mission_state)
-
-    flight_result = calculate_flight_time(
-        distance_km=15.0,
-        drone_speed_kmh=40.0,
-        wind_speed_kmh=12.0,
-        flight_bearing_deg=90.0,
-        wind_direction_from_deg=0.0,
+    print(
+        "\nAGENTIC DRONE MISSION CONTROL"
     )
 
-    print("\nFLIGHT RESULT")
-    print(flight_result)
-
-    wind_result = check_wind_safety(
-        wind_speed_kmh=12.0,
-        max_safe_wind_speed_kmh=30.0,
+    print(
+        "\nINITIAL MISSION STATE"
+    )
+    print(
+        initial_state
     )
 
-    print("\nWIND SAFETY RESULT")
-    print(wind_result)
+    print(
+        "\n[LANGGRAPH] Running mission graph..."
+    )
 
-    if flight_result["status"] == "success":
-        battery_result = check_battery_safety(
-            flight_time_minutes=flight_result[
-                "flight_time_minutes"
-            ],
-            battery_percent=10.0,
-            consumption_percent_per_minute=1.0,
-            reserve_percent=10.0,
-        )
+    final_state = mission_graph.invoke(
+        initial_state
+    )
 
-        print("\nBATTERY SAFETY RESULT")
-        print(battery_result)
+    print(
+        "\nFINAL MISSION STATE"
+    )
+    print(
+        final_state
+    )
 
 
 if __name__ == "__main__":
