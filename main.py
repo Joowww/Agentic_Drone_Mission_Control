@@ -1,6 +1,9 @@
 from inputs.json_loader import (
     load_mission_json,
 )
+from tools.mission_energy_analysis import (
+    analyze_mission_energy,
+)
 
 
 def main() -> None:
@@ -9,59 +12,82 @@ def main() -> None:
         "precision_agriculture_demo.json"
     )
 
+    analysis = analyze_mission_energy(
+        mission
+    )
+
+    flight = analysis[
+        "flight_analysis"
+    ]
+
+    battery = analysis[
+        "battery_result"
+    ]
+
     print(
-        "\nMISSION LOADED SUCCESSFULLY"
+        "\nMISSION"
     )
 
     print(
-        f"\nMission ID: {mission.mission_id}"
+        mission.name
     )
 
     print(
-        f"Name: {mission.name}"
+        "\nFLIGHT ANALYSIS"
     )
 
     print(
-        f"Vehicle: {mission.vehicle.vehicle_id}"
+        "Total horizontal distance: "
+        f"{flight['total_horizontal_distance_km']} km"
     )
 
     print(
-        f"Vehicle type: {mission.vehicle.vehicle_type}"
+        "Total estimated flight time: "
+        f"{flight['total_flight_time_minutes']} minutes"
     )
 
     print(
-        f"Autopilot: {mission.vehicle.autopilot}"
+        "\nBATTERY ANALYSIS"
+    )
+
+    if battery is None:
+        print(
+            "Status: UNDETERMINED"
+        )
+
+        print(
+            analysis["message"]
+        )
+
+        return
+
+    print(
+        f"Status: {battery['status'].upper()}"
     )
 
     print(
-        f"Objective: {mission.objective.objective_type}"
-    )
-
-    print(
-        f"Target: {mission.objective.target}"
-    )
-
-    print(
-        f"Route mode: {mission.route.mode}"
-    )
-
-    print(
-        f"Waypoints: {len(mission.route.waypoints)}"
-    )
-
-    print(
-        "Battery: "
+        "Starting battery: "
         f"{mission.vehicle.battery_percent}%"
     )
 
     print(
-        "Maximum wind: "
-        f"{mission.constraints.maximum_wind_speed_kmh} km/h"
+        "Consumption rate: "
+        f"{mission.vehicle.battery_consumption_percent_per_minute}%/min"
     )
 
     print(
-        "Failsafe: "
-        f"{mission.failsafe.low_battery_action}"
+        "Estimated consumption: "
+        f"{battery['required_battery_percent']}%"
+    )
+
+    print(
+        "Estimated battery after mission: "
+        f"{battery['battery_after_flight_percent']}%"
+    )
+
+    print(
+        "Required reserve: "
+        f"{battery['required_reserve_percent']}%"
     )
 
 
