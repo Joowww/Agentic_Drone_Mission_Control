@@ -1,36 +1,74 @@
 from graph.mission_graph import mission_graph
-from graph.state import MissionState
 
 
 def main() -> None:
-    initial_state: MissionState = {
-        "distance_km": 15.0,
-        "drone_speed_kmh": 40.0,
-        "wind_speed_kmh": 12.0,
-        "flight_bearing_deg": 90.0,
-        "wind_direction_from_deg": 0.0,
-        "battery_percent": 10.0,
-        "consumption_percent_per_minute": 1.0,
-        "reserve_percent": 10.0,
-        "max_safe_wind_speed_kmh": 30.0,
-    }
-
     print(
-        "\nAGENTIC DRONE MISSION CONTROL"
+        "AGENTIC DRONE MISSION CONTROL"
     )
 
     print(
-        "\n[LANGGRAPH] Running mission graph..."
-    )
-
-    final_state = mission_graph.invoke(
-        initial_state
+        "\nDescribe the drone mission."
     )
 
     print(
-        "\n"
-        + final_state["final_report"]
+        "Write 'exit' to close the program."
     )
+
+    while True:
+        try:
+            user_input = input(
+                "\nYou: "
+            ).strip()
+
+        except (
+            KeyboardInterrupt,
+            EOFError,
+        ):
+            print(
+                "\nClosing Agentic Drone Mission Control..."
+            )
+            break
+
+        if not user_input:
+            continue
+
+        if user_input.lower() in {
+            "exit",
+            "quit",
+            "salir",
+        }:
+            print(
+                "\nClosing Agentic Drone Mission Control..."
+            )
+            break
+
+        print(
+            "\n[LANGGRAPH] Running mission graph..."
+        )
+
+        try:
+            final_state = mission_graph.invoke(
+                {
+                    "user_input": user_input,
+                }
+            )
+
+        except Exception as error:  # noqa: BLE001
+            print(
+                "\n[ERROR]"
+            )
+            print(
+                error
+            )
+            continue
+
+        print(
+            "\nAGENT:"
+        )
+
+        print(
+            final_state["final_report"]
+        )
 
 
 if __name__ == "__main__":
