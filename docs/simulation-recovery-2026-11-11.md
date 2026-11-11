@@ -83,7 +83,14 @@ docker inspect 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f 
 docker top 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f -eo pid,ppid,comm,args
 ```
 Esperado: `running` con un `StartedAt` nuevo y **exactamente un proceso**, `bash`, que es el `exec bash` de
-`/ros_entrypoint.sh`. Cualquier otro proceso (`gz`, `arducopter`, `ardurover`, `micro_ros_agent`, `ros2`, `python3`,
+`/ros_entrypoint.sh`.
+
+Espera acotada (aclaración aceptada por Codex el 11/11, `R1_ACCEPTABLE_WITH_DOCUMENTED_EXCEPTION`): justo después de
+`docker start`, el entrypoint puede seguir cargando ROS Humble. Se repite `docker top` cada 0,5 s durante un máximo de
+15 s **solo mientras** los procesos sean exactamente `/bin/bash /ros_entrypoint.sh bash` en el PID principal y, como
+hijo suyo, `/usr/bin/python3 /opt/ros/humble/_local_setup_util.py sh bash`. R1 se cumple cuando queda un único `bash`
+en el PID principal, con el mismo `StartedAt` y `RestartCount=0`. Un proceso distinto, o agotar los 15 s, bloquea igual
+que antes. Cualquier otro proceso (`gz`, `arducopter`, `ardurover`, `micro_ros_agent`, `ros2`, `python3`,
 `parameter_bridge`…) o más de uno: **no se continúa**. No se ejecuta R2, no se intenta pararlo ni repararlo, y se
 informa con la salida de `docker top`. Parar el contenedor en ese punto también exigiría su propia autorización y
 no recupera nada (§2.1).
@@ -171,6 +178,23 @@ la tolerancia, y el aterrizaje con `armed=false` y `flying=false` más la pose.
 | Edad de la telemetría | `status`, `navsat` y `odometry` | Recepción ≤ 1 s de reloj del host y origen ≤ 1 s simulado frente a un reloj fresco del mismo dominio; sellos válidos y sin retrocesos |
 | CPU y memoria | `docker stats` en la misma muestra (`container_load`) | Registradas como carga de **todo el contenedor** (Gazebo, los dos SITL y los agentes), nunca por dron |
 | Cierre | Operación de STOP y `docker top` | `remaining: []`, sin reservas ni lease |
+
+## 4.1 Ejecución del 11/11
+
+R0–R4 se ejecutaron el 11/11 con el commit `b9de6a352`. Las salidas y sus hashes están fuera del repositorio, en
+`/home/joelm/TFG/recovery-evidence-2026-11-11/` (`SHA256SUMS`).
+
+- R1 (AUT-1, 15:19:48Z): nuevo `StartedAt` `2026-11-11T15:19:48.814402903Z`, PID 74613. La primera captura mostró el
+  entrypoint cargando ROS; la segunda, a +9 s, un único `bash`. Codex lo aceptó como excepción documentada, que se
+  convirtió en la espera acotada de R1.
+- R2 (15:34:42Z): `DRY_RUN_ELIGIBLE`, protocolo `HOST_BOOT_RECOVERY_SUCCESSOR_V1`, 16 condiciones `true`,
+  `S = b8ac91768520115f6438d6b1db60af3a59f08473f5f50246e573188c8bf74fa4`.
+- R3 (AUT-2, 15:38:08Z): aplicado una vez, rc 0, sin errores.
+- R4: precheck `SATISFIED` («separate start authorization required»), `disposition_consumed: true`,
+  `scope_changed_fields: []`. La cadena acaba en `b8ac9176`, los registros anteriores conservan sus hashes y solo se
+  añadió `revisions/b8ac9176…/`. El contenedor sigue `running` con un único `bash`.
+
+Desde aquí, el contenedor no debe pararse dentro de este arranque del host (§2.1).
 
 ## 5. Pendiente después
 
