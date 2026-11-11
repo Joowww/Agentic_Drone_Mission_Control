@@ -1,6 +1,6 @@
 """Offline v2 to bounded executor-request adapter.
 
-Codex applies the site-to-navigation transform once, from the validated v2
+The rover adapter applies the site-to-navigation transform once, from the validated v2
 localization transform. This module prepares a request only: it has no
 operational provider and never authenticates an operator or starts execution.
 """
