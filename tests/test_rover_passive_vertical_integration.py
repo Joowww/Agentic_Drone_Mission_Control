@@ -278,14 +278,19 @@ def test_lost_stop_response_remains_unconfirmed_without_replay(monkeypatch,tmp_p
 def test_late_worker_close_cannot_complete_after_supervisor_stop(monkeypatch,tmp_path):
     import time
     from tools import rover_passive_scope as passive
-    monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",0.15)
+    # The phases finish well inside the session; the worker close is in flight when the supervisor STOP
+    # fires and only returns after the protected STOP reached the backend (no wall-clock race).
+    monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",3.0)
     monkeypatch.setattr(life,"PASSIVE_STOP_GUARD_S",0.03)
     now=datetime.now(timezone.utc);p,scope,digest,authorization=scope_auth(now)
     _,_,_,calls=setup(monkeypatch,tmp_path)
     ops=phase_operations("host-boot-1")
     close_returned=[]
     def delayed_close(ctx):
-        time.sleep(0.25)
+        limit=time.monotonic()+10
+        while "stop" not in calls:
+            assert time.monotonic()<limit, "supervisor STOP never reached the backend"
+            time.sleep(0.005)
         close_returned.append(ctx["worker_id"])
         return {"worker_id":ctx["worker_id"],"closed":True}
     ops["close_worker"]=delayed_close
@@ -294,3 +299,45 @@ def test_late_worker_close_cannot_complete_after_supervisor_stop(monkeypatch,tmp
     assert close_returned==["worker-1"]
     assert result["session_state"]=="CLOSED_INCOMPLETE"
     assert result["status"]=="CLOSED_INCOMPLETE"
+
+
+def test_supervisor_stop_waits_for_an_in_flight_phase_record_instead_of_being_refused(monkeypatch,tmp_path):
+    # Deterministic interleaving: the host-monotonic supervisor STOP is requested while the coordinator
+    # thread is inside a phase record (it holds the project OS mutexes). The STOP must still reach the
+    # protected backend once that short section ends; a refused, never-retried STOP would leave the
+    # passive session open past its scope deadline.
+    import threading
+    from tools import rover_passive_scope as passive
+    monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",3.0)
+    now=datetime.now(timezone.utc);p,scope,digest,authorization=scope_auth(now)
+    _,_,_,calls=setup(monkeypatch,tmp_path)
+    stop_requested=threading.Event()
+    original_lifecycle=life.run_lifecycle
+    def observed_lifecycle(action,**kwargs):
+        if action=="stop": stop_requested.set()
+        return original_lifecycle(action,**kwargs)
+    monkeypatch.setattr(life,"run_lifecycle",observed_lifecycle)
+    original_validate=life._validate_passive_phase
+    held=[]
+    def supervisor_stop_requested():
+        return stop_requested.is_set() or any(t.name=="rover-passive-protected-stop" for t in threading.enumerate())
+    def validate_while_supervisor_stops(phase,evidence,journal):
+        if phase=="OBSERVATIONS":
+            import time
+            limit=time.monotonic()+10
+            while not supervisor_stop_requested():
+                assert time.monotonic()<limit, "supervisor STOP was never requested"
+                time.sleep(0.001)
+            held.append(phase)
+            # Keep the mutex-holding section open while the STOP thread runs.
+            time.sleep(0.3)
+        return original_validate(phase,evidence,journal)
+    monkeypatch.setattr(life,"_validate_passive_phase",validate_while_supervisor_stops)
+    result=life.run_passive_sequence(scope,digest,authorization,phase_operations("host-boot-1"),gui=False)
+    assert held==["OBSERVATIONS"]
+    assert calls==["start","stop"]
+    assert result["stop"]["status"]=="SUCCESS"
+    assert "WORKER_CLOSE_UNCONFIRMED_AFTER_SUPERVISOR_STOP" in result["failures"]
+    assert result["status"]=="CLOSED_INCOMPLETE"
+    assert result["session_state"]=="CLOSED_INCOMPLETE"
+    assert result["movement_authorized"] is False

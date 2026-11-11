@@ -4,6 +4,7 @@ Only explicit calls run this module. A crash/timeout retains a durable restricti
 The backend scripts require a live inherited lease; no environment-only bypass.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -226,6 +227,22 @@ START_BACKEND_TIMEOUT_S = 180  # _backend() start budget; the launch must begin 
 PASSIVE_SCOPE_POLICY_ENABLED = False
 PASSIVE_STOP_CONFIRMATION_WAIT_S = 15.0
 PASSIVE_STOP_GUARD_S = 0.25
+PASSIVE_STOP_GATE_WAIT_S = 5.0
+# In-process order between the passive coordinator's short phase-record sections and its supervisor STOP.
+# Both take the same non-blocking project OS mutexes from different threads of one process; without this
+# gate a STOP requested during a phase record is refused before any effect and, by design, never retried,
+# leaving the session open past its scope deadline. Cross-process exclusion stays the OS mutexes.
+_PASSIVE_PROCESS_GATE = threading.Lock()
+
+
+@contextmanager
+def _passive_phase_section():
+    if not _PASSIVE_PROCESS_GATE.acquire(blocking=False):
+        raise locks.VehicleBusy('Protected passive STOP in progress')
+    try:
+        yield
+    finally:
+        _PASSIVE_PROCESS_GATE.release()
 PASSIVE_SESSION_ROOT = locks.LOCK_ROOT.parent/'passive_rover_sessions'
 PASSIVE_SCOPE_CLAIM_ROOT = locks.LOCK_ROOT/'passive_scope_claims'
 CLOSE_ROLES = {'tools.virtual_preflight_worker', 'tools.preflight_sequence_worker', 'tools.simulation_lifecycle',
@@ -1012,7 +1029,8 @@ def _passive_stationarity_report(journal,capture_evidence,*,worker_closed):
 def reserve_passive_worker(owner):
     # Reserve the single worker slot before the worker process is spawned.
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         state=_read_passive_session(owner)
         if state.get("state")!="STARTED" or locks.process_identity().get("boot_id")!=state.get("host_boot_id"):
             raise locks.VehicleBusy("Passive owner/boot is not current")
@@ -1030,7 +1048,8 @@ def reserve_passive_worker(owner):
 def consume_passive_worker_reservation(owner, reservation_id, container_id):
     # Consume the single-use worker slot atomically before process creation.
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         state=_read_passive_session(owner); journal=state.get("phase_journal") or {}
         if (state.get("state")!="STARTED" or locks.process_identity().get("boot_id")!=state.get("host_boot_id")
                 or time.monotonic()>=state.get("deadline_host_monotonic_s",0)
@@ -1044,7 +1063,8 @@ def consume_passive_worker_reservation(owner, reservation_id, container_id):
 
 def record_passive_phase(owner, phase, evidence):
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         if os.path.lexists(locks.LOCK_ROOT/"lifecycle.json"): raise locks.VehicleBusy("Lifecycle operation active")
         state=_read_passive_session(owner)
         if state.get("state")!="STARTED": raise locks.VehicleBusy("Passive lifecycle not confirmed STARTED")
@@ -1082,8 +1102,14 @@ def run_passive_sequence(scope, scope_sha256, authorization, operations, *, gui=
             if stop_started[0]: return
             stop_started[0]=True
         def stop_target():
-            try: result=run_lifecycle("stop",gui=False,profile="rover_only",passive_session_owner=owner)
-            except Exception as exc: result={"status":"UNCONFIRMED","error":type(exc).__name__+":"+str(exc)}
+            # Wait only for an in-flight phase record of this process (a short, bounded section); a gate
+            # timeout is a refusal before any effect, reported as such and never retried.
+            if not _PASSIVE_PROCESS_GATE.acquire(timeout=PASSIVE_STOP_GATE_WAIT_S):
+                result={"status":"BLOCKED","reason":"PASSIVE_STOP_GATE_TIMEOUT"}
+            else:
+                try: result=run_lifecycle("stop",gui=False,profile="rover_only",passive_session_owner=owner)
+                except Exception as exc: result={"status":"UNCONFIRMED","error":type(exc).__name__+":"+str(exc)}
+                finally: _PASSIVE_PROCESS_GATE.release()
             with stop_lock: stop_result.update(result)
             stop_event.set()
         threading.Thread(target=stop_target,name="rover-passive-protected-stop",daemon=True).start()
