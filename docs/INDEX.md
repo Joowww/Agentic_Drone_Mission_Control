@@ -51,6 +51,7 @@ Etiquetas de esta página:
 
 - **Historial de desarrollo y revisiones fijadas:** etiqueta local `archive/integration-history-2026-11-10` ([integrated-architecture.md](integrated-architecture.md) §5.1); `main` es un commit consolidado.
 - **Arquitectura unificada (09/11/2026, revisada el 10/11):** [integrated-architecture.md](integrated-architecture.md): cadenas de la integración, matriz de alcance (integrado y probado offline; simulación disponible sin verificar; pendiente con Gazebo, SITL, drones y rover; políticas cerradas; limitaciones para una ejecución física segura), pruebas e insumos de la suite. Las pruebas offline no son una validación operativa.
+- **Recuperación del lifecycle y primera ejecución de `two_drones` (11/11/2026, preparada, no ejecutada):** [simulation-recovery-2026-11-11.md](simulation-recovery-2026-11-11.md): diagnóstico del bloqueo, secuencia con sus autorizaciones y criterios de aceptación.
 - **Paquete del rover pendiente de revisión:** [rover-package-review-2026-11-09.md](rover-package-review-2026-11-09.md): estado, causas de las incidencias que provocaba y cambios exactos para una revisión formal nueva.
 
 - **Uso y distribución:** [student-environment.md](student-environment.md).

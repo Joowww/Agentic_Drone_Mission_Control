@@ -185,3 +185,35 @@ Los casos legítimos comprueban que el STOP ordinario sigue funcionando sin sesi
   y lo mismo con `planner_image`.
 - La batería de traspaso contra el código del rover integrado: `python -m multiagent.demo --battery` (18/18, cero
   comandos).
+
+## 6. Estado al 11/11/2026 (rama `dev/simulation-recovery-week1`)
+
+**Paquete frente al manifiesto del 07/11.** Al empezar el día coincidían 23 de 27 por ruta; tras esta rama coinciden 20. Los 4 descritos en el §2: `stop_sim_backend.sh`, `simulation_lifecycle.py`, `test_rover_payload_executor_adapter.py` y `test_rover_claude_bridge_contract.py`, que se renombró a `tests/test_rover_bridge_contract.py`. El «24/27» que circuló es anterior a los modos de cierre del 10/11, que cambiaron `simulation_lifecycle.py`. A esos 4 se suman 3 archivos por cambios de esta rama (`simulation_lifecycle.py` ya era distinto):
+- `schemas/rover-mission-execution-v2.schema.json` y `tools/rover_payload_executor_adapter.py`: los dos textos de nomenclatura del §4.4, aplicados. Solo cambian una `description` y un docstring; ningún lector fijado ni prueba fija sus hashes.
+- `tools/simulation_lifecycle.py` y `tests/test_rover_passive_vertical_integration.py`: corrección de la carrera del STOP pasivo (abajo).
+
+`sim_processes.py` y `start_sim_backend.sh`, los lectores fijados, **no se han tocado**. Coinciden con el manifiesto y con los pines de la cadena de disposición `0100eb54`.
+
+**Carrera del STOP pasivo: corregida.**
+- **Causa.** La prueba `test_late_worker_close_cannot_complete_after_supervisor_stop` fallaba en 9 de 15 ejecuciones. El STOP del supervisor y las secciones de registro de fases (`record_passive_phase`, `reserve_passive_worker`, `consume_passive_worker_reservation`) toman los mismos `flock` no bloqueantes desde dos hilos del mismo proceso. Un STOP pedido mientras se registraba una fase se rechazaba antes de cualquier efecto («Another project execution owns the OS mutex»). Como por diseño no se reintenta, la sesión quedaba `STARTED`, con el simulador en marcha, después de su plazo.
+- **Corrección.** Una compuerta en proceso, `_PASSIVE_PROCESS_GATE`:
+  - las secciones de fase la toman sin esperar y se rechazan si hay un STOP en curso;
+  - el STOP espera a que termine la sección en curso, como mucho `PASSIVE_STOP_GATE_WAIT_S` = 5 s;
+  - si se agota, el rechazo se declara (`PASSIVE_STOP_GATE_TIMEOUT`).
+  - La exclusión entre procesos sigue siendo la de los `flock`, y la política sigue desactivada.
+- **Pruebas.**
+  - `test_supervisor_stop_waits_for_an_in_flight_phase_record_instead_of_being_refused` fuerza el entrelazado sin depender del reloj: falla sin la corrección y pasa con ella.
+  - La prueba original pasa a ser determinista sin cambiar sus aserciones: el cierre del *worker* espera a que el STOP llegue al *backend*.
+  - Las dos juntas: 10 de 10 ejecuciones aprobadas.
+
+**Requisitos del movimiento del rover (sin cambios en esta rama; ninguno resuelto).**
+- **GUID_TIMEOUT.** `tools/rover_autopilot_failsafe.py` exige un `autopilot_fact` leído en vivo en el mismo lifecycle. Con un presupuesto de 0,25 m, el valor máximo admisible es 0,8 s a 0,2 m/s y 0,4 s a 0,3 m/s (`LIMITS.max_forward_mps` = 0,3). El valor compilado de 3,0 s no sirve, y el efectivo en `eeprom.bin` no se ha leído. Hace falta una lectura pasiva autorizada y, si confirma 3,0 s, decidir con esa evidencia el cambio del parámetro.
+- **GUIDED+ARM.** Existe offline (`GUIDED_ARM_AFTER_STATIONARY_V1` en `tools/rover_first_navigation.py` y `tools/rover_ground_executor.py`). No se ha ejecutado en SITL.
+- **Localización y transformación.** `tools/rover_payload_executor_adapter.py` solo acepta pruebas `TEST_FIXTURE`. No hay proveedor de localización acreditado ni transformación sitio → `odom` medida.
+- **Revisión NO_GO del 04/11, §4.1 y §4.2.** Siguen abiertos:
+  - los scripts propuestos, que tienen la parada doble e incondicional y `select_owned` sin descriptor;
+  - la vía elegida para los lectores fijados;
+  - la revisión del lector del 04/11.
+- **Políticas.** Las tres siguen en `False`.
+
+**Manifiesto nuevo.** No se ha generado. Se hará cuando la revisión decida la vía de los lectores fijados y se corrijan los scripts (§4.1). Hasta entonces el paquete sigue sin promover.
