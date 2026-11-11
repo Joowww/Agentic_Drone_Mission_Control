@@ -244,7 +244,10 @@ def _assert_readiness(source, tmp_path):
 
 
 def _assert_launch(source, profile=TWO_DRONES):
-    for gui in (False, True):
+    # Only the two-drone launch offers the optional camera-less Iris variant.
+    has_variant = profile is TWO_DRONES
+    runs = ((False, None), (True, None)) + (((False, 'iris_no_camera'),) if has_variant else ())
+    for gui, variant in runs:
         def include(location, **kwargs):
             return dict(kind='include', location=location,
                         arguments=dict(kwargs.get('launch_arguments', ())),
@@ -259,14 +262,25 @@ def _assert_launch(source, profile=TWO_DRONES):
             IfCondition=bool, PathJoinSubstitution=lambda parts: str(Path(*parts)),
             get_default_launch_arguments=lambda *a: {},
             Node=lambda **kwargs: dict(kind='node', **kwargs),
+            re=re,
         )
-        # Only local enum/data and launch factory; no ROS imports or child launch.
+        # Only local enum/data, the variant selector and the launch factory; no
+        # ROS imports, child launch or file access (the variant writers are doubles).
         tree = ast.parse(source)
         data = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Vehicle'
-                or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) == 'VEHICLE_PATHS' for t in n.targets)]
+                or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) in {
+                    'VEHICLE_PATHS', 'IRIS_VARIANT_ARGUMENT', 'DEFAULT_IRIS_VARIANT', 'IRIS_VARIANTS'}
+                    for t in n.targets)
+                or isinstance(n, ast.FunctionDef) and n.name == 'select_iris_variant']
         exec(compile(ast.Module(body=data, type_ignores=[]), '<offline-launch-data>', 'exec'), namespace)
+        written = []
+        namespace['write_no_camera_gimbal'] = lambda pkg: written.append(pkg) or ('file://source', 'file://variant')
+        namespace['no_camera_robot_launch'] = lambda arguments, pkg_gazebo, pkg_bringup, gimbal: dict(
+            kind='include', location=['no_camera:'+pkg_bringup], arguments=dict(arguments), enabled=True,
+            gimbal=gimbal, pkg_gazebo=pkg_gazebo)
         factory = _function(source, 'generate_launch_description', namespace)
-        actions = factory()[0](object())
+        configurations = {} if variant is None else {'iris_variant': variant}
+        actions = factory()[0](SimpleNamespace(launch_configurations=configurations))
         includes = [a for a in actions if a.get('kind') == 'include']
         gz = [a for a in includes if 'gz_args' in a['arguments']]
         assert len(gz) == 2
@@ -284,7 +298,18 @@ def _assert_launch(source, profile=TWO_DRONES):
         for action, vehicle in zip(robots, profile.vehicles):
             model = getattr(namespace['Vehicle'], vehicle.launch_model)
             child = namespace['VEHICLE_PATHS'][model]['launch']
-            assert action['location'] == [f'/catalog/{profile.launch_package}/launch/robots/{child}']
+            if variant is None:
+                assert action['location'] == [f'/catalog/{profile.launch_package}/launch/robots/{child}']
+            else:
+                assert action['location'] == [f'no_camera:/catalog/{profile.launch_package}']
+                assert action['gimbal'] == ('file://source', 'file://variant')
+                assert action['pkg_gazebo'] == '/catalog/ardupilot_gazebo'
+        assert written == ([] if variant is None else ['/catalog/ardupilot_gazebo'])
+        declared = [a for a in actions if a.get('kind') == 'declare' and a['args'] == ('iris_variant',)]
+        if has_variant:
+            assert len(declared) == 1 and declared[0]['default_value'] == 'iris_with_gimbal'
+        else:
+            assert declared == []
         assert all(a.get('condition') is False for a in actions if a.get('kind') == 'node')
 
 
