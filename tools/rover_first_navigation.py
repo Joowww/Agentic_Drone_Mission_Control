@@ -83,7 +83,7 @@ def cadence_from_metrics(metrics, *, lifecycle_id, environment_execution, host_b
             or type(end) is not int or not 0 <= now - end <= CADENCE_MAX_AGE_S * 1e9):
         raise RoverControlError('Metrics are not a current measurement on this host (other or unknown boot, age '
                                 'unknown or too old)')
-    from tools.rover_sim_metrics import BINDING_SCHEMA
+    from tools.rover_sim_metrics import BINDING_SCHEMA, SCHEMA, public_identity, vehicle_identity
     binding = metrics.get('binding')
     if (not isinstance(binding, dict) or binding.get('schema') != BINDING_SCHEMA
             or binding.get('lifecycle_id') != lifecycle_id
@@ -91,9 +91,17 @@ def cadence_from_metrics(metrics, *, lifecycle_id, environment_execution, host_b
             or (binding.get('environment_execution') or {}).get('container_boot_id') != raw.get('boot_id')):
         raise RoverControlError('Metrics are not bound to this lifecycle and container execution '
                                 '(binding absent, ambiguous or of another execution)')
+    # Rover-only consumer: a drone's (or an undeclared) sample can never stand for the rover's cadence.
+    rover = vehicle_identity('rover_01')
+    if (binding.get('vehicle') != public_identity(rover) or summary.get('vehicle') != public_identity(rover)
+            or raw.get('topics') != rover['topics'] or binding.get('profile') not in ('two_drones_rover', 'rover_only')):
+        raise RoverControlError('Metrics are not of rover_01 (vehicle identity absent, contradictory or another '
+                                'vehicle)')
     container = environment_execution['persistent_identity']['container_id']
     status = summary.get('status') or {}
-    if (summary.get('schema') != 'tfg.rover.sim-metrics/2' or (summary.get('docker_stats') or {}).get('Container') != container
+    if (summary.get('schema') != SCHEMA or summary.get('accreditation') != 'MEASURED'
+            or summary.get('accreditation_reasons') != []
+            or (summary.get('docker_stats') or {}).get('Container') != container
             or summary.get('stale_streams') or not status.get('fresh') or not status.get('stamps_strictly_increasing')
             or not (summary.get('odometry') or {}).get('fresh')):
         raise RoverControlError('Metrics are not a fresh, consistent measurement of this container execution')

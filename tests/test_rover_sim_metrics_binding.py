@@ -27,8 +27,21 @@ def stream(rate_wall=1.2, rate_sim=2.0):
     return {'fresh': True, 'stamps_strictly_increasing': True, 'rate_per_wall_s': rate_wall, 'rate_per_sim_s': rate_sim}
 
 
-def sample(boot=BOOT):
-    return {'wall_start_ns': END - 20 * 10**9, 'wall_end_ns': END, 'boot_id': boot, 'seen': {}}
+ROVER = metrics_tool.vehicle_identity('rover_01')
+
+
+def sample(boot=BOOT, vehicle='rover_01'):
+    return {'wall_start_ns': END - 20 * 10**9, 'wall_end_ns': END, 'boot_id': boot,
+            'topics': metrics_tool.vehicle_identity(vehicle)['topics'], 'seen': {}}
+
+
+def start_record(profile='rover_only', lifecycle=LIFECYCLE, **changes):
+    return {'kind': 'SIMULATION_LIFECYCLE', 'owner_id': lifecycle, 'action': 'start', 'state': 'FINISHED',
+            'profile': profile, **changes}
+
+
+def lifecycle_reader(record):
+    return lambda lifecycle_id: copy.deepcopy(record)
 
 
 def run_double(raw, *, stats_code=0, exec_code=0, calls=None):
@@ -53,18 +66,21 @@ def reader(*executions):
     return inspect
 
 
-def summary_ok(raw, docker_stats):
+def summary_ok(raw, docker_stats, *, vehicle=None):
     return {'schema': metrics_tool.SCHEMA, 'docker_stats': docker_stats, 'stale_streams': [], 'status': stream(),
-            'odometry': {'fresh': True}, 'real_time_factor': 0.6, 'window_wall_s': 20.0}
+            'odometry': {'fresh': True}, 'real_time_factor': 0.6, 'window_wall_s': 20.0,
+            'vehicle': metrics_tool.public_identity(vehicle) if vehicle else None,
+            'accreditation': 'MEASURED', 'accreditation_reasons': []}
 
 
 @pytest.fixture
 def acquire(monkeypatch):
     monkeypatch.setattr(metrics_tool, 'summarize', summary_ok)
 
-    def go(*, lifecycle=LIFECYCLE, executions=(EXECUTION, EXECUTION), raw=None, **kw):
-        out = metrics_tool.collect(CONTAINER, lifecycle_id=lifecycle, run=run_double(raw or sample(), **kw),
-                                   inspect_execution=reader(*executions))
+    def go(*, lifecycle=LIFECYCLE, executions=(EXECUTION, EXECUTION), raw=None, vehicle='rover_01', record=None, **kw):
+        out = metrics_tool.collect(CONTAINER, lifecycle_id=lifecycle, run=run_double(raw or sample(vehicle=vehicle), **kw),
+                                   inspect_execution=reader(*executions), vehicle_id=vehicle,
+                                   lifecycle_reader=lifecycle_reader(record or start_record(lifecycle=lifecycle)))
         raw_out, summary, binding = out
         return {'summary': summary, 'raw': raw_out, 'binding': binding}
     return go
@@ -79,7 +95,8 @@ def consume(metrics, *, lifecycle=LIFECYCLE, execution=EXECUTION):
 def test_acquired_sample_is_sealed_to_lifecycle_and_execution_and_accepted(acquire):
     metrics = acquire()
     assert metrics['binding'] == {'schema': metrics_tool.BINDING_SCHEMA, 'lifecycle_id': LIFECYCLE,
-                                  'environment_execution': EXECUTION}
+                                  'environment_execution': EXECUTION, 'profile': 'rover_only',
+                                  'vehicle': {'vehicle_id': 'rover_01', 'interface': 'v3', 'namespace': '/rover1'}}
     parsed = consume(metrics)
     assert parsed['lifecycle_id'] == LIFECYCLE and parsed['container_id'] == CONTAINER and parsed['rtf'] == 0.6
 
@@ -96,6 +113,7 @@ def test_acquisition_refuses_another_container():
     calls = []
     with pytest.raises(RuntimeError, match='not the active container execution'):
         metrics_tool.collect(CONTAINER, lifecycle_id=LIFECYCLE, run=run_double(sample(), calls=calls),
+                             lifecycle_reader=lifecycle_reader(start_record()),
                              inspect_execution=reader(other))
     assert calls == []  # nothing sampled from a container that is not the active execution
 
@@ -105,6 +123,7 @@ def test_acquisition_with_unreadable_execution_is_not_a_sample():
     calls = []
     with pytest.raises(ActiveExecutionReadError):
         metrics_tool.collect(CONTAINER, lifecycle_id=LIFECYCLE, run=run_double(sample(), calls=calls),
+                             lifecycle_reader=lifecycle_reader(start_record()),
                              inspect_execution=reader(error))
     assert calls == []
 
@@ -185,3 +204,28 @@ def test_main_requires_the_lifecycle(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         metrics_tool.main()
     assert '--lifecycle-id' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('vehicle,interface,namespace', [('drone_01', 'v1', '/drone1'), ('drone_02', 'v2', '/drone2'),
+                                                         ('rover_01', 'v3', '/rover1')])
+def test_cli_samples_only_the_declared_profile_vehicle_topics(monkeypatch, capsys, vehicle, interface, namespace):
+    seen = {}
+    def fake_collect(container_id, **kwargs):
+        seen.update(container_id=container_id, **kwargs)
+        return {}, {}, {}
+    monkeypatch.setattr(metrics_tool, 'collect', fake_collect)
+    metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE, '--vehicle', vehicle, '--window-s', '5'])
+    assert seen == {'container_id': CONTAINER, 'lifecycle_id': LIFECYCLE, 'window_s': 5.0, 'vehicle_id': vehicle}
+    assert metrics_tool.vehicle_topics(vehicle) == (interface, namespace)
+    assert json.loads(capsys.readouterr().out) == {'summary': {}, 'raw': {}, 'binding': {}}
+
+
+def test_cli_defaults_to_the_rover_and_refuses_undeclared_vehicles(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(metrics_tool, 'collect', lambda c, **kw: seen.update(kw) or ({}, {}, {}))
+    metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE])
+    assert seen['vehicle_id'] == 'rover_01'
+    with pytest.raises(SystemExit):
+        metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE, '--vehicle', 'drone_03'])
+    with pytest.raises(ValueError):
+        metrics_tool.vehicle_topics('drone_03')
