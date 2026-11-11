@@ -2,6 +2,7 @@
 
 Procedimiento **preparado y no ejecutado**. Nada de este documento autoriza operaciones: cada paso marcado
 `AUT-n` necesita una autorización nueva y explícita de Joel en ese momento. Las autorizaciones del 03/11 no valen.
+Corregido el 11/11 tras la revisión independiente: §2.1, R0, R1 y R3.
 
 ## 1. Diagnóstico del bloqueo
 
@@ -34,55 +35,100 @@ que los 10 puertos protegidos estén libres en su espacio de red y que la lectur
 
 ## 2. Secuencia exacta
 
-Todo desde `/home/joelm/TFG/Agentic_Drone_Mission_Control` (nunca desde un *worktree*: los *locks* dependen del
-*checkout*), sin envoltorios (`timeout`, `env`, `nohup`) y sin cambiar de commit entre pasos: los pines incluyen el
-código. Cada salida se guarda en un directorio de evidencia nuevo.
+Todo desde `/home/joelm/TFG/Agentic_Drone_Mission_Control`, nunca desde un *worktree*: los *locks* dependen del
+*checkout*. Sin envoltorios (`timeout`, `env`, `nohup`). Sin cambiar de commit entre R0 y R4, porque los pines
+incluyen el código. Cada salida se guarda en un directorio de evidencia nuevo.
 
-**R0. Estado previo (solo lectura).**
+### 2.1 Qué invalida la recuperación y qué no
+
+| Hecho | Efecto |
+| --- | --- |
+| Pausar entre pasos sin ejecutar nada (también suspender el portátil) | Ninguno: el arranque del host y el `StartedAt` del contenedor no cambian |
+| Apagado de WSL (`wsl --shutdown`, reinicio de Windows) | Arranque de host nuevo: hace falta otro sucesor de arranque, con R0–R4 y una AUT-1 y una AUT-2 nuevas |
+| `docker stop`/`start`, salir de Docker Desktop o reiniciarlo, o cualquier parada del contenedor **dentro del mismo arranque del host** | `StartedAt` cambia y `host_boot_id` no. Comprobado con `_successor_link`: el protocolo lo rechaza con «Successor changes scope beyond the permitted reader pin». **No basta con repetir R1–R4.** Después de R3 el precheck queda `BLOCKED` sin una vía revisada: hace falta un protocolo nuevo, revisado y autorizado, o un arranque de host nuevo, que a su vez exige un sucesor nuevo. Entre R1 y R4, y después, no se para el contenedor ni Docker Desktop |
+| Cambiar alguno de los 10 lectores fijados o la configuración del SDK | El sucesor de arranque se rechaza. Hace falta una revisión de pines aparte |
+
+### 2.2 Pasos
+
+**R0. Comprobación justo antes de AUT-1 (solo lectura).** Cada valor debe coincidir; si alguno no coincide, no se pide
+AUT-1.
+
 ```bash
-git rev-parse HEAD; git status --short
-docker inspect 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f --format '{{.State.Status}} {{.State.StartedAt}}'
+cd /home/joelm/TFG/Agentic_Drone_Mission_Control
+git rev-parse --show-toplevel HEAD; git status --short   # el checkout principal, el commit revisado y sin cambios
+cat /proc/sys/kernel/random/boot_id                       # anotar; distinto de fd538729-f4ea-4193-a6a3-f5f000fdd14b
+docker info --format '{{json .ID}}'                       # "2c4ad774-b7c7-4d26-ba0e-690fb9d0ff99"
+docker inspect 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f --format '{{.Name}} {{.Image}} {{.Created}} {{.State.Status}} {{.State.StartedAt}}'
 .venv/bin/python -m tools.rover_xrce_trace.historical_disposition diagnostic-precheck
+.venv/bin/python -m tools.rover_xrce_trace.historical_disposition query --owner 891dab60-75f4-4008-b63d-2623ca5221a4
+.venv/bin/python -c "from tools import simulation_lifecycle as l, vehicle_execution_lock as k; s=l.protected_session_state(); print(s['passive_open'], s['diagnostic']['state'], k.restriction())"
+ls missions/generated/vehicle_locks
+pgrep -af "tools\.(simulation_lifecycle|virtual_preflight_worker|preflight_sequence_worker|simulation_mission_executor|rover_ground_executor|rover_identity_worker)"
 ```
-Esperado: `exited`, y `BLOCKED` con el motivo del §1. Sin procesos de rol en el host (`pgrep -af "tools\.(simulation_lifecycle|virtual_preflight_worker|preflight_sequence_worker|simulation_mission_executor|rover_ground_executor|rover_identity_worker)"` vacío).
 
-**R1 — `AUT-1`: arrancar el contenedor exacto** (solo el contenedor; ni Gazebo, ni SITL, ni lifecycle).
+| Dato | Valor esperado |
+| --- | --- |
+| Contenedor | `/tfg-ardupilot-gazebo`, imagen `sha256:5d5de3c69e2a…3d66`, creado `2026-10-02T07:28:34.87176229Z`, `exited`, último `StartedAt` `2026-11-03T09:44:02.9887145Z` |
+| Precheck | `BLOCKED`, «Current environment is STOPPED; no complete recovery inventory» |
+| Cadena | `DISPOSED_DIAGNOSTICALLY_INCOMPLETE`, punta `0100eb54…` |
+| Sesiones protegidas | `[] CLOSED None`: sin sesión pasiva, diagnóstica cerrada y sin restricción |
+| `vehicle_locks` | Solo `history`, `registry.lock` y `v1.execution.lock`; sin `lifecycle.json` ni reservas |
+| Procesos de rol en el host | Ninguno (`pgrep` vacío) |
+| Pines | Los 10 de `present_recovery.reader_hashes()` iguales a los de la punta (§1) |
+
+**R1 — `AUT-1`: arrancar el contenedor exacto.** Solo el contenedor: ni Gazebo, ni SITL, ni lifecycle.
 ```bash
 docker start 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f
-docker top 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f
+docker inspect 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f --format '{{.State.Status}} {{.State.StartedAt}} {{.State.Pid}}'
+docker top 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f -eo pid,ppid,comm,args
 ```
-Esperado: `running` con un `StartedAt` nuevo y solo `bash`. Si hay cualquier otro proceso: parar y revisar, sin
-seguir.
+Esperado: `running` con un `StartedAt` nuevo y **exactamente un proceso**, `bash`, que es el `exec bash` de
+`/ros_entrypoint.sh`. Cualquier otro proceso (`gz`, `arducopter`, `ardurover`, `micro_ros_agent`, `ros2`, `python3`,
+`parameter_bridge`…) o más de uno: **no se continúa**. No se ejecuta R2, no se intenta pararlo ni repararlo, y se
+informa con la salida de `docker top`. Parar el contenedor en ese punto también exigiría su propia autorización y
+no recupera nada (§2.1).
 
 **R2. Revisión en seco del sucesor (solo lectura).**
 ```bash
 .venv/bin/python -m tools.rover_xrce_trace.historical_disposition dry-run-successor --owner 891dab60-75f4-4008-b63d-2623ca5221a4
 ```
-Esperado: `DRY_RUN_ELIGIBLE`; `scope.consumer_revision.protocol` = `HOST_BOOT_RECOVERY_SUCCESSOR_V1`; `boot_transition`
-de `fd538729…`/`2026-11-03T09:44:02.9887145Z` a `eb037bb3…` y el `StartedAt` nuevo; todas las condiciones `true`.
-Anotar `scope_sha256` (= `S`). Si sale `BLOCKED`:
+Esperado:
+- `DRY_RUN_ELIGIBLE`;
+- `scope.consumer_revision.protocol` = `HOST_BOOT_RECOVERY_SUCCESSOR_V1`;
+- `boot_transition` de `fd538729…`/`2026-11-03T09:44:02.9887145Z` al arranque actual y al `StartedAt` de R1;
+- todas las condiciones `true`.
+
+Anotar `scope_sha256` (= `S`). Si sale `BLOCKED`, la revisión no escribe nada:
 - «Successor review expired» (ventana de 3 s, típico en el primer `docker exec`): repetir R2;
 - `RELEVANT_LOCAL_ENDPOINT_OCCUPIED`: esperar 60 s (TIME_WAIT) y repetir;
-- cualquier otro motivo: parar e informar.
+- cualquier otro motivo: parar e informar, sin AUT-2.
 
 **R3 — `AUT-2`: aplicar el sucesor.** Joel envía en su propio mensaje el texto exacto
-`AUTHORIZE_DIAGNOSTIC_DISPOSITION 891dab60-75f4-4008-b63d-2623ca5221a4 <S>` y se ejecuta una sola vez:
+`AUTHORIZE_DIAGNOSTIC_DISPOSITION 891dab60-75f4-4008-b63d-2623ca5221a4 <S>`. Se ejecuta **una sola vez**:
 ```bash
+sha256sum missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/intent.json missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/originals.json missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/revisions/*/*.json
 .venv/bin/python -m tools.rover_xrce_trace.historical_disposition apply-successor-reviewed --owner 891dab60-75f4-4008-b63d-2623ca5221a4 --scope-sha256 <S> --authorization "AUTHORIZE_DIAGNOSTIC_DISPOSITION 891dab60-75f4-4008-b63d-2623ca5221a4 <S>"
 ```
-Solo escribe `missions/generated/historical_dispositions/891dab60…/revisions/<S>/`; el resto de la cadena no cambia
-(registrar sus sha256 antes y después). Si cambia algo entre R2 y R3, el apply falla sin escribir: volver a R2 y
-pedir una autorización nueva para el `S` nuevo.
+El apply revalida dos veces bajo los *locks* y solo escribe `revisions/<S>/`. Resultados posibles:
+- **Error antes de escribir** (por ejemplo, «Successor scope changed or current observation invalid»): no hay efectos. Se vuelve a R2; un `S` distinto necesita una AUT-2 nueva, porque la anterior no sirve.
+- **Resultado perdido** (terminal cerrado, salida cortada): no se repite el apply. Se ejecuta el `query` de R4. Si la cadena termina en `<S>`, está aplicado; un segundo apply con el mismo `S` solo consultaría, pero no hace falta.
+- **Persistencia incierta** (`persistence_failed`, «Successor persistence uncertain», `revisions/<S>/` sin `intent.json` final): `query` devuelve `APPLYING_UNCONFIRMED` para toda la cadena y el precheck queda `BLOCKED`. Comprobado sobre una copia en `/tmp`. **No se reintenta, ni se borra ni se edita `revisions/<S>/`**: el código no tiene vía de reparación y el apply se niega a repetir («no replay»). Se conservan los bytes y los hashes anteriores y posteriores, y la resolución necesita una revisión aparte.
 
 **R4. Comprobación (solo lectura).**
 ```bash
 .venv/bin/python -m tools.rover_xrce_trace.historical_disposition diagnostic-precheck
 .venv/bin/python -m tools.rover_xrce_trace.historical_disposition query --owner 891dab60-75f4-4008-b63d-2623ca5221a4
+sha256sum missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/intent.json missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/originals.json missions/generated/historical_dispositions/891dab60-75f4-4008-b63d-2623ca5221a4/revisions/*/*.json
 ```
-Esperado: `SATISFIED`, `disposition_consumed: true`, `scope_changed_fields: []`, y la cadena terminada en `<S>`.
+Esperado:
+- `SATISFIED`, `disposition_consumed: true`, `scope_changed_fields: []`;
+- la cadena termina en `<S>`;
+- los hashes de los registros anteriores no cambian.
 
-**Validez:** solo para esta ejecución del contenedor y este arranque del host. `docker stop`, `wsl --shutdown` o un
-reinicio de Windows exigen repetir R1–R4 con autorizaciones nuevas.
+**Estados inciertos en general.** Ante un `UNCONFIRMED`, un `UNKNOWN` o un `lifecycle.json` que queda tras un START o un
+STOP: no se repite el comando, no se usa `docker stop` y no se borra ningún registro. Se ejecuta solo la inspección
+de solo lectura que corresponda (`simulation_lifecycle inspect-start-close`, `inspect_execution_reconciliation`), y
+su aplicación necesita una autorización nueva.
 
 ## 3. Primera ejecución de `two_drones`
 
@@ -120,9 +166,10 @@ la tolerancia, y el aterrizaje con `armed=false` y `flying=false` más la pose.
 | Desplazamiento | Pose inicial frente a pose en cada waypoint | Distancia medida coherente con la planificada (WP1 a ~3 m al norte del despegue) |
 | Regreso y aterrizaje | Muestras finales | ≤ 1,0 m del despegue, `landed=true`, `armed=false` |
 | Duración por misión | Marcas del informe | Registrada; H2 tardó unos 4 min por dron con GUI |
-| RTF | `rover_sim_metrics` (reloj de Gazebo y de ArduPilot frente al reloj del host) | Registrado en reposo y durante el vuelo; < 0,5 se anota como limitación |
-| Edad y frecuencia de la telemetría | Ídem (`status`, `navsat`, `odometry`) | Flujos frescos, marcas estrictamente crecientes |
-| CPU y memoria | `docker stats` en la misma muestra | Registradas |
+| Acreditación de cada muestra | `rover_sim_metrics --vehicle drone_01\|drone_02` (esquema `/3`) | `accreditation: MEASURED`: topics, publicadores (`ap_vN` en `/`, `ros_gz_bridge` en `/droneN`) y `vehicle_type 2` del dron declarado, ligado al perfil del START. Un `NOT_ACCREDITED` no cuenta como medida |
+| RTF | Reloj de Gazebo del vehículo (`/droneN/clock`) frente al reloj del host | Registrado en reposo y durante el vuelo. Un retroceso o reinicio del reloj lo invalida. Por debajo de 0,5 se anota como limitación |
+| Edad de la telemetría | `status`, `navsat` y `odometry` | Recepción ≤ 1 s de reloj del host y origen ≤ 1 s simulado frente a un reloj fresco del mismo dominio; sellos válidos y sin retrocesos |
+| CPU y memoria | `docker stats` en la misma muestra (`container_load`) | Registradas como carga de **todo el contenedor** (Gazebo, los dos SITL y los agentes), nunca por dron |
 | Cierre | Operación de STOP y `docker top` | `remaining: []`, sin reservas ni lease |
 
 ## 5. Pendiente después

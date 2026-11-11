@@ -188,32 +188,42 @@ Los casos legítimos comprueban que el STOP ordinario sigue funcionando sin sesi
 
 ## 6. Estado al 11/11/2026 (rama `dev/simulation-recovery-week1`)
 
-**Paquete frente al manifiesto del 07/11.** Al empezar el día coincidían 23 de 27 por ruta; tras esta rama coinciden 20. Los 4 descritos en el §2: `stop_sim_backend.sh`, `simulation_lifecycle.py`, `test_rover_payload_executor_adapter.py` y `test_rover_claude_bridge_contract.py`, que se renombró a `tests/test_rover_bridge_contract.py`. El «24/27» que circuló es anterior a los modos de cierre del 10/11, que cambiaron `simulation_lifecycle.py`. A esos 4 se suman 3 archivos por cambios de esta rama (`simulation_lifecycle.py` ya era distinto):
-- `schemas/rover-mission-execution-v2.schema.json` y `tools/rover_payload_executor_adapter.py`: los dos textos de nomenclatura del §4.4, aplicados. Solo cambian una `description` y un docstring; ningún lector fijado ni prueba fija sus hashes.
-- `tools/simulation_lifecycle.py` y `tests/test_rover_passive_vertical_integration.py`: corrección de la carrera del STOP pasivo (abajo).
+**Comparación con el manifiesto del 07/11: 20 de 27.** No se busca 27/27. El manifiesto del 07/11 y su parche son
+registros fijos: no se regeneran ni se sustituyen sus hashes.
 
-`sim_processes.py` y `start_sim_backend.sh`, los lectores fijados, **no se han tocado**. Coinciden con el manifiesto y con los pines de la cadena de disposición `0100eb54`.
+| Archivo | Manifiesto | `main` | Rama | Origen de la diferencia |
+| --- | --- | --- | --- | --- |
+| `simulation/ros2_gazebo/scripts/stop_sim_backend.sh` | `1d6ed8c5` | `32df9913` | `32df9913` | Anterior a la rama: cierres del 10/11 (§2.1–§2.2). No es lector fijado |
+| `tools/simulation_lifecycle.py` | `be56289a` | `cb0c29e4` | ver `git log` | Anterior: modos de cierre y `protected_session_state` (10/11). De esta rama: compuerta y prioridad del STOP pasivo, entrega única tras agotar la compuerta, espera de confirmación derivada |
+| `tests/test_rover_claude_bridge_contract.py` | `3a52bda4` | — | — | Anterior: renombrado a `tests/test_rover_bridge_contract.py` (`61d4d41c`) en la integración |
+| `tests/test_rover_payload_executor_adapter.py` | `b29ff392` | `944d6ab4` | `944d6ab4` | Anterior: módulos fijados registrados con `monkeypatch`, sin cambiar las aserciones |
+| `schemas/rover-mission-execution-v2.schema.json` | `7ad07a8b` | `7ad07a8b` | `63986df0` | De esta rama: texto de nomenclatura (§4.4), solo `description` |
+| `tools/rover_payload_executor_adapter.py` | `acc132ee` | `acc132ee` | `6ae748ff` | De esta rama: texto de nomenclatura (§4.4), solo docstring |
+| `tests/test_rover_passive_vertical_integration.py` | `87ce23f4` | `87ce23f4` | ver `git log` | De esta rama: las pruebas de STOP pasan a un orden explícito (eventos y disparo manual del supervisor), sin pausas |
 
-**Carrera del STOP pasivo: corregida.**
-- **Causa.** La prueba `test_late_worker_close_cannot_complete_after_supervisor_stop` fallaba en 9 de 15 ejecuciones. El STOP del supervisor y las secciones de registro de fases (`record_passive_phase`, `reserve_passive_worker`, `consume_passive_worker_reservation`) toman los mismos `flock` no bloqueantes desde dos hilos del mismo proceso. Un STOP pedido mientras se registraba una fase se rechazaba antes de cualquier efecto («Another project execution owns the OS mutex»). Como por diseño no se reintenta, la sesión quedaba `STARTED`, con el simulador en marcha, después de su plazo.
-- **Corrección.** Una compuerta en proceso, `_PASSIVE_PROCESS_GATE`:
-  - las secciones de fase la toman sin esperar y se rechazan si hay un STOP en curso;
-  - el STOP espera a que termine la sección en curso, como mucho `PASSIVE_STOP_GATE_WAIT_S` = 5 s;
-  - si se agota, el rechazo se declara (`PASSIVE_STOP_GATE_TIMEOUT`).
-  - La exclusión entre procesos sigue siendo la de los `flock`, y la política sigue desactivada.
-- **Pruebas.**
-  - `test_supervisor_stop_waits_for_an_in_flight_phase_record_instead_of_being_refused` fuerza el entrelazado sin depender del reloj: falla sin la corrección y pasa con ella.
-  - La prueba original pasa a ser determinista sin cambiar sus aserciones: el cierre del *worker* espera a que el STOP llegue al *backend*.
-  - Las dos juntas: 10 de 10 ejecuciones aprobadas.
+`sim_processes.py` y `start_sim_backend.sh` coinciden con el manifiesto y con los pines de la cadena `0100eb54`. **No
+se han tocado.**
 
-**Requisitos del movimiento del rover (sin cambios en esta rama; ninguno resuelto).**
-- **GUID_TIMEOUT.** `tools/rover_autopilot_failsafe.py` exige un `autopilot_fact` leído en vivo en el mismo lifecycle. Con un presupuesto de 0,25 m, el valor máximo admisible es 0,8 s a 0,2 m/s y 0,4 s a 0,3 m/s (`LIMITS.max_forward_mps` = 0,3). El valor compilado de 3,0 s no sirve, y el efectivo en `eeprom.bin` no se ha leído. Hace falta una lectura pasiva autorizada y, si confirma 3,0 s, decidir con esa evidencia el cambio del parámetro.
-- **GUIDED+ARM.** Existe offline (`GUIDED_ARM_AFTER_STATIONARY_V1` en `tools/rover_first_navigation.py` y `tools/rover_ground_executor.py`). No se ha ejecutado en SITL.
-- **Localización y transformación.** `tools/rover_payload_executor_adapter.py` solo acepta pruebas `TEST_FIXTURE`. No hay proveedor de localización acreditado ni transformación sitio → `odom` medida.
-- **Revisión NO_GO del 04/11, §4.1 y §4.2.** Siguen abiertos:
-  - los scripts propuestos, que tienen la parada doble e incondicional y `select_owned` sin descriptor;
-  - la vía elegida para los lectores fijados;
-  - la revisión del lector del 04/11.
-- **Políticas.** Las tres siguen en `False`.
+**STOP pasivo (código de esta rama).** Garantías probadas offline en `tests/test_passive_stop_concurrency.py`:
+- **Prioridad del STOP.** En cuanto se pide el STOP, no empieza ninguna sección de fase nueva (`_PASSIVE_STOP_REQUESTED`). La que estuviera en curso termina y el STOP entra a continuación.
+- **Orden de locks.** Compuerta, `v1.execution.lock` y `registry.lock`, igual en las secciones y en el STOP. La exclusión entre procesos sigue en los `flock` no bloqueantes y nunca se esquiva: con otro proceso dueño del mutex, el resultado es `STOP_NOT_DELIVERED` y la sesión sigue `STARTED`.
+- **Agotamiento de la compuerta** (`PASSIVE_STOP_GATE_TIMEOUT`). Es un rechazo previo a cualquier efecto y con causa conocida. Se entrega una sola vez más cuando el coordinador sale de la sección. Un STOP entregado sin confirmación (`UNCONFIRMED`) no se repite.
+- **Ningún estado falso.** Sin confirmación del *backend*, el resultado es `STOP_NOT_DELIVERED` o `UNCONFIRMED` y la sesión queda `STARTED` o `UNCONFIRMED`, nunca `CLOSED`. Mientras siga abierta o incierta, `protected_session_state()` rechaza cualquier START y cualquier STOP ajeno, y solo admite su propio STOP protegido.
+- **Presupuesto.** El supervisor actúa 0,25 s antes del plazo de 300 s. La espera de confirmación (`PASSIVE_STOP_CONFIRMATION_WAIT_S`, 70 s) se deriva de la compuerta (5 s), del `_backend` de STOP (60 s) y de 5 s de lecturas. Antes era de 15 s, menos que el propio STOP.
 
-**Manifiesto nuevo.** No se ha generado. Se hará cuando la revisión decida la vía de los lectores fijados y se corrijan los scripts (§4.1). Hasta entonces el paquete sigue sin promover.
+**Límite que permanece.** Si el hilo coordinador se queda bloqueado **dentro** de una sección (con los `flock` tomados), el STOP no puede entrar sin saltarse la exclusión, y eso no se hace. La sesión queda `STARTED` y la recuperación es su propio STOP protegido cuando el proceso libere los *locks*. Si el coordinador se bloquea **fuera** de una sección (en un proveedor), el STOP entra con normalidad, como comprueba `test_blocked_worker_observation_is_stopped_and_not_closed_late`.
+
+**Pendiente para cerrar formalmente el paquete (todo con revisión y autorización propias):**
+1. **Lectores fijados `sim_processes.py` y `start_sim_backend.sh`.** Están en `present_recovery.reader_hashes()`, así que cualquier cambio deja `BLOCKED` todos los sucesores. La revisión debe elegir una vía (§4.1): cerrar antes las disposiciones históricas, o una transición verificada análoga a `_verified_resource_reader_transition` (hashes de origen y destino, motivo y autorización exacta), seguida de una revisión de disposición nueva con el contenedor activo.
+2. **Scripts propuestos.** No son aplicables tal cual (§4.1): `start_sim_backend.sh` hace una parada incondicional después de la comprobación de `rover_only` y doble parada en los demás perfiles; `sim_processes.py` sigue usando `select_owned` sin descriptor y su camino pasivo hereda el análisis del descriptor vacío. Antes de aplicarlos, pruebas en la frontera shell–proceso con dobles.
+3. **START pasivo de `rover_only`.** Sigue sin marcar la sesión y con una parada general previa, en el lector fijo `start_sim_backend.sh`.
+4. **Lector XRCE del 04/11.** Sigue `PREPARED_FOR_REVIEW_NOT_AUTHORIZED_NOT_APPLIED`, y sus pines no coinciden para `tools/rover_control.py` (§4.2).
+5. **Manifiesto y parche nuevos**, con su fecha. Deben incluir `tests/test_rover_mission_payload.py`, las cuatro pruebas de STOP (`test_stop_*`), `tests/test_passive_stop_concurrency.py` y las versiones vigentes de los 7 archivos de la tabla.
+6. **Las tres políticas siguen en `False`** (comprobado en las fuentes por `test_policies_stay_closed_in_the_shipped_sources`). Habilitarlas exige una revisión aparte, después de lo anterior.
+
+**Requisitos del movimiento del rover (ninguno resuelto en esta rama).**
+- **GUID_TIMEOUT.** Con un presupuesto de 0,25 m, el máximo admisible es 0,8 s a 0,2 m/s y 0,4 s a 0,3 m/s; el compilado es de 3,0 s. Hace falta una lectura pasiva autorizada del valor efectivo y, con esa evidencia, decidir el cambio del parámetro.
+- **GUIDED+ARM.** `GUIDED_ARM_AFTER_STATIONARY_V1` está implementado offline y no se ha ejecutado en SITL.
+- **Localización y transformación sitio → `odom`.** Solo `TEST_FIXTURE`.
+- **Cadencia del rover.** Desde esta rama solo la acredita una muestra `MEASURED` de `rover_01` (métricas `/3` con identidad de topics, publicadores, `vehicle_type 1` y perfil del START); una muestra de un dron se rechaza.
+- **NO_GO del 04/11 y puntos 1–5.** Abiertos.
