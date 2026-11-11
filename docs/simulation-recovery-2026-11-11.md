@@ -200,3 +200,95 @@ Desde aquí, el contenedor no debe pararse dentro de este arranque del host (§2
 
 - Vuelo simultáneo de los dos drones (el camino H2 los ejecuta uno detrás de otro).
 - `two_drones_rover`, cuando el rover cumpla sus requisitos ([rover-package-review-2026-11-09.md](rover-package-review-2026-11-09.md) §6).
+
+## 6. Rendimiento de `two_drones`: variante sin cámara
+
+### 6.1 AUT-3 y AUT-6 (11/11)
+
+- **S1 (AUT-3, 15:46Z):** `SUCCESS`, owner `23cf91d0-c3d0-4dbb-9d03-f5f3f5475244`, en 43 s.
+  - Gazebo `runway` con `drone1` y `drone2`.
+  - Dos `arducopter`: instancias 0 y 1, sysid 1 y 2.
+  - `/ap/v1` y `/ap/v2`, sin `/ap/v3`.
+- **Readiness:** `ERROR` por tiempo agotado a los 180 s. `v2` pasó a «Armable» en el intento 14; `v1` nunca.
+- **RTF ≈ 0,045**, el mismo con el reloj de Gazebo y con el de ArduPilot. Las muestras salen `NOT_ACCREDITED` por flujos no frescos.
+- **Diagnóstico pasivo:**
+  - `gz sim` usa ~165 % de CPU, con un hilo al ~91 %. El hilo principal de `arducopter` usa ~1 %: espera a Gazebo (`lock_step=1`).
+  - Render OGRE2/GL3Plus sobre Mesa `D3D12 (Intel(R) UHD Graphics)`. Existe `/dev/dxg`, `/dev/dri` no, y no aparece `llvmpipe`.
+  - Cada Iris lleva una cámara de 640×480 a 10 Hz, `always_on`, con `GstCameraPlugin` (UDP 5600) y `CameraZoomPlugin`.
+  - El log de Gazebo registra «Drained n packets» de los dos drones cada ~2,5 s reales, unos 0,1 s simulados: el periodo de la cámara.
+- **S7 (AUT-6, 16:03Z):** `SUCCESS`, `remaining: []`, el contenedor sigue `running` con el mismo `StartedAt`.
+- **S8:** a los 86 s, precheck `SATISFIED`.
+- **Evidencias:** `/home/joelm/TFG/recovery-evidence-2026-11-11/` y `/home/joelm/TFG/recovery-evidence-2026-11-11-aut6/`.
+
+### 6.2 Variante y forma de seleccionarla
+
+`tfg_demo_2drones.launch.py` acepta `iris_variant:=iris_with_gimbal|iris_no_camera`. El valor por defecto mantiene el
+camino original. La variante:
+- solo quita el sensor de cámara del gimbal, con sus dos plugins;
+- no modifica ningún archivo instalado;
+- es válida para `gz sdf -k` dentro del contenedor y conserva el resto de sensores, 10 *links* y 9 *joints*.
+
+El lifecycle solo llega al launch a través del perfil: `fixed_launch_arguments` de `tools/simulation_profiles.py`.
+Ese archivo es un lector fijado, pero de los revisables en el mismo arranque (`REVISABLE_PINS`). Comprobado con
+`_successor_link`: un cambio de ese pin da `EXACT_CONSUMER_SUCCESSOR_V1`, mientras que uno de `sim_processes.py` se
+rechaza.
+
+Cambio propuesto, todavía **no aplicado**:
+
+```python
+TWO_DRONES_NO_CAMERA = SimulationProfile(
+    name="two_drones_no_camera",
+    launch_package=TWO_DRONES.launch_package,
+    launch_file=TWO_DRONES.launch_file,
+    fixed_launch_arguments=(*TWO_DRONES.fixed_launch_arguments, "iris_variant:=iris_no_camera"),
+    world=TWO_DRONES.world,
+    vehicles=TWO_DRONES.vehicles,
+    sitl_ports_awaited_before_start=TWO_DRONES.sitl_ports_awaited_before_start,
+    expected_process_counts=TWO_DRONES.expected_process_counts,
+    unverified_offline=(*TWO_DRONES.unverified_offline,
+        "model: gimbal camera sensor and its video plugins removed at launch time"),
+)
+PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA)}
+```
+
+`ACTIVE_PROFILE` sigue siendo `TWO_DRONES`.
+
+Al hacer el commit del cambio, el precheck pasa a `BLOCKED (reader_version)` y ningún START se acepta. Se recupera con:
+1. P1: el commit del perfil y sus pruebas.
+2. P2: `dry-run-successor`, que debe dar `EXACT_CONSUMER_SUCCESSOR_V1` y un hash `S'`.
+3. P3: Joel envía `AUTHORIZE_DIAGNOSTIC_DISPOSITION 891dab60-75f4-4008-b63d-2623ca5221a4 <S'>` y se ejecuta `apply-successor-reviewed` una sola vez.
+4. P4: R4, con el precheck `SATISFIED`.
+
+Los comandos son los de R2–R4.
+
+### 6.3 Experimento comparativo (solo infraestructura, sin armar)
+
+- **A (base, ya medido):** `two_drones` con cámara, RTF ≈ 0,045.
+- **B:** el mismo host, mundo, física y SITL, con el perfil `two_drones_no_camera`.
+
+```bash
+.venv/bin/python -m tools.simulation_lifecycle start --headless --profile two_drones_no_camera
+.venv/bin/python -m tools.rover_sim_metrics 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f --lifecycle-id <owner de B> --vehicle drone_01 --window-s 20
+.venv/bin/python -m tools.rover_sim_metrics 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f --lifecycle-id <owner de B> --vehicle drone_02 --window-s 20
+.venv/bin/python -c "import json;from tools.simulation_status import check_simulation_ready as c;print(json.dumps(c('two_drones_no_camera')))"
+docker top 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f -eo pid,pcpu,etime,comm
+.venv/bin/python -m tools.simulation_lifecycle stop --profile two_drones_no_camera
+```
+
+Además, en solo lectura:
+- contar los «Drained n packets» de `server_console.log` durante la ventana;
+- `gz model --list`.
+
+**Aceptación de B:**
+
+| Criterio | Umbral |
+| --- | --- |
+| Hipótesis de la cámara confirmada | RTF de B ≥ 5 × A (≥ 0,23) y sin «Drained» periódicos |
+| RTF suficiente para volar | ≥ 0,5 en `drone_01` y en `drone_02`, con el reloj de Gazebo y el de ArduPilot, sin retrocesos |
+| Telemetría | `accreditation: MEASURED` en los dos drones |
+| Readiness | `READY` antes de 180 s, con `/ap/v1` y `/ap/v2` «Armable» |
+| Identidad | `drone1→v1` (sysid 1, 5760) y `drone2→v2` (sysid 2, 5770); un solo `micro_ros_agent` en 2019; ningún sensor de cámara |
+| Cierre | STOP `SUCCESS`, `remaining: []`; precheck `SATISFIED` a los 60 s |
+
+**Si B mejora pero no llega a 0,5:** el siguiente experimento es seleccionar el adaptador NVIDIA en D3D12 para
+Gazebo. Eso exige su propia revisión, porque cambia el entorno de lanzamiento.
