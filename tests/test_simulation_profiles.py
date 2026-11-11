@@ -39,7 +39,7 @@ def _function(source, name, namespace):
     return namespace[name]
 
 
-def _assert_popen(source, root):
+def _assert_popen(source, root, profile=TWO_DRONES):
     for setting in (None, 'true', 'false'):
         env = {} if setting is None else {'TFG_SIM_GUI': setting}
         popen = Mock(return_value=SimpleNamespace(pid=123))
@@ -55,18 +55,19 @@ def _assert_popen(source, root):
         )
         # Fresh temporary log avoids the unrelated existing-log rotation branch.
         (root/'launch.log').unlink(missing_ok=True)
-        _function(source, 'start', namespace)()
+        start = _function(source, 'start', namespace)
+        start() if profile is TWO_DRONES else start(profile.name)
         popen.assert_called_once()
         args, kwargs = popen.call_args
         assert len(args) == 1 and isinstance(args[0], list)
         command = args[0]
-        assert command[:4] == ['ros2', 'launch', TWO_DRONES.launch_package, TWO_DRONES.launch_file]
+        assert command[:4] == ['ros2', 'launch', profile.launch_package, profile.launch_file]
         # Ordering of independent launch assignments is irrelevant; extras and
         # duplicates are not. No AST expression is silently discarded.
         assignments = command[4:]
-        assert len(assignments) == len(TWO_DRONES.fixed_launch_arguments) + 1
+        assert len(assignments) == len(profile.fixed_launch_arguments) + 1
         assert sorted(assignments) == sorted([
-            *TWO_DRONES.fixed_launch_arguments,
+            *profile.fixed_launch_arguments,
             'gui:=' + ('false' if setting == 'false' else 'true'),
         ])
         tree = ast.parse(source)
@@ -314,7 +315,8 @@ def _assert_launch(source, profile=TWO_DRONES):
 
 
 def test_reference_catalog_and_bindings():
-    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only'} and ACTIVE_PROFILE is TWO_DRONES
+    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only', 'two_drones_no_camera'}
+    assert ACTIVE_PROFILE is TWO_DRONES
     assert {v.sitl_executable for v in TWO_DRONES.vehicles} == dict(TWO_DRONES.expected_process_counts).keys()
     assert dict(TWO_DRONES.expected_process_counts) == {'arducopter': len(TWO_DRONES.vehicles)}
     for vehicle_id, interface in TWO_DRONES.bindings:
@@ -328,6 +330,10 @@ def test_reference_catalog_and_bindings():
 
 def test_effective_popen_and_gui(tmp_path):
     _assert_popen(SIM_PROCESSES.read_text(), tmp_path)
+
+
+def test_effective_popen_of_the_camera_less_profile(tmp_path):
+    _assert_popen(SIM_PROCESSES.read_text(), tmp_path, PROFILES['two_drones_no_camera'])
 
 
 def test_effective_copies_and_backend_gui(tmp_path):

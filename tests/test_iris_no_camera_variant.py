@@ -5,15 +5,18 @@ pinned by hash (the Iris model and iris/robot launch hashes are the reviewed
 config hashes). Pure helpers are compiled from the launch source; ROS is absent.
 """
 import ast
+from dataclasses import fields
 import hashlib
 import re
+import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
-from tools.simulation_profiles import PROFILES, TWO_DRONES
+from tools.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES, UnknownSimulationProfile, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCH = ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
@@ -220,5 +223,37 @@ def test_variant_argument_is_declared_with_the_original_default():
 
 def test_existing_profiles_keep_launching_the_original_model():
     for profile in PROFILES.values():
-        assert not any(a.startswith("iris_variant:=") for a in profile.fixed_launch_arguments), profile.name
+        if profile.name != "two_drones_no_camera":
+            assert not any(a.startswith("iris_variant:=") for a in profile.fixed_launch_arguments), profile.name
     assert TWO_DRONES.fixed_launch_arguments == ("rviz:=false",)
+    assert ACTIVE_PROFILE is TWO_DRONES and get_profile() is TWO_DRONES
+
+
+def test_camera_less_profile_differs_from_two_drones_only_in_the_variant(ns):
+    profile = get_profile("two_drones_no_camera")
+    assert profile.fixed_launch_arguments == (*TWO_DRONES.fixed_launch_arguments, "iris_variant:=iris_no_camera")
+    value = profile.fixed_launch_arguments[-1].split(":=", 1)[1]
+    assert value in ns["IRIS_VARIANTS"] and value != ns["DEFAULT_IRIS_VARIANT"]
+    same = {f.name for f in fields(profile)} - {"name", "fixed_launch_arguments", "unverified_offline"}
+    for field in same:  # launch, world, vehicles (ids, v1/v2, namespaces), ports, process counts
+        assert getattr(profile, field) == getattr(TWO_DRONES, field), field
+    assert profile.unverified_offline[:-1] == TWO_DRONES.unverified_offline
+    assert profile.bindings == (("drone_01", "v1"), ("drone_02", "v2"))
+    assert profile.status_topics == ("/ap/v1/status", "/ap/v2/status")
+    assert profile.sitl_ports_awaited_before_start == (5760, 5770)
+
+
+@pytest.mark.parametrize("name", ["two_drones_nocamera", "TWO_DRONES_NO_CAMERA", "two_drones_no_camera ",
+                                  "two_drones iris_variant:=iris_no_camera", "iris_no_camera", None])
+def test_unknown_camera_less_profile_names_are_rejected(name):
+    with pytest.raises(UnknownSimulationProfile):
+        get_profile(name)
+
+
+def test_profile_cli_emits_the_same_fields_except_nothing_else(tmp_path):
+    for field in ("launch-package", "launch-file", "ports-json", "status-topics", "prearm-services",
+                  "process-check", "world"):
+        out = {name: subprocess.run([sys.executable, "-m", "tools.simulation_profiles", "--profile", name, field],
+                                    cwd=ROOT, capture_output=True, text=True, check=True).stdout
+               for name in ("two_drones", "two_drones_no_camera")}
+        assert out["two_drones"] == out["two_drones_no_camera"], field
