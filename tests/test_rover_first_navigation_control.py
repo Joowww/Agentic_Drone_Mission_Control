@@ -102,8 +102,20 @@ def test_cadence_parser_reads_the_metrics_format_but_refuses_an_old_measurement(
     stamped = copy.deepcopy(metrics)
     stamped['raw']['boot_id'] = 'test-boot'
     stamped['binding'] = {'schema': BINDING_SCHEMA, 'lifecycle_id': LIFECYCLE,
-                          'environment_execution': copy.deepcopy(execution)}
-    parsed = nav.cadence_from_metrics(stamped, lifecycle_id=LIFECYCLE, environment_execution=execution,
+                          'environment_execution': copy.deepcopy(execution), 'profile': 'rover_only',
+                          'vehicle': {'vehicle_id': 'rover_01', 'interface': 'v3', 'namespace': '/rover1'}}
+    # The sealed file recorded neither its topics nor its publishers: even fully bound it is not rover telemetry.
+    with pytest.raises(RoverControlError, match='not of rover_01'):
+        nav.cadence_from_metrics(stamped, lifecycle_id=LIFECYCLE, environment_execution=execution,
+                                 host_boot_id='test-boot', now_monotonic_ns=end + 10**9)
+    # Parser exercise only: the same real streams with a TEST_FIXTURE identity overlay, re-summarized today.
+    from tools import rover_sim_metrics as sim_metrics
+    rover = sim_metrics.vehicle_identity('rover_01')
+    overlay = copy.deepcopy(stamped)
+    overlay['raw']['topics'] = rover['topics']
+    overlay['raw']['publishers'] = {name: [{**who, 'type': 'TEST_FIXTURE'}] for name, who in rover['publishers'].items()}
+    overlay['summary'] = sim_metrics.summarize(overlay['raw'], metrics['summary']['docker_stats'], vehicle=rover)
+    parsed = nav.cadence_from_metrics(overlay, lifecycle_id=LIFECYCLE, environment_execution=execution,
                                       host_boot_id='test-boot', now_monotonic_ns=end + 10**9)
     assert parsed['status_hz_wall'] == pytest.approx(1.1999, abs=1e-3) and parsed['rtf'] == pytest.approx(0.606, abs=1e-3)
     with pytest.raises(RoverControlError, match='current measurement'):
@@ -115,7 +127,7 @@ def test_cadence_parser_reads_the_metrics_format_but_refuses_an_old_measurement(
         nav.cadence_from_metrics(stamped, lifecycle_id=LIFECYCLE, environment_execution=execution,
                                  host_boot_id='current-boot', now_monotonic_ns=end + 10**9)
     with pytest.raises(RoverControlError, match='container execution'):
-        nav.cadence_from_metrics(stamped, lifecycle_id=LIFECYCLE, environment_execution=EXECUTION,
+        nav.cadence_from_metrics(overlay, lifecycle_id=LIFECYCLE, environment_execution=EXECUTION,
                                  host_boot_id='test-boot', now_monotonic_ns=end + 10**9)
 
 
