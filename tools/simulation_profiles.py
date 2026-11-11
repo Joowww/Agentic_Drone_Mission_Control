@@ -103,7 +103,22 @@ ROVER_ONLY = SimulationProfile(
         "rover: no rover motion executor exists"),
 )
 
-PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY)}
+TWO_DRONES_NO_CAMERA = SimulationProfile(
+    name="two_drones_no_camera",
+    launch_package=TWO_DRONES.launch_package,
+    launch_file=TWO_DRONES.launch_file,
+    # Same launch, world, robots and SITL; only the gimbal camera is left out.
+    fixed_launch_arguments=(*TWO_DRONES.fixed_launch_arguments, "iris_variant:=iris_no_camera"),
+    world=TWO_DRONES.world,
+    vehicles=TWO_DRONES.vehicles,
+    sitl_ports_awaited_before_start=TWO_DRONES.sitl_ports_awaited_before_start,
+    expected_process_counts=TWO_DRONES.expected_process_counts,
+    unverified_offline=(*TWO_DRONES.unverified_offline,
+        "model: the launch removes the gimbal camera sensor and its video plugins "
+        "from a temporary copy; installed models are not inspected at runtime"),
+)
+
+PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA)}
 ACTIVE_PROFILE = TWO_DRONES
 
 

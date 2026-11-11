@@ -39,7 +39,7 @@ def _function(source, name, namespace):
     return namespace[name]
 
 
-def _assert_popen(source, root):
+def _assert_popen(source, root, profile=TWO_DRONES):
     for setting in (None, 'true', 'false'):
         env = {} if setting is None else {'TFG_SIM_GUI': setting}
         popen = Mock(return_value=SimpleNamespace(pid=123))
@@ -55,18 +55,19 @@ def _assert_popen(source, root):
         )
         # Fresh temporary log avoids the unrelated existing-log rotation branch.
         (root/'launch.log').unlink(missing_ok=True)
-        _function(source, 'start', namespace)()
+        start = _function(source, 'start', namespace)
+        start() if profile is TWO_DRONES else start(profile.name)
         popen.assert_called_once()
         args, kwargs = popen.call_args
         assert len(args) == 1 and isinstance(args[0], list)
         command = args[0]
-        assert command[:4] == ['ros2', 'launch', TWO_DRONES.launch_package, TWO_DRONES.launch_file]
+        assert command[:4] == ['ros2', 'launch', profile.launch_package, profile.launch_file]
         # Ordering of independent launch assignments is irrelevant; extras and
         # duplicates are not. No AST expression is silently discarded.
         assignments = command[4:]
-        assert len(assignments) == len(TWO_DRONES.fixed_launch_arguments) + 1
+        assert len(assignments) == len(profile.fixed_launch_arguments) + 1
         assert sorted(assignments) == sorted([
-            *TWO_DRONES.fixed_launch_arguments,
+            *profile.fixed_launch_arguments,
             'gui:=' + ('false' if setting == 'false' else 'true'),
         ])
         tree = ast.parse(source)
@@ -244,7 +245,10 @@ def _assert_readiness(source, tmp_path):
 
 
 def _assert_launch(source, profile=TWO_DRONES):
-    for gui in (False, True):
+    # Only the two-drone launch offers the optional camera-less Iris variant.
+    has_variant = profile is TWO_DRONES
+    runs = ((False, None), (True, None)) + (((False, 'iris_no_camera'),) if has_variant else ())
+    for gui, variant in runs:
         def include(location, **kwargs):
             return dict(kind='include', location=location,
                         arguments=dict(kwargs.get('launch_arguments', ())),
@@ -259,14 +263,25 @@ def _assert_launch(source, profile=TWO_DRONES):
             IfCondition=bool, PathJoinSubstitution=lambda parts: str(Path(*parts)),
             get_default_launch_arguments=lambda *a: {},
             Node=lambda **kwargs: dict(kind='node', **kwargs),
+            re=re,
         )
-        # Only local enum/data and launch factory; no ROS imports or child launch.
+        # Only local enum/data, the variant selector and the launch factory; no
+        # ROS imports, child launch or file access (the variant writers are doubles).
         tree = ast.parse(source)
         data = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Vehicle'
-                or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) == 'VEHICLE_PATHS' for t in n.targets)]
+                or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) in {
+                    'VEHICLE_PATHS', 'IRIS_VARIANT_ARGUMENT', 'DEFAULT_IRIS_VARIANT', 'IRIS_VARIANTS'}
+                    for t in n.targets)
+                or isinstance(n, ast.FunctionDef) and n.name == 'select_iris_variant']
         exec(compile(ast.Module(body=data, type_ignores=[]), '<offline-launch-data>', 'exec'), namespace)
+        written = []
+        namespace['write_no_camera_gimbal'] = lambda pkg: written.append(pkg) or ('file://source', 'file://variant')
+        namespace['no_camera_robot_launch'] = lambda arguments, pkg_gazebo, pkg_bringup, gimbal: dict(
+            kind='include', location=['no_camera:'+pkg_bringup], arguments=dict(arguments), enabled=True,
+            gimbal=gimbal, pkg_gazebo=pkg_gazebo)
         factory = _function(source, 'generate_launch_description', namespace)
-        actions = factory()[0](object())
+        configurations = {} if variant is None else {'iris_variant': variant}
+        actions = factory()[0](SimpleNamespace(launch_configurations=configurations))
         includes = [a for a in actions if a.get('kind') == 'include']
         gz = [a for a in includes if 'gz_args' in a['arguments']]
         assert len(gz) == 2
@@ -284,12 +299,24 @@ def _assert_launch(source, profile=TWO_DRONES):
         for action, vehicle in zip(robots, profile.vehicles):
             model = getattr(namespace['Vehicle'], vehicle.launch_model)
             child = namespace['VEHICLE_PATHS'][model]['launch']
-            assert action['location'] == [f'/catalog/{profile.launch_package}/launch/robots/{child}']
+            if variant is None:
+                assert action['location'] == [f'/catalog/{profile.launch_package}/launch/robots/{child}']
+            else:
+                assert action['location'] == [f'no_camera:/catalog/{profile.launch_package}']
+                assert action['gimbal'] == ('file://source', 'file://variant')
+                assert action['pkg_gazebo'] == '/catalog/ardupilot_gazebo'
+        assert written == ([] if variant is None else ['/catalog/ardupilot_gazebo'])
+        declared = [a for a in actions if a.get('kind') == 'declare' and a['args'] == ('iris_variant',)]
+        if has_variant:
+            assert len(declared) == 1 and declared[0]['default_value'] == 'iris_with_gimbal'
+        else:
+            assert declared == []
         assert all(a.get('condition') is False for a in actions if a.get('kind') == 'node')
 
 
 def test_reference_catalog_and_bindings():
-    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only'} and ACTIVE_PROFILE is TWO_DRONES
+    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only', 'two_drones_no_camera'}
+    assert ACTIVE_PROFILE is TWO_DRONES
     assert {v.sitl_executable for v in TWO_DRONES.vehicles} == dict(TWO_DRONES.expected_process_counts).keys()
     assert dict(TWO_DRONES.expected_process_counts) == {'arducopter': len(TWO_DRONES.vehicles)}
     for vehicle_id, interface in TWO_DRONES.bindings:
@@ -303,6 +330,10 @@ def test_reference_catalog_and_bindings():
 
 def test_effective_popen_and_gui(tmp_path):
     _assert_popen(SIM_PROCESSES.read_text(), tmp_path)
+
+
+def test_effective_popen_of_the_camera_less_profile(tmp_path):
+    _assert_popen(SIM_PROCESSES.read_text(), tmp_path, PROFILES['two_drones_no_camera'])
 
 
 def test_effective_copies_and_backend_gui(tmp_path):
