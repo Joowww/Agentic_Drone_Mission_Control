@@ -1,4 +1,4 @@
-"""Read-only performance and readiness metrics for a running rover simulation.
+"""Read-only performance and readiness metrics for a running simulated vehicle (rover by default).
 
 Four time bases are kept apart and never subtracted across domains:
 - host wall time (monotonic receipt of each message, in the container's clock);
@@ -140,13 +140,26 @@ def collect(container_id, *, lifecycle_id, window_s=20.0, run=subprocess.run, in
     return raw, summarize(raw, docker_stats), binding
 
 
-def main():
+def vehicle_topics(vehicle_id):
+    """(AP_DDS interface, Gazebo namespace) of a declared profile vehicle; nothing else is sampled."""
+    from tools.simulation_profiles import get_profile
+    for vehicle in get_profile('two_drones_rover').vehicles:
+        if vehicle.vehicle_id == vehicle_id:
+            return vehicle.interface, '/' + vehicle.robot_name
+    raise ValueError('Unknown simulated vehicle: ' + str(vehicle_id))
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('container_id')
     parser.add_argument('--lifecycle-id', required=True, help='the lifecycle this sample is taken for')
     parser.add_argument('--window-s', type=float, default=20.0)
-    args = parser.parse_args()
-    raw, summary, binding = collect(args.container_id, lifecycle_id=args.lifecycle_id, window_s=args.window_s)
+    parser.add_argument('--vehicle', default='rover_01', choices=('drone_01', 'drone_02', 'rover_01'),
+                        help='declared profile vehicle whose clocks and streams are sampled (default rover_01)')
+    args = parser.parse_args(argv)
+    interface, namespace = vehicle_topics(args.vehicle)
+    raw, summary, binding = collect(args.container_id, lifecycle_id=args.lifecycle_id, window_s=args.window_s,
+                                    interface=interface, namespace=namespace)
     print(json.dumps({'summary': summary, 'raw': raw, 'binding': binding}))
 
 

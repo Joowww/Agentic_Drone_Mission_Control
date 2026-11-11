@@ -185,3 +185,28 @@ def test_main_requires_the_lifecycle(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         metrics_tool.main()
     assert '--lifecycle-id' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('vehicle,interface,namespace', [('drone_01', 'v1', '/drone1'), ('drone_02', 'v2', '/drone2'),
+                                                         ('rover_01', 'v3', '/rover1')])
+def test_cli_samples_only_the_declared_profile_vehicle_topics(monkeypatch, capsys, vehicle, interface, namespace):
+    seen = {}
+    def fake_collect(container_id, **kwargs):
+        seen.update(container_id=container_id, **kwargs)
+        return {}, {}, {}
+    monkeypatch.setattr(metrics_tool, 'collect', fake_collect)
+    metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE, '--vehicle', vehicle, '--window-s', '5'])
+    assert seen == {'container_id': CONTAINER, 'lifecycle_id': LIFECYCLE, 'window_s': 5.0,
+                    'interface': interface, 'namespace': namespace}
+    assert json.loads(capsys.readouterr().out) == {'summary': {}, 'raw': {}, 'binding': {}}
+
+
+def test_cli_defaults_to_the_rover_and_refuses_undeclared_vehicles(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(metrics_tool, 'collect', lambda c, **kw: seen.update(kw) or ({}, {}, {}))
+    metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE])
+    assert (seen['interface'], seen['namespace']) == ('v3', '/rover1')
+    with pytest.raises(SystemExit):
+        metrics_tool.main([CONTAINER, '--lifecycle-id', LIFECYCLE, '--vehicle', 'drone_03'])
+    with pytest.raises(ValueError):
+        metrics_tool.vehicle_topics('drone_03')
