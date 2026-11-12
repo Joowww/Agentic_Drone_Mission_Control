@@ -1,87 +1,120 @@
-# J4: ligar la readiness y la ejecución a la simulación realmente arrancada
+# J4: readiness y ejecución ligadas a la simulación realmente arrancada
 
-Diseño del 12/11, **no implementado**. Afecta solo a archivos no fijados, pero se hará en un cambio aparte para no mezclarlo
-con el alcance revisado del experimento de un dron.
+**Implementado el 12/11** en archivos no fijados. No se ha tocado ningún lector fijado, ningún contrato histórico ni
+`tools/hermes_mcp_server.py`, que está fijado por el caso ejecutado `agri-planning-container` del 28/10. Validado solo
+offline; la primera vinculación real llegará con el próximo START autorizado.
 
-## 1. Problema (verificado en el código)
+## 1. Problema original (verificado)
 
-| Lugar | Qué hace hoy |
+| Lugar | Antes |
 | --- | --- |
-| `tools/simulation_status.py:88` | `check_simulation_ready(profile: str = "two_drones")` |
-| `tools/mission_execution_gate.py:62` | `check_simulation_ready()` → siempre `two_drones` |
-| `graph/virtual_preflight_graph.py:133` (`readiness_node`) | `check_simulation_ready()` → siempre `two_drones` |
-| `tools/hermes_mcp_server.py:376` (herramienta MCP) | `check_simulation_backend()` → siempre `two_drones` |
-| `tools/simulation_mission_executor.py:422` | Vuelve a llamar a `check_mission_execution_ready` (la misma puerta) |
-| `tools/simulated_vehicle.py` | Fija `drone_01→v1` y `drone_02→v2`, sin mirar qué perfil está activo |
+| `tools/simulation_status.py` | `check_simulation_ready(profile="two_drones")` |
+| `tools/mission_execution_gate.py` | `check_simulation_ready()` → siempre `two_drones` |
+| `graph/virtual_preflight_graph.py` (`readiness_node`) | `check_simulation_ready()` → siempre `two_drones` |
+| `tools/hermes_mcp_server.py` (herramienta MCP) | `check_simulation_ready()` → siempre `two_drones` |
+| `tools/simulation_mission_executor.py:422` | Vuelve a llamar a la puerta (la misma comprobación) |
+| `tools/simulated_vehicle.py` | `drone_01→v1` y `drone_02→v2` fijos, sin mirar el perfil activo |
 
-Consecuencias:
-- Con `two_drones_no_camera` o `two_drones_nocam_lean_bridge` activos, la readiness comprueba `two_drones`. Como las comprobaciones observables coinciden, sale `READY` sin que nada la ligue al START real.
-- Con `one_drone_no_camera`, una misión de `drone_02` pasaría la validación y la selección de vehículo. Solo la frenaría la readiness de `two_drones`, que fallaría por `/ap/v2`: un rechazo por casualidad, no por diseño.
-- Ningún camino comprueba el owner del START ni que la ejecución del contenedor sea la de ese START.
+Ningún camino comprobaba el owner, el perfil, la ejecución ni el lanzamiento del START real. Con `one_drone_no_camera`,
+una misión de `drone_02` solo fallaba por casualidad, porque `/ap/v2` no existe.
 
-## 2. Fuente de verdad: `tools/active_simulation.py` (nuevo)
+## 2. Contrato `tfg.active-simulation/1` (`tools/active_simulation.py`, nuevo)
 
-```python
-def resolve_active_simulation() -> dict:
-    """Read-only. status: BOUND | BLOCKED | UNKNOWN. Never starts, stops or signals."""
-```
+`resolve_active_simulation()` solo lee y devuelve `BOUND`, `BLOCKED` o `UNKNOWN`. Siempre incluye
+`movement_authorized: false`. Da `BOUND` solo si se cumple **todo** lo siguiente:
 
-Devuelve `BOUND` solo si se cumple todo lo siguiente. Si no, devuelve `BLOCKED` o `UNKNOWN` con `reasons`, nunca un
-valor por defecto:
+1. **Nada en curso:**
+   - sin `lifecycle.json` ni `reconciliation.json` (`infrastructure_restriction()`);
+   - sin sesión pasiva abierta;
+   - sesión diagnóstica ausente o `CLOSED`.
 
-1. **Ninguna operación en curso:** no hay `vehicle_locks/lifecycle.json`, `vehicle_execution_lock.restriction()` es `None` y `protected_session_state()` no tiene sesión pasiva abierta ni diagnóstica abierta.
-2. **Último registro de lifecycle:** se toma el más reciente por `started_at` entre los `simulation_lifecycle/*/operation.json`, leídos con los lectores protegidos de `simulation_lifecycle`. Un registro ilegible da `UNKNOWN`. El último debe ser `action == "start"`, `state == "FINISHED"`, `movement_authorized is False` y `scope == "SIMULATION_INFRASTRUCTURE_ONLY"`. Si es un STOP o un RESTART, o está en otro estado, da `BLOCKED`, porque no hay START vigente.
-3. **Misma ejecución de contenedor:** `environment_execution` del registro == `reconciliation_environment.inspect_active_execution()` (identidad persistente, `container_started_at` y `container_boot_id`). Un owner de otra ejecución, por ejemplo anterior a un reinicio, da `BLOCKED`.
-4. **Árbol de lanzamiento vivo y único:** `simulation_lifecycle.read_container_inventory()`. Se exige:
-   - `ambiguous == []`;
-   - una sola raíz `ros2 launch` del proyecto;
-   - `argv` igual a `['ros2', 'launch', package, launch_file, *profile.fixed_launch_arguments, 'gui:=…']`, con la misma regla que ya usa `simulation_lifecycle` para inspeccionar los cierres;
-   - `profile_tag` (el `TFG_SIM_PROFILE` real del proceso) == `profile` del registro;
-   - `launch_state_mtime` dentro de la ventana `started_at`…`finished_at` del START.
-5. **Resultado:** `{"status": "BOUND", "owner_id", "profile", "environment_execution", "launch_root": {"pid", "start_ticks"}, "observed_at"}`.
+   Las reservas de vehículo (`v1.json`, `v2.json`) no bloquean: las toma el propio ejecutor antes de su puerta, y su exclusión la gestiona `vehicle_execution_lock`.
+2. **Último registro de lifecycle:** el más reciente por `started_at` debe ser un `start` `FINISHED`, de infraestructura y con `movement_authorized: false`.
+   - Se leen con los lectores protegidos de `simulation_lifecycle`. Un registro corrupto o en el directorio de otro owner da `UNKNOWN`.
+   - Un STOP posterior, un START `UNCONFIRMED` o un perfil desconocido dan `BLOCKED`.
+3. **Misma ejecución:** `environment_execution` del START == `inspect_active_execution()` (identidad, `StartedAt` y arranque), y el arranque registrado en el START == el arranque actual.
+4. **Lanzamiento** (`read_container_inventory`):
+   - el inventario es del mismo arranque y no hay procesos ambiguos;
+   - el archivo de estado tiene exactamente una identidad, y esa raíz está viva con los mismos *start ticks* (sin PID reutilizado);
+   - la raíz es posterior al arranque del contenedor y coincide con el archivo de PID;
+   - `argv` es exactamente el del perfil (`launch_argv_matches`, la misma regla que ya usaba el cierre de STARTs);
+   - `TFG_SIM_PROFILE` de la raíz es el perfil del registro, ningún proceso lleva otro perfil y no hay una segunda raíz;
+   - el estado se escribió dentro de la ventana del START.
+5. **Vehículos:**
+   - un proceso SITL por vehículo del perfil, con `--sysid N` y `--instance N-1` de `/ap/vN`, y ningún otro;
+   - un bridge por namespace `/<robot>` del perfil, y ningún otro.
 
-La lógica de comparación de `argv` sale a una función compartida en `simulation_lifecycle.py`, que no está fijado, sin
-cambiar su comportamiento.
+Resultado `BOUND`: `owner_id`, `profile`, `gui`, `environment_execution`, `launch_root {pid, start_ticks}`,
+`start_record` y `vehicles[]` (`vehicle_id`, `interface`, `robot_name`, `sysid`, `instance`, `sitl_pid`,
+`sitl_start_ticks`).
+
+`same_simulation(a, b)` compara todo eso. `expected_simulation(binding)` es un `contextvar` que obliga a que cualquier
+readiness o puerta dentro del ámbito observe esa misma simulación.
 
 ## 3. Cambios en los consumidores
 
 | Archivo | Cambio |
 | --- | --- |
-| `tools/simulation_status.py` | `check_simulation_ready(*, profile)` sin valor por defecto. Nueva función `check_bound_simulation_ready()`: (a) `resolve_active_simulation()` → si no es `BOUND`, `BLOCKED`; (b) readiness con `profile=binding["profile"]`; (c) se repite (a) y se exige el mismo owner y la misma raíz de lanzamiento; si cambió, `BLOCKED`. Devuelve la readiness con `binding` |
-| `tools/mission_execution_gate.py` | Usa `check_bound_simulation_ready()`. Exige que `(vehicle_id, simulated_vehicle)` de la misión esté en `get_profile(binding.profile).bindings`; si no, `BLOCKED` con la etapa `VEHICLE_NOT_IN_ACTIVE_PROFILE`. Acepta `expected_owner` (opcional solo para llamadas manuales): si se pasa y no coincide, `BLOCKED` |
-| `graph/virtual_preflight_graph.py` | `readiness_node` guarda `binding` en el estado. `execute_node` vuelve a resolver la vinculación **justo antes** de ejecutar: si el owner o la raíz no coinciden, `BLOCKED` sin llamar al ejecutor, y se pasa `expected_owner` al ejecutor |
-| `tools/simulation_mission_executor.py` | Pasa `expected_owner` a su llamada a la puerta (l. 422) |
-| `tools/preflight_sequence_worker.py` (H2 secuencial) | Fija el owner de la primera misión. La segunda exige el mismo owner; si no, `BLOCKED` |
-| `tools/hermes_mcp_server.py` | La herramienta `check_simulation_ready` devuelve `check_bound_simulation_ready()`, con el owner y el perfil efectivos |
-| Informes de prevuelo | Guardan `binding.owner_id` y `binding.profile` |
+| `tools/simulation_status.py` | `check_bound_simulation_ready()`: (1) vinculación; (2) si hay ámbito esperado, debe coincidir; (3) readiness con el perfil vinculado; (4) nueva vinculación, que debe ser idéntica; (5) la readiness debe ser de ese perfil. `check_simulation_ready(profile=None)` sin perfil delega en la vinculada; con perfil explícito, igual que antes |
+| `tools/mission_execution_gate.py` | Usa la readiness vinculada. Exige que `(vehicle_id, interface)` de la misión esté en `binding.vehicles` (`VEHICLE_NOT_IN_ACTIVE_PROFILE`). Devuelve `simulation_owner_id` y `simulation_profile` |
+| `graph/virtual_preflight_graph.py` | `readiness_node` guarda `simulation_binding` y rechaza vehículos fuera del perfil. `execute_node` vuelve a vincular **justo antes** de ejecutar: si cambió, `BLOCKED` sin llamar al ejecutor; si no, ejecuta dentro de `expected_simulation(binding)` |
+| `graph/virtual_preflight_state.py` | Campo `simulation_binding` |
+| `tools/preflight_sequence_worker.py` (H2) | La segunda misión exige la vinculación registrada en el informe de la primera y se ejecuta dentro de `expected_simulation` |
+| `tools/simulation_lifecycle.py` | Extrae `launch_argv_matches()` de `assess_start_close` sin cambiar su comportamiento |
+| `deploy/app/…dockerignore`, `deploy/planner/…dockerignore` | Regeneradas con `tools.agri_scenario_distribution dockerignore`: incluyen `tools/active_simulation.py` |
 
-Lo que no cambia:
-- **Nada concede vuelo:** `APPROVED` + `READY` + `BOUND` sigue sin autorizar un vuelo por sí solo. La ejecución sigue exigiendo la llamada explícita de prevuelo autorizada por Joel, con los flags actuales (`movement_authorized` del lifecycle siempre `False`).
-- **Ningún archivo fijado:** ni `simulation_profiles.py` ni `sim_processes.py` ni `start_sim_backend.sh`. No hace falta revisión protegida.
+**Herramienta MCP:** `tools/hermes_mcp_server.py` sigue igual, byte a byte. Llama a `check_simulation_ready()` sin
+argumentos, que ahora es la readiness vinculada, así que sigue sin haber perfil por defecto.
 
-## 4. Pruebas propuestas (`tests/test_active_simulation_binding.py` y ajustes)
+**Ejecutor:** su puerta interna (l. 422) se ejecuta dentro del ámbito esperado que abre el grafo. Si la simulación
+cambió entre el grafo y el ejecutor, bloquea antes de armar.
 
-Con directorios de lifecycle sintéticos, `inspect_active_execution` y `read_container_inventory` como dobles:
+## 4. Condiciones de carrera
 
-1. START `FINISHED` + misma ejecución + raíz única con `argv` y `profile_tag` correctos → `BOUND`, con el owner y el perfil del registro.
-2. El último registro es un STOP → `BLOCKED`.
-3. START `UNCONFIRMED` → `BLOCKED`. Un registro ilegible o JSON roto → `UNKNOWN`.
-4. Lease `lifecycle.json` presente, restricción activa o sesión pasiva o diagnóstica abierta → `BLOCKED`.
-5. `container_started_at` o `boot_id` distintos (reinicio) → `BLOCKED` (owner antiguo).
-6. `profile_tag` distinto del perfil del registro → `BLOCKED`.
-7. `argv` de otro perfil (por ejemplo, el registro dice `two_drones_no_camera` y la raíz lleva `bridge_variant:=reduced`) → `BLOCKED`.
-8. Dos raíces, ninguna raíz o `ambiguous` no vacío → `BLOCKED`.
-9. `launch_state_mtime` fuera de la ventana del START → `BLOCKED`.
-10. `check_bound_simulation_ready`: si la vinculación cambia entre antes y después de la readiness → `BLOCKED`. La readiness se pide con el perfil vinculado (se comprueba con un doble de `subprocess` y `TFG_SIM_PROFILE`).
-11. Puerta con `one_drone_no_camera` vinculado y una misión de `drone_02` → `VEHICLE_NOT_IN_ACTIVE_PROFILE`. Con `drone_01` → sigue al resto de comprobaciones.
-12. Grafo: si la vinculación cambia entre `readiness_node` y `execute_node` → `BLOCKED` sin llamar al ejecutor (doble que falla si se invoca).
-13. H2: si cambia el owner entre la primera y la segunda misión → la segunda queda `BLOCKED`.
-14. Regresión: ningún camino llama ya a `check_simulation_ready()` sin perfil (búsqueda por AST en `tools/`, `graph/` y `multiagent/`).
-15. `APPROVED` + `READY` + `BOUND` sin la autorización explícita de prevuelo → sin ejecución (pruebas existentes de la puerta y del grafo).
+| Ventana | Protección |
+| --- | --- |
+| Durante la readiness | Vinculación antes y después de la readiness, que debe ser idéntica |
+| Entre la readiness (grafo) y la ejecución | `execute_node` vuelve a vincular antes de llamar al ejecutor |
+| Entre el grafo y la puerta del ejecutor | La puerta interna vuelve a vincular dentro de `expected_simulation` |
+| Entre la primera y la segunda misión de H2 | La segunda exige la vinculación del informe de la primera |
+| **Residual** | Entre la última puerta del ejecutor y el armado (pocos segundos), un STOP **externo** podría cambiar la simulación. Lo mitiga la exclusión de `vehicle_execution_lock`: el lifecycle no admite STOP con reservas activas. No queda cubierto un reinicio del contenedor o del host en ese intervalo; el ejecutor fallaría al leer la telemetría |
 
-## 5. Orden propuesto
+## 5. Separación de responsabilidades
 
-1. Experimento de un dron, ya preparado.
-2. Implementar J4 (solo archivos libres), con sus pruebas y la suite completa.
-3. Revisión de Codex.
-4. Primer vuelo de `v1` con el perfil que se elija, si el RTF lo permite, con AUT-4 explícita.
+| Resultado | Significa | Lo que no significa |
+| --- | --- | --- |
+| `APPROVED` (validación) | La misión cumple las reglas deterministas | No autoriza ejecutar |
+| `READY` + `BOUND` (readiness vinculada) | La simulación real está lista y es esta | No autoriza mover. Todos los resultados llevan `movement_authorized: false` |
+| `execution_authorized` (puerta) | Precondición de ejecución cuando un operador **ya ha pedido** la ejecución (MCP `execute_approved_mission`, `start_virtual_preflight` o una secuencia) | Nada de esto inicia un vuelo por sí solo |
+
+## 6. Pruebas
+
+- **`tests/test_active_simulation_binding.py`:** 56 pruebas.
+  - START válido con uno y con dos drones;
+  - owner antiguo, sin START, STOP posterior;
+  - `UNCONFIRMED`, `STARTED` y `FAILED`;
+  - operación en curso, sesiones abiertas o desconocidas;
+  - registro corrupto o en otro directorio, perfil desconocido;
+  - otra ejecución, otra identidad, otro arranque;
+  - fallo de la ejecución y del inventario, inventario de otro arranque;
+  - PID reutilizado, raíz anterior al contenedor, archivo de PID distinto;
+  - `TFG_SIM_PROFILE` distinto en la raíz o en un hijo, `argv` de otro perfil;
+  - dos raíces, dos identidades, procesos ambiguos, estado fuera de la ventana;
+  - segundo dron en `one_drone`, SITL ausente o sysid incorrecto, bridge ajeno;
+  - readiness con el perfil vinculado, cambio de owner durante la readiness, readiness de otro perfil, fallo del backend;
+  - ámbito esperado distinto;
+  - `drone_02` en `one_drone` y `drone_01` aceptado con el owner;
+  - vinculación falsificada en la puerta;
+  - cambio de owner o STOP entre la readiness y la ejecución (el ejecutor no se llama), ejecución dentro del ámbito;
+  - vehículo fuera del perfil en el grafo, H2, MCP;
+  - `APPROVED`/`READY`/`BOUND` sin vuelo;
+  - AST: ninguna llamada sin perfil y ningún import de la readiness sin vincular en el grafo ni en la puerta.
+- **Pruebas de mutación** en memoria: al desactivar las reglas de PID, perfil, ejecución, raíz única y namespaces, cada prueba correspondiente falla (5 de 5).
+- **Pruebas existentes adaptadas:** donde sustituían la readiness sin perfil, ahora reciben una vinculación `BOUND` explícita (`tests/active_simulation_fakes.py`). Se conservan sus aserciones, incluidas las de «nunca se llama».
+- **`test_simulation_profiles`:** la prueba del perfil por defecto se sustituye: sin perfil ahora es la readiness vinculada, nunca `two_drones`.
+
+## 7. Limitaciones
+
+- **Sin validación en vivo:** la primera vinculación real llegará con el próximo START autorizado. El formato del inventario coincide con el que ya consume el cierre de STARTs.
+- **Coste:** cada vinculación lee dos veces la ejecución del contenedor y una vez su inventario (`docker exec`, unos segundos). La puerta del ejecutor añade otra vinculación y otra readiness.
+- **`start_simulation` y `stop_simulation`** (MCP) siguen aceptando su perfil por defecto. Son operaciones de infraestructura que la vinculación reconoce después; no son rutas de misión.
