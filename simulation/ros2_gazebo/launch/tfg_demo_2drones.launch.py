@@ -15,6 +15,7 @@
 
 """Launch multiple vehicles in Gazebo and Rviz."""
 from enum import Enum
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -82,6 +83,79 @@ IRIS_FORWARDED_ARGUMENTS = (
 )
 
 
+# Optional reduced ROS-Gazebo bridge, only for iris_no_camera. The default keeps
+# the installed iris_bridge.yaml. "reduced" drops the GZ_TO_ROS entries that are
+# republished every physics step or have no publisher without the camera: the
+# Gazebo sensors and ArduPilotPlugin (which reads the IMU inside Gazebo) are
+# unchanged. Every other entry, including clock and odometry, is kept verbatim.
+BRIDGE_VARIANT_ARGUMENT = "bridge_variant"
+DEFAULT_BRIDGE_VARIANT = "full"
+BRIDGE_VARIANTS = (DEFAULT_BRIDGE_VARIANT, "reduced")
+REDUCED_BRIDGE_DROPS = ("joint_states", "imu", "camera/image", "camera/camera_info", "gpsfix")
+REDUCED_BRIDGE_KEEPS = ("clock", "odometry", "gz/tf", "gz/tf_static", "air_pressure",
+                        "magnetometer", "navsat", "battery")
+BRIDGE_ENTRY_KEYS = ("ros_topic_name", "gz_topic_name", "ros_type_name", "gz_type_name", "direction")
+
+
+def select_bridge_variant(launch_configurations, iris_variant):
+    """Return the requested bridge; reduced is only valid with iris_no_camera."""
+    variant = launch_configurations.get(BRIDGE_VARIANT_ARGUMENT, DEFAULT_BRIDGE_VARIANT)
+    if variant not in BRIDGE_VARIANTS:
+        raise ValueError(
+            f"Unknown {BRIDGE_VARIANT_ARGUMENT} {variant!r}; expected one of {BRIDGE_VARIANTS}"
+        )
+    if variant != DEFAULT_BRIDGE_VARIANT and iris_variant != "iris_no_camera":
+        raise ValueError(f"{BRIDGE_VARIANT_ARGUMENT}:={variant} requires iris_variant:=iris_no_camera")
+    return variant
+
+
+def reduce_bridge_entries(entries):
+    """Drop exactly REDUCED_BRIDGE_DROPS from the parsed installed bridge list.
+
+    The structure must be the expected one (unique GZ_TO_ROS entries with the
+    five keys, every dropped and kept topic present); otherwise this fails.
+    """
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError("Bridge configuration is not a list of entries")
+    names = [e.get("ros_topic_name") for e in entries]
+    if len(set(names)) != len(names):
+        raise ValueError("Duplicate ros_topic_name in bridge configuration")
+    for entry in entries:
+        if tuple(sorted(entry)) != tuple(sorted(BRIDGE_ENTRY_KEYS)) or entry["direction"] != "GZ_TO_ROS" \
+                or not all(isinstance(entry[k], str) for k in BRIDGE_ENTRY_KEYS):
+            raise ValueError(f"Unexpected bridge entry {entry.get('ros_topic_name')!r}")
+    missing = [n for n in REDUCED_BRIDGE_DROPS + REDUCED_BRIDGE_KEEPS if n not in names]
+    if missing or set(names) != set(REDUCED_BRIDGE_DROPS + REDUCED_BRIDGE_KEEPS):
+        raise ValueError(f"Bridge topics differ from the reviewed set (missing {missing})")
+    return [dict(e) for e in entries if e["ros_topic_name"] not in REDUCED_BRIDGE_DROPS]
+
+
+def bridge_yaml(entries):
+    """One key per line, JSON-quoted values: no folding of '{{ robot_name }}'."""
+    lines = ["---"]
+    for entry in entries:
+        for index, key in enumerate(BRIDGE_ENTRY_KEYS):
+            value = entry[key] if key == "direction" else json.dumps(entry[key])
+            lines.append(("- " if index == 0 else "  ") + f"{key}: {value}")
+    return "\n".join(lines) + "\n"
+
+
+def write_reduced_bridge(pkg_project_bringup):
+    """Write the reduced copy of the installed iris_bridge.yaml to a temp file."""
+    import yaml  # available with ROS; imported lazily so offline tests need no ROS
+
+    source = Path(pkg_project_bringup) / "config" / "iris_bridge.yaml"
+    kept = reduce_bridge_entries(yaml.safe_load(source.read_text()))
+    text = bridge_yaml(kept)
+    if yaml.safe_load(text) != kept:
+        raise ValueError("Reduced bridge configuration does not round-trip")
+    with tempfile.NamedTemporaryFile(
+        "w", delete=False, prefix="tfg_bridge_reduced_", suffix=".yaml"
+    ) as handle:
+        handle.write(text)
+    return handle.name
+
+
 def select_iris_variant(launch_configurations):
     """Return the requested variant; anything else is an error, not a fallback."""
     variant = launch_configurations.get(IRIS_VARIANT_ARGUMENT, DEFAULT_IRIS_VARIANT)
@@ -126,7 +200,8 @@ def write_no_camera_gimbal(pkg_ardupilot_gazebo):
     return f"file://{source}", f"file://{target}"
 
 
-def no_camera_robot_launch(arguments, pkg_ardupilot_gazebo, pkg_project_bringup, gimbal):
+def no_camera_robot_launch(arguments, pkg_ardupilot_gazebo, pkg_project_bringup, gimbal,
+                           bridge_config_file=None):
     """Include robot.launch.py exactly as iris.launch.py does, with the variant SDF."""
     gimbal_uri, variant_gimbal_uri = gimbal
     iris_sdf = (
@@ -144,7 +219,7 @@ def no_camera_robot_launch(arguments, pkg_ardupilot_gazebo, pkg_project_bringup,
     forwarded.update(
         {
             "sdf_file": handle.name,
-            "bridge_config_file": str(
+            "bridge_config_file": bridge_config_file or str(
                 Path(pkg_project_bringup) / "config" / "iris_bridge.yaml"
             ),
             "command": "arducopter",
@@ -193,16 +268,27 @@ def generate_launch_description():
 
     def generate_launch_actions(context: LaunchContext, *args, **kwargs):
         variant = select_iris_variant(context.launch_configurations)
+        bridge_variant = select_bridge_variant(context.launch_configurations, variant)
         gimbal = None
+        reduced_bridge = None
         if variant == "iris_no_camera":
             pkg_ardupilot_gazebo = get_package_share_directory("ardupilot_gazebo")
             gimbal = write_no_camera_gimbal(pkg_ardupilot_gazebo)
+        if bridge_variant == "reduced":
+            reduced_bridge = write_reduced_bridge(pkg_project_bringup)
         launch_actions = [
             DeclareLaunchArgument(
                 IRIS_VARIANT_ARGUMENT,
                 default_value=DEFAULT_IRIS_VARIANT,
                 choices=list(IRIS_VARIANTS),
                 description="Iris model variant (iris_no_camera drops the gimbal camera).",
+            ),
+            DeclareLaunchArgument(
+                BRIDGE_VARIANT_ARGUMENT,
+                default_value=DEFAULT_BRIDGE_VARIANT,
+                choices=list(BRIDGE_VARIANTS),
+                description="ROS-Gazebo bridge (reduced: no per-step joint_states/imu, "
+                            "camera or gpsfix; iris_no_camera only).",
             ),
             DeclareLaunchArgument(
                 "namespace",
@@ -288,7 +374,7 @@ def generate_launch_description():
             else:
                 drone = no_camera_robot_launch(
                     drone_launch_arguments, pkg_ardupilot_gazebo,
-                    pkg_project_bringup, gimbal,
+                    pkg_project_bringup, gimbal, reduced_bridge,
                 )
             launch_actions.append(drone)
 

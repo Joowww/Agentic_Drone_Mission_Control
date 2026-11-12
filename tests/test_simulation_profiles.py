@@ -247,8 +247,9 @@ def _assert_readiness(source, tmp_path):
 def _assert_launch(source, profile=TWO_DRONES):
     # Only the two-drone launch offers the optional camera-less Iris variant.
     has_variant = profile is TWO_DRONES
-    runs = ((False, None), (True, None)) + (((False, 'iris_no_camera'),) if has_variant else ())
-    for gui, variant in runs:
+    runs = ((False, None, None), (True, None, None)) + (
+        ((False, 'iris_no_camera', None), (False, 'iris_no_camera', 'reduced')) if has_variant else ())
+    for gui, variant, bridge in runs:
         def include(location, **kwargs):
             return dict(kind='include', location=location,
                         arguments=dict(kwargs.get('launch_arguments', ())),
@@ -270,17 +271,21 @@ def _assert_launch(source, profile=TWO_DRONES):
         tree = ast.parse(source)
         data = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Vehicle'
                 or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) in {
-                    'VEHICLE_PATHS', 'IRIS_VARIANT_ARGUMENT', 'DEFAULT_IRIS_VARIANT', 'IRIS_VARIANTS'}
+                    'VEHICLE_PATHS', 'IRIS_VARIANT_ARGUMENT', 'DEFAULT_IRIS_VARIANT', 'IRIS_VARIANTS',
+                    'BRIDGE_VARIANT_ARGUMENT', 'DEFAULT_BRIDGE_VARIANT', 'BRIDGE_VARIANTS'}
                     for t in n.targets)
-                or isinstance(n, ast.FunctionDef) and n.name == 'select_iris_variant']
+                or isinstance(n, ast.FunctionDef) and n.name in {'select_iris_variant', 'select_bridge_variant'}]
         exec(compile(ast.Module(body=data, type_ignores=[]), '<offline-launch-data>', 'exec'), namespace)
-        written = []
+        written, bridges = [], []
         namespace['write_no_camera_gimbal'] = lambda pkg: written.append(pkg) or ('file://source', 'file://variant')
-        namespace['no_camera_robot_launch'] = lambda arguments, pkg_gazebo, pkg_bringup, gimbal: dict(
+        namespace['write_reduced_bridge'] = lambda pkg: bridges.append(pkg) or '/tmp/reduced.yaml'
+        namespace['no_camera_robot_launch'] = lambda arguments, pkg_gazebo, pkg_bringup, gimbal, bridge_file=None: dict(
             kind='include', location=['no_camera:'+pkg_bringup], arguments=dict(arguments), enabled=True,
-            gimbal=gimbal, pkg_gazebo=pkg_gazebo)
+            gimbal=gimbal, pkg_gazebo=pkg_gazebo, bridge_file=bridge_file)
         factory = _function(source, 'generate_launch_description', namespace)
         configurations = {} if variant is None else {'iris_variant': variant}
+        if bridge is not None:
+            configurations['bridge_variant'] = bridge
         actions = factory()[0](SimpleNamespace(launch_configurations=configurations))
         includes = [a for a in actions if a.get('kind') == 'include']
         gz = [a for a in includes if 'gz_args' in a['arguments']]
@@ -305,17 +310,22 @@ def _assert_launch(source, profile=TWO_DRONES):
                 assert action['location'] == [f'no_camera:/catalog/{profile.launch_package}']
                 assert action['gimbal'] == ('file://source', 'file://variant')
                 assert action['pkg_gazebo'] == '/catalog/ardupilot_gazebo'
+                assert action['bridge_file'] == ('/tmp/reduced.yaml' if bridge == 'reduced' else None)
         assert written == ([] if variant is None else ['/catalog/ardupilot_gazebo'])
+        assert bridges == (['/catalog/ardupilot_gz_bringup'] if bridge == 'reduced' else [])
         declared = [a for a in actions if a.get('kind') == 'declare' and a['args'] == ('iris_variant',)]
+        declared_bridge = [a for a in actions if a.get('kind') == 'declare' and a['args'] == ('bridge_variant',)]
         if has_variant:
             assert len(declared) == 1 and declared[0]['default_value'] == 'iris_with_gimbal'
+            assert len(declared_bridge) == 1 and declared_bridge[0]['default_value'] == 'full'
         else:
-            assert declared == []
+            assert declared == [] and declared_bridge == []
         assert all(a.get('condition') is False for a in actions if a.get('kind') == 'node')
 
 
 def test_reference_catalog_and_bindings():
-    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only', 'two_drones_no_camera'}
+    assert set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only', 'two_drones_no_camera',
+                            'two_drones_nocam_lean_bridge'}
     assert ACTIVE_PROFILE is TWO_DRONES
     assert {v.sitl_executable for v in TWO_DRONES.vehicles} == dict(TWO_DRONES.expected_process_counts).keys()
     assert dict(TWO_DRONES.expected_process_counts) == {'arducopter': len(TWO_DRONES.vehicles)}
@@ -334,6 +344,10 @@ def test_effective_popen_and_gui(tmp_path):
 
 def test_effective_popen_of_the_camera_less_profile(tmp_path):
     _assert_popen(SIM_PROCESSES.read_text(), tmp_path, PROFILES['two_drones_no_camera'])
+
+
+def test_effective_popen_of_the_lean_bridge_profile(tmp_path):
+    _assert_popen(SIM_PROCESSES.read_text(), tmp_path, PROFILES['two_drones_nocam_lean_bridge'])
 
 
 def test_effective_copies_and_backend_gui(tmp_path):

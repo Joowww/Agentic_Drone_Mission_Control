@@ -118,7 +118,24 @@ TWO_DRONES_NO_CAMERA = SimulationProfile(
         "from a temporary copy; installed models are not inspected at runtime"),
 )
 
-PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA)}
+TWO_DRONES_NOCAM_LEAN_BRIDGE = SimulationProfile(
+    name="two_drones_nocam_lean_bridge",
+    launch_package=TWO_DRONES_NO_CAMERA.launch_package,
+    launch_file=TWO_DRONES_NO_CAMERA.launch_file,
+    # Same as two_drones_no_camera; only the ROS-Gazebo bridge drops the per-step
+    # joint_states/imu and the camera/gpsfix entries. Physics and sensors unchanged.
+    fixed_launch_arguments=(*TWO_DRONES_NO_CAMERA.fixed_launch_arguments, "bridge_variant:=reduced"),
+    world=TWO_DRONES_NO_CAMERA.world,
+    vehicles=TWO_DRONES_NO_CAMERA.vehicles,
+    sitl_ports_awaited_before_start=TWO_DRONES_NO_CAMERA.sitl_ports_awaited_before_start,
+    expected_process_counts=TWO_DRONES_NO_CAMERA.expected_process_counts,
+    unverified_offline=(*TWO_DRONES_NO_CAMERA.unverified_offline,
+        "bridge: the launch writes a reduced copy of the installed iris_bridge.yaml; "
+        "the bridged topic set is only observable at runtime"),
+)
+
+PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA,
+                                TWO_DRONES_NOCAM_LEAN_BRIDGE)}
 ACTIVE_PROFILE = TWO_DRONES
 
 
