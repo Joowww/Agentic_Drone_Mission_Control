@@ -320,6 +320,17 @@ def _wall(value):
     return datetime.fromisoformat(value).timestamp()
 
 
+def launch_argv_matches(profile, gui, argv):
+    """The launch root argv is exactly this profile's command (optionally behind its python interpreter)."""
+    expected_argv = ['ros2', 'launch', profile.launch_package, profile.launch_file, *profile.fixed_launch_arguments,
+                     'gui:=' + ('true' if gui else 'false')]
+    argv = list(argv)
+    tail = argv[-len(expected_argv):]
+    return bool(len(tail) == len(expected_argv) and Path(tail[0]).name == 'ros2' and tail[1:] == expected_argv[1:]
+                and (len(argv) == len(expected_argv)
+                     or len(argv) == len(expected_argv) + 1 and Path(argv[0]).name.startswith('python')))
+
+
 def assess_start_close(owner, lease_bytes, operation_bytes, inventory, *, host_boot_id, owner_alive,
                        vehicle_restrictions, other_guards, diagnostic_target, host_roles):
     """Pure eligibility decision for closing ONE ordinary UNCONFIRMED start. Raises VehicleBusy."""
@@ -357,14 +368,7 @@ def assess_start_close(owner, lease_bytes, operation_bytes, inventory, *, host_b
     owned = {row['pid']: row for row in inventory['owned']}
     root = owned.get(root_pid)
     require(root is not None and root['start_ticks'] == root_ticks, 'recorded launch identity not alive (PID reuse or exit)')
-    expected_argv = ['ros2', 'launch', profile.launch_package, profile.launch_file, *profile.fixed_launch_arguments,
-                     'gui:=' + ('true' if lease.get('gui') else 'false')]
-    argv = list(root['argv'])
-    tail = argv[-len(expected_argv):]
-    require(len(tail) == len(expected_argv) and Path(tail[0]).name == 'ros2' and tail[1:] == expected_argv[1:]
-            and (len(argv) == len(expected_argv)
-                 or len(argv) == len(expected_argv) + 1 and Path(argv[0]).name.startswith('python')),
-            'launch root argv differs from the profile')
+    require(launch_argv_matches(profile, lease.get('gui'), root['argv']), 'launch root argv differs from the profile')
     started = _wall(lease['started_at'])
     mtime = inventory.get('launch_state_mtime')
     require(isinstance(mtime, (int, float)) and started - 2 <= mtime <= started + START_BACKEND_TIMEOUT_S + 2,
