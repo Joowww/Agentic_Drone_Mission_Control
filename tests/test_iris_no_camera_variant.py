@@ -223,7 +223,7 @@ def test_variant_argument_is_declared_with_the_original_default():
 
 def test_existing_profiles_keep_launching_the_original_model():
     for profile in PROFILES.values():
-        if profile.name != "two_drones_no_camera":
+        if profile.name not in {"two_drones_no_camera", "two_drones_nocam_lean_bridge"}:
             assert not any(a.startswith("iris_variant:=") for a in profile.fixed_launch_arguments), profile.name
     assert TWO_DRONES.fixed_launch_arguments == ("rviz:=false",)
     assert ACTIVE_PROFILE is TWO_DRONES and get_profile() is TWO_DRONES
