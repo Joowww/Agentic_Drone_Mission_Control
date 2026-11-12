@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 import tools.mission_execution_gate as execution_gate
+from tests.active_simulation_fakes import install as install_bound
 
 
 @pytest.fixture(autouse=True)
@@ -44,11 +45,7 @@ def test_blocks_mission_not_approved(monkeypatch):
         fake_validate_mission_file,
     )
 
-    monkeypatch.setattr(
-        execution_gate,
-        "check_simulation_ready",
-        fake_check_simulation_ready,
-    )
+    install_bound(monkeypatch, execution_gate, fake_check_simulation_ready)
 
     result = execution_gate.check_mission_execution_ready(
         "unsafe.json"
@@ -93,11 +90,7 @@ def test_blocks_approved_mission_when_simulation_not_ready(
         fake_validate_mission_file,
     )
 
-    monkeypatch.setattr(
-        execution_gate,
-        "check_simulation_ready",
-        fake_check_simulation_ready,
-    )
+    install_bound(monkeypatch, execution_gate, fake_check_simulation_ready)
 
     result = execution_gate.check_mission_execution_ready(
         "safe.json"
@@ -141,11 +134,7 @@ def test_authorizes_approved_mission_when_simulation_ready(
         fake_validate_mission_file,
     )
 
-    monkeypatch.setattr(
-        execution_gate,
-        "check_simulation_ready",
-        fake_check_simulation_ready,
-    )
+    install_bound(monkeypatch, execution_gate, fake_check_simulation_ready)
 
     result = execution_gate.check_mission_execution_ready(
         "safe.json"

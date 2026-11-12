@@ -1,4 +1,5 @@
 """Offline binding/commands/worker/exclusion contracts; no live MCP or ROS/Docker."""
+from tests.active_simulation_fakes import install as install_bound
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
@@ -35,7 +36,7 @@ def system(tmp_path, monkeypatch):
     monkeypatch.setattr("subprocess.run", Mock(side_effect=AssertionError("No Docker or subprocess")))
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
-    monkeypatch.setattr(graph, "check_simulation_ready", Mock(return_value={"ready": True}))
+    install_bound(monkeypatch, graph, Mock(return_value={"ready": True}))
     monkeypatch.setattr(executor, "check_mission_execution_ready", Mock(return_value={"execution_authorized": True}))
     paths = {}
     for logical in ("drone_01", "drone_02"):
@@ -391,7 +392,7 @@ def test_registered_sync_executor_resolves_mission_instead_of_forcing_v1(system,
 
 def test_registered_execution_gate_reports_v2_and_unknown_id_without_readiness(system, monkeypatch):
     import tools.mission_execution_gate as gate
-    ready = Mock(return_value={"ready": True}); monkeypatch.setattr(gate, "check_simulation_ready", ready)
+    ready = Mock(return_value={"ready": True}); install_bound(monkeypatch, gate, ready)
     result = registered("check_mission_execution_ready", {"mission_path": str(system[0]["drone_02"])})
     assert result["vehicle_id"] == "drone_02" and result["simulated_vehicle"] == "v2"
     assert result["execution_authorized"] is True

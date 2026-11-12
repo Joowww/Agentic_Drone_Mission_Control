@@ -30,7 +30,7 @@ def storage(tmp_path, monkeypatch):
     monkeypatch.setattr(revisions, "REVISION_ROOT", tmp_path / "revisions")
     monkeypatch.setattr(jobs, "RUN_ROOT", tmp_path / "runs")
     doubles = []
-    for module, attribute in ((graph, "check_simulation_ready"), (graph, "execute_approved_mission"),
+    for module, attribute in ((graph, "check_bound_simulation_ready"), (graph, "execute_approved_mission"),
                               (jobs.subprocess, "Popen")):
         double = Mock(side_effect=AssertionError("No infrastructure or flight in draft planning"))
         monkeypatch.setattr(module, attribute, double)

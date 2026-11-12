@@ -17,7 +17,7 @@ def test_timeout_preserves_real_partial_output(tmp_path, monkeypatch):
     monkeypatch.setattr(status, 'CHECK_SCRIPT', script)
     monkeypatch.setattr(status, 'PROJECT_ROOT', tmp_path)
     monkeypatch.setattr(status, 'READINESS_TIMEOUT_S', 0.5)
-    result = status.check_simulation_ready()
+    result = status.check_simulation_ready('two_drones')
     assert result['ready'] is False and result['status'] == 'ERROR'
     assert result['return_code'] is None
     assert result['timed_out'] and result['partial_output']
@@ -41,7 +41,7 @@ def test_timeout_preserves_real_partial_output(tmp_path, monkeypatch):
 def test_timeout_is_never_ready_even_if_output_looks_successful(monkeypatch, stdout, stderr, expected):
     run = Mock(side_effect=subprocess.TimeoutExpired('fake-check', 180, output=stdout, stderr=stderr))
     monkeypatch.setattr(status.subprocess, 'run', run)
-    result = status.check_simulation_ready()
+    result = status.check_simulation_ready('two_drones')
     assert result['ready'] is False and result['return_code'] is None
     assert result['stdout'] == expected
     assert result['timeout_s'] == 180 == run.call_args.kwargs['timeout']
@@ -52,7 +52,7 @@ def test_timeout_is_never_ready_even_if_output_looks_successful(monkeypatch, std
 def test_normal_return_contract_and_timeout_unchanged(monkeypatch, code, ready):
     run = Mock(return_value=subprocess.CompletedProcess('fake-check',code,'check output\n',''))
     monkeypatch.setattr(status.subprocess, 'run',run)
-    result=status.check_simulation_ready()
+    result=status.check_simulation_ready('two_drones')
     assert result['ready'] is ready and result['return_code']==code
     assert result['output']=='check output'
     assert run.call_args.kwargs['timeout']==180

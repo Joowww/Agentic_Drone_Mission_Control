@@ -1,4 +1,5 @@
 """Offline ordered jobs, actual workflow/analysis/locks, no Docker/ROS/LLM."""
+from tests.active_simulation_fakes import install as install_bound
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
@@ -41,7 +42,7 @@ def system(tmp_path, monkeypatch):
     spawn = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(seq.subprocess, "Popen", spawn)
     readiness = Mock(return_value={"ready": True})
-    monkeypatch.setattr(graph, "check_simulation_ready", readiness)
+    install_bound(monkeypatch, graph, readiness)
     order, contexts = [], []
     @locks.serialized_execution
     def execute(path, *, vehicle, progress):

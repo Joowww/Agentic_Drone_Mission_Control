@@ -24,7 +24,9 @@ from tools.simulation_mission_executor import (
     _execution_compatibility_errors,
     execute_approved_mission,
 )
-from tools.simulation_status import check_simulation_ready
+from tools.active_simulation import (expected_simulation, resolve_active_simulation, same_simulation,
+                                     vehicle_in_binding)
+from tools.simulation_status import check_bound_simulation_ready
 from tools.simulated_vehicle import resolve_mission_vehicle, checked_selection
 
 
@@ -130,13 +132,20 @@ def validate_node(state: VirtualPreflightState) -> dict:
 
 @step("check_readiness")
 def readiness_node(state: VirtualPreflightState) -> dict:
-    readiness = check_simulation_ready()
+    # Readiness of the START actually running, with its own profile (J4).
+    readiness = check_bound_simulation_ready()
     if readiness.get("ready") is not True:
         return {"readiness": readiness, "status": "BLOCKED", "reasons": [
             "Simulation is not ready; no automatic start or restart.",
             str(readiness.get("message", "No readiness evidence.")),
         ]}
-    return {"readiness": readiness}
+    binding = readiness.get("binding")
+    selection = state.get("vehicle_selection") or {}
+    if not vehicle_in_binding(binding, selection.get("vehicle_id"), selection.get("simulated_vehicle")):
+        return {"readiness": readiness, "simulation_binding": binding, "status": "BLOCKED", "reasons": [
+            f"{selection.get('vehicle_id')}/{selection.get('simulated_vehicle')} is not a vehicle of the running "
+            f"profile {(binding or {}).get('profile')}."]}
+    return {"readiness": readiness, "simulation_binding": binding}
 
 
 @step("compatibility")
@@ -160,13 +169,24 @@ def _snapshot_matches(state: VirtualPreflightState) -> bool:
 def execute_node(state: VirtualPreflightState) -> dict:
     if not _snapshot_matches(state):
         return {"status": "ERROR", "reasons": ["Mission snapshot changed before execution."]}
+    # Bind again immediately before any effect: the simulation checked for
+    # readiness must still be the one running (same START, launch, vehicles).
+    bound = state.get("simulation_binding")
+    current = resolve_active_simulation()
+    if not same_simulation(bound, current):
+        return {"status": "BLOCKED", "reasons": [
+            "The running simulation is no longer the one checked for readiness; nothing executed.",
+            *current.get("reasons", [])]}
     execution = {"execution_attempted": True, "execution_started_at": utc_now()}
     # Persist intent before calling a potentially long-running executor. If the
     # process dies, RUNNING is evidence of an unfinished run, never PASSED.
     persist_report({**state, **execution, "stage": "execute"})
     try:
-        raw = execute_approved_mission(state["snapshot_path"],
-                                      vehicle=state["vehicle_selection"]["simulated_vehicle"], progress=False)
+        # The executor's own gate re-checks readiness inside this scope and must
+        # observe this same simulation, or it blocks before arming.
+        with expected_simulation(bound):
+            raw = execute_approved_mission(state["snapshot_path"],
+                                          vehicle=state["vehicle_selection"]["simulated_vehicle"], progress=False)
     except Exception as exc:
         return {**execution, "execution_finished_at": utc_now(), "status": "ERROR",
                 "reasons": [f"Executor raised {type(exc).__name__}: {exc}; outcome unknown."]}
