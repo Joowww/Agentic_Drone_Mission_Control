@@ -7,6 +7,7 @@ import traceback
 from uuid import uuid4
 
 from models.mission_definition import MissionDefinition
+from tools.active_simulation import binding_identity, expected_simulation
 from tools import preflight_sequences as seq
 from tools import virtual_preflight_jobs as jobs
 from tools.virtual_preflight_worker import run_worker
@@ -65,6 +66,7 @@ def run_coordinator(sequence_id, launch_token):
                or c["validation"]["errors"] for c in checks):
             return finish("BLOCKED", ["Both missions must pass deterministic validation and compatibility before any child."])
 
+        pinned_simulation = None
         for index, child in enumerate(plan["children"]):
             seq.load(sequence_id)  # verify BOTH immutable snapshots and queued/finished child inputs again
             if index:
@@ -72,6 +74,10 @@ def run_coordinator(sequence_id, launch_token):
                 if (not safe or previous["report"]["status"] != "PASSED"
                         or previous["report_sha256"] != op["children"][0]["report_sha256"]):
                     raise ValueError("First child's final evidence changed; second child forbidden")
+                # J4: the second child must run on the simulation (START, launch, vehicles) the first flew in.
+                pinned_simulation = previous["report"].get("simulation_binding")
+                if binding_identity(pinned_simulation) is None:
+                    return finish("BLOCKED", ["First child recorded no bound simulation; second child not started."])
             with file_mutex(jobs.RUN_ROOT / "admission.lock"):
                 child_root = jobs.run_directory(child["run_id"])
                 job = jobs.read_json(child_root / "job.json", jobs.RUN_ROOT)
@@ -88,7 +94,11 @@ def run_coordinator(sequence_id, launch_token):
             # No reusable ambient flight authority spans these calls: run_worker creates/revokes each scope.
             with (child_root / "worker.log").open("a", encoding="utf-8") as log:
                 with redirect_stdout(log), redirect_stderr(log):
-                    done = run_worker(child["run_id"], token)
+                    if pinned_simulation is None:
+                        done = run_worker(child["run_id"], token)
+                    else:
+                        with expected_simulation(pinned_simulation):
+                            done = run_worker(child["run_id"], token)
             if not done:
                 raise ValueError("Child worker failed/disappeared or refused its claim; no next flight")
             seq.load(sequence_id)

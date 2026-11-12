@@ -597,13 +597,21 @@ def test_lifecycle_default_records_profile_and_transmits_it_to_backend(tmp_path,
     assert captured[0][1]['env']['TFG_SIM_PROFILE'] == 'two_drones'
 
 
-def test_readiness_python_default_passes_explicit_profile(monkeypatch):
+def test_readiness_has_no_default_profile_and_passes_the_explicit_one(monkeypatch):
     from tools import simulation_status as status
+    from tools import active_simulation
     run = Mock(return_value=SimpleNamespace(returncode=0,stdout='offline ready',stderr=''))
     monkeypatch.setattr(status.subprocess, 'run', run)
+    # J4: without a profile it is the readiness of the bound START, never an implicit two_drones.
+    monkeypatch.setattr(active_simulation, 'resolve_active_simulation',
+                        lambda: {'status': 'BLOCKED', 'reasons': ['no START in force']})
     result = status.check_simulation_ready()
-    assert result['ready'] and result['profile']=='two_drones'
-    assert run.call_args.kwargs['env']['TFG_SIM_PROFILE']=='two_drones'
+    assert result['ready'] is False and result['stage'] == 'ACTIVE_SIMULATION' and 'profile' not in result
+    run.assert_not_called()
+    for name in ('two_drones', 'one_drone_no_camera'):
+        result = status.check_simulation_ready(name)
+        assert result['ready'] and result['profile'] == name
+        assert run.call_args.kwargs['env']['TFG_SIM_PROFILE'] == name
 
 
 def test_backend_profile_must_match_protected_lease(monkeypatch):

@@ -23,6 +23,7 @@ class VirtualPreflightState(TypedDict, total=False):
     reasons: list[str]
     validation: dict | None
     readiness: dict | None
+    simulation_binding: dict | None
     compatibility_errors: list[str]
     executor_result: object
     execution_attempted: bool

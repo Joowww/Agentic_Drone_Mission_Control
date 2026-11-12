@@ -1,4 +1,5 @@
 """Read-only lineage queries and admission metadata; all infrastructure is doubled."""
+from tests.active_simulation_fakes import install as install_bound
 import asyncio
 import importlib
 import json
@@ -30,7 +31,9 @@ def storage(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "RUN_ROOT", tmp_path / "runs")
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
-    monkeypatch.setattr(graph, "check_simulation_ready", Mock(return_value={"ready": False}))
+    readiness = Mock(return_value={"ready": False})
+    install_bound(monkeypatch, graph, readiness)
+    monkeypatch.setattr(graph, "readiness_probe", readiness, raising=False)  # the doubled readiness, for assertions
     monkeypatch.setattr(graph, "execute_approved_mission", Mock(side_effect=AssertionError("No flight")))
     return tmp_path, spawned
 
@@ -81,7 +84,7 @@ def test_state_reads_version_validation_plan_without_revalidation_or_side_effect
     assert state["readiness_now"] == "UNKNOWN_NOT_CHECKED"
     assert state["consent"] == "NOT_GRANTED_BY_THIS_QUERY"
     assert tree(storage[0]) == before and restriction() is None
-    graph.check_simulation_ready.assert_not_called()
+    graph.readiness_probe.assert_not_called()
     graph.execute_approved_mission.assert_not_called()
     storage[1].assert_not_called()
 

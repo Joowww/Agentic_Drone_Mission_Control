@@ -1,4 +1,5 @@
 """Offline workflow tests: real validation/graph, fake readiness and executor."""
+from tests.active_simulation_fakes import install as install_bound
 from copy import deepcopy
 from datetime import datetime
 import hashlib
@@ -61,7 +62,7 @@ def environment(tmp_path, monkeypatch):
     source.write_bytes(EXAMPLE.read_bytes())
     ready = Mock(return_value={"ready": True, "status": "READY"})
     execute = Mock(side_effect=lambda path, **kwargs: completed_result(load_mission_json(path)))
-    monkeypatch.setattr(workflow, "check_simulation_ready", ready)
+    install_bound(monkeypatch, workflow, ready)
     monkeypatch.setattr(workflow, "execute_approved_mission", execute)
     return source, ready, execute
 

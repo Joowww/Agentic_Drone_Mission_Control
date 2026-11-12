@@ -3,6 +3,7 @@
 Sequences run through the real admission, coordinator, workflow and verification on temporary roots;
 only readiness and the executor are synthetic doubles. Nothing here is a flown mission.
 """
+from tests.active_simulation_fakes import install as install_bound
 from copy import deepcopy
 import contextlib
 import hashlib
@@ -123,7 +124,7 @@ def scenario(tmp_path, monkeypatch):
     spawn = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(seq.subprocess, "Popen", spawn)
     readiness = Mock(return_value={"ready": True})
-    monkeypatch.setattr(graph, "check_simulation_ready", readiness)
+    install_bound(monkeypatch, graph, readiness)
 
     @locks.serialized_execution
     def execute(path, *, vehicle, progress):
