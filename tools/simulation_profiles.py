@@ -134,8 +134,23 @@ TWO_DRONES_NOCAM_LEAN_BRIDGE = SimulationProfile(
         "the bridged topic set is only observable at runtime"),
 )
 
+ONE_DRONE_NO_CAMERA = SimulationProfile(
+    name="one_drone_no_camera",
+    launch_package=TWO_DRONES_NO_CAMERA.launch_package,
+    launch_file=TWO_DRONES_NO_CAMERA.launch_file,
+    # two_drones_no_camera (full bridge) with drone2 left out: drone1/v1 only,
+    # same world, physics, model, SITL parameters and single DDS agent.
+    fixed_launch_arguments=(*TWO_DRONES_NO_CAMERA.fixed_launch_arguments, "drone_count:=1"),
+    world=TWO_DRONES_NO_CAMERA.world,
+    vehicles=TWO_DRONES_NO_CAMERA.vehicles[:1],
+    sitl_ports_awaited_before_start=TWO_DRONES_NO_CAMERA.sitl_ports_awaited_before_start[:1],
+    expected_process_counts=(("arducopter", 1),),
+    unverified_offline=(*TWO_DRONES_NO_CAMERA.unverified_offline,
+        "drone_count: that only drone1 is spawned is only observable at runtime"),
+)
+
 PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA,
-                                TWO_DRONES_NOCAM_LEAN_BRIDGE)}
+                                TWO_DRONES_NOCAM_LEAN_BRIDGE, ONE_DRONE_NO_CAMERA)}
 ACTIVE_PROFILE = TWO_DRONES
 
 
