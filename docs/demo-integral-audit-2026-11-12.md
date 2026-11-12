@@ -223,4 +223,12 @@ Solo después de las etapas 1–5 y 7, con los requisitos del rover resueltos.
 | `test_agri_ground_joint::test_lost_admission_reply_is_recovered…` | Aceptación `FAILED` en lugar de `VERIFIED`, una vez en una suite completa | El arnés usa cinemática sintética, pero el ejecutor del rover tiene límites en tiempo real (finalización de 5 s y vigilancia del *worker*), sensibles a la carga | Pendiente. Pasa sola 5 de 5 veces |
 | `test_rover_pulse_integration::…[hold_reject]` | `assert 0 == 1` (no se encontró la entrada esperada) una vez en una suite completa | Mismo tipo: actor con tiempo real bajo carga | Pendiente. Pasa sola 5 de 5 veces (8 de 8 parámetros) |
 
-Ninguna toca J4, los perfiles ni el launch. Siguen sin resolver y no se deben considerar arreglados porque pasen aisladas.
+**Reproducción offline del 12/11** (`/home/joelm/TFG/recovery-evidence-2026-11-12-j4/intermittents-under-load*.txt`):
+- **Con la CPU saturada** (14 bucles de CPU en 16 hilos), las dos pruebas juntas fallaron en 5 de 10 repeticiones, y después en 2 de 6.
+- **En reposo:** 5 de 5 aprobadas.
+- **La aserción que falla en `test_rover_pulse_integration`** (parámetros `None`, `identity` y `hold_reject`) espera exactamente **un** comando de velocidad hacia delante. Bajo carga hubo **0**: el actor del rover no tuvo margen de tiempo real y no emitió el pulso. El producto falla **del lado seguro** (sin movimiento). Es la prueba la que depende del tiempo.
+- **En la suite completa** sobre el árbol de J4 (`full-suite-2`): 5.495 aprobadas, sin ninguna de las dos intermitencias.
+
+Ninguna toca J4, los perfiles ni el launch. Siguen sin resolver y no se deben considerar arreglados porque pasen
+aisladas. La corrección propuesta, sin aplicar: hacer deterministas sus relojes o tiempos límite en el arnés, sin
+relajar las aserciones del producto.
