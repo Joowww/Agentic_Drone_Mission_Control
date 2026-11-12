@@ -97,6 +97,22 @@ REDUCED_BRIDGE_KEEPS = ("clock", "odometry", "gz/tf", "gz/tf_static", "air_press
 BRIDGE_ENTRY_KEYS = ("ros_topic_name", "gz_topic_name", "ros_type_name", "gz_type_name", "direction")
 
 
+# Optional number of drones, for cost-per-vehicle measurements. The default
+# keeps both drones. "1" keeps only drone1 (instance 0, sysid 1, the single DDS
+# agent): drone2 is not spawned and no second SITL is started.
+DRONE_COUNT_ARGUMENT = "drone_count"
+DEFAULT_DRONE_COUNT = "2"
+DRONE_COUNTS = ("1", DEFAULT_DRONE_COUNT)
+
+
+def select_drone_count(launch_configurations):
+    """Return how many of the declared robots to launch (prefix of the list)."""
+    count = launch_configurations.get(DRONE_COUNT_ARGUMENT, DEFAULT_DRONE_COUNT)
+    if count not in DRONE_COUNTS:
+        raise ValueError(f"Unknown {DRONE_COUNT_ARGUMENT} {count!r}; expected one of {DRONE_COUNTS}")
+    return int(count)
+
+
 def select_bridge_variant(launch_configurations, iris_variant):
     """Return the requested bridge; reduced is only valid with iris_no_camera."""
     variant = launch_configurations.get(BRIDGE_VARIANT_ARGUMENT, DEFAULT_BRIDGE_VARIANT)
@@ -269,6 +285,7 @@ def generate_launch_description():
     def generate_launch_actions(context: LaunchContext, *args, **kwargs):
         variant = select_iris_variant(context.launch_configurations)
         bridge_variant = select_bridge_variant(context.launch_configurations, variant)
+        drone_count = select_drone_count(context.launch_configurations)
         gimbal = None
         reduced_bridge = None
         if variant == "iris_no_camera":
@@ -289,6 +306,12 @@ def generate_launch_description():
                 choices=list(BRIDGE_VARIANTS),
                 description="ROS-Gazebo bridge (reduced: no per-step joint_states/imu, "
                             "camera or gpsfix; iris_no_camera only).",
+            ),
+            DeclareLaunchArgument(
+                DRONE_COUNT_ARGUMENT,
+                default_value=DEFAULT_DRONE_COUNT,
+                choices=list(DRONE_COUNTS),
+                description="Number of drones (1 keeps only drone1/v1).",
             ),
             DeclareLaunchArgument(
                 "namespace",
@@ -321,7 +344,7 @@ def generate_launch_description():
             ),
         ]
 
-        for i, robot in enumerate(robots):
+        for i, robot in enumerate(robots[:drone_count]):
             instance = i
             sysid = i + 1
 
