@@ -1,5 +1,5 @@
 """Offline detached-job orchestration: Popen, flight and readiness are doubles."""
-from tests.active_simulation_fakes import install as install_bound
+from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib
@@ -30,7 +30,7 @@ def admitted(tmp_path, monkeypatch):
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
     install_bound(monkeypatch, graph, Mock(side_effect=AssertionError("No real readiness")))
-    monkeypatch.setattr(graph, "execute_approved_mission", Mock(side_effect=AssertionError("No real flight")))
+    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No real flight")), attributed=False)
     return source, spawned
 
 
@@ -227,7 +227,7 @@ def test_worker_uses_real_graph_and_same_snapshot_gate_and_analysis(admitted, mo
            "vehicle": "v1", "vehicle_id": "drone_01"}
     execute = Mock(return_value=raw)
     install_bound(monkeypatch, graph, lambda: {"ready": True})
-    monkeypatch.setattr(graph, "execute_approved_mission", execute)
+    install_executor(monkeypatch, graph, execute, attributed=True)
     assert run_admitted(result, admitted)
     status = jobs.get_virtual_preflight(run_id=result["run_id"])
     assert status["result_status"] == "BLOCKED"

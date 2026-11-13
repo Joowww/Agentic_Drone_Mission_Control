@@ -33,12 +33,35 @@ class FlightControlError(RuntimeError):
     """Raised when a ROS2/ArduPilot command cannot be completed."""
 
 
+def _bound_target_for(command: str):
+    """J4 transport binding: every command needs the attempt's FlightTarget, must address only its /ap/vN namespace
+    and the target must still be the newest FINISHED lifecycle START. Refusals happen before anything is sent."""
+    from tools.active_simulation import TargetNotCurrent, assert_target_current, current_flight_target
+    target = current_flight_target()
+    if target is None:
+        raise FlightControlError("No bound flight target for this attempt; command not sent.")
+    namespaces = set(re.findall(r"/ap/(v\d+)/", command))
+    if namespaces != {target.interface}:
+        raise FlightControlError(
+            f"Command addresses {sorted(namespaces)}, not the authorized {target.interface}; command not sent.")
+    try:
+        assert_target_current(target)
+    except TargetNotCurrent as exc:
+        raise FlightControlError(f"Authorized simulation is no longer running: {exc}; command not sent.") from exc
+    return target
+
+
 def _run_ros_command(
     command: str,
     *,
     timeout_seconds: int = 30,
 ) -> str:
+    from tools.active_simulation import GUARD_EXIT, target_guard_script
+    target = _bound_target_for(command)
+    # The guard runs in the SAME exec, inside the exact container (by ID, not by name), right before ROS:
+    # if the authorized launch or SITL process was replaced, nothing is sent.
     full_command = f"""
+{target_guard_script(target)}
 {ROS_SETUP}
 {command}
 """
@@ -46,14 +69,14 @@ def _run_ros_command(
     started = time.monotonic()
     diagnostic = {"command": command, "started_at_utc": datetime.now(timezone.utc).isoformat(),
                   "timeout_seconds": timeout_seconds, "return_code": None, "output": None,
-                  "clock": "HOST_UTC_AND_MONOTONIC"}
+                  "clock": "HOST_UTC_AND_MONOTONIC", "flight_target": target.as_dict()}
     last_ros_call.set(diagnostic)
     try:
         result = subprocess.run(
             [
                 "docker",
                 "exec",
-                CONTAINER,
+                target.container_id,
                 "bash",
                 "-lc",
                 full_command,
@@ -85,6 +108,11 @@ def _run_ros_command(
     diagnostic.update(return_code=result.returncode, output=output[-8192:],
                       output_truncated=len(output)>8192, elapsed_wall_seconds=time.monotonic()-started,
                       finished_at_utc=datetime.now(timezone.utc).isoformat())
+    if result.returncode == GUARD_EXIT:
+        error = FlightControlError("Authorized launch/SITL no longer present in the target container; "
+                                   "command not sent.")
+        error.diagnostic = diagnostic
+        raise error
     if result.returncode != 0:
         error = FlightControlError(f"ROS2 command failed with return code {result.returncode}:\n{output}")
         error.diagnostic = diagnostic

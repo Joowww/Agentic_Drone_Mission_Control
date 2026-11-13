@@ -55,8 +55,12 @@ def inventory(profile="one_drone_no_camera", *, root_pid=100, root_ticks=5000, t
         rows.append({"pid": 300 + n, "ppid": root_pid, "start_ticks": 5200 + n, "profile_tag": tag or profile,
                      "argv": ["/root/ardu_ws/install/ros_gz_bridge/lib/ros_gz_bridge/parameter_bridge",
                               "--ros-args", "-r", f"__ns:=/{v.robot_name}", "--params-file", "/tmp/p"]})
+    agent = {"pid": 400, "ppid": root_pid, "start_ticks": 5300, "profile_tag": tag or profile,
+             "argv": ["/root/ardu_ws/install/micro_ros_agent/lib/micro_ros_agent/micro_ros_agent", "udp4",
+                      "--port", "2019"]}
+    rows.append(agent)
     rows = [r for r in rows if r["pid"] not in drop] + list(extra)
-    return {"boot_id": BOOT, "owned": rows, "ambiguous": [], "agents": [],
+    return {"boot_id": BOOT, "owned": rows, "ambiguous": [], "agents": [dict(agent)] if 400 not in drop else [],
             "state_files": {active.LAUNCH_STATE: json.dumps({"project": active.PROJECT,
                                                              "identities": [[root_pid, root_ticks]]})},
             "launch_state_mtime": STATE_MTIME, "container_init_ticks": 10, "pid_file": str(root_pid)}
@@ -272,7 +276,7 @@ def test_second_launch_root_is_blocked(world):
     other = dict(world.inv["owned"][0], pid=900, ppid=1, start_ticks=7000)
     world.inv["owned"].append(other)
     b = world.resolve()
-    assert b["status"] == "BLOCKED" and "More than one" in b["reasons"][0]
+    assert b["status"] == "BLOCKED" and "outside the recorded launch tree: [900]" in b["reasons"][0]
 
 
 def test_recorded_launch_state_with_two_identities_is_blocked(world):

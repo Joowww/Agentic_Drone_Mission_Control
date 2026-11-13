@@ -108,6 +108,10 @@ def run_coordinator(sequence_id, launch_token):
             if (job["job_state"] != "FINISHED" or not safe or not guard
                     or guard["owner_id"] != sequence_id or guard["plan_sha256"] != op["plan_sha256"]
                     or restriction() != guard):
+                child_report = verified["report"]
+                if child_report.get("status") == "ERROR":
+                    op["children"][index].update(result_status="ERROR",
+                                                 report_sha256=verified["report_sha256"])
                 raise VehicleBusy("No consistent final child/landing/release evidence; sequence stays restricted")
             report = verified["report"]
             op["children"][index].update(state="FINISHED", result_status=report["status"],

@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import tools.simulation_mission_executor as executor
+from tests.active_simulation_fakes import accept_current, authorized_gate
 
 
 def test_blocked_gate_never_commands_vehicle(
@@ -39,15 +40,14 @@ def test_blocked_gate_never_commands_vehicle(
 
 
 def test_unsupported_action_is_blocked(
-    monkeypatch,
-):
+    monkeypatch, tmp_path):
+    mission_file = tmp_path / "mission.json"
+    mission_file.write_text("{}")
+    accept_current(monkeypatch)
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(
@@ -77,7 +77,7 @@ def test_unsupported_action_is_blocked(
     )
 
     result = executor.execute_approved_mission(
-        "mission.json"
+        str(mission_file)
     )
 
     assert result["success"] is False
@@ -90,15 +90,14 @@ def test_unsupported_action_is_blocked(
 
 
 def test_successful_navigation_mission(
-    monkeypatch,
-):
+    monkeypatch, tmp_path):
+    mission_file = tmp_path / "mission.json"
+    mission_file.write_text("{}")
+    accept_current(monkeypatch)
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(
@@ -244,7 +243,7 @@ def test_successful_navigation_mission(
     )
 
     result = executor.execute_approved_mission(
-        "mission.json"
+        str(mission_file)
     )
 
     assert result["success"] is True
@@ -264,17 +263,16 @@ def test_successful_navigation_mission(
 
 
 def test_failure_after_arm_attempts_landing(
-    monkeypatch,
-):
+    monkeypatch, tmp_path):
+    mission_file = tmp_path / "mission.json"
+    mission_file.write_text("{}")
+    accept_current(monkeypatch)
     landing_called = False
 
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(
@@ -399,7 +397,7 @@ def test_failure_after_arm_attempts_landing(
     )
 
     result = executor.execute_approved_mission(
-        "mission.json"
+        str(mission_file)
     )
 
     assert result["success"] is False

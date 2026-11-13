@@ -9,7 +9,7 @@ from tools.simulated_vehicle import recorded_report_selection
 from tools import virtual_preflight_jobs as jobs
 from tools.vehicle_execution_lock import (
     atomic_json, execution_scope, file_mutex, mark_uncertain, process_identity,
-    release, safe_executor_exit, utc_now,
+    release, safe_preflight_exit, utc_now,
     sequence_restriction,
 )
 
@@ -57,9 +57,8 @@ def run_worker(run_id, launch_token=None):
             raise ValueError("Worker report mission hash differs from its admission")
         job.update(job_state="FINISHED", phase=report.get("stage"), finished_at=utc_now())
         atomic_json(directory / "job.json", job)
-        if (report.get("status") in jobs.TERMINAL and report.get("report_persisted") is True
-                and (report.get("execution_attempted") is False
-                     or safe_executor_exit(report.get("executor_result"), selection=selected))):
+        if safe_preflight_exit(report, selection=selected, run_id=run_id,
+                               mission_sha256=job["input_sha256"]):
             release(run_id, vehicle)
         else:
             mark_uncertain(run_id, vehicle)
