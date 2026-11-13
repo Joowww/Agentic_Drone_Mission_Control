@@ -1,5 +1,5 @@
 """Offline ordered jobs, actual workflow/analysis/locks, no Docker/ROS/LLM."""
-from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
+from tests.active_simulation_fakes import accept_current, authorized_gate, install as install_bound, install_executor
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
@@ -53,7 +53,7 @@ def system(tmp_path, monkeypatch):
         result.update(vehicle=vehicle, vehicle_id=load_mission_json(path).vehicle.vehicle_id)
         return result
     flight = Mock(side_effect=execute)
-    install_executor(monkeypatch, graph, flight)
+    install_executor(monkeypatch, graph, flight, attributed=True)
     return SimpleNamespace(paths=paths, spawn=spawn, flight=flight, order=order, contexts=contexts,
                            readiness=readiness, execute=execute)
 
@@ -287,9 +287,10 @@ def test_registered_mcp_schema_dispatch_summary_detail_and_bad_ids_are_readonly(
 def test_actual_executor_and_its_internal_gate_are_reused_for_both_children(system, monkeypatch):
     from tests.test_simulated_vehicle_selection import controls
     spies, _ = controls(monkeypatch)
+    accept_current(monkeypatch)
     gate = Mock(return_value=authorized_gate())
     monkeypatch.setattr(executor, "check_mission_execution_ready", gate)
-    install_executor(monkeypatch, graph, executor.execute_approved_mission)
+    monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     admitted = start(system); assert run(system, admitted)
     assert gate.call_count == 2 and system.readiness.call_count == 2
     for double in spies.values():

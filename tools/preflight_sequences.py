@@ -93,14 +93,14 @@ def load(sequence_id):
 def verified_child(child):
     # Reuse full report/snapshot/analysis verification, not a PASSED label alone.
     from planning.verified_preflight import verified_source
-    from tools.vehicle_execution_lock import safe_executor_exit
+    from tools.vehicle_execution_lock import safe_preflight_exit
     verified = verified_source(child["run_id"])
     report = verified["report"]
     if (verified["mission_sha256"] != child["mission_sha256"]
             or report.get("vehicle_selection") != child["vehicle_selection"]):
         raise ValueError("Child final report differs from authorized plan")
-    safe = (report.get("execution_attempted") is False
-            or safe_executor_exit(report.get("executor_result"), selection=child["vehicle_selection"]))
+    safe = safe_preflight_exit(report, selection=child["vehicle_selection"], run_id=child["run_id"],
+                               mission_sha256=child["mission_sha256"])
     return verified, safe
 
 

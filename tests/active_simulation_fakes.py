@@ -6,7 +6,9 @@ test an explicit binding instead of weakening the graph or the gate.
 """
 from unittest.mock import Mock
 
-from tools.active_simulation import BOUND, SCHEMA, TargetNotCurrent, flight_target
+from tools.vehicle_execution_lock import flight_attempt_identity, flight_closure_observed
+
+from tools.active_simulation import BOUND, SCHEMA, TargetNotCurrent, expected_simulation_binding, flight_target
 
 DEFAULT_OWNER = "00000000-0000-4000-8000-0000000000aa"
 TWO_DRONE_VEHICLES = (("drone_01", "v1", "drone1"), ("drone_02", "v2", "drone2"))
@@ -54,15 +56,24 @@ def install(monkeypatch, module, readiness, binding=None):
     return binding
 
 
-def install_executor(monkeypatch, module, executor):
+def install_executor(monkeypatch, module, executor, *, attributed):
     """A doubled executor stamps its successful result with the attempt's flight target, exactly as the real
-    executor does, from the binding the test resolver reports at call time."""
-    def stamp(raw, vehicle):
-        if isinstance(raw, dict) and raw.get("success") and "flight_target" not in raw:
-            binding = module.resolve_active_simulation()
-            vehicle_id = next((v["vehicle_id"] for v in binding.get("vehicles", []) if v["interface"] == vehicle), None)
-            if vehicle_id is not None:
-                raw = {**raw, "flight_target": flight_target(binding, vehicle_id, vehicle).as_dict()}
+    executor does, from the expected binding captured before invoking the test double."""
+    if not attributed:
+        monkeypatch.setattr(module, "execute_approved_mission", executor)
+        return executor
+
+    def stamped_call(path, *args, vehicle, **kwargs):
+        binding = expected_simulation_binding()
+        attempt = flight_attempt_identity(path)
+        raw = executor(path, *args, vehicle=vehicle, **kwargs)
+        if (isinstance(raw, dict) and (raw.get("success") is True
+                                      or flight_closure_observed(raw))
+                and "flight_target" not in raw and "flight_attempt" not in raw):
+            selected = next((v for v in binding["vehicles"] if v["interface"] == vehicle), None)
+            if selected is not None and raw.get("vehicle_id") == selected["vehicle_id"]:
+                target = flight_target(binding, selected["vehicle_id"], vehicle)
+                return {**raw, "flight_target": target.as_dict(), "flight_attempt": attempt}
         return raw
 
     if isinstance(executor, Mock):
@@ -70,7 +81,7 @@ def install_executor(monkeypatch, module, executor):
             """Calls go through the Mock (its later side_effect/return_value and call records apply); the outcome
             is stamped like the real executor's. Attribute access (assert_not_called, ...) is the Mock's."""
             def __call__(self, path, *a, vehicle, **k):
-                return stamp(executor(path, *a, vehicle=vehicle, **k), vehicle)
+                return stamped_call(path, *a, vehicle=vehicle, **k)
 
             def __getattr__(self, name):
                 return getattr(executor, name)
@@ -79,7 +90,7 @@ def install_executor(monkeypatch, module, executor):
         return executor
 
     def stamped(path, *, vehicle, progress=True, **kwargs):
-        return stamp(executor(path, vehicle=vehicle, progress=progress, **kwargs), vehicle)
+        return stamped_call(path, vehicle=vehicle, progress=progress, **kwargs)
     monkeypatch.setattr(module, "execute_approved_mission", stamped)
     return stamped
 

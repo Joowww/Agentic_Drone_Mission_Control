@@ -27,6 +27,9 @@ from tools.simulation_mission_executor import (
 from tools.active_simulation import (TargetNotCurrent, assert_target_current, expected_simulation, flight_target,
                                      resolve_active_simulation, same_simulation, vehicle_in_binding)
 from tools.simulation_status import check_bound_simulation_ready
+from tools.vehicle_execution_lock import (
+    check_flight_attribution, flight_attempt, flight_closure_observed, pre_effect_refusal,
+)
 from tools.simulated_vehicle import resolve_mission_vehicle, checked_selection
 
 
@@ -184,7 +187,7 @@ def execute_node(state: VirtualPreflightState) -> dict:
     try:
         # The executor's own gate re-checks readiness inside this scope and must
         # observe this same simulation, or it blocks before arming.
-        with expected_simulation(bound):
+        with expected_simulation(bound), flight_attempt(state.get("run_id"), state["mission_sha256"]):
             raw = execute_approved_mission(state["snapshot_path"],
                                           vehicle=state["vehicle_selection"]["simulated_vehicle"], progress=False)
     except Exception as exc:
@@ -192,17 +195,19 @@ def execute_node(state: VirtualPreflightState) -> dict:
                 "reasons": [f"Executor raised {type(exc).__name__}: {exc}; outcome unknown."]}
     # A result is credited to THIS attempt only if it carries this attempt's exact flight target and that
     # simulation is still the running START: a late result or one obtained from another launch never passes.
-    if isinstance(raw, dict) and raw.get("success"):
+    if isinstance(raw, dict) and (raw.get("success") is True or flight_closure_observed(raw)):
         selection = state["vehicle_selection"]
         expected = flight_target(bound, selection["vehicle_id"], selection["simulated_vehicle"])
-        if raw.get("flight_target") != expected.as_dict():
-            return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
-                    "reasons": ["Executor result is not attributable to the bound simulation target."]}
+        attempt = {"run_id": state.get("run_id"), "mission_sha256": state["mission_sha256"]}
         try:
+            check_flight_attribution(raw, target=expected, attempt=attempt)
             assert_target_current(expected)
         except TargetNotCurrent as exc:
             return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
-                    "reasons": [f"The bound simulation changed before the result was credited: {exc}"]}
+                    "reasons": [f"Executor result is not attributable or changed before the result was credited: {exc}"]}
+    if isinstance(raw, dict) and raw.get("status") == "ERROR":
+        return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
+                "reasons": [raw.get("error") or "Executor reported an error."]}
     return {**execution, "execution_finished_at": utc_now(), "executor_result": raw}
 
 
@@ -216,8 +221,9 @@ def analyze_node(state: VirtualPreflightState) -> dict:
     # An internal recheck can reject a mission between outer readiness and flight.
     # Preserve that as BLOCKED only if there is no indication of flight/recovery.
     if (isinstance(raw, dict) and raw.get("status") == "BLOCKED"
-            and raw.get("success") is False and not raw.get("events") and not raw.get("recovery")
-            and raw.get("stage") in {"EXECUTION_GATE", "EXECUTION_COMPATIBILITY", "VEHICLE_EXCLUSION", "VEHICLE_SELECTION"}):
+            and (pre_effect_refusal(raw)
+                 or raw.get("stage") == "VEHICLE_EXCLUSION" and raw.get("success") is False
+                 and not raw.get("events") and not raw.get("recovery") and not raw.get("control_attempts"))):
         return {"analysis": analysis, "status": "BLOCKED", "reasons": [
             str(raw.get("message", "Executor internal gate or compatibility check blocked execution.")),
             *raw.get("errors", []),

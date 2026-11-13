@@ -34,7 +34,7 @@ def storage(tmp_path, monkeypatch):
     readiness = Mock(return_value={"ready": False})
     install_bound(monkeypatch, graph, readiness)
     monkeypatch.setattr(graph, "readiness_probe", readiness, raising=False)  # the doubled readiness, for assertions
-    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No flight")))
+    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No flight")), attributed=False)
     return tmp_path, spawned
 
 

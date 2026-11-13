@@ -132,7 +132,7 @@ def scenario(tmp_path, monkeypatch):
         mission = load_mission_json(path)
         return {**completed_result(mission), "vehicle": vehicle, "vehicle_id": mission.vehicle.vehicle_id}
     flight = Mock(side_effect=execute)
-    install_executor(monkeypatch, graph, flight)
+    install_executor(monkeypatch, graph, flight, attributed=True)
     associations = {v: {"mission_path": p, "waypoint_by_point": {x: x for x in POINTS[v]}}
                     for v, p in zip(VEHICLES, paths)}
     return SimpleNamespace(paths=paths, spawn=spawn, flight=flight, readiness=readiness, execute=execute,

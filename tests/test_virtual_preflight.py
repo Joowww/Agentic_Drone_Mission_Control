@@ -63,7 +63,7 @@ def environment(tmp_path, monkeypatch):
     ready = Mock(return_value={"ready": True, "status": "READY"})
     execute = Mock(side_effect=lambda path, **kwargs: completed_result(load_mission_json(path)))
     install_bound(monkeypatch, workflow, ready)
-    install_executor(monkeypatch, workflow, execute)
+    install_executor(monkeypatch, workflow, execute, attributed=True)
     return source, ready, execute
 
 
@@ -163,14 +163,16 @@ def test_complete_rehearsal_passes_once_and_persists_identity_hash_times(environ
 def test_failure_with_recovery_is_failed_and_preserves_raw_result(environment):
     source, _, execute = environment
     raw = {"status": "FAILED", "success": False, "stage": "MISSION_EXECUTION", "error": "timeout",
-           "events": [{"event": "ARM", "success": True}],
+           "vehicle": "v1", "vehicle_id": "drone_01", "events": [{"event": "ARM", "success": True}],
            "recovery": {"landing_attempted": True, "landing_completed": True,
                         "landing": {"landed": True, "armed": False, "flying": False}}}
     execute.side_effect = None
     execute.return_value = deepcopy(raw)
     report = preflight.run_virtual_preflight(str(source))
     assert report["status"] == "FAILED"
-    assert report["executor_result"] == raw
+    result = report["executor_result"]
+    assert {key: result[key] for key in raw} == raw
+    assert result["flight_attempt"] == {"run_id": report["run_id"], "mission_sha256": report["mission_sha256"]}
     assert "Executor error: timeout" in report["reasons"]
     assert report["analysis"]["passed"] is False
     assert nodes(report) == FULL_ROUTE
@@ -209,9 +211,14 @@ def test_incomplete_or_contradictory_result_never_passes(environment, damage):
     execute.side_effect = None
     execute.return_value = raw
     report = preflight.run_virtual_preflight(str(source))
-    assert report["status"] == "FAILED"
+    if (raw.get("vehicle_id") != report["vehicle_selection"]["vehicle_id"]
+            or raw.get("vehicle") != report["vehicle_selection"]["simulated_vehicle"]):
+        assert report["status"] == "ERROR"
+        assert nodes(report) == FULL_ROUTE[:5] + ["write_report"]
+    else:
+        assert report["status"] == "FAILED"
+        assert nodes(report) == FULL_ROUTE
     assert report["reasons"]
-    assert nodes(report) == FULL_ROUTE
     execute.assert_called_once()
 
 
@@ -221,7 +228,7 @@ def test_missing_evidence_fails(environment, raw):
     execute.side_effect = None
     execute.return_value = raw
     report = preflight.run_virtual_preflight(str(source))
-    assert report["status"] == "FAILED"
+    assert report["status"] == ("ERROR" if isinstance(raw, dict) and raw.get("success") else "FAILED")
     persisted(report)
 
 

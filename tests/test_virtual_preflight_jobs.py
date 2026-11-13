@@ -30,7 +30,7 @@ def admitted(tmp_path, monkeypatch):
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
     install_bound(monkeypatch, graph, Mock(side_effect=AssertionError("No real readiness")))
-    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No real flight")))
+    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No real flight")), attributed=False)
     return source, spawned
 
 
@@ -227,7 +227,7 @@ def test_worker_uses_real_graph_and_same_snapshot_gate_and_analysis(admitted, mo
            "vehicle": "v1", "vehicle_id": "drone_01"}
     execute = Mock(return_value=raw)
     install_bound(monkeypatch, graph, lambda: {"ready": True})
-    install_executor(monkeypatch, graph, execute)
+    install_executor(monkeypatch, graph, execute, attributed=True)
     assert run_admitted(result, admitted)
     status = jobs.get_virtual_preflight(run_id=result["run_id"])
     assert status["result_status"] == "BLOCKED"
@@ -290,7 +290,7 @@ def test_sync_preflight_cannot_bypass_async_reservation(admitted, monkeypatch):
     begin(admitted)
     monkeypatch.setattr(workflow, "PREFLIGHT_ROOT", jobs.RUN_ROOT)
     install_bound(monkeypatch, graph, lambda: {"ready": True})
-    install_executor(monkeypatch, graph, executor.execute_approved_mission)
+    monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     report = workflow.run_virtual_preflight(str(admitted[0]))
     assert report["status"] == "BLOCKED"
     assert report["executor_result"]["stage"] == "VEHICLE_EXCLUSION"
@@ -367,7 +367,7 @@ def test_worker_scope_reaches_existing_internal_gate_through_langgraph(admitted,
                               "mission_id": json.loads(admitted[0].read_bytes())["mission_id"]})
     monkeypatch.setattr(executor, "check_mission_execution_ready", gate)
     install_bound(monkeypatch, graph, lambda: {"ready": True})
-    install_executor(monkeypatch, graph, executor.execute_approved_mission)
+    monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     assert run_admitted(result, admitted)
     report = jobs.get_virtual_preflight(run_id=result["run_id"])["report"]
     assert report["executor_result"]["stage"] == "EXECUTION_GATE"

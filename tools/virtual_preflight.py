@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from graph.virtual_preflight_graph import utc_now, virtual_preflight_graph
+from tools.vehicle_execution_lock import synchronous_preflight_closure
 
 PREFLIGHT_ROOT = Path(__file__).resolve().parents[1] / "missions/generated/preflights"
 
@@ -21,7 +22,10 @@ def run_virtual_preflight(mission_path: str) -> dict[str, object]:
         return {"status": "ERROR", "run_id": run_id, "started_at": started,
                 "finished_at": utc_now(), "report_path": None, "report_persisted": False,
                 "reasons": [f"Cannot create preflight directory: {exc}"]}
-    return run_preflight_in_directory(mission_path, run_id, directory, started_at=started)
+    with synchronous_preflight_closure(run_id) as closure:
+        report = run_preflight_in_directory(mission_path, run_id, directory, started_at=started)
+        closure["report"] = report
+    return report
 
 
 def run_preflight_in_directory(mission_path, run_id, directory, *, started_at=None, expected_sha256=None,

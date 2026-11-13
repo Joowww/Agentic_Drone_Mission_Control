@@ -217,7 +217,7 @@ def test_8b_a_second_target_cannot_replace_the_active_one():
 def _execute_state(tmp_path, binding):
     snapshot = tmp_path / "mission.json"
     snapshot.write_text("{}")
-    return {"snapshot_path": str(snapshot), "mission_sha256": hashlib.sha256(b"{}").hexdigest(),
+    return {"run_id": "fixture-attempt", "snapshot_path": str(snapshot), "mission_sha256": hashlib.sha256(b"{}").hexdigest(),
             "report_path": str(tmp_path / "report.json"), "status": "RUNNING", "simulation_binding": binding,
             "vehicle_selection": {"vehicle_id": "drone_01", "simulated_vehicle": "v1"}, "transitions": []}
 
@@ -243,8 +243,10 @@ def test_10_late_result_of_the_previous_start_is_not_credited(tmp_path, monkeypa
         raise active.TargetNotCurrent("newest START is " + OWNER_B)
     monkeypatch.setattr(graph, "assert_target_current", superseded)
     stamp = active.flight_target(a, "drone_01", "v1").as_dict()
-    monkeypatch.setattr(graph, "execute_approved_mission",
-                        lambda *x, **k: {"success": True, "status": "COMPLETED", "flight_target": stamp})
+    monkeypatch.setattr(graph, "execute_approved_mission", lambda path, **k: {
+        "success": True, "status": "COMPLETED", "flight_target": stamp,
+        "flight_attempt": {"run_id": "fixture-attempt", "mission_sha256": hashlib.sha256(b"{}").hexdigest()},
+        "vehicle": "v1", "vehicle_id": "drone_01"})
     update = graph.execute_node(_execute_state(tmp_path, a))
     assert update["status"] == "ERROR" and "changed before the result was credited" in update["reasons"][0]
 
@@ -294,11 +296,14 @@ def test_h2_owner_change_during_the_first_flight_credits_nothing_and_never_flies
     monkeypatch.setattr(graph, "check_bound_simulation_ready",
                         lambda: status.check_bound_simulation_ready(resolver=resolver, readiness=readiness))
     admission = start_sequence(system)
-    assert run_sequence(system, admission)
+    assert not run_sequence(system, admission)
+    from tools.vehicle_execution_lock import restriction, sequence_restriction
+    assert restriction("v1")["state"] == sequence_restriction()["state"] == "UNCONFIRMED"
     result = seq.get_preflight_sequence(sequence_id=admission["sequence_id"], detail=True)
     assert system.order == ["v1"]  # only the first child ever reached a (doubled) executor
     assert result["result_status"] != "PASSED"
-    assert result["children"][0]["result_status"] != "PASSED"
+    assert result["children"][0]["result_status"] == "ERROR"
+    assert result["children"][1]["state"] == "NOT_STARTED"
 
 
 # ------------------------------------------------------------------------- false BOUND (Codex) as requirements
@@ -373,9 +378,9 @@ def test_dds_agent_missing_unreported_or_duplicated_is_not_bound(tmp_path, agent
     assert w.resolve()["status"] in {"BLOCKED", "UNKNOWN"}
 
 
-def _resolve_with(w, *, inspect_execution, inventory_reader):
+def _resolve_with(w, *, inspect_execution, inventory_reader, list_records=None):
     from tools import simulation_lifecycle as real
-    lifecycle = SimpleNamespace(_list_protected_dir=real._list_protected_dir,
+    lifecycle = SimpleNamespace(_list_protected_dir=list_records or real._list_protected_dir,
                                 _read_protected_record=real._read_protected_record, _wall=real._wall,
                                 launch_argv_matches=real.launch_argv_matches,
                                 protected_session_state=lambda: w.sessions,
@@ -405,6 +410,177 @@ def test_lifecycle_record_written_during_the_observation_is_unknown(tmp_path):
     b = _resolve_with(w, inspect_execution=lambda: copy.deepcopy(w.execution),
                       inventory_reader=lambda cid: reader_side_effect())
     assert b["status"] == "UNKNOWN" and "history changed" in b["reasons"][0]
+
+
+@pytest.mark.parametrize("action,state", [("stop", "UNCONFIRMED"), ("stop", "FINISHED"),
+                                             ("start", "FINISHED"), ("start", "UNCONFIRMED")])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_latest_timestamp_tie_is_refused_by_resolver_and_transport(tmp_path, action, state, reverse):
+    w = World(tmp_path)
+    first = record()
+    second = record(owner=OWNER_B, action=action, state=state)
+    w.write(first)
+    w.write(second)
+    records = [first, second]
+    if reverse:
+        records.reverse()
+    from tools import simulation_lifecycle as lifecycle
+    def list_records(*args):
+        return [r["owner_id"] for r in records]
+
+    fake = SimpleNamespace(_wall=lifecycle._wall, _list_protected_dir=list_records,
+                           _read_protected_record=lifecycle._read_protected_record)
+    locks = SimpleNamespace(LOCK_ROOT=w.lock_root, infrastructure_restriction=lambda: None)
+    result = _resolve_with(w, inspect_execution=lambda: w.execution, inventory_reader=lambda _: w.inv,
+                           list_records=list_records)
+    assert result["status"] == "UNKNOWN" and "tied start time" in result["reasons"][0]
+    with pytest.raises(active.TargetNotCurrent, match="tied start time"):
+        active.assert_target_current(target_a(), lifecycle=fake, locks=locks)
+
+
+def test_changed_record_set_with_same_latest_and_count_is_unknown(tmp_path):
+    w = World(tmp_path)
+    w.write(record())
+    old = record(owner=OWNER_B, action="stop", started="2026-11-12T17:50:00+00:00")
+    w.write(old)
+
+    def replace_old_record(_):
+        path = w.ops / OWNER_B / "operation.json"
+        path.unlink()
+        path.parent.rmdir()
+        w.write({**old, "owner_id": "77777777-7777-4777-8777-777777777777"})
+        return w.inv
+
+    result = _resolve_with(w, inspect_execution=lambda: w.execution, inventory_reader=replace_old_record)
+    assert result["status"] == "UNKNOWN" and "history changed" in result["reasons"][0]
+
+
+@pytest.mark.parametrize("change", ["missing", "target", "attempt", "mission", "vehicle", "other_start", "cancelled"])
+def test_unattributed_or_cancelled_result_does_not_close(tmp_path, monkeypatch, change):
+    from tools.vehicle_execution_lock import safe_preflight_exit
+    binding = binding_a()
+    state = _execute_state(tmp_path, binding)
+    target = target_a().as_dict()
+    attempt = {"run_id": state["run_id"], "mission_sha256": state["mission_sha256"]}
+    raw = {"success": True, "status": "COMPLETED", "vehicle": "v1", "vehicle_id": "drone_01",
+           "flight_target": target, "flight_attempt": attempt,
+           "events": [{"event": "LANDED", "landed": True, "armed": False, "flying": False}]}
+    if change == "missing":
+        raw.pop("flight_target")
+    elif change in {"target", "other_start"}:
+        raw["flight_target"] = {**target, "sitl_ticks": 0} if change == "target" else (
+            active.flight_target(binding_b(), "drone_01", "v1").as_dict())
+    elif change in {"attempt", "mission"}:
+        key = "run_id" if change == "attempt" else "mission_sha256"
+        raw["flight_attempt"] = {**attempt, key: "another"}
+    elif change == "vehicle":
+        raw["vehicle_id"] = "drone_02"
+    monkeypatch.setattr(graph, "resolve_active_simulation", lambda: binding)
+    monkeypatch.setattr(graph, "execute_approved_mission", lambda *a, **k: raw)
+    monkeypatch.setattr(graph, "assert_target_current", Mock(
+        side_effect=active.TargetNotCurrent("attempt invalidated")) if change == "cancelled" else Mock())
+    update = graph.execute_node(state)
+    assert update["status"] == "ERROR"
+    report = {**state, **update, "report_persisted": True}
+    assert not safe_preflight_exit(report, selection=state["vehicle_selection"], **attempt)
+
+
+@pytest.mark.parametrize("status", ["FAILED", "CANCELLED"])
+@pytest.mark.parametrize("valid", [True, False])
+def test_recovered_result_requires_bound_start_and_attempt(tmp_path, monkeypatch, valid, status):
+    from tools.vehicle_execution_lock import safe_preflight_exit
+    binding = binding_a()
+    state = _execute_state(tmp_path, binding)
+    attempt = {"run_id": state["run_id"], "mission_sha256": state["mission_sha256"]}
+    raw = {"success": False, "status": status, "vehicle": "v1", "vehicle_id": "drone_01",
+           "flight_target": target_a().as_dict() if valid else active.flight_target(binding_b(), "drone_01", "v1").as_dict(),
+           "flight_attempt": attempt,
+           "recovery": {"landing_completed": True, "landing": {"landed": True, "armed": False, "flying": False}}}
+    monkeypatch.setattr(graph, "resolve_active_simulation", lambda: binding)
+    monkeypatch.setattr(graph, "assert_target_current", Mock())
+    monkeypatch.setattr(graph, "execute_approved_mission", lambda *a, **k: raw)
+    update = graph.execute_node(state)
+    assert update.get("status") == (None if valid else "ERROR")
+    report = {**state, "status": "FAILED", **update, "report_persisted": True}
+    assert safe_preflight_exit(report, selection=state["vehicle_selection"], **attempt) is valid
+
+
+def test_direct_closure_refuses_start_replaced_after_apparent_landing(world, monkeypatch):
+    from tools import vehicle_execution_lock as locks
+    from tests.active_simulation_fakes import authorized_gate
+    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda _: authorized_gate(binding_a()))
+    def fake_execution(*args, **kwargs):
+        world.replace_with_b()
+        return {"status": "COMPLETED", "success": True, "vehicle": "v1", "vehicle_id": "drone_01",
+                "events": [{"event": "LANDED", "landed": True, "armed": False, "flying": False}]}
+    monkeypatch.setattr(executor, "_execute_authorized_mission", fake_execution)
+    raw = executor.execute_approved_mission(str(EXAMPLE), progress=False)
+    assert raw["status"] == "ERROR" and raw["stage"] == "FLIGHT_ATTRIBUTION"
+    assert locks.restriction("v1")["state"] == "UNCONFIRMED"
+
+
+
+
+@pytest.mark.parametrize("stamp", ["missing", "other_start", "other_vehicle", "valid"])
+def test_direct_reservation_requires_attributed_closure(world, stamp):
+    from tools import vehicle_execution_lock as locks
+
+    @locks.serialized_execution
+    def execute(path, *, vehicle, progress):
+        locks.bind_execution_target(target_a())
+        result = {"status": "COMPLETED", "success": True, "vehicle": vehicle,
+                  "vehicle_id": "drone_02" if stamp == "other_vehicle" else "drone_01",
+                  "flight_attempt": locks.flight_attempt_identity(path),
+                  "events": [{"event": "LANDED", "landed": True, "armed": False, "flying": False}]}
+        if stamp != "missing":
+            binding = binding_b() if stamp == "other_start" else binding_a()
+            result["flight_target"] = active.flight_target(binding, "drone_01", vehicle).as_dict()
+        return result
+
+    result = execute(EXAMPLE, progress=False)
+    if stamp == "valid":
+        assert result["status"] == "COMPLETED" and locks.restriction() is None
+    else:
+        assert result["status"] == "ERROR"
+        assert locks.restriction("v1")["state"] == "UNCONFIRMED"
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_sync_preflight_waits_for_graph_credit_before_release(world, monkeypatch, tmp_path, stale):
+    from tools import vehicle_execution_lock as locks, virtual_preflight
+    from tests.active_simulation_fakes import authorized_gate, install
+
+    install(monkeypatch, graph, lambda: {"ready": True}, binding_a())
+    monkeypatch.setattr(virtual_preflight, "PREFLIGHT_ROOT", tmp_path)
+    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda _: authorized_gate(binding_a()))
+    monkeypatch.setattr(executor, "_execute_authorized_mission", lambda *a, **kw: {
+        "success": True, "status": "COMPLETED", "vehicle": "v1", "vehicle_id": "drone_01",
+        "events": [{"event": "LANDED", "landed": True, "armed": False, "flying": False}],
+    })
+
+    def stale_after_executor(_):
+        assert locks.restriction("v1")["state"] == "EXECUTING"
+        if stale:
+            raise active.TargetNotCurrent("START superseded before graph accepted result")
+
+    monkeypatch.setattr(graph, "assert_target_current", stale_after_executor)
+    report = virtual_preflight.run_virtual_preflight(str(EXAMPLE))
+    assert report["report_persisted"] is True
+    if stale:
+        assert report["status"] == "ERROR"
+        assert locks.restriction("v1")["state"] == "UNCONFIRMED"
+    else:
+        assert report["status"] == "FAILED"  # the fixture supplies closure, not a complete mission
+        assert locks.restriction() is None
+
+
+def test_verified_refusal_before_any_effect_can_release(monkeypatch):
+    from tools import vehicle_execution_lock as locks
+    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda _: {"execution_authorized": True})
+    raw = executor.execute_approved_mission(str(EXAMPLE), progress=False)
+    assert raw["status"] == "BLOCKED" and raw["stage"] == "FLIGHT_TARGET"
+    assert raw["control_attempts"] == []
+    assert locks.restriction() is None
 
 
 # ------------------------------------------------------------------------- the real guard, real bash, real /proc

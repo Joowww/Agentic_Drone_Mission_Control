@@ -7,7 +7,11 @@ import sys
 import time
 
 from tools.execution_diagnostics import operation as _operation, trace_execution, current_trace, error_evidence
-from tools.vehicle_execution_lock import serialized_execution
+from tools.vehicle_execution_lock import (
+    VehicleBusy, assert_execution_authority, bind_execution_target, flight_attempt,
+    flight_attempt_identity, serialized_execution,
+)
+from tools import active_simulation
 from tools.active_simulation import TargetNotCurrent, flight_target, flight_target_scope
 from tools.simulated_vehicle import resolve_mission_vehicle, logical_vehicle_for_interface as resolve_vehicle_id
 
@@ -420,6 +424,7 @@ def _execute_resolved_mission(
         enabled=progress,
     )
 
+    attempt = flight_attempt_identity(mission_path)
     gate = check_mission_execution_ready(
         mission_path
     )
@@ -461,10 +466,19 @@ def _execute_resolved_mission(
         return {"success": False, "status": "BLOCKED", "stage": "FLIGHT_TARGET", "vehicle": vehicle,
                 "vehicle_id": resolve_vehicle_id(vehicle), "mission_id": gate.get("mission_id"),
                 "message": str(exc), "gate": gate}
-    with flight_target_scope(target):
+    bind_execution_target(target)
+    with flight_target_scope(target), flight_attempt(attempt["run_id"], attempt["mission_sha256"]):
         result = _execute_authorized_mission(mission_path, vehicle=vehicle, progress=progress)
-    if isinstance(result, dict):
-        result = {**result, "flight_target": target.as_dict()}
+    result = {**result, "flight_target": target.as_dict(), "flight_attempt": attempt}
+    if result.get("success") or (result.get("recovery") or {}).get("landing_completed"):
+        try:
+            assert_execution_authority(vehicle)
+            active_simulation.assert_target_current(target)
+            if flight_attempt_identity(mission_path) != attempt:
+                raise TargetNotCurrent("Mission bytes changed during execution")
+        except (TargetNotCurrent, VehicleBusy, OSError) as exc:
+            return {**result, "success": False, "status": "ERROR", "stage": "FLIGHT_ATTRIBUTION",
+                    "error": str(exc)}
     return result
 
 
@@ -483,6 +497,7 @@ def _execute_authorized_mission(
     mission = load_mission_json(
         mission_path
     )
+    flight_attempt_identity(mission_path)  # Refuse an altered workflow snapshot before effects.
     current_trace.get().context["mission_id"] = mission.mission_id
 
     try:

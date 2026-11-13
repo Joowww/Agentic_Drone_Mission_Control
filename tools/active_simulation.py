@@ -90,6 +90,15 @@ def _lifecycle_records(lifecycle, lock_root):
     return records
 
 
+def _latest_operation(lifecycle, records):
+    _require(records, "No lifecycle START recorded")
+    ordered = [(lifecycle._wall(record["started_at"]), record) for record in records]
+    newest = max(stamp for stamp, _ in ordered)
+    candidates = [record for stamp, record in ordered if stamp == newest]
+    _require(len(candidates) == 1, "Latest lifecycle operation is ambiguous (tied start time)", UNKNOWN)
+    return candidates[0]
+
+
 def resolve_active_simulation(*, lifecycle=None, locks=None, inspect_execution=None, inventory_reader=None):
     """Return the active-simulation binding. Dependencies are injectable for offline tests only."""
     if lifecycle is None:
@@ -122,8 +131,7 @@ def _resolve(lifecycle, locks, inspect_execution, inventory_reader):
 
     # 2. The most recent lifecycle operation is a FINISHED infrastructure-only START.
     records = _lifecycle_records(lifecycle, locks.LOCK_ROOT)
-    _require(records, "No lifecycle START recorded")
-    latest = max(records, key=lambda r: lifecycle._wall(r["started_at"]))
+    latest = _latest_operation(lifecycle, records)
     _require(latest.get("action") == "start",
              f"Latest lifecycle operation is a {latest.get('action')} ({latest['owner_id']}); no START in force")
     _require(latest.get("state") == "FINISHED", f"Latest START {latest['owner_id']} is {latest.get('state')}")
@@ -220,7 +228,7 @@ def _resolve(lifecycle, locks, inspect_execution, inventory_reader):
 
     # 6. All evidence must describe the same instant: nothing changed while it was read.
     again = _lifecycle_records(lifecycle, locks.LOCK_ROOT)
-    _require(max(again, key=lambda r: lifecycle._wall(r["started_at"])) == latest and len(again) == len(records),
+    _require({r["owner_id"]: r for r in again} == {r["owner_id"]: r for r in records},
              "Lifecycle history changed during the observation", UNKNOWN)
     _require(locks.infrastructure_restriction() is None, "Infrastructure operation began during the observation",
              UNKNOWN)
@@ -351,8 +359,7 @@ def assert_target_current(target, *, lifecycle=None, locks=None):
     try:
         _require(locks.infrastructure_restriction() is None, "A lifecycle operation is in progress")
         records = _lifecycle_records(lifecycle, locks.LOCK_ROOT)
-        _require(records, "No lifecycle START recorded")
-        latest = max(records, key=lambda r: lifecycle._wall(r["started_at"]))
+        latest = _latest_operation(lifecycle, records)
         _require(latest.get("owner_id") == target.owner_id and latest.get("action") == "start"
                  and latest.get("state") == "FINISHED" and latest.get("profile") == target.profile,
                  f"Newest lifecycle operation is {latest.get('action')} {latest.get('owner_id')}, "
