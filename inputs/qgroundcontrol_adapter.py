@@ -172,33 +172,20 @@ def _extract_coordinate(
 
     latitude = params[4]
     longitude = params[5]
-    altitude = params[6]
 
     if (
         latitude is None
         or longitude is None
-        or altitude is None
+        or params[6] is None
     ):
         raise ValueError(
             "QGroundControl navigation item "
             "does not contain a complete position."
         )
 
-    frame = int(
-        item.get(
-            "frame",
-            3,
-        )
-    )
-
-    relative_altitude = (
-        _relative_altitude_m(
-            altitude=float(
-                altitude
-            ),
-            frame=frame,
-            home_amsl_m=home_amsl_m,
-        )
+    relative_altitude = _item_altitude_m(
+        item,
+        home_amsl_m,
     )
 
     return (
@@ -209,6 +196,111 @@ def _extract_coordinate(
             longitude
         ),
         relative_altitude,
+    )
+
+
+# QGroundControl AltitudeMode -> the MAVLink frames it is written with.
+# 3 (calculated above terrain) and 4 (terrain frame) carry a terrain intent
+# the mission model cannot represent.
+ALTITUDE_MODE_FRAMES = {
+    1: {3, 6},
+    2: {0, 5},
+}
+
+
+def _item_altitude_m(
+    item: dict,
+    home_amsl_m: float,
+) -> float:
+    """Altitude relative to the planned home, or a ValueError.
+
+    Nothing is assumed: the frame must be stated, the item's own
+    ``Altitude`` (when present) must equal ``params[6]``, and the
+    ``AltitudeMode`` (when present) must agree with the frame.
+    """
+    params = item.get(
+        "params"
+    ) or []
+
+    altitude = (
+        params[6]
+        if len(params) >= 7
+        else None
+    )
+
+    command = item.get(
+        "command"
+    )
+
+    if altitude is None:
+        raise ValueError(
+            f"QGroundControl item {command} "
+            "has no altitude (params[6])."
+        )
+
+    if "frame" not in item:
+        raise ValueError(
+            f"QGroundControl item {command} has no "
+            "frame: the altitude reference is unknown."
+        )
+
+    frame = int(
+        item["frame"]
+    )
+
+    stated = item.get(
+        "Altitude"
+    )
+
+    if (
+        stated is not None
+        and abs(
+            float(stated)
+            - float(altitude)
+        ) > 1e-6
+    ):
+        raise ValueError(
+            f"QGroundControl item {command} is "
+            f"ambiguous: Altitude {stated} differs "
+            f"from params[6] {altitude}."
+        )
+
+    mode = item.get(
+        "AltitudeMode"
+    )
+
+    if mode is not None:
+        mode = int(
+            mode
+        )
+
+        if mode in {
+            3,
+            4,
+        }:
+            raise ValueError(
+                f"QGroundControl item {command} uses "
+                f"terrain AltitudeMode {mode}; "
+                "terrain-relative altitudes are not "
+                "supported yet."
+            )
+
+        if frame not in ALTITUDE_MODE_FRAMES.get(
+            mode,
+            set(),
+        ):
+            raise ValueError(
+                f"QGroundControl item {command}: "
+                f"AltitudeMode {mode} does not match "
+                f"frame {frame}."
+            )
+
+    return _relative_altitude_m(
+        altitude=float(
+            altitude
+        ),
+        frame=frame,
+        home_amsl_m=home_amsl_m,
     )
 
 
@@ -386,6 +478,8 @@ def load_qgroundcontrol_plan(
 
     warnings = []
 
+    takeoff_altitudes = []
+
     return_to_home = False
 
     waypoint_counter = 1
@@ -444,6 +538,16 @@ def load_qgroundcontrol_plan(
             command
             == MAV_CMD_NAV_TAKEOFF
         ):
+            # The mission model takes off to the first waypoint
+            # altitude; a different requested takeoff altitude is
+            # compared after the loop instead of being dropped.
+            takeoff_altitudes.append(
+                _item_altitude_m(
+                    item,
+                    home_amsl_m,
+                )
+            )
+
             warnings.append(
                 "MAV_CMD_NAV_TAKEOFF was not "
                 "converted into a horizontal waypoint. "
@@ -518,6 +622,21 @@ def load_qgroundcontrol_plan(
             "No supported positional mission "
             "items could be imported."
         )
+
+    for takeoff_altitude in takeoff_altitudes:
+        if abs(
+            takeoff_altitude
+            - waypoints[0].altitude_m
+        ) > 0.01:
+            raise ValueError(
+                "QGroundControl TAKEOFF altitude "
+                f"{takeoff_altitude} m differs from the "
+                "first waypoint altitude "
+                f"{waypoints[0].altitude_m} m: the mission "
+                "model takes off to the first waypoint "
+                "altitude, so the requested takeoff "
+                "altitude would be changed."
+            )
 
     mission_name = (
         path.stem
