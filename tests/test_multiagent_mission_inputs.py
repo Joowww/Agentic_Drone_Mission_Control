@@ -141,3 +141,60 @@ def test_an_item_the_importer_skips_makes_the_operator_confirm_the_mission(tmp_p
     assert r["status"] == "NEEDS_CLARIFICATION"
     assert any(f["kind"] == "QGC_ITEM_SKIPPED_BY_IMPORTER" and "31000" in f["detail"] for f in r["findings"])
     assert len(r["brief"]["aerial_objectives"]) == 1   # what remains is kept, nothing is invented in its place
+
+
+@pytest.mark.parametrize("altitudes,expected_altitude,status", [((5.0, 5.0), 5.0, "OK"),
+                                                                 ((120.0, 120.0), 120.0, "OK"),
+                                                                 ((5.0, 12.0), None, "NEEDS_CLARIFICATION")])
+def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tmp_path, altitudes, expected_altitude,
+                                                                               status):
+    # found by the offline integrated demo (2026-11-13): the altitude of an imported plan was dropped and the planner
+    # used its default, so a 120 m plan was proposed at 5 m while Hermes' direct path refused it
+    md = mission(["POI_1", "POI_3"])
+    for wp, alt in zip(md.route.waypoints, altitudes):
+        wp.altitude_m = alt
+    r = mi.from_mission_definition(md, site=SITE, context=CTX, source={"kind": "MISSION_DEFINITION"})
+    assert r["status"] == status and r["brief"]["altitude_m"] == expected_altitude
+    if status == "NEEDS_CLARIFICATION":
+        assert any(f["kind"] == "ALTITUDE_PROFILE_NOT_REPRESENTABLE" for f in r["findings"])
+    elif expected_altitude == 120.0:
+        p = plan(r)
+        assert p["status"] == "INFEASIBLE" and any("vertical limit" in x for x in p["reasons"])
+        assert p["commands_sent"] == 0
+
+
+def test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths(tmp_path):
+    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from multiagent import hermes_mission_adapter as ha
+    from tools.hermes_mission_validation import validate_mission
+    md = mission(["POI_1", "POI_3"])
+    for wp in md.route.waypoints:
+        wp.altitude_m = 12.0
+    path = export_qgroundcontrol_plan(md, tmp_path / "m12.plan", planned_home_amsl_m=584.0)
+    original = path.read_bytes()
+    imported = load_qgroundcontrol_plan(str(path), IC)                 # Hermes direct path
+    direct = imported.mission
+    # the exported LAND comes back as a final navigation endpoint at 0 m (existing importer semantics, warned)
+    assert {w.altitude_m for w in direct.route.waypoints[:-1]} == {12.0} and direct.route.waypoints[-1].altitude_m == 0
+    assert any("MAV_CMD_NAV_LAND was converted" in w for w in imported.warnings)
+    assert validate_mission(direct)["execution_status"] == "APPROVED"
+    r = mi.from_qgc_plan(path, site=SITE, context=CTX, import_context=IC)  # multi-agent path
+    assert r["brief"]["altitude_m"] == 12.0 and r["provenance"]["altitude_m"]["value"] == 12.0
+    assert r["source"]["sha256"] == __import__("hashlib").sha256(original).hexdigest()
+    p = plan(r)
+    adapted = ha.adapt_proposal(p, context=CTX, site=SITE, fleet=FLEET, source={"kind": "QGC_PLAN"})
+    built = {v: {w["altitude_m"] for w in json.loads(b)["route"]["waypoints"]}
+             for v, b in ha.mission_files(adapted).items()}
+    assert built and all(alts == {12.0} for alts in built.values()), built
+    assert path.read_bytes() == original                                 # the input is never rewritten
+
+
+def test_without_declared_flat_terrain_the_plan_altitude_is_not_carried_but_asked():
+    site = SITE.model_copy(update={"vertical_reference": SITE.vertical_reference.model_copy(update={"terrain": "UNKNOWN"})})
+    md = mission(["POI_1", "POI_3"])
+    for wp in md.route.waypoints:
+        wp.altitude_m = 12.0
+    r = mi.from_mission_definition(md, site=site, context=CTX, source={"kind": "MISSION_DEFINITION"})
+    assert r["status"] == "NEEDS_CLARIFICATION" and r["brief"]["altitude_m"] is None
+    assert any(f["kind"] == "ALTITUDE_REFERENCE_NOT_COMPARABLE" for f in r["findings"])

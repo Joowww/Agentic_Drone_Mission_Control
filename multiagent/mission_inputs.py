@@ -102,8 +102,32 @@ def _from_md(md, *, site, context, source, sensor_by_action, waypoint_semantics,
                                 "battery_percent": md.vehicle.battery_percent, "wind_speed_kmh": md.environment.wind_speed_kmh}
     if not objectives:
         findings.append({"kind": "NO_OBJECTIVE", "detail": "the input has no waypoint", "action": "ASK_OPERATOR"})
+    # the input's flight altitude is an operator statement: carried to the planner (one altitude per brief), so the
+    # deterministic validators judge it; it was dropped before and the planner silently used its default altitude
+    # References: the input's altitudes are relative to ITS home (the importer converts each QGC frame to that); the
+    # planner flies relative to each drone's effective home. Both are the same height above the ground only on
+    # declared flat terrain; otherwise the value is not carried and the operator is asked (no conversion is invented).
+    returned = {t["waypoint_id"] for t in transit}
+    altitudes = sorted({wp.altitude_m for wp in md.route.waypoints if wp.waypoint_id not in returned})
+    altitude = None
+    terrain = getattr(getattr(site, "vertical_reference", None), "terrain", None)
+    if len(altitudes) == 1 and altitudes[0] > 0 and terrain != "DECLARED_FLAT":
+        findings.append({"kind": "ALTITUDE_REFERENCE_NOT_COMPARABLE", "field": "altitude_m",
+                         "detail": f"input altitude {altitudes[0]} m above its home; site terrain {terrain}: not "
+                                   "comparable with each drone's effective home", "action": "ASK_OPERATOR"})
+    elif len(altitudes) == 1 and altitudes[0] > 0:
+        altitude = altitudes[0]
+        fields["altitude_m"] = {"source": source["kind"], "value": altitude,
+                                "reference": "relative to the input's home; site terrain DECLARED_FLAT"}
+    elif len(altitudes) > 1:
+        findings.append({"kind": "ALTITUDE_PROFILE_NOT_REPRESENTABLE", "field": "altitude_m",
+                         "detail": f"waypoint altitudes {altitudes}: the brief carries one altitude",
+                         "action": "ASK_OPERATOR"})
+    elif altitudes:
+        findings.append({"kind": "ALTITUDE_NOT_POSITIVE", "field": "altitude_m", "detail": str(altitudes),
+                         "action": "REJECTED"})
     brief = {"schema": BRIEF_SCHEMA_V2, "aerial_objectives": objectives, "ground_objectives": [], "drones": drones,
-             "rover": None, "wind_speed_kmh": None, "battery_percent": {}, "altitude_m": None, "vehicle_availability": [],
+             "rover": None, "wind_speed_kmh": None, "battery_percent": {}, "altitude_m": altitude, "vehicle_availability": [],
              "unsafe_requests": [], "contradictions": [], "ambiguities": []}
     parse_brief(brief)  # the common contract, validated
     out = _result(source, brief, findings, fields)
