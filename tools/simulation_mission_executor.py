@@ -8,6 +8,7 @@ import time
 
 from tools.execution_diagnostics import operation as _operation, trace_execution, current_trace, error_evidence
 from tools.vehicle_execution_lock import serialized_execution
+from tools.active_simulation import TargetNotCurrent, flight_target, flight_target_scope
 from tools.simulated_vehicle import resolve_mission_vehicle, logical_vehicle_for_interface as resolve_vehicle_id
 
 from inputs.json_loader import load_mission_json
@@ -451,6 +452,29 @@ def _execute_resolved_mission(
         enabled=progress,
     )
 
+    # J4: the ONE destination this attempt may command, fixed from the binding the gate accepted. Every ROS
+    # command below is refused at the transport unless it still reaches this exact launch and SITL process.
+    try:
+        target = flight_target((gate.get("simulation") or {}).get("binding"),
+                               resolve_vehicle_id(vehicle), vehicle)
+    except TargetNotCurrent as exc:
+        return {"success": False, "status": "BLOCKED", "stage": "FLIGHT_TARGET", "vehicle": vehicle,
+                "vehicle_id": resolve_vehicle_id(vehicle), "mission_id": gate.get("mission_id"),
+                "message": str(exc), "gate": gate}
+    with flight_target_scope(target):
+        result = _execute_authorized_mission(mission_path, vehicle=vehicle, progress=progress)
+    if isinstance(result, dict):
+        result = {**result, "flight_target": target.as_dict()}
+    return result
+
+
+def _execute_authorized_mission(
+    mission_path: str,
+    *,
+    vehicle: str,
+    progress: bool,
+) -> dict[str, object]:
+    """Everything after the gate; runs only inside the attempt's flight_target_scope."""
     _emit_progress(
         "[MISSION] Loading MissionDefinition...",
         enabled=progress,

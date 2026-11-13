@@ -1,5 +1,5 @@
 """Offline binding/commands/worker/exclusion contracts; no live MCP or ROS/Docker."""
-from tests.active_simulation_fakes import install as install_bound
+from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
@@ -37,7 +37,7 @@ def system(tmp_path, monkeypatch):
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
     install_bound(monkeypatch, graph, Mock(return_value={"ready": True}))
-    monkeypatch.setattr(executor, "check_mission_execution_ready", Mock(return_value={"execution_authorized": True}))
+    monkeypatch.setattr(executor, "check_mission_execution_ready", Mock(return_value=authorized_gate()))
     paths = {}
     for logical in ("drone_01", "drone_02"):
         data = json.loads(EXAMPLE.read_bytes())
@@ -285,7 +285,7 @@ def test_inconsistent_executor_identity_is_never_used_to_release_reservation(sys
         raw = completed_result(load_mission_json(path))
         raw.update(vehicle="v1", vehicle_id="drone_01")
         return raw
-    monkeypatch.setattr(graph, "execute_approved_mission", wrong_vehicle)
+    install_executor(monkeypatch, graph, wrong_vehicle)
     admitted = admit(system)
     assert not finish(system, admitted)
     assert locks.restriction("v2")["state"] == "UNCONFIRMED"

@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 import tools.simulation_mission_executor as executor
+from tests.active_simulation_fakes import authorized_gate
 
 
 class Clock:
@@ -132,7 +133,7 @@ def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monk
         wait(timeout=4)
     diagnostic = failed.value.diagnostic
     failure = failed.value
-    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda path: {"execution_authorized": True})
+    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda path: authorized_gate())
     monkeypatch.setattr(executor, "load_mission_json", lambda path: mission)
     monkeypatch.setattr(executor, "get_vehicle_global_origin", lambda **kwargs: {
         "latitude": 41, "longitude": 2, "altitude_amsl_m": 100,

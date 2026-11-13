@@ -1,5 +1,5 @@
 """Read-only lineage queries and admission metadata; all infrastructure is doubled."""
-from tests.active_simulation_fakes import install as install_bound
+from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
 import asyncio
 import importlib
 import json
@@ -34,7 +34,7 @@ def storage(tmp_path, monkeypatch):
     readiness = Mock(return_value={"ready": False})
     install_bound(monkeypatch, graph, readiness)
     monkeypatch.setattr(graph, "readiness_probe", readiness, raising=False)  # the doubled readiness, for assertions
-    monkeypatch.setattr(graph, "execute_approved_mission", Mock(side_effect=AssertionError("No flight")))
+    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No flight")))
     return tmp_path, spawned
 
 

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import contextvars
+from dataclasses import dataclass
 import json
 from pathlib import Path
 from uuid import UUID
@@ -73,14 +74,16 @@ def _sysid(interface):
 
 
 def _lifecycle_records(lifecycle, lock_root):
+    """Every lifecycle operation record. An operation directory without its record (an operation being written,
+    interrupted or unreadable) means the history cannot be shown complete: UNKNOWN, never skipped."""
     base = Path(lock_root).parent / "simulation_lifecycle"
     records = []
     for name in lifecycle._list_protected_dir(base, "lifecycle operations") or ():
         value = lifecycle._read_protected_record(base / name / "operation.json", "lifecycle operation " + name)
         if value is None:
-            continue
+            raise _Refusal(UNKNOWN, f"Lifecycle operation {name} has no record; history cannot be shown complete")
         if value.get("kind") != "SIMULATION_LIFECYCLE":
-            continue
+            raise _Refusal(UNKNOWN, f"Lifecycle operation {name} has an unexpected kind {value.get('kind')!r}")
         if value.get("owner_id") != name or not isinstance(value.get("started_at"), str):
             raise _Refusal(UNKNOWN, f"Lifecycle record {name} has no consistent owner/start time")
         records.append(value)
@@ -132,7 +135,8 @@ def _resolve(lifecycle, locks, inspect_execution, inventory_reader):
         profile = get_profile(latest.get("profile"))
     except UnknownSimulationProfile as exc:
         raise _Refusal(BLOCKED, str(exc)) from None
-    _require(isinstance(latest.get("finished_at"), str), "START has no finish time")
+    _require(isinstance(latest.get("finished_at"), str), "START has no finish time", UNKNOWN)
+    _require(isinstance(latest.get("gui"), bool), "START does not record whether it is headless", UNKNOWN)
     started, finished = lifecycle._wall(latest["started_at"]), lifecycle._wall(latest["finished_at"])
 
     # 3. The START belongs to the current container execution.
@@ -163,13 +167,31 @@ def _resolve(lifecycle, locks, inspect_execution, inventory_reader):
              "Launch root argv differs from the START profile")
     _require(root.get("profile_tag") == profile.name,
              f"Launch TFG_SIM_PROFILE {root.get('profile_tag')!r} differs from the START profile {profile.name!r}")
-    tags = {row.get("profile_tag") for row in owned.values()} - {None}
-    _require(tags <= {profile.name}, f"Launch processes carry other profiles: {sorted(tags - {profile.name})}")
-    roots = [row for row in owned.values()
-             if Path(str((row.get("argv") or [""])[0])).name.startswith(("ros2", "python"))
-             and "launch" in (row.get("argv") or []) and row["pid"] != root_pid
-             and row.get("ppid") not in owned]
-    _require(not roots, "More than one project launch root")
+    # Every project process must descend from the recorded launch root, after it, with a readable profile:
+    # evidence outside that tree (orphans, a second launch, reparented processes) never counts.
+    tree, frontier = {root_pid}, {root_pid}
+    while frontier:
+        frontier = {pid for pid, row in owned.items() if row.get("ppid") in frontier} - tree
+        tree |= frontier
+    outside = sorted(set(owned) - tree)
+    _require(not outside, f"Project processes outside the recorded launch tree: {outside}")
+    for pid in tree:
+        row = owned[pid]
+        _require(row.get("profile_tag") is not None, f"Process {pid} environment unreadable; profile not shown",
+                 UNKNOWN)
+        _require(row.get("profile_tag") == profile.name,
+                 f"Launch process {pid} carries profile {row.get('profile_tag')!r}, not {profile.name!r}")
+        _require(type(row.get("start_ticks")) is int and row["start_ticks"] >= root_ticks,
+                 f"Process {pid} predates the recorded launch")
+    agents = inventory.get("agents")
+    _require(isinstance(agents, list), "Container DDS agents not reported", UNKNOWN)
+    _require(len(agents) == 1 and agents[0].get("pid") in tree
+             and agents[0].get("start_ticks") == owned[agents[0]["pid"]].get("start_ticks"),
+             f"Expected exactly one DDS agent inside the launch, found {len(agents)}")
+    tree_agents = [pid for pid in tree
+                   if Path(str((owned[pid].get("argv") or [""])[0])).name == "micro_ros_agent"]
+    _require(tree_agents == [agents[0]["pid"]],
+             f"Launch tree holds {len(tree_agents)} DDS agents; exactly the reported one is required")
     mtime = inventory.get("launch_state_mtime")
     _require(isinstance(mtime, (int, float))
              and started - STATE_WINDOW_SLACK_S <= mtime <= finished + STATE_WINDOW_SLACK_S,
@@ -191,12 +213,20 @@ def _resolve(lifecycle, locks, inspect_execution, inventory_reader):
         vehicles.append({"vehicle_id": vehicle.vehicle_id, "interface": vehicle.interface,
                          "robot_name": vehicle.robot_name, "sysid": sysid, "instance": sysid - 1,
                          "sitl_pid": match[0]["pid"], "sitl_start_ticks": match[0]["start_ticks"]})
-    bridges = {_option(row["argv"], "-r") for row in owned.values()
-               if row.get("argv") and Path(str(row["argv"][0])).name == "parameter_bridge"}
-    expected_ns = {f"__ns:=/{v.robot_name}" for v in profile.vehicles}
-    _require(bridges == expected_ns, f"Bridge namespaces {sorted(map(str, bridges))} differ from the profile")
+    bridges = sorted(str(_option(row["argv"], "-r")) for row in owned.values()
+                     if row.get("argv") and Path(str(row["argv"][0])).name == "parameter_bridge")
+    expected_ns = sorted(f"__ns:=/{v.robot_name}" for v in profile.vehicles)
+    _require(bridges == expected_ns, f"Bridges {bridges} differ from exactly one per profile namespace {expected_ns}")
 
-    return _result(BOUND, [], owner_id=owner, profile=profile.name, gui=bool(latest.get("gui")),
+    # 6. All evidence must describe the same instant: nothing changed while it was read.
+    again = _lifecycle_records(lifecycle, locks.LOCK_ROOT)
+    _require(max(again, key=lambda r: lifecycle._wall(r["started_at"])) == latest and len(again) == len(records),
+             "Lifecycle history changed during the observation", UNKNOWN)
+    _require(locks.infrastructure_restriction() is None, "Infrastructure operation began during the observation",
+             UNKNOWN)
+    _require(inspect_execution() == current, "Container execution changed during the observation", UNKNOWN)
+
+    return _result(BOUND, [], owner_id=owner, profile=profile.name, gui=latest["gui"],
                    environment_execution=current,
                    launch_root={"pid": root_pid, "start_ticks": root_ticks},
                    start_record={"started_at": latest["started_at"], "finished_at": latest["finished_at"]},
@@ -237,3 +267,114 @@ def expected_simulation(binding):
 
 def expected_simulation_binding():
     return _EXPECTED.get()
+
+
+# --------------------------------------------------------------------------------------------- flight target
+# The destination of every ROS/AP_DDS command of one authorized attempt. It is built ONCE from the BOUND binding
+# the gate accepted, cannot be changed afterwards (frozen; a scope refuses a different target), and is enforced at
+# the transport: each command runs only in that exact container and only while, inside it, the exact launch root
+# and the exact SITL process of that vehicle (pid + start ticks + sysid) still exist on the same boot.
+
+GUARD_EXIT = 97  # in-container guard refused: nothing was sent
+
+
+class TargetNotCurrent(RuntimeError):
+    """The authorized flight target is no longer the running simulation; no command may be sent."""
+
+
+@dataclass(frozen=True)
+class FlightTarget:
+    owner_id: str
+    profile: str
+    container_id: str
+    container_started_at: str
+    boot_id: str
+    launch_root_pid: int
+    launch_root_ticks: int
+    vehicle_id: str
+    interface: str
+    sysid: int
+    sitl_pid: int
+    sitl_ticks: int
+
+    def as_dict(self):
+        return dict(self.__dict__)
+
+
+def flight_target(binding, vehicle_id, interface):
+    """The single destination an attempt may command, from a BOUND binding that contains this vehicle."""
+    if binding_identity(binding) is None:
+        raise TargetNotCurrent("No BOUND simulation: no flight target")
+    vehicle = next((v for v in binding["vehicles"]
+                    if v.get("vehicle_id") == vehicle_id and v.get("interface") == interface), None)
+    if vehicle is None:
+        raise TargetNotCurrent(f"{vehicle_id}/{interface} is not a vehicle of the bound simulation")
+    execution = binding["environment_execution"]
+    return FlightTarget(
+        owner_id=binding["owner_id"], profile=binding["profile"],
+        container_id=execution["persistent_identity"]["container_id"],
+        container_started_at=execution["container_started_at"], boot_id=execution["container_boot_id"],
+        launch_root_pid=binding["launch_root"]["pid"], launch_root_ticks=binding["launch_root"]["start_ticks"],
+        vehicle_id=vehicle_id, interface=interface, sysid=vehicle["sysid"],
+        sitl_pid=vehicle["sitl_pid"], sitl_ticks=vehicle["sitl_start_ticks"])
+
+
+_TARGET = contextvars.ContextVar("tfg_flight_target", default=None)
+
+
+@contextmanager
+def flight_target_scope(target):
+    """Install the attempt's target; a nested different target is refused (no silent retargeting)."""
+    if not isinstance(target, FlightTarget):
+        raise TargetNotCurrent("Flight target scope requires a FlightTarget")
+    active = _TARGET.get()
+    if active is not None and active != target:
+        raise TargetNotCurrent("Another flight target is already active in this attempt")
+    token = _TARGET.set(target)
+    try:
+        yield target
+    finally:
+        _TARGET.reset(token)
+
+
+def current_flight_target():
+    return _TARGET.get()
+
+
+def assert_target_current(target, *, lifecycle=None, locks=None):
+    """Host-side, before every command: no lifecycle operation in progress and the newest lifecycle record is
+    still this target's FINISHED START (a later STOP/START, an unfinished or unreadable record refuses)."""
+    if lifecycle is None:
+        from tools import simulation_lifecycle as lifecycle
+    if locks is None:
+        from tools import vehicle_execution_lock as locks
+    try:
+        _require(locks.infrastructure_restriction() is None, "A lifecycle operation is in progress")
+        records = _lifecycle_records(lifecycle, locks.LOCK_ROOT)
+        _require(records, "No lifecycle START recorded")
+        latest = max(records, key=lambda r: lifecycle._wall(r["started_at"]))
+        _require(latest.get("owner_id") == target.owner_id and latest.get("action") == "start"
+                 and latest.get("state") == "FINISHED" and latest.get("profile") == target.profile,
+                 f"Newest lifecycle operation is {latest.get('action')} {latest.get('owner_id')}, "
+                 f"not the authorized START {target.owner_id}")
+    except _Refusal as exc:
+        raise TargetNotCurrent(exc.reason) from None
+    except TargetNotCurrent:
+        raise
+    except Exception as exc:
+        raise TargetNotCurrent(f"Lifecycle state unreadable: {type(exc).__name__}: {exc}") from None
+
+
+def target_guard_script(target):
+    """Bash run inside the container BEFORE the ROS command, in the same exec: exits GUARD_EXIT unless this is the
+    same boot and the authorized launch root and SITL process are alive with their exact start ticks and sysid."""
+    def ticks_check(pid, ticks):
+        return (f'stat=$(cat /proc/{int(pid)}/stat 2>/dev/null) || exit {GUARD_EXIT}; rest=${{stat##*) }}; '
+                f'set -- $rest; [ "${{20}}" = "{int(ticks)}" ] || exit {GUARD_EXIT}')
+    return "\n".join([
+        f'[ "$(cat /proc/sys/kernel/random/boot_id)" = "{target.boot_id}" ] || exit {GUARD_EXIT}',
+        ticks_check(target.launch_root_pid, target.launch_root_ticks),
+        ticks_check(target.sitl_pid, target.sitl_ticks),
+        f'tr "\\0" " " < /proc/{int(target.sitl_pid)}/cmdline | grep -Eq -- "--sysid {int(target.sysid)}( |$)" '
+        f'|| exit {GUARD_EXIT}',
+    ])

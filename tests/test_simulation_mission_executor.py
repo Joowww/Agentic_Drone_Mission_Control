@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import tools.simulation_mission_executor as executor
+from tests.active_simulation_fakes import authorized_gate
 
 
 def test_blocked_gate_never_commands_vehicle(
@@ -44,10 +45,7 @@ def test_unsupported_action_is_blocked(
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(
@@ -95,10 +93,7 @@ def test_successful_navigation_mission(
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(
@@ -271,10 +266,7 @@ def test_failure_after_arm_attempts_landing(
     monkeypatch.setattr(
         executor,
         "check_mission_execution_ready",
-        lambda mission_path: {
-            "mission_id": "mission_1",
-            "execution_authorized": True,
-        },
+        lambda mission_path: authorized_gate(mission_id="mission_1"),
     )
 
     waypoint = SimpleNamespace(

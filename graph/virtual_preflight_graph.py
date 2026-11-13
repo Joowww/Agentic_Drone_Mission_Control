@@ -24,8 +24,8 @@ from tools.simulation_mission_executor import (
     _execution_compatibility_errors,
     execute_approved_mission,
 )
-from tools.active_simulation import (expected_simulation, resolve_active_simulation, same_simulation,
-                                     vehicle_in_binding)
+from tools.active_simulation import (TargetNotCurrent, assert_target_current, expected_simulation, flight_target,
+                                     resolve_active_simulation, same_simulation, vehicle_in_binding)
 from tools.simulation_status import check_bound_simulation_ready
 from tools.simulated_vehicle import resolve_mission_vehicle, checked_selection
 
@@ -190,6 +190,19 @@ def execute_node(state: VirtualPreflightState) -> dict:
     except Exception as exc:
         return {**execution, "execution_finished_at": utc_now(), "status": "ERROR",
                 "reasons": [f"Executor raised {type(exc).__name__}: {exc}; outcome unknown."]}
+    # A result is credited to THIS attempt only if it carries this attempt's exact flight target and that
+    # simulation is still the running START: a late result or one obtained from another launch never passes.
+    if isinstance(raw, dict) and raw.get("success"):
+        selection = state["vehicle_selection"]
+        expected = flight_target(bound, selection["vehicle_id"], selection["simulated_vehicle"])
+        if raw.get("flight_target") != expected.as_dict():
+            return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
+                    "reasons": ["Executor result is not attributable to the bound simulation target."]}
+        try:
+            assert_target_current(expected)
+        except TargetNotCurrent as exc:
+            return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
+                    "reasons": [f"The bound simulation changed before the result was credited: {exc}"]}
     return {**execution, "execution_finished_at": utc_now(), "executor_result": raw}
 
 
