@@ -362,6 +362,72 @@ def load_qgroundcontrol_plan(
             "valid mission object."
         )
 
+    # Only the format versions the importer was written for (Plan file
+    # version 1, mission version 2, as the project's exporter writes them).
+    # Another version is refused instead of being read field by field.
+    # A version is a JSON integer: true/false (Python bool is an int and
+    # True == 1), 1.0, "1", null or an absent field are not versions.
+    def _is_version(
+        value,
+        supported: int,
+    ) -> bool:
+        return (
+            type(value) is int
+            and value == supported
+        )
+
+    if not _is_version(
+        data.get("version"),
+        1,
+    ) or not _is_version(
+        mission_data.get("version"),
+        2,
+    ):
+        raise ValueError(
+            "Unsupported QGroundControl Plan version: "
+            f"file {data.get('version')!r}, "
+            f"mission {mission_data.get('version')!r} "
+            "(supported: file 1, mission 2; JSON integers)."
+        )
+
+    # geoFence and rallyPoints are not imported. When present they must
+    # be the version the exporter writes (2) and empty: a fence or rally
+    # point would otherwise be dropped without notice.
+    for section, content_keys in (
+        ("geoFence", ("polygons", "circles")),
+        ("rallyPoints", ("points",)),
+    ):
+        if section not in data:
+            continue
+
+        value = data[section]
+
+        if (
+            not isinstance(
+                value,
+                dict,
+            )
+            or not _is_version(
+                value.get("version"),
+                2,
+            )
+        ):
+            raise ValueError(
+                f"Unsupported QGroundControl {section}: "
+                f"version {value.get('version') if isinstance(value, dict) else None!r} "
+                "(supported: 2, a JSON integer)."
+            )
+
+        if any(
+            value.get(key)
+            for key in content_keys
+        ):
+            raise ValueError(
+                f"QGroundControl {section} content is not "
+                "imported: remove it from the plan or "
+                "declare it in the site description."
+            )
+
     home = mission_data.get(
         "plannedHomePosition"
     )
