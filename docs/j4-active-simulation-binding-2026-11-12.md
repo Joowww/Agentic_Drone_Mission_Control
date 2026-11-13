@@ -113,6 +113,57 @@ cambió entre el grafo y el ejecutor, bloquea antes de armar.
 - **Pruebas existentes adaptadas:** donde sustituían la readiness sin perfil, ahora reciben una vinculación `BOUND` explícita (`tests/active_simulation_fakes.py`). Se conservan sus aserciones, incluidas las de «nunca se llama».
 - **`test_simulation_profiles`:** la prueba del perfil por defecto se sustituye: sin perfil ahora es la readiness vinculada, nunca `two_drones`.
 
+## 6b. Corrección tras la auditoría de Codex (13/11)
+
+Codex auditó `31b5d84f2`. Su veredicto: GO condicionado para diagnóstico sin movimiento y NO-GO para armado. Encontró dos bloqueantes, ya corregidos.
+
+### Cambio de destino A→B
+
+**Causa raíz:** la vinculación se comprobaba en la puerta, pero el transporte (`ros2_flight_control._run_ros_command`) enviaba cada orden a `docker exec tfg-ardupilot-gazebo` (por **nombre**) y `/ap/vN`, sin ninguna identidad. Si A se sustituía después de validarse, por otro contenedor con el mismo nombre o por otro lanzamiento o START, las órdenes llegaban a B.
+
+**Corrección:**
+- **Destino inmutable:** `FlightTarget` (congelado) se construye **una vez**, a partir de la vinculación que aceptó la puerta: owner, perfil, ID del contenedor, `StartedAt`, arranque, raíz del lanzamiento (pid + *ticks*), vehículo, interfaz, sysid y SITL (pid + *ticks*).
+- **Ámbito del intento:** `flight_target_scope` lo instala para todo el intento (`_execute_authorized_mission`) y rechaza un segundo destino distinto.
+- **Comprobaciones en el transporte, antes de enviar cada orden** (`_bound_target_for`):
+  1. Sin destino, no se envía.
+  2. El comando solo puede direccionar `/ap/<interfaz del destino>/`.
+  3. `assert_target_current`: no hay operación de lifecycle en curso y el registro más reciente sigue siendo **ese** START `FINISHED`. Un STOP o un START nuevo rechazan.
+- **`docker exec` por ID de contenedor:** un contenedor sustituto con el mismo nombre es inalcanzable.
+- **Guarda dentro del contenedor, en el mismo `exec` y justo antes de ROS** (`target_guard_script`): exige el mismo arranque, la raíz y el SITL vivos con sus *ticks* exactos, y `--sysid N`. Si algo falla, sale con 97 y no se envía nada.
+- **Acreditación del resultado:** el ejecutor sella su resultado con `flight_target`. El grafo solo acredita un éxito si lleva el destino exacto del intento **y** ese START sigue vigente al recibirlo. Una respuesta tardía o de otra simulación da `ERROR`, nunca `PASSED`.
+
+### Falsos `BOUND`
+
+| Caso | Causa | Ahora |
+| --- | --- | --- |
+| Bridge (o agente) duplicado | Se comparaban **conjuntos**, que absorben duplicados | Lista exacta: un bridge por namespace y un solo agente DDS en el árbol |
+| SITL huérfano o de otra instancia | El SITL se buscaba entre todos los procesos «propios», no en el árbol de la raíz | Todo proceso del proyecto debe descender de la raíz, ser posterior a ella y llevar el perfil legible. Si no, `BLOCKED`, o `UNKNOWN` si el entorno es ilegible |
+| Directorio de operación sin registro | Se **saltaba** al buscar el último registro | `UNKNOWN`: el historial no se puede demostrar completo. Comprobado: los 87 registros reales están completos |
+| START sin `gui` | `bool(None)` se trataba como *headless* | `UNKNOWN` |
+| Evidencias de instantes distintos | Lectura única | Se vuelven a leer el historial, la barrera y la ejecución al final; si algo cambió, `UNKNOWN` |
+| Agente DDS sin informar o duplicado | No se comprobaba | `UNKNOWN`/`BLOCKED` |
+
+### Pruebas de esta corrección
+
+- **Pruebas nuevas en `tests/test_flight_target_transport.py`** (28 regresiones de seguridad):
+  - los 10 criterios del transporte, con un doble que modela contenedores por ID y evalúa la guarda;
+  - la guarda ejecutada con `bash` real contra `/proc` del host;
+  - los falsos `BOUND`;
+  - H2 con cambio de owner durante el primer vuelo.
+- **`tests/test_codex_replacement_requirement.py`:** la reproducción A→B de Codex, expresada como requisito.
+  - **Falla** sobre `31b5d84f2`, exportado con `git archive`: se emitieron `ARM` y `TAKEOFF` hacia B.
+  - **Pasa** sobre el árbol corregido.
+- **Falsos `BOUND`:** las 11 regresiones fallan sobre `31b5d84f2` y pasan ahora.
+- **El archivo original de Codex** contra el árbol corregido: sus 5 afirmaciones del comportamiento vulnerable ya no se cumplen.
+- **Su caso de H2** tampoco se cumple, porque el comportamiento ahora es más estricto: si el owner cambia durante el primer vuelo, la primera misión **no** se acredita.
+- **Evidencias:** `/home/joelm/TFG/recovery-evidence-2026-11-13-j4fix/`.
+
+### Riesgos residuales
+
+- **Intervalo de milisegundos dentro del mismo `exec`**, entre la guarda y la llamada de ROS. Sustituir ahí el SITL exacto del vehículo y que otro proceso ocupe `/ap/vN` en ese instante es, en la práctica, imposible; aun así queda documentado.
+- **DDS entre contenedores:** la llamada de ROS se resuelve por DDS en la red del contenedor A. Si otro contenedor ROS con `/ap/vN` compartiera esa red Docker, el descubrimiento DDS podría alcanzarlo. Hoy no hay ningún otro contenedor ROS; antes de volar hay que comprobarlo en solo lectura.
+- **Recuperación tras perder el destino:** si el destino deja de ser vigente en pleno vuelo, también se rechazan las órdenes de recuperación (aterrizaje) hacia él. Es lo coherente con no ordenar nada a una simulación no autorizada, pero el vehículo de A quedaría sin orden de aterrizaje hasta intervenir a mano. El lifecycle no admite STOP ni START mientras haya reservas, así que solo un reinicio externo del contenedor o del host lo provocaría.
+
 ## 7. Limitaciones
 
 - **Sin validación en vivo:** la primera vinculación real llegará con el próximo START autorizado. El formato del inventario coincide con el que ya consume el cierre de STARTs.
