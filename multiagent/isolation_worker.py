@@ -68,6 +68,21 @@ def probe(home):
     }
 
 
+def inside_sandbox() -> bool:
+    """The sandbox starts the worker with ``env -i ... HOME=/run/sbx`` in a new network namespace (loopback only)."""
+    try:  # /proc/net/dev reflects THIS process's network namespace (sysfs may still show the host's)
+        with open("/proc/net/dev") as f:
+            interfaces = sorted(line.split(":")[0].strip() for line in f.readlines()[2:])
+    except OSError:
+        interfaces = []
+    return os.environ.get("HOME") == "/run/sbx" and sorted(os.environ) == ["HOME", "LANG", "PATH"] and \
+        interfaces in ([], ["lo"])
+
+
 if __name__ == "__main__":
     mode, home = sys.argv[1], sys.argv[2]
+    if mode == "probe" and not inside_sandbox():
+        # the probe deliberately attempts network and unmount operations: never outside the sandbox
+        print(json.dumps({"refused": "probe only runs inside the namespace sandbox"}))
+        raise SystemExit(2)
     print(json.dumps(analyze() if mode == "analyze" else probe(home), sort_keys=True))

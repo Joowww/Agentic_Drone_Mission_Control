@@ -193,3 +193,11 @@ def test_isolation_backends():
     assert probe["env_keys"] == ["HOME", "LANG", "PATH"]
     weak = ns.run(PLAN, "probe", drop_capabilities=False)["result"]   # negative control
     assert weak["umount_home"]["outcome"] == "ALLOWED"
+
+
+def test_the_probe_refuses_to_run_outside_the_sandbox():
+    import subprocess, sys
+    from multiagent import isolation
+    proc = subprocess.run([sys.executable, "-I", str(isolation.WORKER), "probe", "/nonexistent"], capture_output=True,
+                          text=True, timeout=30)
+    assert proc.returncode == 2 and "refused" in proc.stdout
