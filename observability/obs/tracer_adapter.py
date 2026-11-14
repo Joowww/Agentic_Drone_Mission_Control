@@ -2,8 +2,11 @@
 
 Mapping of the tracer's ``kind``:
   agent      -> DECISION   (the agent named in the record decided; status OK)
-  validation -> DECISION   by that validator; PASS/FEASIBLE/DECONFLICTED*/INFO/NOT_APPLICABLE -> OK,
-                FAIL/INFEASIBLE/BLOCKED/REJECTED -> REJECTED; the original status is kept as an evaluation
+  validation -> DECISION   by that validator; PASS/FEASIBLE/DECONFLICTED*/INFO/NOT_APPLICABLE/ACCEPTED/AGREES -> OK,
+                FAIL/INFEASIBLE/BLOCKED/REJECTED/REFUSED/REJECTED_BY_ROVER_GATE_DETERMINISTIC_KEPT -> REJECTED;
+                AGENT_FAILED and DISAGREES_DETERMINISTIC_KEPT stay INCONCLUSIVE (the agent's proposal was not
+                adopted; the error itself, if any, is the llm span's ERROR); ERROR/ERROR_* -> ERROR.
+                The original status is kept as an evaluation
   tool       -> PLANNING   (a tool used while planning; not a vehicle execution)
   llm        -> PLANNING   with tracing.execution_kind (REAL_LLM_CALL or TEST_DOUBLE_LLM_CALL), never guessed
 Times: the tracer's started_utc (HOST_UTC) and duration_s (PERF_COUNTER_THIS_PROCESS), copied.
@@ -17,8 +20,10 @@ SOURCE_COMMIT = "IN_TREE"
 
 from multiagent.tracing import execution_kind
 
-OK_STATUSES = {"OK", "PASS", "FEASIBLE", "INFO", "NOT_APPLICABLE", "DECONFLICTED_BY_START_DELAY", "DECONFLICTED"}
-REJECT_STATUSES = {"FAIL", "INFEASIBLE", "BLOCKED", "REJECTED", "NOT FEASIBLE"}
+OK_STATUSES = {"OK", "PASS", "FEASIBLE", "INFO", "NOT_APPLICABLE", "DECONFLICTED_BY_START_DELAY", "DECONFLICTED",
+               "ACCEPTED", "AGREES"}  # gate verdicts (drone/rover proposal gates, observation gate, rover agreement)
+REJECT_STATUSES = {"FAIL", "INFEASIBLE", "BLOCKED", "REJECTED", "NOT FEASIBLE", "REFUSED",
+                   "REJECTED_BY_ROVER_GATE_DETERMINISTIC_KEPT"}
 
 
 def _status(raw: str) -> Status:
