@@ -163,6 +163,17 @@ def plan_phase_b(config: MultiAgentConfig, bundle: dict, gate: dict, *, allow_mo
     return {"brief": updated, "proposal": proposal, "tracer": tracer, "handoff_dry_run": handoffs(proposal, bundle["site"])}
 
 
+def agent_failures(result: dict) -> list[dict]:
+    """Agent calls that ended in an infrastructure error (timeout, connection), read from the recorded traces. When the
+    drone or rover agent fails, the deterministic reference keeps the last word (documented fallback) and the proposal
+    still awaits human authorization; this makes that fallback visible instead of silent."""
+    return [{"phase": phase, "agent": r.get("agent"), "name": r.get("name"), "status": r.get("status"),
+             "error": ((r.get("output") or {}).get("error") or (r.get("output") or {}).get("blocked"))
+             if isinstance(r.get("output"), dict) else None}
+            for phase, records in (result.get("traces") or {}).items() for r in records
+            if r.get("status") == "ERROR_INFRASTRUCTURE"]
+
+
 def run(config: MultiAgentConfig = SIMULATED, *, text: str = simulated_llm.INTEGRATED_TEXT, observation=None,
         now=None, policy: perception.Policy | None = None, simulated=None, allow_model_calls=False,
         events: list[dict] | None = None, safety_policy: str = "safety/2") -> dict:

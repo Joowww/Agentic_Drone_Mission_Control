@@ -26,9 +26,16 @@ def _status(raw: str) -> Status:
         return Status.OK
     if raw in REJECT_STATUSES:
         return Status.REJECTED
-    if raw == "ERROR":
+    if raw == "ERROR" or raw.startswith("ERROR_"):  # e.g. ERROR_INFRASTRUCTURE (timeout, connection) of an LLM call
         return Status.ERROR
     return Status.INCONCLUSIVE
+
+
+def _error_text(r: dict) -> str | None:
+    """The error the tracer recorded (span exception or an output ``error``), so a timeout stays named."""
+    out = r.get("output") if isinstance(r.get("output"), dict) else {}
+    text = r.get("error") or out.get("error") or out.get("blocked")  # "blocked": the interpret span of the supervisor
+    return str(text)[:300] if text else None
 
 
 def from_records(records: list[dict], *, mission_id: str, attempt_id: str, plan_sha256: str | None,
@@ -40,6 +47,8 @@ def from_records(records: list[dict], *, mission_id: str, attempt_id: str, plan_
         category = Category.DECISION if kind in ("agent", "validation") else Category.PLANNING
         if status == Status.INCONCLUSIVE:
             category = Category.INCONCLUSIVE
+        elif status == Status.ERROR:
+            category = Category.ERROR
         eid = event_id_for("tracer", r["run_id"], r["span_id"])
         ids[r["span_id"]] = eid
         evaluation = ()
@@ -51,7 +60,8 @@ def from_records(records: list[dict], *, mission_id: str, attempt_id: str, plan_
             event_id=eid, identity=Identity(mission_id=mission_id, attempt_id=attempt_id, agent_id=r["agent"],
                                             plan_sha256=plan_sha256),
             category=category, name=f"{kind}:{r['name']}", status=status,
-            reason=None if status == Status.OK and category != Category.INCONCLUSIVE else f"tracer status {r['status']}",
+            reason=None if status == Status.OK and category != Category.INCONCLUSIVE else
+            f"tracer status {r['status']}" + (f": {_error_text(r)}" if _error_text(r) else ""),
             time=Clock(domain="HOST_UTC", utc=datetime.fromisoformat(r["started_utc"])),
             duration_s=r.get("duration_s"), duration_clock="PERF_COUNTER_THIS_PROCESS" if r.get("duration_s") is not None else None,
             parent_event_id=ids.get(r.get("parent_span_id")), input=r.get("input"), output=r.get("output"),

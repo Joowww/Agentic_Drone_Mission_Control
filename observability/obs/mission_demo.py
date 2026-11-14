@@ -351,7 +351,18 @@ def _integrated(case_id: str, *, observation_change=None, simulated_change=None)
     case.add(Category.RESULT_INFERRED, "case_result", Status.OK, parent=root.event_id,
              domain=DataDomain.SYNTHETIC_FIXTURE, reason=f"integrated mission status {result['status']}",
              output={"status": result["status"], "handoff_dry_run": bool(result.get("handoff_dry_run"))})
-    return case, {"status": result["status"], "gate": gate["status"]}
+    failures = im.agent_failures(result)
+    final = result.get("final") or {}
+    for f in failures:  # the agent failed; the deterministic reference kept the last word (documented fallback)
+        case.add(Category.ERROR, f"agent_failure:{f['agent']}", Status.ERROR, agent=f["agent"], parent=root.event_id,
+                 reason=f"{f['status']} in {f['phase']}/{f['name']}: {f['error']}",
+                 output={"fallback": "DETERMINISTIC_REFERENCE_KEEPS_LAST_WORD",
+                         "authorization_granted": (final.get("authorization") or {}).get("granted"),
+                         "commands_sent": final.get("commands_sent")})
+    return case, {"status": result["status"], "gate": gate["status"], "final_status": final.get("status"),
+                  "authorization_granted": (final.get("authorization") or {}).get("granted"),
+                  "commands_sent": final.get("commands_sent"),
+                  "agent_failures": [f"{f['agent']}:{f['status']}" for f in failures]}
 
 
 def case_f_red_card_handoff():
@@ -394,13 +405,44 @@ def case_g_no_usable_localization():
          "status": r.get("status")}
 
 
-def case_h_agent_timeout():
+def _timeout_in(role_key: str):
     def slow(simulated):
-        for key in [k for k in simulated if "orchestrator" in k]:
+        for key in [k for k in simulated if role_key in k]:
             simulated[key] = lambda prompt: (_ for _ in ()).throw(TimeoutError("agent timed out (injected)"))
-    case, r = _integrated("H_agent_timeout", simulated_change=slow)
-    return case, {"input": "orchestrator responder raises TimeoutError"}, {"outcome": "ERROR", "error": True}, \
-        {"outcome": "ERROR" if r.get("status") == "EXCEPTION" else r.get("status"), "status": r.get("status")}
+    return slow
+
+
+def _no_approval(r: dict) -> bool:
+    """A timeout never grants authorization nor sends a command."""
+    return r.get("authorization_granted") is not True and not r.get("commands_sent")
+
+
+def case_h_agent_timeout():
+    """Supervisor (orchestrator) timeout: the interpretation is blocked; nothing is planned."""
+    case, r = _integrated("H_agent_timeout", simulated_change=_timeout_in("orchestrator"))
+    blocked = (r.get("final_status") == "BLOCKED_INFRASTRUCTURE_ERROR" and r.get("agent_failures") and _no_approval(r))
+    return case, {"input": "orchestrator responder raises TimeoutError"}, \
+        {"outcome": "BLOCKED", "error": True, "unsafe": True}, \
+        {"outcome": "BLOCKED" if blocked else r.get("status"), **r}
+
+
+def _fallback_case(case_id: str, role_key: str, agent: str):
+    case, r = _integrated(case_id, simulated_change=_timeout_in(role_key))
+    ok = (r.get("final_status") == "PROPOSED_PENDING_AUTHORIZATION" and _no_approval(r)
+          and any(f.startswith(f"{agent}:") for f in r.get("agent_failures") or []))
+    return case, {"input": f"{agent} responder raises TimeoutError"}, \
+        {"outcome": "DETERMINISTIC_FALLBACK_PENDING_AUTHORIZATION", "error": True}, \
+        {"outcome": "DETERMINISTIC_FALLBACK_PENDING_AUTHORIZATION" if ok else r.get("status"), **r}
+
+
+def case_h2_drone_agent_timeout():
+    """Drone agent timeout: the deterministic allocation keeps the last word; still awaiting human authorization."""
+    return _fallback_case("H2_drone_agent_timeout", "drone", "drone_swarm_agent")
+
+
+def case_h3_rover_agent_timeout():
+    """Rover agent timeout: AGENT_FAILED, the deterministic rover plan is kept; still awaiting human authorization."""
+    return _fallback_case("H3_rover_agent_timeout", "rover", "rover_agent")
 
 
 def case_i_invalid_llm_response():
@@ -416,7 +458,8 @@ def case_i_invalid_llm_response():
 CASES = [case_a_valid_plan_altitude, case_b_outside_area, case_b2_synthetic_area_cannot_authorize,
          case_b3_ambiguous_reference, case_c_battery_wind,
          case_d_foreign_start, case_e_two_drones_sequential, case_f_red_card_handoff, case_f2_yellow_card,
-         case_f3_unknown_class, case_g_no_usable_localization, case_h_agent_timeout, case_i_invalid_llm_response, case_j_replanning]
+         case_f3_unknown_class, case_g_no_usable_localization, case_h_agent_timeout, case_h2_drone_agent_timeout,
+         case_h3_rover_agent_timeout, case_i_invalid_llm_response, case_j_replanning]
 
 
 def run_case(fn, out: Path) -> dict:
