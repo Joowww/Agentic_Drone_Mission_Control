@@ -105,7 +105,11 @@ def _langgraph(case: Case, mission, parent):
                                                    mission_id=case.base.mission_id, attempt_id=case.base.attempt_id,
                                                    parent_event_id=parent, plan_sha256=case.base.plan_sha256,
                                                    graph_name="waypoint_mission_graph")
-    case.events.extend(nodes)
+    # one graph run per drone mission in the same attempt: the ids must name the mission, or the ledger keeps only the
+    # first drone's nodes and refuses the second's as CONFLICT (found in demo case A, two drones)
+    case.events.extend(e.model_copy(update={"event_id": f"{e.event_id}-{mission.mission_id}",
+                                            "attributes": {**e.attributes, "mission_definition_id": mission.mission_id}})
+                       for e in nodes)
     return final
 
 

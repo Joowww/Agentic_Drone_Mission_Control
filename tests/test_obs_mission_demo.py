@@ -146,3 +146,10 @@ def test_existing_evidence_is_never_overwritten(tmp_path):
     (tmp_path / "keep.txt").write_text("x")
     with pytest.raises(SystemExit, match="new or empty"):
         mission_demo.main(["--out", str(tmp_path)])
+
+
+def test_no_event_is_lost_to_an_id_collision(demo):
+    """Regression: two drone missions in case A shared LangGraph event ids and the ledger refused the second as CONFLICT."""
+    _, summary, _ = demo
+    assert all(r["admissions"] == ["ACCEPTED"] for r in summary["results"]), \
+        {r["case"]: r["admissions"] for r in summary["results"] if r["admissions"] != ["ACCEPTED"]}
