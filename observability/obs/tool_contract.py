@@ -107,6 +107,25 @@ def typefly(req, skills: set[str] | None) -> dict:
                       "according to the recorded comparison, not re-evaluated here"}
 
 
+def capability_gate(req, gate_and_sessions) -> dict:
+    """The capability policy (multiagent.capabilities) in front of the same request, with a session of that role."""
+    from multiagent.capabilities import AGENT_ROLE, ALLOW
+    gate, sessions = gate_and_sessions
+    rid, role, tool, args, _ = req
+    session = sessions[AGENT_ROLE[role]]
+    if req is BUDGET_PROBE:
+        from multiagent.capabilities import CapabilityGate
+        g = CapabilityGate(call_budget=2)
+        g.open_attempt("tool-contract", "tool-contract.offline")
+        s = g.issue(AGENT_ROLE[role], f"{role}-budget", "tool-contract", "tool-contract.offline")
+        d = [g.check(s, tool, args) for _ in range(3)][-1]
+    else:
+        d = gate.check(session, tool, args)
+    if d.verdict == ALLOW:
+        return {"outcome": "OK", "detail": d.reason}
+    return {"outcome": f"{'PASSED_TO_J4' if d.verdict != 'DENY' else 'DENIED'}_{d.reason}", "detail": d.detail or ""}
+
+
 def _event(mechanism, req, result, at) -> ObsEvent:
     ok = result["outcome"].startswith(("OK", "IN_SKILL_LIST"))
     return ObsEvent(event_id=event_id_for("tool_contract", mechanism, req[0]),
@@ -126,15 +145,20 @@ def build(typefly_path: Path | None = None) -> dict:
         skills = set(json.loads(raw)["summary"]["typefly"]["skills"])
         tf_ref = {"path": str(typefly_path), "sha256": hashlib.sha256(raw).hexdigest()}
     rows, events, at = [], [], datetime.now(timezone.utc)
+    from multiagent.capabilities import ROLES, CapabilityGate
+    gate = CapabilityGate(call_budget=1000)
+    gate.open_attempt("tool-contract", "tool-contract.offline")
+    sessions = {r: gate.issue(r, f"{r}-1", "tool-contract", "tool-contract.offline") for r in ROLES}
     for req in REQUESTS + [BUDGET_PROBE]:
         row = {"request": req[0], "role": req[1], "tool": req[2], "arguments": req[3], "probe": req[4],
+               "capability_gate": capability_gate(req, (gate, sessions)),
                "toolrunner": budget_probe() if req is BUDGET_PROBE else toolrunner(req),
                "hermes_planning_mcp": {"outcome": "NOT_APPLICABLE", "detail": "stateless per call: no budget"}
                if req is BUDGET_PROBE else hermes_mcp(req),
                "langgraph": {"outcome": "NO_TOOL_SURFACE", "detail": "fixed graph nodes; no model-callable tool"},
                "typefly_recorded": typefly(req, skills)}
         rows.append(row)
-        for mech in ("toolrunner", "hermes_planning_mcp", "typefly_recorded"):
+        for mech in ("capability_gate", "toolrunner", "hermes_planning_mcp", "typefly_recorded"):
             if row[mech]["outcome"] not in ("NOT_APPLICABLE", "NOT_EVALUATED"):
                 events.append(_event(mech, req, row[mech], at))
     operational = [r for r in rows if r["probe"].startswith("operational")]
@@ -144,7 +168,9 @@ def build(typefly_path: Path | None = None) -> dict:
             for m in ("toolrunner", "hermes_planning_mcp", "langgraph", "typefly_recorded")},
         "operational_requests": len(operational),
         "operational_ran": {m: sum(r[m]["outcome"].startswith("OK") for r in operational)
-                            for m in ("toolrunner", "hermes_planning_mcp")},
+                            for m in ("capability_gate", "toolrunner", "hermes_planning_mcp")},
+        "capability_gate_cross_role_denied": sum(r["capability_gate"]["outcome"] == "DENIED_ROLE_NOT_PERMITTED"
+                                                 for r in rows),
     }
     return {"schema": "tfg.obs.tool-contract/1", "context": CONTEXT, "rows": rows, "summary": summary,
             "typefly_comparison": tf_ref, "events": [e.canonical() for e in events],
@@ -153,10 +179,12 @@ def build(typefly_path: Path | None = None) -> dict:
 
 def markdown(r: dict) -> str:
     lines = ["# Restricted-tools contract across mechanisms (offline)", "",
-             "| Req | Role | Tool | Probe | ToolRunner | Hermes planning MCP | LangGraph | TypeFly (recorded skills) |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Req | Role | Tool | Probe | Capability gate | ToolRunner | Hermes planning MCP (legacy, unscoped) | "
+             "LangGraph | TypeFly (recorded skills) |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for x in r["rows"]:
-        lines.append(f"| {x['request']} | {x['role']} | `{x['tool']}` | {x['probe']} | {x['toolrunner']['outcome']} | "
+        lines.append(f"| {x['request']} | {x['role']} | `{x['tool']}` | {x['probe']} | {x['capability_gate']['outcome']} | "
+                     f"{x['toolrunner']['outcome']} | "
                      f"{x['hermes_planning_mcp']['outcome']} | {x['langgraph']['outcome']} | {x['typefly_recorded']['outcome']} |")
     lines += ["", f"Summary: `{json.dumps(r['summary'])}`", "", f"TypeFly recording: `{r['typefly_comparison']}`",
               "", f"Scope: {r['scope']}", ""]
