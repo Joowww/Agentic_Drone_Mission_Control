@@ -475,6 +475,14 @@ def run_case(fn, out: Path) -> dict:
         admission = ledger.add(foreign)
         observed["outcome"] = "REJECTED" if admission != ACCEPTED else "ACCEPTED"
         observed["foreign_admission"] = admission
+    late = observed.pop("late_event", None)  # an event offered after the attempt closes (ledger: LATE)
+    if late is not None:
+        closed_at = max(e.time.utc for e in ledger.events(case.base.attempt_id) if e.time.domain == "HOST_UTC")
+        ledger.close(case.base.attempt_id, closed_at)
+        admission = ledger.add(late)
+        observed["late_admission"] = admission
+        if observed.get("outcome") is None:
+            observed["outcome"] = "LATE_RESULT_NOT_ADMITTED" if admission != ACCEPTED else "LATE_RESULT_ADMITTED"
     accepted = ledger.events(case.base.attempt_id)
     d = out / case.case_id
     d.mkdir(parents=True, exist_ok=True)
