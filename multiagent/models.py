@@ -288,7 +288,10 @@ class ScriptedAdapter:
         prompt = messages[-1]["content"]
         self.calls.append(prompt)
         if self.responder is not None:
-            text = self.responder(prompt)
+            try:
+                text = self.responder(prompt)
+            except (TimeoutError, ConnectionError, OSError) as exc:  # same contract as _HttpAdapter._post
+                raise AdapterUnavailable(f"test-double: {type(exc).__name__}: {str(exc)[:200]}") from exc
         else:
             text = next((v for k, v in self.replies.items() if k in prompt), "")
         return ModelResponse(text, time.perf_counter() - started, "test-double", self.model, "SYNTHETIC",

@@ -96,10 +96,23 @@ def test_handoff_and_its_refusals(demo):
     assert by["F3_unknown_class"]["handoff"] == by["G_no_localization"]["handoff"] == "REFUSED"
 
 
-def test_agent_timeout_is_recorded_as_an_error_not_hidden(demo):
-    _, _, events = demo
-    errors = [e for e in events["H_agent_timeout"] if e["category"] == "ERROR"]
-    assert errors and "TimeoutError" in errors[0]["reason"] and "propagated" in errors[0]["reason"]
+@pytest.mark.parametrize("case,agent", [("H_agent_timeout", "mission_orchestrator"),
+                                        ("H2_drone_agent_timeout", "drone_swarm_agent"),
+                                        ("H3_rover_agent_timeout", "rover_agent")])
+def test_agent_timeout_is_an_error_never_an_approval(demo, case, agent):
+    out, summary, events = demo
+    errors = [e for e in events[case] if e["category"] == "ERROR" and e["identity"]["agent_id"] == agent]
+    assert errors and all(e["status"] == "ERROR" and "TimeoutError" in e["reason"] for e in errors)
+    assert not any("propagated" in (e.get("reason") or "") for e in events[case])  # no exception escapes run()
+    detail = next(r["observed_detail"] for r in summary["results"] if r["case"] == case)
+    assert detail["authorization_granted"] is False and not detail["commands_sent"]
+    assert detail["final_status"] == ("BLOCKED_INFRASTRUCTURE_ERROR" if case == "H_agent_timeout"
+                                      else "PROPOSED_PENDING_AUTHORIZATION")
+    otlp = json.loads((out / case / "otlp_traces.json").read_text())
+    spans = otlp["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    assert any(s["status"].get("code") == 2 for s in spans)  # STATUS_CODE_ERROR in the OTLP projection
+    opik = json.loads((out / case / "opik_evaluation.json").read_text())
+    assert json.dumps(opik).count('"error_captured"') >= 1
 
 
 def test_replanner_node_really_ran(demo):
