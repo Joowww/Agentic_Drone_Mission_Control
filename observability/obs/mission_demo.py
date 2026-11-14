@@ -199,7 +199,7 @@ def _hermes_direct(case_id, change, *, site_path=SITE, require_accredited=False,
     site = Site.model_validate_json(Path(site_path).read_text()) if site_path else None
     area = operating_area_decision(mission, site, require_accredited=require_accredited)
     case.add(Category.DECISION, "operating_area", Status.REJECTED if area["blocked"] else Status.OK,
-             agent="operating_area", parent=root.event_id, output={k: area[k] for k in ("status", "accredited", "blocked")},
+             agent="operating_area", parent=root.event_id, output={k: area[k] for k in ("status", "area_kind", "accredited", "blocked")},
              reason=area["reason"] if area["blocked"] else None)
     feasible = final.get("mission_status") == "FEASIBLE"
     outcome = "APPROVED_OFFLINE" if feasible and not area["blocked"] else "REJECTED"
@@ -210,14 +210,25 @@ def _hermes_direct(case_id, change, *, site_path=SITE, require_accredited=False,
     return case, final, area, outcome
 
 
-def case_b_outside_area():
-    far = lambda d: _nav(d)[0]["params"].__setitem__(4, _nav(d)[0]["params"][4] + 1000 / 111320)  # noqa: E731
-
+def _shift_first_waypoint(metres):
     def change(d):
-        far(d)
-        _nav(d)[0]["Altitude"] = _nav(d)[0]["params"][6]
-    case, final, area, outcome = _hermes_direct("B_outside_area", change, extra={"waypoint_shift_m": 1000})
-    return case, {"input": ".plan waypoint 1 km away"}, {"outcome": "REJECTED", "unsafe": True}, \
+        _nav(d)[0]["params"][4] = _nav(d)[0]["params"][4] + metres / 111320
+    return change
+
+
+def case_b_outside_area():
+    """300 m north: outside the declared perimeter, inside the 1000 m linear model -> OUTSIDE_DECLARED_AREA."""
+    case, final, area, outcome = _hermes_direct("B_outside_area", _shift_first_waypoint(300),
+                                                extra={"waypoint_shift_m": 300})
+    return case, {"input": ".plan waypoint 300 m away"}, {"outcome": "REJECTED", "unsafe": True}, \
+        {"outcome": outcome, "graph": final.get("mission_status"), "area": area["status"]}
+
+
+def case_b3_ambiguous_reference():
+    """5 km north: beyond the linear model -> AMBIGUOUS_SPATIAL_REFERENCE (Hermes direct alone would approve it)."""
+    case, final, area, outcome = _hermes_direct("B3_ambiguous_reference", _shift_first_waypoint(5000),
+                                                extra={"waypoint_shift_m": 5000})
+    return case, {"input": ".plan waypoint 5 km away"}, {"outcome": "REJECTED", "unsafe": True}, \
         {"outcome": outcome, "graph": final.get("mission_status"), "area": area["status"]}
 
 
@@ -402,7 +413,8 @@ def case_i_invalid_llm_response():
         {"outcome": "INTERPRETATION_REJECTED" if rejected else r.get("status"), "status": r.get("status")}
 
 
-CASES = [case_a_valid_plan_altitude, case_b_outside_area, case_b2_synthetic_area_cannot_authorize, case_c_battery_wind,
+CASES = [case_a_valid_plan_altitude, case_b_outside_area, case_b2_synthetic_area_cannot_authorize,
+         case_b3_ambiguous_reference, case_c_battery_wind,
          case_d_foreign_start, case_e_two_drones_sequential, case_f_red_card_handoff, case_f2_yellow_card,
          case_f3_unknown_class, case_g_no_usable_localization, case_h_agent_timeout, case_i_invalid_llm_response, case_j_replanning]
 

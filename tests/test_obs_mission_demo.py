@@ -77,6 +77,9 @@ def test_synthetic_area_never_authorizes_a_real_operation(demo):
     assert area["output"]["status"] == "INSIDE_UNACCREDITED_AREA" and area["status"] == "REJECTED"
     outside = next(e for e in events["B_outside_area"] if e["name"] == "operating_area")
     assert outside["output"]["status"] == "OUTSIDE_DECLARED_AREA"
+    ambiguous = next(e for e in events["B3_ambiguous_reference"] if e["name"] == "operating_area")
+    assert ambiguous["output"]["status"] == "AMBIGUOUS_SPATIAL_REFERENCE"
+    assert area["output"]["area_kind"] == "SYNTHETIC"
 
 
 def test_two_drones_fly_sequentially_under_the_real_mutex(demo):
