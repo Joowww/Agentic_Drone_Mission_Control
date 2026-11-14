@@ -1,101 +1,136 @@
-"""Operating-area decision for the DIRECT Hermes validation path (experimental, not wired into Hermes or J4).
+"""Operating-area decision (spatial validation contract tfg.operating-area-decision/2), offline and not wired into
+Hermes or J4.
 
-Finding (2026-11-14): ``tools.hermes_mission_validation.validate_mission`` approves a waypoint 1 km away because it has
-no notion of a site; only the multi-agent path checks the site. This module adds that check WITHOUT changing
-validate_mission, the importer (D1/D2), the Hermes MCP server or J4:
+The area is never invented: it comes only from a declared ``tfg.site/1`` (models.site.Site). The decision states
+separately WHAT KIND of area it is and WHERE the mission lies:
 
-* The area is never invented. It comes only from a declared ``tfg.site/1`` (models.site.Site): its operation_perimeter
-  polygon, geo_reference and local_frame.y_axis_bearing_deg. Missing any of them -> OPERATING_AREA_NOT_DECLARED.
-* Geometry reuses planning.site_geometry (the executor's linear model, point_location, segment_within).
-* Accreditation is separate from containment: only a site whose status, perimeter, geo reference and orientation are
-  all VERIFIED_DECLARED gives an ACCREDITED area. SYNTHETIC or pending sites still BLOCK a mission outside them, but
-  "inside" them is not an accredited scope.
-* ``require_accredited``: when the mission requires that guarantee, anything short of INSIDE_ACCREDITED_AREA blocks it
-  with an explicit "scope not accredited" decision. Without it, the decision is still reported, never hidden.
+  area_kind        ACCREDITED  site, perimeter, geo reference and orientation VERIFIED_DECLARED **and** a valid
+                               registration (tools.operating_area_registry: provenance + hashes of the site and its
+                               evidence) -- the only kind that can back a real operation
+                   UNVERIFIED  measured or declared but not verified/registered
+                   SYNTHETIC   site status SYNTHETIC
+                   TEMPLATE    TEMPLATE_PENDING_MEASUREMENT or no polygon/geo reference/orientation
+                   ABSENT      no site
+  status           INSIDE_ACCREDITED_AREA | INSIDE_UNACCREDITED_AREA | ON_BOUNDARY_OF_DECLARED_AREA |
+                   OUTSIDE_DECLARED_AREA | AMBIGUOUS_SPATIAL_REFERENCE | OPERATING_AREA_NOT_DECLARED
+  points           per point INSIDE / BOUNDARY / OUTSIDE / BEYOND_MODEL (local linear model, MAX_RADIUS_M)
+
+Blocking: OUTSIDE, ON_BOUNDARY (no margin is invented), AMBIGUOUS (coordinates beyond the linear model's radius cannot
+be placed reliably) and air exclusions always block. ``require_accredited`` blocks everything short of
+INSIDE_ACCREDITED_AREA with an explicit "scope not accredited". A synthetic site never authorizes a real operation.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from models.mission_definition import MissionDefinition
 from models.site import Site
-from planning.site_geometry import INSIDE, OUTSIDE, geo_to_local, point_location, segment_within
+from planning.site_geometry import BOUNDARY, INSIDE, MAX_RADIUS_M, OUTSIDE, geo_to_local, point_location, segment_within
 
-SCHEMA = "tfg.operating-area-decision/1"
+SCHEMA = "tfg.operating-area-decision/2"
 VERIFIED = "VERIFIED_DECLARED"
 
 
-def _declared(site: Site | None) -> str | None:
+def area_kind(site: Site | None, registration_ok: bool) -> str:
     if site is None:
-        return "no site given"
-    if not site.operation_perimeter.polygon:
-        return f"site {site.site_id}: operation_perimeter has no polygon"
-    geo = site.geo_reference
-    if geo is None or geo.latitude is None or geo.longitude is None:
-        return f"site {site.site_id}: no geo_reference for the local origin"
-    if site.local_frame.y_axis_bearing_deg is None:
-        return f"site {site.site_id}: local frame orientation (y_axis_bearing_deg) not measured"
-    return None
+        return "ABSENT"
+    if (not site.operation_perimeter.polygon or site.geo_reference is None or site.geo_reference.latitude is None
+            or site.geo_reference.longitude is None or site.local_frame.y_axis_bearing_deg is None
+            or site.status == "TEMPLATE_PENDING_MEASUREMENT"):
+        return "TEMPLATE"
+    if site.status == "SYNTHETIC":
+        return "SYNTHETIC"
+    verified = (site.status == VERIFIED and site.operation_perimeter.verification == VERIFIED
+                and site.geo_reference.verification == VERIFIED and site.local_frame.orientation_verification == VERIFIED)
+    return "ACCREDITED" if verified and registration_ok else "UNVERIFIED"
 
 
-def _accredited(site: Site) -> bool:
-    return (site.status == VERIFIED and site.operation_perimeter.verification == VERIFIED
-            and site.geo_reference.verification == VERIFIED and site.local_frame.orientation_verification == VERIFIED)
+def _decision(status, kind, blocked, reason, site, **extra):
+    return {"schema": SCHEMA, "status": status, "area_kind": kind, "accredited": status == "INSIDE_ACCREDITED_AREA",
+            "blocked": blocked, "site_id": getattr(site, "site_id", None), "site_status": getattr(site, "status", None),
+            "reason": reason, "points": extra.get("points", []), "legs_outside": extra.get("legs_outside", []),
+            "exclusions_crossed": extra.get("exclusions_crossed", []),
+            "geometry": f"planning.site_geometry (executor linear model, valid to {MAX_RADIUS_M:.0f} m)"}
 
 
-def operating_area_decision(mission: MissionDefinition, site: Site | None, *, require_accredited: bool) -> dict:
-    missing = _declared(site)
-    if missing is not None:
-        return {"schema": SCHEMA, "status": "OPERATING_AREA_NOT_DECLARED", "accredited": False,
-                "blocked": require_accredited, "site_id": getattr(site, "site_id", None),
-                "reason": f"scope not accredited: {missing}; the mission cannot be shown inside an authorized area",
-                "outside": [], "legs_outside": [], "exclusions_crossed": []}
+def operating_area_decision(mission: MissionDefinition, site: Site | None, *, require_accredited: bool,
+                            registry=None) -> dict:
+    registration_ok = bool(site is not None and registry is not None and registry.verify(site)["valid"])
+    kind = area_kind(site, registration_ok)
+    if kind in ("ABSENT", "TEMPLATE"):
+        missing = "no site given" if site is None else f"site {site.site_id} has no usable perimeter/geo reference/orientation"
+        return _decision("OPERATING_AREA_NOT_DECLARED", kind, require_accredited,
+                         f"scope not accredited: {missing}; the mission cannot be shown inside an authorized area", site)
     geo, bearing = site.geo_reference, site.local_frame.y_axis_bearing_deg
     polygon = [tuple(p) for p in site.operation_perimeter.polygon]
-    local = lambda lat, lon: geo_to_local(lat, lon, origin_latitude=geo.latitude, origin_longitude=geo.longitude,  # noqa: E731
-                                          y_axis_bearing_deg=bearing)
-    points = []
+    pts = []
     if mission.route.home is not None:
-        points.append(("home", local(mission.route.home.latitude, mission.route.home.longitude)))
-    points += [(w.waypoint_id, local(w.latitude, w.longitude)) for w in mission.route.waypoints]
-    path = list(points)
+        pts.append(("home", mission.route.home.latitude, mission.route.home.longitude))
+    pts += [(w.waypoint_id, w.latitude, w.longitude) for w in mission.route.waypoints]
+    local = [(n, geo_to_local(la, lo, origin_latitude=geo.latitude, origin_longitude=geo.longitude,
+                              y_axis_bearing_deg=bearing)) for n, la, lo in pts]
+    points = []
+    for name, xy in local:
+        where = "BEYOND_MODEL" if math.hypot(*xy) > MAX_RADIUS_M else point_location(xy, polygon)
+        points.append({"point": name, "location": where, "local_m": [round(c, 2) for c in xy]})
+    if any(p["location"] == "BEYOND_MODEL" for p in points):
+        far = [p["point"] for p in points if p["location"] == "BEYOND_MODEL"]
+        return _decision("AMBIGUOUS_SPATIAL_REFERENCE", kind, True,
+                         f"points {far} lie beyond the {MAX_RADIUS_M:.0f} m local linear model of {site.site_id}: their "
+                         "position relative to the declared area cannot be established", site, points=points)
+    path = list(local)
     if mission.route.return_to_home and mission.route.home is not None:
-        path.append(("home", points[0][1]))
-    outside = [{"point": name, "local_m": [round(c, 2) for c in xy]} for name, xy in points
-               if point_location(xy, polygon) == OUTSIDE]
+        path.append(local[0])
     legs_outside = [f"{a[0]}->{b[0]}" for a, b in zip(path, path[1:]) if segment_within(a[1], b[1], polygon) == OUTSIDE]
     crossed = []
     for exclusion in site.exclusions:
-        if "air" not in exclusion.applies_to or not exclusion.polygon:
-            continue
-        zone = [tuple(p) for p in exclusion.polygon]
-        for a, b in zip(path, path[1:]):
-            if segment_within(a[1], b[1], zone) != OUTSIDE or point_location(a[1], zone) == INSIDE:
-                crossed.append({"exclusion": exclusion.zone_id, "kind": exclusion.kind, "leg": f"{a[0]}->{b[0]}"})
-    accredited = _accredited(site)
-    if outside or legs_outside or crossed:
-        status, blocked = "OUTSIDE_DECLARED_AREA", True
-        reason = (f"outside the declared operation perimeter of {site.site_id}: points {[o['point'] for o in outside]}, "
-                  f"legs {legs_outside}, air exclusions {[c['exclusion'] for c in crossed]}")
-    elif accredited:
-        status, blocked, reason = "INSIDE_ACCREDITED_AREA", False, f"inside the verified perimeter of {site.site_id}"
+        if "air" in exclusion.applies_to and exclusion.polygon:
+            zone = [tuple(p) for p in exclusion.polygon]
+            crossed += [{"exclusion": exclusion.zone_id, "kind": exclusion.kind, "leg": f"{a[0]}->{b[0]}"}
+                        for a, b in zip(path, path[1:])
+                        if segment_within(a[1], b[1], zone) != OUTSIDE or point_location(a[1], zone) == INSIDE]
+    extra = {"points": points, "legs_outside": legs_outside, "exclusions_crossed": crossed}
+    if any(p["location"] == OUTSIDE for p in points) or legs_outside or crossed:
+        return _decision("OUTSIDE_DECLARED_AREA", kind, True,
+                         f"outside the declared perimeter of {site.site_id}: points "
+                         f"{[p['point'] for p in points if p['location'] == OUTSIDE]}, legs {legs_outside}, air exclusions "
+                         f"{[c['exclusion'] for c in crossed]}", site, **extra)
+    if any(p["location"] == BOUNDARY for p in points):
+        return _decision("ON_BOUNDARY_OF_DECLARED_AREA", kind, True,
+                         f"points {[p['point'] for p in points if p['location'] == BOUNDARY]} lie on the perimeter of "
+                         f"{site.site_id}; no margin is assumed", site, **extra)
+    if kind == "ACCREDITED":
+        return _decision("INSIDE_ACCREDITED_AREA", kind, False, f"inside the registered, verified area {site.site_id}",
+                         site, **extra)
+    return _decision("INSIDE_UNACCREDITED_AREA", kind, require_accredited,
+                     f"inside the declared perimeter of {site.site_id}, but the area is {kind}: scope not accredited",
+                     site, **extra)
+
+
+def from_multiagent(proposal: dict | None, error: str | None = None) -> dict:
+    """Same vocabulary for the multi-agent path. Different capability: it requires DECLARED site points (the direct path
+    accepts any point inside the perimeter) and the repository's multi-agent sites are all SYNTHETIC."""
+    if error and "local linear model" in error:
+        status = "AMBIGUOUS_SPATIAL_REFERENCE"
+    elif proposal and any("COORDINATES_NOT_A_DECLARED_SITE_POINT" in r for r in proposal.get("reasons", [])):
+        status = "OUTSIDE_DECLARED_AREA"
+    elif proposal and proposal.get("status") == "PROPOSED_PENDING_AUTHORIZATION":
+        status = "INSIDE_UNACCREDITED_AREA"
     else:
-        status, blocked = "INSIDE_UNACCREDITED_AREA", require_accredited
-        reason = (f"inside the declared perimeter of {site.site_id}, but the site is {site.status} "
-                  f"(perimeter {site.operation_perimeter.verification}): scope not accredited")
-    return {"schema": SCHEMA, "status": status, "accredited": accredited and status == "INSIDE_ACCREDITED_AREA",
-            "blocked": blocked, "site_id": site.site_id, "site_status": site.status, "reason": reason,
-            "outside": outside, "legs_outside": legs_outside, "exclusions_crossed": crossed,
-            "geometry": "planning.site_geometry (executor linear model, ENU_ROTATED local frame)"}
+        status = "OPERATING_AREA_NOT_DECLARED"
+    return {"schema": SCHEMA, "path": "multiagent", "status": status, "area_kind": "SYNTHETIC",
+            "accredited": False, "blocked_for_real_operation": True, "capability": "declared site points only"}
 
 
-def validate_mission_in_area(mission: MissionDefinition, site: Site | None, *, require_accredited: bool) -> dict:
+def validate_mission_in_area(mission: MissionDefinition, site: Site | None, *, require_accredited: bool,
+                             registry=None) -> dict:
     """validate_mission unchanged, plus the area decision. An area block can only make the result stricter."""
     from tools.hermes_mission_validation import validate_mission
     result = dict(validate_mission(mission))
-    area = operating_area_decision(mission, site, require_accredited=require_accredited)
+    area = operating_area_decision(mission, site, require_accredited=require_accredited, registry=registry)
     result["operating_area"] = area
     if area["blocked"]:
         result["execution_status"] = "BLOCKED"
@@ -109,9 +144,10 @@ def main(argv=None) -> int:
     parser.add_argument("--site", type=Path)
     parser.add_argument("--require-accredited", action="store_true")
     args = parser.parse_args(argv)
+    from tools.operating_area_registry import Registry
     mission = MissionDefinition.model_validate_json(args.mission.read_text(encoding="utf-8"))
     site = Site.model_validate_json(args.site.read_text(encoding="utf-8")) if args.site else None
-    result = validate_mission_in_area(mission, site, require_accredited=args.require_accredited)
+    result = validate_mission_in_area(mission, site, require_accredited=args.require_accredited, registry=Registry())
     print(json.dumps({k: result[k] for k in ("mission_status", "execution_status", "failure_reasons", "operating_area")},
                      indent=1, default=str))
     return 0 if result["execution_status"] == "APPROVED" else 2
