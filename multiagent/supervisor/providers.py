@@ -66,6 +66,13 @@ def specs(environ=None) -> dict[str, ProviderSpec]:
     }
 
 
+ALIASES = {"aida": "aida-qwen"}   # selection names accepted by TFG_LLM_PROVIDER / --provider
+
+
+def canonical(name: str) -> str:
+    return ALIASES.get(name, name)
+
+
 class ProviderRefused(RuntimeError):
     """The call is not made: configuration or transport policy. Never an inference result."""
 
@@ -190,8 +197,8 @@ class ProviderClient:
     def from_env(cls, environ=None, **kw) -> "ProviderClient":
         env = os.environ if environ is None else environ
         table = specs(env)
-        primary = env.get("TFG_LLM_PROVIDER", "ollama-local")
-        names = [primary] + [n.strip() for n in env.get("TFG_LLM_FALLBACK", "").split(",") if n.strip()]
+        primary = canonical(env.get("TFG_LLM_PROVIDER", "ollama-local"))
+        names = [primary] + [canonical(n.strip()) for n in env.get("TFG_LLM_FALLBACK", "").split(",") if n.strip()]
         unknown = [n for n in names if n not in table]
         if unknown:
             raise ProviderRefused(f"UNKNOWN_PROVIDER: {unknown}; known: {sorted(table)}")
