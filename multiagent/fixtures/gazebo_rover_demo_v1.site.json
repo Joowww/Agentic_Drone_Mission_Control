@@ -1,0 +1,160 @@
+{
+  "schema": "tfg.site/1",
+  "site_id": "gazebo_runway_rover_demo",
+  "version": 1,
+  "name": "Gazebo runway world, isolated rover demo area",
+  "status": "SYNTHETIC",
+  "provenance": {
+    "kind": "SYNTHETIC",
+    "source": "ardupilot_gz_gazebo/worlds/runway.sdf + rover demo sessions 5e62b0de and 29cb7a93 (25/11/2026)",
+    "notes": "local frame = Gazebo world ENU (x east, y north); the rover spawns at (0,-3). The drivable box is the area already driven in accredited sessions plus a margin; it is a declaration, not a survey."
+  },
+  "local_frame": {
+    "frame_id": "gazebo_world_enu",
+    "convention": "ENU_ROTATED",
+    "origin_point_id": "ORIGIN",
+    "y_axis_bearing_deg": 0.0,
+    "orientation_verification": "SYNTHETIC",
+    "orientation_source": "runway.sdf spherical_coordinates heading 0"
+  },
+  "geo_reference": {
+    "latitude": -35.3632621,
+    "longitude": 149.1652374,
+    "horizontal_datum": "WGS84",
+    "source": "runway.sdf <spherical_coordinates> (same origin as tools/rover_plan_route.WORLD_ORIGIN)",
+    "uncertainty_m": null,
+    "verification": "SYNTHETIC"
+  },
+  "vertical_reference": {
+    "origin_ground_amsl_m": 584.0,
+    "vertical_datum": "synthetic",
+    "terrain": "DECLARED_FLAT",
+    "source": "declared; ground mission at altitude 0 (not used by the executor)",
+    "uncertainty_m": null,
+    "verification": "SYNTHETIC"
+  },
+  "vertical_limits": {
+    "max_altitude_m": 0.0001,
+    "reference": "above_site_origin_ground",
+    "source": "ground-only site"
+  },
+  "operation_perimeter": {
+    "zone_id": "PERIMETER",
+    "polygon": [
+      [
+        -2,
+        -5
+      ],
+      [
+        3,
+        -5
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        -2,
+        1
+      ]
+    ],
+    "verification": "SYNTHETIC",
+    "uncertainty_m": null,
+    "description": "rover demo area"
+  },
+  "exclusions": [],
+  "takeoff_landing_zones": [],
+  "rover_start_zones": [
+    {
+      "zone_id": "ROVER_SPAWN",
+      "polygon": [
+        [
+          -0.3,
+          -3.3
+        ],
+        [
+          0.3,
+          -3.3
+        ],
+        [
+          0.3,
+          -2.7
+        ],
+        [
+          -0.3,
+          -2.7
+        ]
+      ],
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null,
+      "description": "rover1 spawn pose (0,-3)"
+    }
+  ],
+  "rover_drivable_area": {
+    "zone_id": "DRIVABLE",
+    "polygon": [
+      [
+        -1.0,
+        -4.0
+      ],
+      [
+        2.0,
+        -4.0
+      ],
+      [
+        2.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0
+      ]
+    ],
+    "verification": "SYNTHETIC",
+    "uncertainty_m": null,
+    "description": "accredited driven box x 0..1, y -3..-1 plus 1 m margin"
+  },
+  "points": [
+    {
+      "point_id": "ORIGIN",
+      "kind": "reference",
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null
+    },
+    {
+      "point_id": "ROVER_START",
+      "kind": "rover_start",
+      "x_m": 0.0,
+      "y_m": -3.0,
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null,
+      "zone_id": "ROVER_SPAWN"
+    },
+    {
+      "point_id": "GP_A",
+      "kind": "poi",
+      "x_m": 0.0,
+      "y_m": -2.2,
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null
+    },
+    {
+      "point_id": "GP_B",
+      "kind": "poi",
+      "x_m": 0.8,
+      "y_m": -2.2,
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null
+    },
+    {
+      "point_id": "GP_C",
+      "kind": "poi",
+      "x_m": 0.8,
+      "y_m": -1.4,
+      "verification": "SYNTHETIC",
+      "uncertainty_m": null
+    }
+  ]
+}

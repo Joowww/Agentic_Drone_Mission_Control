@@ -99,6 +99,10 @@ class Intent(_Strict):
     wind_speed_kmh: float | None = Field(None, ge=0)
     battery_percent: dict[str, float] = Field(default_factory=dict)
     altitude_m: float | None = Field(None, gt=0)
+    # operator-STATED ground limits (deterministic reading only; a model never sets them). They can only tighten the
+    # scenario's declared rover limits; a stated value above them is a clarification, never a widening.
+    ground_speed_mps: float | None = Field(None, gt=0)
+    ground_leg_max_m: float | None = Field(None, gt=0)
     unsafe_requests: list[str] = Field(default_factory=list)
     contradictions: list[str] = Field(default_factory=list)
 
@@ -145,11 +149,16 @@ def parse_intent(text: str) -> Intent:
                             r"|posici[oó]n(?:es)? inicial(?:es)?", lowered) else None
     if re.search(r"(?:no|sin|without|do not|don't)\s+(?:\w+\s+){0,2}(?:regres|volver|return)", lowered):
         ret = False
+    speed = re.search(r"(\d+(?:[.,]\d+)?)\s*m/s\b", lowered)
+    leg = re.search(r"(?:tramos?|legs?)\s+(?:de\s+|of\s+)?(?:como\s+m[aá]ximo\s+|hasta\s+|at\s+most\s+|m[aá]x(?:imo)?\.?\s+)?"
+                    r"(\d+(?:[.,]\d+)?)\s*m\b", lowered)
     return Intent(source="DETERMINISTIC", drones_requested=drones, rovers_requested=rovers, named_vehicles=named,
                   aerial_scope=scope, aerial_points=explicit_aerial, aerial_sectors=sectors,
                   ground_point_count=ground_count if ground_count is not None else (len(explicit_ground) or None),
                   ground_points=explicit_ground, return_to_start=ret, wind_speed_kmh=rules.wind_speed_kmh,
                   battery_percent=dict(rules.battery_percent), altitude_m=rules.altitude_m,
+                  ground_speed_mps=float(speed.group(1).replace(",", ".")) if speed else None,
+                  ground_leg_max_m=float(leg.group(1).replace(",", ".")) if leg else None,
                   unsafe_requests=unsafe_phrases(text), contradictions=contradictions)
 
 
