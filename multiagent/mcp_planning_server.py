@@ -1,11 +1,11 @@
-"""Planning-only MCP facade over the agents' tools, for a FUTURE Hermes integration (not wired into any Hermes
+"""Planning-only MCP facade over the existing agents and LangGraph supervisor (not wired into any Hermes
 home; tools/hermes_mcp_server.py is not modified). Same functions as multiagent.agent_tools, same ToolRunner
 checks; stateless calls naming an allow-listed synthetic operating context.
 
     python -m multiagent.mcp_planning_server      # stdio, only when started explicitly
 
 Exposed: drone_capabilities, validate_route, check_separation, reference_allocation, plan_preview,
-rover_capabilities, validate_ground_target, check_dependency. None writes a file, reserves a vehicle or commands anything; operational names are refused by
+rover_capabilities, validate_ground_target, check_dependency, plan_multiagent_mission. None writes a file, reserves a vehicle or commands anything; operational names are refused by
 the ToolRunner. Integration path: add this server to a Hermes planning home next to tfg-mission-control, with
 tools.include limited to these names (the existing restrict_mcp_text mechanism), and keep the operational
 server's tools excluded as today.
@@ -22,7 +22,7 @@ from multiagent.contracts import load_context
 FIXTURES = Path(__file__).with_name("fixtures")
 CONTEXTS = {"orchard_two_drones_v2", "swarm_1", "swarm_2", "swarm_3", "swarm_3_tight", "swarm_5"}
 TOOLS = ("drone_capabilities", "validate_route", "check_separation", "reference_allocation", "plan_preview",
-         "rover_capabilities", "validate_ground_target", "check_dependency")
+         "rover_capabilities", "validate_ground_target", "check_dependency", "plan_multiagent_mission")
 
 server = MCPServer(name="tfg-multiagent-planning", title="TFG multi-agent planning tools",
                    description="Read-only planning and validation tools of the multi-agent prototype",
@@ -96,6 +96,28 @@ def check_dependency(point: str, aerial_points: list[str]) -> dict:
                                                   aerial_points=aerial_points)).call(
         "check_dependency", {"point": point, "aerial_points": aerial_points})
     return {"status": entry["status"], "output": entry["output"], "notice": entry["notice"]}
+
+
+@server.tool(description="Plan a complete mission using the existing LangGraph supervisor and specialised agents. "
+                         "Controlled vocabulary only; returns a proposal pending human approval, with zero commands.")
+def plan_multiagent_mission(context: str, text: str) -> dict:
+    """Hermes entry into the existing supervisor; no second graph or model provider.
+
+    Contexts are allow-listed synthetic fixtures. This tool does not configure a
+    Hermes installation or turn its language model into an execution authority.
+    """
+    from multiagent.interpreters import RulesInterpreter
+    from multiagent.orchestrator import MissionOrchestrator
+    from multiagent.tracing import Tracer
+    if not isinstance(text, str) or not text.strip() or len(text) > 10000:
+        raise ValueError("text must contain 1 to 10000 characters")
+    _, ctx, _, _ = _problem(context, [])
+    tracer = Tracer(mission_id="pending", data_kind="SYNTHETIC")
+    supervisor = MissionOrchestrator(ctx, RulesInterpreter(), tracer=tracer, pipeline="v2", safety_policy="safety/4")
+    proposal = supervisor.run(text)
+    return {"proposal": proposal, "trace": tracer.records, "source": "MCP_PLANNING_ONLY",
+            "interpreter": "DETERMINISTIC_CONTROLLED_VOCABULARY", "model_calls": 0,
+            "commands_sent": 0, "movement_authorized": False}
 
 
 if __name__ == "__main__":

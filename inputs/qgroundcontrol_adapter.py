@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 from models.mission_definition import (
@@ -172,33 +173,20 @@ def _extract_coordinate(
 
     latitude = params[4]
     longitude = params[5]
-    altitude = params[6]
 
     if (
         latitude is None
         or longitude is None
-        or altitude is None
+        or params[6] is None
     ):
         raise ValueError(
             "QGroundControl navigation item "
             "does not contain a complete position."
         )
 
-    frame = int(
-        item.get(
-            "frame",
-            3,
-        )
-    )
-
-    relative_altitude = (
-        _relative_altitude_m(
-            altitude=float(
-                altitude
-            ),
-            frame=frame,
-            home_amsl_m=home_amsl_m,
-        )
+    relative_altitude = _item_altitude_m(
+        item,
+        home_amsl_m,
     )
 
     return (
@@ -209,6 +197,115 @@ def _extract_coordinate(
             longitude
         ),
         relative_altitude,
+    )
+
+
+# QGroundControl AltitudeMode -> the MAVLink frames it is written with.
+# 3 (calculated above terrain) and 4 (terrain frame) carry a terrain intent
+# the mission model cannot represent.
+ALTITUDE_MODE_FRAMES = {
+    1: {3, 6},
+    2: {0, 5},
+}
+
+
+def _item_altitude_m(
+    item: dict,
+    home_amsl_m: float,
+) -> float:
+    """Altitude relative to the planned home, or a ValueError.
+
+    Nothing is assumed: the frame must be stated, the item's own
+    ``Altitude`` (when present) must equal ``params[6]``, and the
+    ``AltitudeMode`` (when present) must agree with the frame.
+    """
+    params = item.get(
+        "params"
+    ) or []
+
+    altitude = (
+        params[6]
+        if len(params) >= 7
+        else None
+    )
+
+    command = item.get(
+        "command"
+    )
+
+    if altitude is None:
+        raise ValueError(
+            f"QGroundControl item {command} "
+            "has no altitude (params[6])."
+        )
+
+    if "frame" not in item:
+        raise ValueError(
+            f"QGroundControl item {command} has no "
+            "frame: the altitude reference is unknown."
+        )
+
+    frame = item["frame"]
+    if type(frame) is not int:
+        raise ValueError("QGroundControl coordinate frame must be a JSON integer.")
+    if type(altitude) not in (int, float) or not math.isfinite(altitude):
+        raise ValueError("QGroundControl altitude must be a finite JSON number.")
+
+    stated = item.get(
+        "Altitude"
+    )
+
+    if stated is not None and (type(stated) not in (int, float) or not math.isfinite(stated)):
+        raise ValueError("QGroundControl Altitude must be a finite JSON number.")
+
+    if (
+        stated is not None
+        and abs(
+            float(stated)
+            - float(altitude)
+        ) > 1e-6
+    ):
+        raise ValueError(
+            f"QGroundControl item {command} is "
+            f"ambiguous: Altitude {stated} differs "
+            f"from params[6] {altitude}."
+        )
+
+    mode = item.get(
+        "AltitudeMode"
+    )
+
+    if mode is not None:
+        if type(mode) is not int:
+            raise ValueError("QGroundControl AltitudeMode must be a JSON integer.")
+
+        if mode in {
+            3,
+            4,
+        }:
+            raise ValueError(
+                f"QGroundControl item {command} uses "
+                f"terrain AltitudeMode {mode}; "
+                "terrain-relative altitudes are not "
+                "supported yet."
+            )
+
+        if frame not in ALTITUDE_MODE_FRAMES.get(
+            mode,
+            set(),
+        ):
+            raise ValueError(
+                f"QGroundControl item {command}: "
+                f"AltitudeMode {mode} does not match "
+                f"frame {frame}."
+            )
+
+    return _relative_altitude_m(
+        altitude=float(
+            altitude
+        ),
+        frame=frame,
+        home_amsl_m=home_amsl_m,
     )
 
 
@@ -270,6 +367,72 @@ def load_qgroundcontrol_plan(
             "valid mission object."
         )
 
+    # Only the format versions the importer was written for (Plan file
+    # version 1, mission version 2, as the project's exporter writes them).
+    # Another version is refused instead of being read field by field.
+    # A version is a JSON integer: true/false (Python bool is an int and
+    # True == 1), 1.0, "1", null or an absent field are not versions.
+    def _is_version(
+        value,
+        supported: int,
+    ) -> bool:
+        return (
+            type(value) is int
+            and value == supported
+        )
+
+    if not _is_version(
+        data.get("version"),
+        1,
+    ) or not _is_version(
+        mission_data.get("version"),
+        2,
+    ):
+        raise ValueError(
+            "Unsupported QGroundControl Plan version: "
+            f"file {data.get('version')!r}, "
+            f"mission {mission_data.get('version')!r} "
+            "(supported: file 1, mission 2; JSON integers)."
+        )
+
+    # geoFence and rallyPoints are not imported. When present they must
+    # be the version the exporter writes (2) and empty: a fence or rally
+    # point would otherwise be dropped without notice.
+    for section, content_keys in (
+        ("geoFence", ("polygons", "circles")),
+        ("rallyPoints", ("points",)),
+    ):
+        if section not in data:
+            continue
+
+        value = data[section]
+
+        if (
+            not isinstance(
+                value,
+                dict,
+            )
+            or not _is_version(
+                value.get("version"),
+                2,
+            )
+        ):
+            raise ValueError(
+                f"Unsupported QGroundControl {section}: "
+                f"version {value.get('version') if isinstance(value, dict) else None!r} "
+                "(supported: 2, a JSON integer)."
+            )
+
+        if any(
+            value.get(key)
+            for key in content_keys
+        ):
+            raise ValueError(
+                f"QGroundControl {section} content is not "
+                "imported: remove it from the plan or "
+                "declare it in the site description."
+            )
+
     home = mission_data.get(
         "plannedHomePosition"
     )
@@ -285,6 +448,24 @@ def load_qgroundcontrol_plan(
             "QGroundControl mission has no "
             "valid plannedHomePosition."
         )
+
+    # Three finite JSON numbers. float(None) raised TypeError, which
+    # escapes callers that handle structural errors as ValueError;
+    # a bool or a string is not a coordinate either.
+    for index, name in enumerate(
+        ("latitude", "longitude", "altitude")
+    ):
+        value = home[index]
+
+        if type(value) not in (
+            int,
+            float,
+        ) or not math.isfinite(value):
+            raise ValueError(
+                "QGroundControl mission "
+                f"plannedHomePosition {name} is not "
+                f"a finite number: {value!r}."
+            )
 
     home_latitude = float(
         home[0]
@@ -386,6 +567,8 @@ def load_qgroundcontrol_plan(
 
     warnings = []
 
+    takeoff_altitudes = []
+
     return_to_home = False
 
     waypoint_counter = 1
@@ -444,6 +627,16 @@ def load_qgroundcontrol_plan(
             command
             == MAV_CMD_NAV_TAKEOFF
         ):
+            # The mission model takes off to the first waypoint
+            # altitude; a different requested takeoff altitude is
+            # compared after the loop instead of being dropped.
+            takeoff_altitudes.append(
+                _item_altitude_m(
+                    item,
+                    home_amsl_m,
+                )
+            )
+
             warnings.append(
                 "MAV_CMD_NAV_TAKEOFF was not "
                 "converted into a horizontal waypoint. "
@@ -518,6 +711,21 @@ def load_qgroundcontrol_plan(
             "No supported positional mission "
             "items could be imported."
         )
+
+    for takeoff_altitude in takeoff_altitudes:
+        if abs(
+            takeoff_altitude
+            - waypoints[0].altitude_m
+        ) > 0.01:
+            raise ValueError(
+                "QGroundControl TAKEOFF altitude "
+                f"{takeoff_altitude} m differs from the "
+                "first waypoint altitude "
+                f"{waypoints[0].altitude_m} m: the mission "
+                "model takes off to the first waypoint "
+                "altitude, so the requested takeoff "
+                "altitude would be changed."
+            )
 
     mission_name = (
         path.stem

@@ -76,3 +76,19 @@ def plan_ground(objectives: list[GroundObjective], *, context: OperatingContext,
                        clarifications=clarifications,
                        evidence={"rover": profile.vehicle_id if profile else None,
                                  "availability_basis": "declared in the operating context; not a readiness check"})
+
+
+def sitl_readiness_feedback(report: dict) -> dict:
+    """Map environment blockers to existing executor-refusal feedback, never to completion.
+
+    This is not telemetry. The feedback can be shown to the operator through the
+    existing rover executor bridge; it does not enter the fixture-only coordinator
+    as a synthetic sensor event and cannot authorize or start anything.
+    """
+    if (not isinstance(report, dict) or report.get('schema') != 'tfg.rover.sitl-readiness/1'
+            or report.get('vehicle_id') != 'rover_01' or report.get('status') != 'BLOCKED'):
+        reasons = ['SITL_READINESS_REPORT_INVALID_OR_NOT_BLOCKED']
+    else:
+        reasons = [str(r) for r in report.get('blockers', [])]
+    return {'status': 'REFUSED', 'state': None, 'physical_effect': False,
+            'error': '; '.join([*reasons, 'OPERATIONAL_EXECUTOR_GATES_STILL_REQUIRED'])}
