@@ -76,3 +76,25 @@ def isolated_demo_restoration_debt(tmp_path, monkeypatch):
     # The real restoration-owed marker of the rover demo must never leak into offline tests (nor be written by them).
     import tools.rover_demo_target as demo_target
     monkeypatch.setattr(demo_target, "OWED", tmp_path / "restoration-owed.json")
+
+
+# ---------------------------------------------------------------- tests that need gitignored local artifacts
+# A clean checkout does not contain the Oct-Nov rover session artifacts (gitignored, ~7.7 GB). The tests listed in
+# tests/local_artifact_tests.txt read them; there they are SKIPPED with an explicit reason instead of failing as if
+# the code had regressed. Where the artifacts exist (the original checkout) they run normally.
+_LOCAL_ARTIFACT_ROOTS = ("simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24", "evaluation/operations",
+                         "missions/generated/simulation_lifecycle")
+
+
+def pytest_collection_modifyitems(config, items):
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    missing = [p for p in _LOCAL_ARTIFACT_ROOTS if not (root / p).exists()]
+    if not missing:
+        return
+    listed = {line.strip() for line in (root / "tests/local_artifact_tests.txt").read_text().splitlines()
+              if line.strip() and not line.startswith("#")}
+    marker = pytest.mark.skip(reason=f"needs gitignored local artifacts absent here: {missing}")
+    for item in items:
+        if item.nodeid in listed:
+            item.add_marker(marker)
