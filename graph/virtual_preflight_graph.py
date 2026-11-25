@@ -24,7 +24,12 @@ from tools.simulation_mission_executor import (
     _execution_compatibility_errors,
     execute_approved_mission,
 )
-from tools.simulation_status import check_simulation_ready
+from tools.active_simulation import (TargetNotCurrent, assert_target_current, expected_simulation, flight_target,
+                                     resolve_active_simulation, same_simulation, vehicle_in_binding)
+from tools.simulation_status import check_bound_simulation_ready
+from tools.vehicle_execution_lock import (
+    check_flight_attribution, flight_attempt, flight_closure_observed, pre_effect_refusal,
+)
 from tools.simulated_vehicle import resolve_mission_vehicle, checked_selection
 
 
@@ -130,13 +135,20 @@ def validate_node(state: VirtualPreflightState) -> dict:
 
 @step("check_readiness")
 def readiness_node(state: VirtualPreflightState) -> dict:
-    readiness = check_simulation_ready()
+    # Readiness of the START actually running, with its own profile (J4).
+    readiness = check_bound_simulation_ready()
     if readiness.get("ready") is not True:
         return {"readiness": readiness, "status": "BLOCKED", "reasons": [
             "Simulation is not ready; no automatic start or restart.",
             str(readiness.get("message", "No readiness evidence.")),
         ]}
-    return {"readiness": readiness}
+    binding = readiness.get("binding")
+    selection = state.get("vehicle_selection") or {}
+    if not vehicle_in_binding(binding, selection.get("vehicle_id"), selection.get("simulated_vehicle")):
+        return {"readiness": readiness, "simulation_binding": binding, "status": "BLOCKED", "reasons": [
+            f"{selection.get('vehicle_id')}/{selection.get('simulated_vehicle')} is not a vehicle of the running "
+            f"profile {(binding or {}).get('profile')}."]}
+    return {"readiness": readiness, "simulation_binding": binding}
 
 
 @step("compatibility")
@@ -160,16 +172,42 @@ def _snapshot_matches(state: VirtualPreflightState) -> bool:
 def execute_node(state: VirtualPreflightState) -> dict:
     if not _snapshot_matches(state):
         return {"status": "ERROR", "reasons": ["Mission snapshot changed before execution."]}
+    # Bind again immediately before any effect: the simulation checked for
+    # readiness must still be the one running (same START, launch, vehicles).
+    bound = state.get("simulation_binding")
+    current = resolve_active_simulation()
+    if not same_simulation(bound, current):
+        return {"status": "BLOCKED", "reasons": [
+            "The running simulation is no longer the one checked for readiness; nothing executed.",
+            *current.get("reasons", [])]}
     execution = {"execution_attempted": True, "execution_started_at": utc_now()}
     # Persist intent before calling a potentially long-running executor. If the
     # process dies, RUNNING is evidence of an unfinished run, never PASSED.
     persist_report({**state, **execution, "stage": "execute"})
     try:
-        raw = execute_approved_mission(state["snapshot_path"],
-                                      vehicle=state["vehicle_selection"]["simulated_vehicle"], progress=False)
+        # The executor's own gate re-checks readiness inside this scope and must
+        # observe this same simulation, or it blocks before arming.
+        with expected_simulation(bound), flight_attempt(state.get("run_id"), state["mission_sha256"]):
+            raw = execute_approved_mission(state["snapshot_path"],
+                                          vehicle=state["vehicle_selection"]["simulated_vehicle"], progress=False)
     except Exception as exc:
         return {**execution, "execution_finished_at": utc_now(), "status": "ERROR",
                 "reasons": [f"Executor raised {type(exc).__name__}: {exc}; outcome unknown."]}
+    # A result is credited to THIS attempt only if it carries this attempt's exact flight target and that
+    # simulation is still the running START: a late result or one obtained from another launch never passes.
+    if isinstance(raw, dict) and (raw.get("success") is True or flight_closure_observed(raw)):
+        selection = state["vehicle_selection"]
+        expected = flight_target(bound, selection["vehicle_id"], selection["simulated_vehicle"])
+        attempt = {"run_id": state.get("run_id"), "mission_sha256": state["mission_sha256"]}
+        try:
+            check_flight_attribution(raw, target=expected, attempt=attempt)
+            assert_target_current(expected)
+        except TargetNotCurrent as exc:
+            return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
+                    "reasons": [f"Executor result is not attributable or changed before the result was credited: {exc}"]}
+    if isinstance(raw, dict) and raw.get("status") == "ERROR":
+        return {**execution, "execution_finished_at": utc_now(), "executor_result": raw, "status": "ERROR",
+                "reasons": [raw.get("error") or "Executor reported an error."]}
     return {**execution, "execution_finished_at": utc_now(), "executor_result": raw}
 
 
@@ -183,8 +221,9 @@ def analyze_node(state: VirtualPreflightState) -> dict:
     # An internal recheck can reject a mission between outer readiness and flight.
     # Preserve that as BLOCKED only if there is no indication of flight/recovery.
     if (isinstance(raw, dict) and raw.get("status") == "BLOCKED"
-            and raw.get("success") is False and not raw.get("events") and not raw.get("recovery")
-            and raw.get("stage") in {"EXECUTION_GATE", "EXECUTION_COMPATIBILITY", "VEHICLE_EXCLUSION", "VEHICLE_SELECTION"}):
+            and (pre_effect_refusal(raw)
+                 or raw.get("stage") == "VEHICLE_EXCLUSION" and raw.get("success") is False
+                 and not raw.get("events") and not raw.get("recovery") and not raw.get("control_attempts"))):
         return {"analysis": analysis, "status": "BLOCKED", "reasons": [
             str(raw.get("message", "Executor internal gate or compatibility check blocked execution.")),
             *raw.get("errors", []),

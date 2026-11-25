@@ -14,6 +14,14 @@ from tools.rover_stationarity import StationarityThresholds, analyze
 from test_rover_passive_scope_start import scope_auth, setup, start
 
 STATUS_GID="a"*48
+
+
+@pytest.fixture(autouse=True)
+def isolated_passive_gate(monkeypatch):
+    # Each test gets its own in-process STOP gate and request set: a STOP thread left by one test never holds the next.
+    import threading
+    monkeypatch.setattr(life,"_PASSIVE_PROCESS_GATE",threading.Lock())
+    monkeypatch.setattr(life,"_PASSIVE_STOP_REQUESTED",set())
 ODOM_GID="b"*48
 
 
@@ -119,15 +127,27 @@ def test_runtime_phase_journal_rejects_duplicate_worker_wrong_gid_incomplete_par
     assert state["state"]=="CLOSED_INCOMPLETE"
     assert state["phase_verification"]["complete"] is False
 
+def _stop_returned_event(monkeypatch):
+    import threading
+    returned=threading.Event(); original=life.run_lifecycle
+    def observed(action,**kwargs):
+        result=original(action,**kwargs)
+        if action=="stop": returned.set()
+        return result
+    monkeypatch.setattr(life,"run_lifecycle",observed)
+    return returned
+
+
 def test_host_monotonic_supervisor_requests_protected_stop_while_provider_is_blocked(monkeypatch,tmp_path):
-    import time
+    # The real threading.Timer of the supervisor: the provider stays blocked until that STOP has returned.
     from tools import rover_passive_scope as passive
     monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",0.15)
     monkeypatch.setattr(life,"PASSIVE_STOP_GUARD_S",0.03)
     now=datetime.now(timezone.utc); precheck,scope,digest,authorization=scope_auth(now)
     _,sessions,_,calls=setup(monkeypatch,tmp_path)
+    stop_returned=_stop_returned_event(monkeypatch)
     def blocked_ready(ctx):
-        time.sleep(0.25)
+        assert stop_returned.wait(10), "supervisor STOP never returned"
         return {"armed":False,"armable":True}
     ops={"ready":blocked_ready,"motion_binding":lambda ctx:{},"parameters":lambda ctx:{},
          "open_worker":lambda ctx:{},"observe":lambda ctx:{},"close_worker":lambda ctx:{}}
@@ -198,25 +218,29 @@ def test_runtime_stationarity_rejects_bad_observation_evidence(monkeypatch,tmp_p
 
 
 def test_stop_timeout_returns_unknown_without_retry_or_forced_cleanup(monkeypatch,tmp_path):
-    import time
+    import threading
     now=datetime.now(timezone.utc);p,scope,digest,authorization=scope_auth(now)
     _,_,_,calls=setup(monkeypatch,tmp_path)
     monkeypatch.setattr(life,"PASSIVE_STOP_CONFIRMATION_WAIT_S",0.03)
     original=life._backend
-    stop_entered=__import__("threading").Event()
-    def delayed_backend(action,gui,descriptor,process,log_path):
+    stop_entered=threading.Event(); release=threading.Event(); stop_returned=_stop_returned_event(monkeypatch)
+    def held_backend(action,gui,descriptor,process,log_path):
         if action=="stop":
             stop_entered.set()
-            time.sleep(0.15)
+            assert release.wait(10), "test never released the STOP backend"
         return original(action,gui,descriptor,process,log_path)
-    monkeypatch.setattr(life,"_backend",delayed_backend)
-    result=life.run_passive_sequence(scope,digest,authorization,phase_operations("host-boot-1"),gui=False)
-    assert result["status"]=="UNCONFIRMED"
-    assert result["stop"]["status"]=="UNCONFIRMED"
-    assert stop_entered.wait(0.2)
-    assert calls.count("start")==1
-    assert result["movement_authorized"] is False
-    time.sleep(0.2)
+    monkeypatch.setattr(life,"_backend",held_backend)
+    try:
+        result=life.run_passive_sequence(scope,digest,authorization,phase_operations("host-boot-1"),gui=False)
+        assert result["status"]=="UNCONFIRMED"
+        assert result["stop"]["status"]=="UNCONFIRMED"
+        assert stop_entered.wait(10)
+        assert not stop_returned.is_set()  # the result was returned while the STOP was still running
+        assert calls.count("start")==1
+        assert result["movement_authorized"] is False
+    finally:
+        release.set()
+    assert stop_returned.wait(10)
     assert calls.count("stop")==1
 
 
@@ -236,16 +260,20 @@ def test_interruption_still_requests_protected_stop_once(monkeypatch,tmp_path):
 
 
 def test_blocked_worker_observation_is_stopped_and_not_closed_late(monkeypatch,tmp_path):
-    import time
-    from tools import rover_passive_scope as passive
-    monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",0.15)
-    monkeypatch.setattr(life,"PASSIVE_STOP_GUARD_S",0.03)
     now=datetime.now(timezone.utc);p,scope,digest,authorization=scope_auth(now)
     _,_,_,calls=setup(monkeypatch,tmp_path)
+    triggers=[]
+    class SupervisorTrigger:  # the supervisor fires when the test says so, not by wall clock
+        def __init__(self,interval,function): self.function=function; self.daemon=False
+        def start(self): triggers.append(self)
+        def cancel(self): pass
+    monkeypatch.setattr(life,"_deadline_timer",SupervisorTrigger)
+    stop_returned=_stop_returned_event(monkeypatch)
     ops=phase_operations("host-boot-1")
     closed=[]
     def blocked_observe(_ctx):
-        time.sleep(0.25)
+        triggers[0].function()  # deadline reached while the worker observation is blocked
+        assert stop_returned.wait(10), "supervisor STOP never returned"
         return {"observation_count":100,"records":[],"commands_sent":0,"movement_authorized":False}
     ops["observe"]=blocked_observe
     ops["close_worker"]=lambda ctx:closed.append(ctx["worker_id"]) or {"worker_id":ctx["worker_id"],"closed":True}
@@ -276,21 +304,7 @@ def test_lost_stop_response_remains_unconfirmed_without_replay(monkeypatch,tmp_p
 
 
 def test_late_worker_close_cannot_complete_after_supervisor_stop(monkeypatch,tmp_path):
-    import time
-    from tools import rover_passive_scope as passive
-    monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",0.15)
-    monkeypatch.setattr(life,"PASSIVE_STOP_GUARD_S",0.03)
-    now=datetime.now(timezone.utc);p,scope,digest,authorization=scope_auth(now)
-    _,_,_,calls=setup(monkeypatch,tmp_path)
-    ops=phase_operations("host-boot-1")
-    close_returned=[]
-    def delayed_close(ctx):
-        time.sleep(0.25)
-        close_returned.append(ctx["worker_id"])
-        return {"worker_id":ctx["worker_id"],"closed":True}
-    ops["close_worker"]=delayed_close
-    result=life.run_passive_sequence(scope,digest,authorization,ops,gui=False)
-    assert calls==["start","stop"]
-    assert close_returned==["worker-1"]
-    assert result["session_state"]=="CLOSED_INCOMPLETE"
-    assert result["status"]=="CLOSED_INCOMPLETE"
+    # Deterministic order (manual supervisor trigger, instrumented gate, events): the scenario and its assertions
+    # live in tests/test_passive_stop_concurrency.py together with the other STOP interleavings.
+    from tests.test_passive_stop_concurrency import Harness, test_late_worker_close_cannot_complete_after_the_supervisor_stop as check
+    check(Harness(monkeypatch,tmp_path),monkeypatch)

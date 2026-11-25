@@ -3,6 +3,7 @@
 Sequences run through the real admission, coordinator, workflow and verification on temporary roots;
 only readiness and the executor are synthetic doubles. Nothing here is a flown mission.
 """
+from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
 from copy import deepcopy
 import contextlib
 import hashlib
@@ -123,7 +124,7 @@ def scenario(tmp_path, monkeypatch):
     spawn = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(seq.subprocess, "Popen", spawn)
     readiness = Mock(return_value={"ready": True})
-    monkeypatch.setattr(graph, "check_simulation_ready", readiness)
+    install_bound(monkeypatch, graph, readiness)
 
     @locks.serialized_execution
     def execute(path, *, vehicle, progress):
@@ -131,7 +132,7 @@ def scenario(tmp_path, monkeypatch):
         mission = load_mission_json(path)
         return {**completed_result(mission), "vehicle": vehicle, "vehicle_id": mission.vehicle.vehicle_id}
     flight = Mock(side_effect=execute)
-    monkeypatch.setattr(graph, "execute_approved_mission", flight)
+    install_executor(monkeypatch, graph, flight, attributed=True)
     associations = {v: {"mission_path": p, "waypoint_by_point": {x: x for x in POINTS[v]}}
                     for v, p in zip(VEHICLES, paths)}
     return SimpleNamespace(paths=paths, spawn=spawn, flight=flight, readiness=readiness, execute=execute,

@@ -51,7 +51,9 @@ def assess(value, now=NOW + 1_000_000_000):
 
 def test_rover_only_profile_keeps_the_rover_identity_and_leaves_existing_profiles_alone():
     rover = get_profile('rover_only')
-    assert ACTIVE_PROFILE.name == 'two_drones' and set(PROFILES) == {'two_drones', 'two_drones_rover', 'rover_only'}
+    assert ACTIVE_PROFILE.name == 'two_drones' and set(PROFILES) == {
+        'two_drones', 'two_drones_rover', 'rover_only', 'two_drones_no_camera',
+        'two_drones_nocam_lean_bridge', 'one_drone_no_camera'}
     assert rover.vehicles == (get_profile('two_drones_rover').vehicles[2],)
     assert rover.bindings == (('rover_01', 'v3'),) and rover.status_topics == ('/ap/v3/status',)
     assert rover.sitl_ports_awaited_before_start == (5780,) and rover.expected_process_counts == (('ardurover', 1),)

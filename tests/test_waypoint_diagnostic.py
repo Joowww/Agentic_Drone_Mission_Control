@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 import tools.simulation_mission_executor as executor
+from tests.active_simulation_fakes import accept_current, authorized_gate
 
 
 class Clock:
@@ -123,7 +124,10 @@ def test_success_shape_and_tolerances_are_preserved(observations, monkeypatch):
                       "altitude_error_m": 0.75, "final_position": pose}
 
 
-def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monkeypatch):
+def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monkeypatch, tmp_path):
+    mission_file = tmp_path / "mission.json"
+    mission_file.write_text("{}")
+    accept_current(monkeypatch)
     from pathlib import Path
     from inputs.json_loader import load_mission_json
     mission = load_mission_json(str(Path(__file__).resolve().parents[1] /
@@ -132,7 +136,7 @@ def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monk
         wait(timeout=4)
     diagnostic = failed.value.diagnostic
     failure = failed.value
-    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda path: {"execution_authorized": True})
+    monkeypatch.setattr(executor, "check_mission_execution_ready", lambda path: authorized_gate())
     monkeypatch.setattr(executor, "load_mission_json", lambda path: mission)
     monkeypatch.setattr(executor, "get_vehicle_global_origin", lambda **kwargs: {
         "latitude": 41, "longitude": 2, "altitude_amsl_m": 100,
@@ -148,7 +152,7 @@ def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monk
     monkeypatch.setattr(executor, "_wait_for_landing", lambda **kwargs: {
         "landed": True, "armed": False, "flying": False, "final_position": {},
     })
-    result = executor.execute_approved_mission("unused.json", vehicle="v1", progress=False)
+    result = executor.execute_approved_mission(str(mission_file), vehicle="v1", progress=False)
     assert result["status"] == "FAILED"
     assert result["waypoint_diagnostic"] == diagnostic
     assert result["recovery"]["landing_attempted"] is True

@@ -1,4 +1,5 @@
 """Offline faults at the actual executor boundary, no Docker/ROS/control subprocess."""
+from tests.active_simulation_fakes import accept_current, authorized_gate, install as install_bound, install_executor
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -17,7 +18,8 @@ def mission(tmp_path, monkeypatch):
     data['vehicle']['vehicle_id'] = 'drone_02'
     path = tmp_path/'mission.json'
     path.write_text(json.dumps(data))
-    monkeypatch.setattr(executor, 'check_mission_execution_ready', lambda p: {'execution_authorized': True})
+    monkeypatch.setattr(executor, 'check_mission_execution_ready', lambda p: authorized_gate())
+    accept_current(monkeypatch)  # the transport's host check accepts only the gate's bound simulation
     for name in ('switch_vehicle_mode','arm_vehicle','takeoff_vehicle','land_vehicle','send_global_position_target'):
         monkeypatch.setattr(executor, name, Mock(side_effect=AssertionError('Unexpected control')))
     return path
@@ -98,7 +100,7 @@ def test_initial_failure_is_persisted_by_real_workflow_with_analysis(mission, mo
     import graph.virtual_preflight_graph as graph
     from tools.virtual_preflight import run_preflight_in_directory
     from uuid import uuid4
-    monkeypatch.setattr(graph, 'check_simulation_ready', lambda: {'ready': True})
+    install_bound(monkeypatch, graph, lambda: {'ready': True})
     monkeypatch.setattr(executor, 'get_vehicle_global_origin', Mock(side_effect=ros.FlightControlError('read-only failure')))
     directory=tmp_path/'preflight';directory.mkdir()
     report=run_preflight_in_directory(str(mission),str(uuid4()),directory)

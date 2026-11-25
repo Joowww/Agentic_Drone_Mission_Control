@@ -103,7 +103,54 @@ ROVER_ONLY = SimulationProfile(
         "rover: no rover motion executor exists"),
 )
 
-PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY)}
+TWO_DRONES_NO_CAMERA = SimulationProfile(
+    name="two_drones_no_camera",
+    launch_package=TWO_DRONES.launch_package,
+    launch_file=TWO_DRONES.launch_file,
+    # Same launch, world, robots and SITL; only the gimbal camera is left out.
+    fixed_launch_arguments=(*TWO_DRONES.fixed_launch_arguments, "iris_variant:=iris_no_camera"),
+    world=TWO_DRONES.world,
+    vehicles=TWO_DRONES.vehicles,
+    sitl_ports_awaited_before_start=TWO_DRONES.sitl_ports_awaited_before_start,
+    expected_process_counts=TWO_DRONES.expected_process_counts,
+    unverified_offline=(*TWO_DRONES.unverified_offline,
+        "model: the launch removes the gimbal camera sensor and its video plugins "
+        "from a temporary copy; installed models are not inspected at runtime"),
+)
+
+TWO_DRONES_NOCAM_LEAN_BRIDGE = SimulationProfile(
+    name="two_drones_nocam_lean_bridge",
+    launch_package=TWO_DRONES_NO_CAMERA.launch_package,
+    launch_file=TWO_DRONES_NO_CAMERA.launch_file,
+    # Same as two_drones_no_camera; only the ROS-Gazebo bridge drops the per-step
+    # joint_states/imu and the camera/gpsfix entries. Physics and sensors unchanged.
+    fixed_launch_arguments=(*TWO_DRONES_NO_CAMERA.fixed_launch_arguments, "bridge_variant:=reduced"),
+    world=TWO_DRONES_NO_CAMERA.world,
+    vehicles=TWO_DRONES_NO_CAMERA.vehicles,
+    sitl_ports_awaited_before_start=TWO_DRONES_NO_CAMERA.sitl_ports_awaited_before_start,
+    expected_process_counts=TWO_DRONES_NO_CAMERA.expected_process_counts,
+    unverified_offline=(*TWO_DRONES_NO_CAMERA.unverified_offline,
+        "bridge: the launch writes a reduced copy of the installed iris_bridge.yaml; "
+        "the bridged topic set is only observable at runtime"),
+)
+
+ONE_DRONE_NO_CAMERA = SimulationProfile(
+    name="one_drone_no_camera",
+    launch_package=TWO_DRONES_NO_CAMERA.launch_package,
+    launch_file=TWO_DRONES_NO_CAMERA.launch_file,
+    # two_drones_no_camera (full bridge) with drone2 left out: drone1/v1 only,
+    # same world, physics, model, SITL parameters and single DDS agent.
+    fixed_launch_arguments=(*TWO_DRONES_NO_CAMERA.fixed_launch_arguments, "drone_count:=1"),
+    world=TWO_DRONES_NO_CAMERA.world,
+    vehicles=TWO_DRONES_NO_CAMERA.vehicles[:1],
+    sitl_ports_awaited_before_start=TWO_DRONES_NO_CAMERA.sitl_ports_awaited_before_start[:1],
+    expected_process_counts=(("arducopter", 1),),
+    unverified_offline=(*TWO_DRONES_NO_CAMERA.unverified_offline,
+        "drone_count: that only drone1 is spawned is only observable at runtime"),
+)
+
+PROFILES = {p.name: p for p in (TWO_DRONES, TWO_DRONES_ROVER, ROVER_ONLY, TWO_DRONES_NO_CAMERA,
+                                TWO_DRONES_NOCAM_LEAN_BRIDGE, ONE_DRONE_NO_CAMERA)}
 ACTIVE_PROFILE = TWO_DRONES
 
 

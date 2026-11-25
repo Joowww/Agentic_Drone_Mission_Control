@@ -8,13 +8,15 @@ from tools.hermes_mission_validation import (
     MISSION_STATUS,
     validate_mission_file,
 )
-from tools.simulation_status import check_simulation_ready
+from tools.simulation_status import check_bound_simulation_ready
+from tools.active_simulation import vehicle_in_binding
 from inputs.json_loader import load_mission_json
 from tools.simulated_vehicle import resolve_mission_vehicle
 
 
 def _check_mission_execution_ready(
     mission_path: str,
+    selection=None,
 ) -> dict[str, object]:
     """Check whether a mission is authorized for simulation execution.
 
@@ -59,14 +61,16 @@ def _check_mission_execution_ready(
             ),
         }
 
-    simulation = check_simulation_ready()
+    # Readiness of the simulation the lifecycle actually started, with its own
+    # profile; a caller-bound simulation (graph/sequence scope) must still be it.
+    simulation = check_bound_simulation_ready()
 
     if not simulation.get("ready", False):
         return {
             "mission_id": mission_id,
             "execution_authorized": False,
             "status": "BLOCKED",
-            "stage": "SIMULATION_READINESS",
+            "stage": simulation.get("stage") or "SIMULATION_READINESS",
             "mission_status": mission_status,
             "execution_status": execution_status,
             "simulation_ready": False,
@@ -76,6 +80,25 @@ def _check_mission_execution_ready(
                 "Mission is approved, but execution is "
                 "blocked because the simulation is not ready."
             ),
+            "simulation": simulation,
+        }
+
+    binding = simulation.get("binding")
+    if selection is None or not vehicle_in_binding(binding, selection.vehicle_id, selection.simulated_vehicle):
+        return {
+            "mission_id": mission_id,
+            "execution_authorized": False,
+            "status": "BLOCKED",
+            "stage": "VEHICLE_NOT_IN_ACTIVE_PROFILE",
+            "mission_status": mission_status,
+            "execution_status": execution_status,
+            "simulation_ready": True,
+            "failure_reasons": [],
+            "errors": [
+                f"{getattr(selection, 'vehicle_id', None)}/{getattr(selection, 'simulated_vehicle', None)} is not a "
+                f"vehicle of the running profile {binding.get('profile') if isinstance(binding, dict) else None}"
+            ],
+            "message": "Mission vehicle is not part of the simulation that is running.",
             "simulation": simulation,
         }
 
@@ -94,13 +117,19 @@ def _check_mission_execution_ready(
             "the simulation is ready for execution."
         ),
         "simulation": simulation,
+        "simulation_owner_id": binding["owner_id"],
+        "simulation_profile": binding["profile"],
     }
 
 def check_mission_execution_ready(mission_path: str) -> dict[str, object]:
-    """Keep deterministic validation/readiness; reject unsupported logical identities first."""
+    """Keep deterministic validation/readiness; reject unsupported logical identities first.
+
+    The result binds to the running START (owner/profile/vehicles). It is an
+    execution precondition, not a movement authorization.
+    """
     try:
         selection = resolve_mission_vehicle(load_mission_json(mission_path))
     except (ValueError, OSError, AttributeError) as exc:
         return {"execution_authorized": False, "status": "BLOCKED", "stage": "VEHICLE_SELECTION",
                 "errors": [str(exc)], "failure_reasons": [], "simulation_ready": None}
-    return {**_check_mission_execution_ready(mission_path), **selection.as_dict()}
+    return {**_check_mission_execution_ready(mission_path, selection), **selection.as_dict()}

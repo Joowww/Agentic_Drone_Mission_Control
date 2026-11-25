@@ -85,12 +85,17 @@ def _prearm_attempts(profile, stdout):
     return list(records.values())
 
 
-def check_simulation_ready(profile: str = "two_drones") -> dict[str, object]:
+def check_simulation_ready(profile: str | None = None) -> dict[str, object]:
     """Check whether the ROS2/Gazebo/ArduPilot simulation is ready.
 
+    profile=None (J4) never means a default profile: it is the readiness of the
+    simulation the lifecycle actually started (check_bound_simulation_ready),
+    BLOCKED when no START can be bound. An explicit profile checks that profile.
     This function is read-only with respect to vehicle execution:
     it does not arm, take off, or command any vehicle.
     """
+    if profile is None:
+        return check_bound_simulation_ready()
 
     try:
         selected = get_profile(profile)
@@ -157,3 +162,40 @@ def check_simulation_ready(profile: str = "two_drones") -> dict[str, object]:
         "vehicles": _vehicle_checks(selected, result.stdout),
         "movement_authorized": False,
     }
+
+
+def check_bound_simulation_ready(*, resolver=None, readiness=None) -> dict[str, object]:
+    """Readiness of the simulation the lifecycle actually started (J4).
+
+    1. Bind to the active START (owner, profile, container execution, launch, vehicles).
+    2. If a caller expects a specific simulation (graph/sequence scope), it must be this one.
+    3. Run readiness with the BOUND profile, never a default.
+    4. Bind again: the same simulation must still be running, otherwise the result is void.
+    READY + BOUND never authorizes movement.
+    """
+    from tools.active_simulation import (BOUND, expected_simulation_binding, resolve_active_simulation,
+                                         same_simulation)
+    resolver = resolver or resolve_active_simulation
+    readiness = readiness or check_simulation_ready  # always called with the bound profile, never None
+
+    def blocked(stage, message, **extra):
+        return {"ready": False, "status": "BLOCKED", "stage": stage, "message": message,
+                "movement_authorized": False, **extra}
+
+    before = resolver()
+    if before.get("status") != BOUND:
+        return blocked("ACTIVE_SIMULATION", "No active simulation can be bound: " + "; ".join(before.get("reasons", [])),
+                       binding=before)
+    expected = expected_simulation_binding()
+    if expected is not None and not same_simulation(expected, before):
+        return blocked("ACTIVE_SIMULATION", "The running simulation is not the one this operation was bound to.",
+                       binding=before, expected_binding=expected)
+    result = readiness(profile=before["profile"])
+    after = resolver()
+    if not same_simulation(before, after):
+        return blocked("ACTIVE_SIMULATION", "The active simulation changed during the readiness check.",
+                       binding=after, readiness=result)
+    if not isinstance(result, dict) or result.get("profile") != before["profile"]:
+        return blocked("SIMULATION_READINESS", "Readiness was not obtained for the bound profile.",
+                       binding=after, readiness=result)
+    return {**result, "ready": result.get("ready") is True, "binding": after, "movement_authorized": False}

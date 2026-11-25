@@ -59,7 +59,8 @@ def test_missing_package_resources_prevents_supervisor(tmp_path):
     assert 'Missing ArduPilot package resources' in result.stderr
 
 
-@pytest.mark.parametrize('profile',['two_drones','two_drones_rover'])
+@pytest.mark.parametrize('profile',['two_drones','two_drones_rover','two_drones_no_camera',
+                                     'two_drones_nocam_lean_bridge','one_drone_no_camera'])
 def test_both_profiles_deliver_resource_path_to_actual_start_payload(tmp_path,profile):
     # Full backend control flow and Docker arguments are reused from drift tests.
     from tests.test_simulation_profiles import _run_shell

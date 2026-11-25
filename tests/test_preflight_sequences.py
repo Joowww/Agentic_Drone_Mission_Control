@@ -1,4 +1,5 @@
 """Offline ordered jobs, actual workflow/analysis/locks, no Docker/ROS/LLM."""
+from tests.active_simulation_fakes import accept_current, authorized_gate, install as install_bound, install_executor
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
@@ -41,7 +42,7 @@ def system(tmp_path, monkeypatch):
     spawn = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(seq.subprocess, "Popen", spawn)
     readiness = Mock(return_value={"ready": True})
-    monkeypatch.setattr(graph, "check_simulation_ready", readiness)
+    install_bound(monkeypatch, graph, readiness)
     order, contexts = [], []
     @locks.serialized_execution
     def execute(path, *, vehicle, progress):
@@ -52,7 +53,7 @@ def system(tmp_path, monkeypatch):
         result.update(vehicle=vehicle, vehicle_id=load_mission_json(path).vehicle.vehicle_id)
         return result
     flight = Mock(side_effect=execute)
-    monkeypatch.setattr(graph, "execute_approved_mission", flight)
+    install_executor(monkeypatch, graph, flight, attributed=True)
     return SimpleNamespace(paths=paths, spawn=spawn, flight=flight, order=order, contexts=contexts,
                            readiness=readiness, execute=execute)
 
@@ -286,7 +287,8 @@ def test_registered_mcp_schema_dispatch_summary_detail_and_bad_ids_are_readonly(
 def test_actual_executor_and_its_internal_gate_are_reused_for_both_children(system, monkeypatch):
     from tests.test_simulated_vehicle_selection import controls
     spies, _ = controls(monkeypatch)
-    gate = Mock(return_value={"execution_authorized": True})
+    accept_current(monkeypatch)
+    gate = Mock(return_value=authorized_gate())
     monkeypatch.setattr(executor, "check_mission_execution_ready", gate)
     monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     admitted = start(system); assert run(system, admitted)

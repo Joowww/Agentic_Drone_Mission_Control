@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Misiones — TFG Agentic Drone Mission Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><h1>Misiones</h1><span class="sub">Hermes · supervisor · simulación — visor de solo lectura</span></header>
+<main>
+  <section id="list"><h2>Misiones y sesiones</h2><div id="missions">Cargando…</div></section>
+  <section id="detail" hidden>
+    <h2 id="title"></h2>
+    <div id="summary" class="card"></div>
+    <div class="grid">
+      <div class="card"><svg id="map" viewBox="0 0 600 420" role="img" aria-label="Mapa de la misión"></svg>
+        <div class="legend"><span class="planned">— previsto</span><span class="driven">— recorrido</span>
+          <span class="drone">● dron</span><span class="rover">■ rover</span></div></div>
+      <div class="card">
+        <div id="player" hidden>
+          <button id="play">▶ Play</button>
+          <select id="rate"><option>1</option><option selected>4</option><option>10</option><option>30</option></select>×
+          <input id="scrub" type="range" min="0" max="1000" value="0">
+          <div id="clock">t = 0.0 s</div><div id="telemetry"></div>
+          <ol id="events"></ol>
+        </div>
+        <div id="noreplay" class="muted">Sin telemetría grabada para esta misión (no ejecutada).</div>
+        <h3>Vehículos</h3><table id="vehicles"></table>
+        <h3>Planes</h3><ul id="plans"></ul>
+        <h3>Informe</h3><p id="reportlinks"></p>
+      </div>
+    </div>
+    <div id="final" class="card" hidden></div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body></html>

@@ -1,4 +1,5 @@
 """Offline detached-job orchestration: Popen, flight and readiness are doubles."""
+from tests.active_simulation_fakes import authorized_gate, install as install_bound, install_executor
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib
@@ -28,8 +29,8 @@ def admitted(tmp_path, monkeypatch):
     source.write_bytes(EXAMPLE.read_bytes())
     spawned = Mock(return_value=SimpleNamespace(pid=os.getpid()))
     monkeypatch.setattr(jobs.subprocess, "Popen", spawned)
-    monkeypatch.setattr(graph, "check_simulation_ready", Mock(side_effect=AssertionError("No real readiness")))
-    monkeypatch.setattr(graph, "execute_approved_mission", Mock(side_effect=AssertionError("No real flight")))
+    install_bound(monkeypatch, graph, Mock(side_effect=AssertionError("No real readiness")))
+    install_executor(monkeypatch, graph, Mock(side_effect=AssertionError("No real flight")), attributed=False)
     return source, spawned
 
 
@@ -225,8 +226,8 @@ def test_worker_uses_real_graph_and_same_snapshot_gate_and_analysis(admitted, mo
     raw = {"success": False, "status": "BLOCKED", "stage": "EXECUTION_GATE", "message": "inner gate blocked",
            "vehicle": "v1", "vehicle_id": "drone_01"}
     execute = Mock(return_value=raw)
-    monkeypatch.setattr(graph, "check_simulation_ready", lambda: {"ready": True})
-    monkeypatch.setattr(graph, "execute_approved_mission", execute)
+    install_bound(monkeypatch, graph, lambda: {"ready": True})
+    install_executor(monkeypatch, graph, execute, attributed=True)
     assert run_admitted(result, admitted)
     status = jobs.get_virtual_preflight(run_id=result["run_id"])
     assert status["result_status"] == "BLOCKED"
@@ -288,7 +289,7 @@ def test_sync_preflight_cannot_bypass_async_reservation(admitted, monkeypatch):
     import tools.simulation_mission_executor as executor
     begin(admitted)
     monkeypatch.setattr(workflow, "PREFLIGHT_ROOT", jobs.RUN_ROOT)
-    monkeypatch.setattr(graph, "check_simulation_ready", lambda: {"ready": True})
+    install_bound(monkeypatch, graph, lambda: {"ready": True})
     monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     report = workflow.run_virtual_preflight(str(admitted[0]))
     assert report["status"] == "BLOCKED"
@@ -303,7 +304,7 @@ def test_progress_phase_is_persisted_while_readiness_runs(admitted, monkeypatch)
         assert status["phase"] == "check_readiness"
         assert status["result_status"] is None
         return {"ready": False}
-    monkeypatch.setattr(graph, "check_simulation_ready", ready)
+    install_bound(monkeypatch, graph, ready)
     assert run_admitted(result, admitted)
     assert jobs.get_virtual_preflight(run_id=result["run_id"])["result_status"] == "BLOCKED"
 
@@ -365,7 +366,7 @@ def test_worker_scope_reaches_existing_internal_gate_through_langgraph(admitted,
     gate = Mock(return_value={"execution_authorized": False,
                               "mission_id": json.loads(admitted[0].read_bytes())["mission_id"]})
     monkeypatch.setattr(executor, "check_mission_execution_ready", gate)
-    monkeypatch.setattr(graph, "check_simulation_ready", lambda: {"ready": True})
+    install_bound(monkeypatch, graph, lambda: {"ready": True})
     monkeypatch.setattr(graph, "execute_approved_mission", executor.execute_approved_mission)
     assert run_admitted(result, admitted)
     report = jobs.get_virtual_preflight(run_id=result["run_id"])["report"]

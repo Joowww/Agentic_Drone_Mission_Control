@@ -2,7 +2,7 @@
 home; tools/hermes_mcp_server.py is not modified). Same functions as multiagent.agent_tools, same ToolRunner
 checks; stateless calls naming an allow-listed synthetic operating context.
 
-    python -m multiagent.mcp_planning_server      # stdio, only when started explicitly
+    build_server(role, gate, session)              # role-scoped server; the unscoped stdio entry point is refused
 
 Exposed: drone_capabilities, validate_route, check_separation, reference_allocation, plan_preview,
 rover_capabilities, validate_ground_target, check_dependency. None writes a file, reserves a vehicle or commands anything; operational names are refused by
@@ -98,5 +98,41 @@ def check_dependency(point: str, aerial_points: list[str]) -> dict:
     return {"status": entry["status"], "output": entry["output"], "notice": entry["notice"]}
 
 
+# ------------------------------------------------------------------ role-scoped server (capability policy)
+# The module-level ``server`` above lists every planning tool for any caller (finding of the tool-contract comparison:
+# no role separation). ``build_server`` exposes ONLY the tools of one role and checks the capability gate at the real
+# invocation point of every call; hiding a tool from the list is not relied upon.
+PLUMBING = {"context", "objectives", "wind_speed_kmh", "rover_id", "aerial_points"}  # MCP-only addressing arguments
+
+
+def build_server(role: str, gate, session) -> MCPServer:
+    import functools
+    import sys
+    from multiagent.capabilities import ALLOW, CapabilityDenied, role_tools
+    if session.role != role:
+        raise ValueError(f"session role {session.role!r} is not {role!r}")
+    scoped = MCPServer(name=f"tfg-multiagent-planning-{role}", title=f"TFG planning tools for {role}",
+                       description="Role-scoped planning tools; every call is checked by the capability gate",
+                       instructions="Planning and validation only. Nothing here authorizes, uploads, arms or moves a vehicle.")
+    module = sys.modules[__name__]
+
+    def make(tool, fn):
+        @functools.wraps(fn)
+        def guarded(*args, **kwargs):
+            semantic = {k: v for k, v in kwargs.items() if k not in PLUMBING}
+            decision = gate.check(session, tool, semantic)
+            if decision.verdict != ALLOW:
+                raise CapabilityDenied(decision)
+            return fn(*args, **kwargs)
+        return guarded
+
+    for name in sorted(set(TOOLS) & set(role_tools(role))):
+        scoped.add_tool(make(name, getattr(module, name)), name=name)
+    return scoped
+
+
 if __name__ == "__main__":
-    server.run(transport="stdio")
+    # an unscoped stdio server would let any agent call any planning tool: refused. Wiring a role-scoped server to
+    # Hermes needs a session issuer shared with the supervisor process, which does not exist yet.
+    raise SystemExit("refused: start a role-scoped server via build_server(role, gate, session); "
+                     "the unscoped stdio facade is disabled (capability policy)")

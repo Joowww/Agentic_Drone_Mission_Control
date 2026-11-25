@@ -4,6 +4,7 @@ Only explicit calls run this module. A crash/timeout retains a durable restricti
 The backend scripts require a live inherited lease; no environment-only bypass.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -135,7 +136,8 @@ def _backend(action, gui, descriptor, process, log_path):
         return subprocess.run(["bash", str(SCRIPTS / f"{action}_sim_backend.sh")],
                               cwd=locks.PROJECT_ROOT, env=env, pass_fds=(descriptor,),
                               stdout=log, stderr=subprocess.STDOUT,
-                              timeout=180 if action == "start" else 60, check=False).returncode
+                              timeout=START_BACKEND_TIMEOUT_S if action == "start" else STOP_BACKEND_TIMEOUT_S,
+                              check=False).returncode
 
 
 def failed_start_close(owner, action, selected, target, barrier):
@@ -222,10 +224,35 @@ def ground_cleanup_receipt(record,log_path):
 START_CLOSE_KIND = 'ORDINARY_FAILED_START_CLOSE_V1'
 START_CLOSE_AUTHORIZATION = 'AUTHORIZE_FAILED_START_CLOSE'
 START_BACKEND_TIMEOUT_S = 180  # _backend() start budget; the launch must begin inside it
+STOP_BACKEND_TIMEOUT_S = 60    # _backend() stop budget
 # Draft policy gate: remain disabled until the exact diff is reviewed and promoted.
 PASSIVE_SCOPE_POLICY_ENABLED = False
-PASSIVE_STOP_CONFIRMATION_WAIT_S = 15.0
 PASSIVE_STOP_GUARD_S = 0.25
+PASSIVE_STOP_GATE_WAIT_S = 5.0
+PASSIVE_STOP_READ_RESERVE_S = 5.0  # lifecycle admission reads and state writes around the backend call
+# Long enough for one STOP to wait for the gate and run its whole backend budget, so a returned result is the STOP's
+# own outcome; a STOP still running after it stays UNCONFIRMED (never assumed done).
+PASSIVE_STOP_CONFIRMATION_WAIT_S = PASSIVE_STOP_GATE_WAIT_S + STOP_BACKEND_TIMEOUT_S + PASSIVE_STOP_READ_RESERVE_S
+# In-process order between the passive coordinator's short phase-record sections and its supervisor STOP.
+# Lock order everywhere: this gate, then v1.execution.lock, then registry.lock. Both take the same non-blocking
+# project OS mutexes from different threads of one process; without this gate a STOP requested during a phase
+# record would be refused before any effect. Cross-process exclusion stays the OS mutexes.
+_PASSIVE_PROCESS_GATE = threading.Lock()
+# Owners whose protected STOP has been requested: no new phase section may start for them (STOP priority).
+_PASSIVE_STOP_REQUESTED = set()
+_deadline_timer = threading.Timer  # the host-monotonic supervisor trigger (replaceable offline)
+
+
+@contextmanager
+def _passive_phase_section(owner):
+    if not _PASSIVE_PROCESS_GATE.acquire(blocking=False):
+        raise locks.VehicleBusy('Protected passive STOP in progress')
+    try:
+        if owner in _PASSIVE_STOP_REQUESTED:
+            raise locks.VehicleBusy('Protected passive STOP requested; no further phase')
+        yield
+    finally:
+        _PASSIVE_PROCESS_GATE.release()
 PASSIVE_SESSION_ROOT = locks.LOCK_ROOT.parent/'passive_rover_sessions'
 PASSIVE_SCOPE_CLAIM_ROOT = locks.LOCK_ROOT/'passive_scope_claims'
 CLOSE_ROLES = {'tools.virtual_preflight_worker', 'tools.preflight_sequence_worker', 'tools.simulation_lifecycle',
@@ -293,6 +320,17 @@ def _wall(value):
     return datetime.fromisoformat(value).timestamp()
 
 
+def launch_argv_matches(profile, gui, argv):
+    """The launch root argv is exactly this profile's command (optionally behind its python interpreter)."""
+    expected_argv = ['ros2', 'launch', profile.launch_package, profile.launch_file, *profile.fixed_launch_arguments,
+                     'gui:=' + ('true' if gui else 'false')]
+    argv = list(argv)
+    tail = argv[-len(expected_argv):]
+    return bool(len(tail) == len(expected_argv) and Path(tail[0]).name == 'ros2' and tail[1:] == expected_argv[1:]
+                and (len(argv) == len(expected_argv)
+                     or len(argv) == len(expected_argv) + 1 and Path(argv[0]).name.startswith('python')))
+
+
 def assess_start_close(owner, lease_bytes, operation_bytes, inventory, *, host_boot_id, owner_alive,
                        vehicle_restrictions, other_guards, diagnostic_target, host_roles):
     """Pure eligibility decision for closing ONE ordinary UNCONFIRMED start. Raises VehicleBusy."""
@@ -330,14 +368,7 @@ def assess_start_close(owner, lease_bytes, operation_bytes, inventory, *, host_b
     owned = {row['pid']: row for row in inventory['owned']}
     root = owned.get(root_pid)
     require(root is not None and root['start_ticks'] == root_ticks, 'recorded launch identity not alive (PID reuse or exit)')
-    expected_argv = ['ros2', 'launch', profile.launch_package, profile.launch_file, *profile.fixed_launch_arguments,
-                     'gui:=' + ('true' if lease.get('gui') else 'false')]
-    argv = list(root['argv'])
-    tail = argv[-len(expected_argv):]
-    require(len(tail) == len(expected_argv) and Path(tail[0]).name == 'ros2' and tail[1:] == expected_argv[1:]
-            and (len(argv) == len(expected_argv)
-                 or len(argv) == len(expected_argv) + 1 and Path(argv[0]).name.startswith('python')),
-            'launch root argv differs from the profile')
+    require(launch_argv_matches(profile, lease.get('gui'), root['argv']), 'launch root argv differs from the profile')
     started = _wall(lease['started_at'])
     mtime = inventory.get('launch_state_mtime')
     require(isinstance(mtime, (int, float)) and started - 2 <= mtime <= started + START_BACKEND_TIMEOUT_S + 2,
@@ -1012,7 +1043,8 @@ def _passive_stationarity_report(journal,capture_evidence,*,worker_closed):
 def reserve_passive_worker(owner):
     # Reserve the single worker slot before the worker process is spawned.
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(owner), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         state=_read_passive_session(owner)
         if state.get("state")!="STARTED" or locks.process_identity().get("boot_id")!=state.get("host_boot_id"):
             raise locks.VehicleBusy("Passive owner/boot is not current")
@@ -1030,7 +1062,8 @@ def reserve_passive_worker(owner):
 def consume_passive_worker_reservation(owner, reservation_id, container_id):
     # Consume the single-use worker slot atomically before process creation.
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(owner), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         state=_read_passive_session(owner); journal=state.get("phase_journal") or {}
         if (state.get("state")!="STARTED" or locks.process_identity().get("boot_id")!=state.get("host_boot_id")
                 or time.monotonic()>=state.get("deadline_host_monotonic_s",0)
@@ -1044,7 +1077,8 @@ def consume_passive_worker_reservation(owner, reservation_id, container_id):
 
 def record_passive_phase(owner, phase, evidence):
     path=_passive_session_path(owner)
-    with (locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False), locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
+    with (_passive_phase_section(owner), locks.file_mutex(locks.LOCK_ROOT/"v1.execution.lock",blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/"registry.lock",blocking=False)):
         if os.path.lexists(locks.LOCK_ROOT/"lifecycle.json"): raise locks.VehicleBusy("Lifecycle operation active")
         state=_read_passive_session(owner)
         if state.get("state")!="STARTED": raise locks.VehicleBusy("Passive lifecycle not confirmed STARTED")
@@ -1075,21 +1109,37 @@ def run_passive_sequence(scope, scope_sha256, authorization, operations, *, gui=
     owner=scope["session_id"]; context={"session_id":owner,"scope":scope,"start":started}
     state=_read_passive_session(owner); deadline=state["deadline_host_monotonic_s"]
     failures=[]; worker_id=None; stop_result={}; stop_lock=threading.Lock(); stop_event=threading.Event(); stop_started=[False]
+    stop_attempts=[]
+    def deliver_protected_stop():
+        # Wait only for an in-flight phase section of this process (no new one can start once the STOP is requested).
+        # A gate timeout is a refusal before any backend effect, recorded as NOT_DELIVERED.
+        started=time.monotonic()
+        if not _PASSIVE_PROCESS_GATE.acquire(timeout=PASSIVE_STOP_GATE_WAIT_S):
+            return {"status":"NOT_DELIVERED","reason":"PASSIVE_STOP_GATE_TIMEOUT","delivered":False,
+                    "gate_wait_s":time.monotonic()-started}
+        try:
+            try: result=run_lifecycle("stop",gui=False,profile="rover_only",passive_session_owner=owner)
+            except Exception as exc: result={"status":"UNCONFIRMED","error":type(exc).__name__+":"+str(exc)}
+        finally: _PASSIVE_PROCESS_GATE.release()
+        # A BLOCKED lifecycle refusal (e.g. another process owns the OS mutex) also happened before any lease or backend.
+        delivered=result.get("status")!="BLOCKED"
+        return {**result,"delivered":delivered,"gate_wait_s":time.monotonic()-started}
     def request_protected_stop():
         # Keep an opaque synchronous backend call off the coordinator thread.
-        # Missing confirmation remains UNCONFIRMED and is never retried.
+        # A delivered STOP without confirmation remains UNCONFIRMED and is never retried.
         with stop_lock:
             if stop_started[0]: return
             stop_started[0]=True
+            _PASSIVE_STOP_REQUESTED.add(owner)
         def stop_target():
-            try: result=run_lifecycle("stop",gui=False,profile="rover_only",passive_session_owner=owner)
-            except Exception as exc: result={"status":"UNCONFIRMED","error":type(exc).__name__+":"+str(exc)}
-            with stop_lock: stop_result.update(result)
+            result=deliver_protected_stop()
+            with stop_lock:
+                stop_attempts.append(result); stop_result.clear(); stop_result.update(result)
             stop_event.set()
         threading.Thread(target=stop_target,name="rover-passive-protected-stop",daemon=True).start()
     # Start slightly before the hard boundary so the existing protected STOP path
     # receives a request before the scope limit. No signal or process kill is used.
-    timer=threading.Timer(max(0.0,deadline-time.monotonic()-PASSIVE_STOP_GUARD_S),request_protected_stop)
+    timer=_deadline_timer(max(0.0,deadline-time.monotonic()-PASSIVE_STOP_GUARD_S),request_protected_stop)
     timer.daemon=True; timer.start()
     phase_operations=(("READY_ARMABLE","ready"),("MOTION_BINDING_V2","motion_binding"),
         ("PARAMETERS_READ","parameters"),("WORKER_OPEN","open_worker"),("OBSERVATIONS","observe"))
@@ -1126,12 +1176,25 @@ def run_passive_sequence(scope, scope_sha256, authorization, operations, *, gui=
         with stop_lock: already_started=stop_started[0]
         if not already_started: request_protected_stop()
         if not stop_event.is_set(): stop_event.wait(PASSIVE_STOP_CONFIRMATION_WAIT_S)
-    if not stop_result: stop_result.update({"status":"UNCONFIRMED","reason":"PROTECTED_STOP_RESULT_UNKNOWN"})
+        with stop_lock: first=dict(stop_result)
+        if first.get("reason")=="PASSIVE_STOP_GATE_TIMEOUT":
+            # Known cause, no effect: the coordinator held the gate in a phase section and is now outside every
+            # section. Deliver the same STOP once more from here; never after an UNCONFIRMED (delivered) outcome.
+            second=deliver_protected_stop()
+            with stop_lock:
+                stop_attempts.append(second); stop_result.clear(); stop_result.update(second)
+        _PASSIVE_STOP_REQUESTED.discard(owner)
+    with stop_lock:
+        if not stop_result: stop_result.update({"status":"UNCONFIRMED","reason":"PROTECTED_STOP_RESULT_UNKNOWN"})
+        final_stop=dict(stop_result); attempts=list(stop_attempts)
     state=_read_passive_session(owner); report=state.get("phase_verification")
-    status="COMPLETE" if stop_result.get("status")=="SUCCESS" and isinstance(report,dict) and report.get("complete") is True else stop_result.get("status","CLOSED_INCOMPLETE")
-    if status=="SUCCESS": status="CLOSED_INCOMPLETE"
-    if status=="COMPLETE" and failures: status="CLOSED_INCOMPLETE"
-    return {"status":status,"start":started,"stop":stop_result,"phase_verification":report,
+    if final_stop.get("status")=="SUCCESS":
+        status="COMPLETE" if isinstance(report,dict) and report.get("complete") is True and not failures else "CLOSED_INCOMPLETE"
+    elif final_stop.get("delivered") is False:
+        status="STOP_NOT_DELIVERED"  # the session stays open (STARTED): only its own protected STOP is admitted
+    else:
+        status="UNCONFIRMED"
+    return {"status":status,"start":started,"stop":final_stop,"stop_attempts":attempts,"phase_verification":report,
         "failures":failures,"session_state":state.get("state"),"movement_authorized":False}
 
 
