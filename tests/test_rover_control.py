@@ -169,9 +169,11 @@ def test_bounded_move_then_same_target_zero_and_hold(core):
     {'motion_source': '/ap/v3/twist/filtered'}, {'motion_frame': 'map'},
     {'motion_received_monotonic_s': 0}, {'linear_unit': 'km/h'},
     {'linear_mps': (.1, 0., 0.)}, {'angular_rad_s': (0., 0., .1)},
-    {'linear_mps': (False, 0., 0.)}, {'flying': True}, {'mode': 15},
+    {'linear_mps': (False, 0., 0.)}, {'flying': True, 'armed': False}, {'mode': 15},
     {'velocity_source_ns': None}, {'status_source_ns': 0}])
 def test_zero_and_hold_ack_are_not_stop_observation(core, change):
+    # flying=True while ARMED is ArduRover's normal Status (flying == armed, 25/11 2df9d3b1); while disarmed it stays
+    # an inconsistency and must block the stop observation.
     core.adapter.observations = [{}, {'mode': 4, **change}, {'mode': 4, **change}]
     result = core.stop()
     assert result['status'] == 'UNCONFIRMED'
