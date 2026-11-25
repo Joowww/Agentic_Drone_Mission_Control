@@ -248,6 +248,12 @@ class Supervisor:
             ground = list(parcel.ground_visit_points)[:count]
         elif ground and count and len(ground) != count:
             reasons.append(f"GROUND_POINT_COUNT_MISMATCH: {count} stated, {len(ground)} named")
+        lim = self.scenario.rover_limits
+        for field, declared, label in (("ground_speed_mps", lim.max_speed_mps, "speed"),
+                                       ("ground_leg_max_m", lim.max_leg_length_m, "leg length")):
+            stated = intent.get(field)
+            if stated is not None and declared is not None and stated > declared + 1e-9:
+                reasons.append(f"STATED_GROUND_LIMIT_ABOVE_DECLARED: {label} {stated} > {declared} (never widened)")
         decisions = self._decide(state, "decompose", "SECTORS_AND_GROUND_POINTS",
                                  {"sectors": sectors, "ground_points": ground,
                                   "source": "declared scenario points" if intent["aerial_scope"] == "PARCEL"
@@ -333,8 +339,13 @@ class Supervisor:
         ret = state["intent"]["return_to_start"]
         with self.tracer.span(SUPERVISOR, "agent", "delegate_rover",
                               inputs={"rover": state["rover"], "points": state["ground_points"], "ordering": ordering}):
+            limits = self.scenario.rover_limits   # operator-stated limits only TIGHTEN the declared ones
+            tighter = {k: v for k, v in (("max_speed_mps", state["intent"].get("ground_speed_mps")),
+                                         ("max_leg_length_m", state["intent"].get("ground_leg_max_m"))) if v is not None}
+            if tighter:
+                limits = limits.model_copy(update={k: min(v, getattr(limits, k) or v) for k, v in tighter.items()})
             route = RoverAgent(state["rover"]).propose(state["ground_points"], context=self.context, site=self.site,
-                                                       fleet=self.fleet, limits=self.scenario.rover_limits,
+                                                       fleet=self.fleet, limits=limits,
                                                        return_to_start=bool(ret), ordering=ordering,
                                                        tracer=self.tracer)
         decisions = state.get("decisions")
