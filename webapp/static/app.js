@@ -97,4 +97,15 @@ async function openMission(id) {
 $('play').onclick = () => { if (!replay) return; if (t >= replay.duration_s) t = 0; playing = !playing;
   $('play').textContent = playing ? '❚❚ Pausa' : '▶ Play'; last = null; if (playing) frame = requestAnimationFrame(tick); };
 $('scrub').oninput = (e) => { if (!replay) return; t = replay.duration_s * Number(e.target.value) / 1000; render(); };
-loadList().catch(e => $('missions').textContent = 'Error: ' + e.message);
+// Deep link (shareable instant, also used for headless verification): ?mission=<id>&t=<s>&rate=<x>&play=1
+async function boot() {
+  await loadList();
+  const q = new URLSearchParams(location.search);
+  if (!q.get('mission')) return;
+  await openMission(q.get('mission'));
+  if ([...$('rate').options].some(o => o.value === q.get('rate'))) $('rate').value = q.get('rate');  // only listed rates
+  if (replay && q.get('t')) { t = Math.min(replay.duration_s, Math.max(0, Number(q.get('t')))); render(); }
+  if (replay && q.get('play') === '1') $('play').click();
+  document.body.dataset.ready = '1';
+}
+boot().catch(e => $('missions').textContent = 'Error: ' + e.message);
