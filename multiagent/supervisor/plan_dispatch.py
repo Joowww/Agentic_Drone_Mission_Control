@@ -36,7 +36,7 @@ COPTER_MAX_SPEED_MPS = 15.0       # ArduCopter WPNAV ceiling used by the scenari
 STRATEGIES = {
     "ArduCopter": {"strategy": "COPTER_GUIDED_SEQUENCE_H2", "accreditation": "DEMONSTRATED_SITL_2026-10-24",
                    "consumes": "paired mission JSON (plans/<drone>.mission.json)", "auto_upload": "NOT_IMPLEMENTED"},
-    "ArduRover": {"strategy": "ROVER_GUIDED_ROUTE", "accreditation": "DRIVEN_IN_GAZEBO_2026-11-25_NOT_COMPLETED",
+    "ArduRover": {"strategy": "ROVER_GUIDED_ROUTE", "accreditation": "PLAN_MISSION_COMPLETED_IN_GAZEBO_2026-11-25 (session 29cb7a93)",
                   "consumes": "tfg.rover.plan-route/1 (sequential GUIDED goals)", "auto_upload": "NOT_IMPLEMENTED"},
 }
 # runway.sdf <spherical_coordinates> of the project Gazebo worlds (heading 0): Gazebo ENU = local tangent plane.
