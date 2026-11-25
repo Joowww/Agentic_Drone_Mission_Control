@@ -1,0 +1,482 @@
+--- a/simulation/ros2_gazebo/scripts/sim_processes.py
++++ b/simulation/ros2_gazebo/scripts/sim_processes.py
+@@ -38,6 +38,7 @@
+ DIAGNOSTIC_STATE = Path("/tmp/tfg_demo.diagnostic.json")
+ 
+ LAUNCHES = {"tfg_demo.launch.py", "tfg_demo_2drones.launch.py", "tfg_rover_only.launch.py"}
++PASSIVE_DEPLOYMENT_BASE = Path('/tmp')
+ 
+ 
+ @dataclass(frozen=True)
+@@ -97,6 +98,13 @@
+     args = process.argv
+     # Exact argv tokens; a bash -c string or a different launch is never a root.
+     offset = 1 if args and Path(args[0]).name.startswith("python") else 0
++    if (len(args)>=offset+3 and Path(args[offset]).name=='ros2' and args[offset+1]=='launch'
++            and process.tagged and process.profile_tag=='rover_only' and process.passive_session_id):
++        try:
++            owner=str(UUID(process.passive_session_id))
++            private=PASSIVE_DEPLOYMENT_BASE/('tfg-passive-'+owner)/get_profile('rover_only').launch_file
++            if owner==process.passive_session_id and args[offset+2]==str(private):return True
++        except ValueError:pass
+     return (len(args) >= offset + 4 and Path(args[offset]).name == "ros2"
+             and args[offset + 1] == "launch" and args[offset + 2] == "ardupilot_gz_bringup"
+             and args[offset + 3] in LAUNCHES)
+@@ -185,11 +193,12 @@
+     return protected
+ 
+ 
+-def save_state(identities: set[tuple[int, int]], *, passive=None) -> None:
++def save_state(identities: set[tuple[int, int]], *, passive=None, deployment=None) -> None:
+     temporary = STATE.with_suffix(".tmp")
+     value = {"project": PROJECT, "identities": sorted(identities)}
+     if passive is not None:
+         value['passive_session'] = passive
++    if deployment is not None:value['deployment']=deployment
+     temporary.write_text(json.dumps(value))
+     temporary.replace(STATE)
+ 
+@@ -265,6 +274,10 @@
+     value = json.loads(STATE.read_text())
+     if value.get('project') != PROJECT or value.get('passive_session') != context:
+         raise ValueError('Passive recorded session differs from requested STOP')
++    if 'deployment' in value:
++        root=verify_private_deployment(context)
++        if value['deployment']!={'root':str(root),'manifest_sha256':hashlib.sha256((root/'deployment.json').read_bytes()).hexdigest()}:
++            raise ValueError('Recorded private deployment differs before STOP')
+     remembered = remembered_identities()
+     table = scan()  # raises on unreadable/incomplete /proc; nothing has been signalled
+     owned = select_passive_owned(table, context, remembered)
+@@ -307,7 +320,7 @@
+             "original_import=builtins.__import__\n"
+             "def verified_import(name,globals=None,locals=None,fromlist=(),level=0):\n"
+             " if level==0 and name in ('tools.simulation_profiles','tfg_simulation_profiles'):return p\n"
+-            " if level or name.split('.')[0] not in {'__future__','argparse','ast','hashlib','dataclasses','datetime','json','os','pathlib','signal','subprocess','sys','time','uuid','re'}:raise ImportError('Unverified import in passive reader: '+name)\n"
++            " if level or name.split('.')[0] not in {'__future__','argparse','ast','hashlib','dataclasses','datetime','json','os','pathlib','signal','stat','subprocess','sys','time','uuid','re'}:raise ImportError('Unverified import in passive reader: '+name)\n"
+             " return original_import(name,globals,locals,fromlist,level)\n"
+             "m.__dict__['__builtins__']=dict(vars(builtins),__import__=verified_import)\n"
+             f"source_code={source!r}\nexec(source_code,m.__dict__)\n"
+@@ -402,6 +415,86 @@
+     verify_passive_sources(directory)
+ 
+ 
++def _private_directory(context, *, create=False):
++    import stat
++    base=PASSIVE_DEPLOYMENT_BASE
++    before=base.lstat()
++    if not stat.S_ISDIR(before.st_mode):raise ValueError('Unsafe private deployment base')
++    parent=os.open(base,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
++    name='tfg-passive-'+str(UUID(context['session_id']))
++    try:
++        if create:os.mkdir(name,0o700,dir_fd=parent) # no reuse, even after partial failure
++        fd=os.open(name,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)
++        current=os.fstat(fd);linked=os.stat(name,dir_fd=parent,follow_symlinks=False)
++        if (current.st_uid!=os.geteuid() or current.st_mode&0o077
++                or (current.st_dev,current.st_ino)!=(linked.st_dev,linked.st_ino)
++                or (before.st_dev,before.st_ino)!=(os.fstat(parent).st_dev,os.fstat(parent).st_ino)):
++            os.close(fd);raise ValueError('Private deployment directory changed/foreign')
++        return base/name,fd
++    finally:os.close(parent)
++
++
++def _private_read(fd,name):
++    import stat
++    descriptor=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=fd)
++    with os.fdopen(descriptor,'rb') as handle:
++        before=os.fstat(handle.fileno())
++        if (not stat.S_ISREG(before.st_mode) or before.st_uid!=os.geteuid() or before.st_nlink!=1
++                or before.st_mode&0o222 or before.st_size>2*1024*1024):raise ValueError('Unsafe private input')
++        raw=handle.read(2*1024*1024+1);after=os.fstat(handle.fileno())
++    linked=os.stat(name,dir_fd=fd,follow_symlinks=False)
++    key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode)
++    if key(before)!=key(after) or key(before)!=key(linked) or len(raw)!=before.st_size:
++        raise ValueError('Private input changed during read')
++    return raw
++
++
++def verify_private_deployment(context):
++    root,fd=_private_directory(context)
++    try:
++        value=json.loads(_private_read(fd,'deployment.json'),object_pairs_hook=_unique_json_object)
++        hashes=json.loads(os.environ['TFG_SIM_START_CONTEXT'])['passive_source_hashes']
++        expected={'tfg_sim_processes.py':hashes[PASSIVE_START_SOURCES[0]],
++                  'tfg_simulation_profiles.py':hashes['tools/simulation_profiles.py'],
++                  get_profile('rover_only').launch_file:hashes['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']}
++        if value!={'schema':'tfg.private-passive-deployment/1','context':context,'files':expected}:
++            raise ValueError('Private deployment identity/source revision differs')
++        if set(os.listdir(fd))-set(expected)-{'deployment.json','tfg_demo.log'}:
++            raise ValueError('Unexpected private deployment input')
++        if 'tfg_demo.log' in os.listdir(fd):
++            import stat
++            log=os.stat('tfg_demo.log',dir_fd=fd,follow_symlinks=False)
++            if not stat.S_ISREG(log.st_mode) or log.st_uid!=os.geteuid() or log.st_nlink!=1:
++                raise ValueError('Unsafe private runtime log')
++        for name,sha in expected.items():
++            if hashlib.sha256(_private_read(fd,name)).hexdigest()!=sha:raise ValueError('Private deployed source differs')
++        return root
++    finally:os.close(fd)
++
++
++def deploy_private_passive(source,profiles,launch):
++    context=passive_context()
++    if context is None:raise ValueError('Protected passive context required')
++    hashes=json.loads(os.environ['TFG_SIM_START_CONTEXT'])['passive_source_hashes']
++    files={'tfg_sim_processes.py':source,'tfg_simulation_profiles.py':profiles,get_profile('rover_only').launch_file:launch}
++    expected={'tfg_sim_processes.py':hashes[PASSIVE_START_SOURCES[0]],
++              'tfg_simulation_profiles.py':hashes['tools/simulation_profiles.py'],
++              get_profile('rover_only').launch_file:hashes['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']}
++    if {n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()}!=expected:
++        raise ValueError('Captured deployment hashes differ before any write')
++    root,fd=_private_directory(context,create=True)
++    try:
++        manifest={'schema':'tfg.private-passive-deployment/1','context':context,'files':expected}
++        for name,raw in {**files,'deployment.json':json.dumps(manifest).encode()}.items():
++            descriptor=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o400,dir_fd=fd)
++            with os.fdopen(descriptor,'wb') as handle:handle.write(raw);handle.flush();os.fsync(handle.fileno())
++        os.fsync(fd)
++    finally:os.close(fd)
++    if verify_private_deployment(context)!=root or passive_context()!=context:
++        raise ValueError('Deployment execution changed')
++    return root
++
++
+ def passive_start_payload(directory, kind):
+     """Probe and launch use the SAME captured bytes; no later read of host source."""
+     captured = verify_passive_sources(directory)
+@@ -410,21 +503,21 @@
+     probe = readonly_probe_source('check_passive_start', source=source, profiles=profiles)
+     if kind == 'probe':
+         return probe
+-    if kind != 'launch':
++    if kind not in ('launch','verify'):
+         raise ValueError('Unknown passive payload')
+-    prefix = probe.rsplit('print(json.dumps(', 1)[0]
++    tree=ast.parse(probe)
++    terminal=ast.parse('print(json.dumps(m.check_passive_start()))').body[0]
++    if ast.dump(tree.body[-1])!=ast.dump(terminal):raise ValueError('Unexpected captured START probe structure')
++    prefix=ast.unparse(ast.fix_missing_locations(ast.Module(body=tree.body[:-1],type_ignores=[])))+'\n'
++    if kind=='verify':
++        return (prefix+'context=m.passive_context()\nroot=m.verify_private_deployment(context)\n'
++                'm.LOG_FILE=root/"tfg_demo.log"\nprint(json.dumps(m.verify_start_log()))\n')
+     launch = captured['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']
+-    package = get_profile('rover_only').launch_package
+-    filename = get_profile('rover_only').launch_file
+-    files = {f'/root/ardu_ws/src/ardupilot_gz/{package}/launch/{filename}': launch,
+-             f'/root/ardu_ws/install/{package}/share/{package}/launch/{filename}': launch}
+     # One exec: namespace generation check precedes ALL writes and the launch.
+     # A restart kills this runner; it cannot continue in the next namespace.
+-    return (prefix + 'm.check_passive_start()\n' + f'files={files!r}\n' + 'files.update({"/tmp/tfg_sim_processes.py":source_code.encode(),"/tmp/tfg_simulation_profiles.py":profile_code.encode()})\n'
+-            + 'for name,raw in files.items():\n'
+-            + ' path=m.Path(name);path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)\n'
+-            + 'for name,raw in files.items():\n'
+-            + ' if m.Path(name).read_bytes()!=raw:raise ValueError("Passive deployed source changed")\n'
++    return (prefix + 'm.check_passive_start()\n' + f'launch={launch!r}\n'
++            + 'root=m.deploy_private_passive(source_code.encode(),profile_code.encode(),launch)\n'
++            + 'm.__file__=str(root/"tfg_sim_processes.py")\np.__file__=str(root/"tfg_simulation_profiles.py")\n'
+             + 'result=m.start("rover_only");print(json.dumps(result));sys.exit(0 if result["success"] else 1)\n')
+ 
+ 
+@@ -741,12 +834,15 @@
+ 
+ 
+ def start(profile="two_drones") -> dict:
++    global LOG_FILE
+     selected = get_profile(profile)
+     passive = passive_context()
+     if selected.name == 'rover_only':
+         check_passive_start()
+         if not os.environ.get('TFG_PASSIVE_SESSION_INIT_TICKS'):
+             raise ValueError('Passive launch requires the preflight init generation')
++        private=verify_private_deployment(passive)
++        LOG_FILE=private/'tfg_demo.log'
+     elif passive is not None:
+         raise ValueError('Passive identity with non-passive profile')
+     table = snapshot()
+@@ -754,9 +850,11 @@
+     if owned or unattributed_auxiliaries(table, owned):
+         raise RuntimeError("Project processes remain; refusing a second launch")
+     if LOG_FILE.exists():
++        if passive:raise ValueError('Private launch log already exists; no replay')
+         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+         LOG_FILE.rename(LOG_FILE.with_name(f"tfg_demo.{timestamp}.{uuid4().hex[:8]}.log"))
+     environment = {**os.environ, MARKER: PROJECT}
++    if passive:environment['PYTHONDONTWRITEBYTECODE']='1'
+     diagnostic = None
+     if environment.get('TFG_DIAGNOSTIC_AGENT'):
+         if selected.name != 'two_drones_rover':raise ValueError('Diagnostic selection/profile mismatch')
+@@ -778,7 +876,7 @@
+             if observed_watcher is None:raise RuntimeError('Diagnostic monitor disappeared before launch')
+             save_state({observed_watcher.identity})
+         child = subprocess.Popen(
+-            ["ros2", "launch", selected.launch_package, selected.launch_file,
++            ["ros2", "launch", *([str(private/selected.launch_file)] if passive else [selected.launch_package,selected.launch_file]),
+              *selected.fixed_launch_arguments, "gui:=" + ("false" if os.environ.get("TFG_SIM_GUI") == "false" else "true")],
+             env=environment, cwd="/", start_new_session=True, stdin=subprocess.DEVNULL,
+             stdout=log, stderr=subprocess.STDOUT,
+@@ -794,7 +892,9 @@
+         diagnostic_api().atomic_record(Path(diagnostic['prefix'])/'launch.json',
+             {'process':{'pid':process.pid,'start_ticks':process.start_ticks,
+                         'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip()}})
+-    save_state({process.identity} | ({observed_watcher.identity} if watcher else set()), passive=passive)
++    deployment=({'root':str(private),'manifest_sha256':hashlib.sha256((private/'deployment.json').read_bytes()).hexdigest()}
++                if passive else None)
++    save_state({process.identity} | ({observed_watcher.identity} if watcher else set()), passive=passive,deployment=deployment)
+     PID_FILE.write_text(str(child.pid))  # compatibility only; never used to select a victim
+     rover_identity = start_rover_identity(process, environment) if selected.name == "two_drones_rover" else None
+     if diagnostic:
+@@ -856,7 +956,7 @@
+     parser.add_argument("--probe", choices=("check_passive_start", "verify_passive_stop"))
+     parser.add_argument("--profile", default=os.environ.get("TFG_SIM_PROFILE", "two_drones"))
+     parser.add_argument("--directory")
+-    parser.add_argument("--kind", choices=("probe", "launch"))
++    parser.add_argument("--kind", choices=("probe", "launch", "verify"))
+     args = parser.parse_args()
+     if args.action in {"stage-passive-start", "guard-passive-start", "passive-start-payload", "passive-stop-runner", "passive-stop-probe", "validate-stop-response"}:
+         if args.action == "stage-passive-start":stage_passive_start(args.directory)
+--- a/simulation/ros2_gazebo/scripts/start_sim_backend.sh
++++ b/simulation/ros2_gazebo/scripts/start_sim_backend.sh
+@@ -242,7 +242,14 @@
+     done
+     # A foreign process may acquire a port after the recovery observation.
+     # Inspect only this launch log; failures propagate to lifecycle UNCONFIRMED.
+-    docker exec "$CONTAINER" python3 /tmp/tfg_sim_processes.py verify-start
++    if [[ "$PROFILE" == "rover_only" ]]; then
++        passive_source_command guard-passive-start
++        PRIVATE_VERIFY="$(passive_source_command passive-start-payload --kind verify)"
++        docker exec "${PASSIVE_ENV[@]}" -e "TFG_SIM_PROFILE=$PROFILE" -e "TFG_SIM_START_CONTEXT=$TFG_SIM_START_CONTEXT" \
++            "$CONTAINER" python3 -B -c "$PRIVATE_VERIFY"
++    else
++        docker exec "$CONTAINER" python3 /tmp/tfg_sim_processes.py verify-start
++    fi
+ 
+     if [[ "$READY" -eq 1 ]]; then
+         if [[ "$PROFILE" == "two_drones_rover" ]]; then
+@@ -286,7 +293,10 @@
+ echo "Last log lines:"
+ echo
+ 
+-docker exec "$CONTAINER" \
+-tail -n 80 /tmp/tfg_demo.log || true
++if [[ "$PROFILE" == "rover_only" ]]; then
++    docker exec "$CONTAINER" tail -n 80 "/tmp/tfg-passive-$TFG_PASSIVE_SESSION_ID/tfg_demo.log" || true
++else
++    docker exec "$CONTAINER" tail -n 80 /tmp/tfg_demo.log || true
++fi
+ 
+ exit 1
+--- a/tools/simulation_lifecycle.py
++++ b/tools/simulation_lifecycle.py
+@@ -1214,6 +1214,7 @@
+ 
+ PRELAUNCH_CLOSE_TTL_S = 300
+ PRELAUNCH_CLOSE_KIND = 'START_UNCONFIRMED_PRE_LAUNCH'
++PARTIAL_DEPLOYMENT_CLOSE_KIND = 'START_UNCONFIRMED_PARTIAL_DEPLOYMENT'
+ # These reviewed readers fail synchronously at their top-level import, before
+ # stage-passive-start can copy anything or the shell can reach Docker exec.
+ # Other source revisions/failure classes require their own proof, not a waiver.
+@@ -1243,8 +1244,70 @@
+         'During handling of the above exception, another exception occurred:\n\n'
+         f'Traceback (most recent call last):\n  File "{helper}", line 29, in <module>\n'
+         "    from tfg_simulation_profiles import get_profile\nModuleNotFoundError: No module named 'tfg_simulation_profiles'\n").encode()
+-    if raw!=expected or any(reference['passive_source_hashes'].get(n)!=sha for n,sha in PRELAUNCH_IMPORT_READERS.items()):
++    if any(reference['passive_source_hashes'].get(n)!=sha for n,sha in PRELAUNCH_IMPORT_READERS.items()):
+         raise locks.VehicleBusy('No qualified synchronous prelaunch failure proof')
++    if raw==expected:return PRELAUNCH_CLOSE_KIND
++    partial=("========================================\n TFG - Start Drone Simulation\n========================================\n\n"
++        "[2/6] Stopping previous simulation processes...\n      Waiting for expected SITL ports [5780] to be released...\n"
++        "      SITL ports are free.\n[3/6] Preparing scoped Gazebo resource lookup (no model rewriting)...\n"
++        "[4/6] Updating launch file inside Docker...\n[5/6] Starting Gazebo + ArduPilot...\n"
++        'Traceback (most recent call last):\n  File "<string>", line 19, in <module>\n'
++        '  File "/usr/lib/python3.10/pathlib.py", line 1143, in write_bytes\n    with self.open(mode=\'wb\') as f:\n'
++        '  File "/usr/lib/python3.10/pathlib.py", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\n'
++        "PermissionError: [Errno 13] Permission denied: '/tmp/tfg_sim_processes.py'\n").encode()
++    if raw==partial:return PARTIAL_DEPLOYMENT_CLOSE_KIND
++    raise locks.VehicleBusy('No qualified synchronous prelaunch failure proof')
++
++
++def _partial_deployment_files(original,reference):
++    """Read-only receipt for the exact V2 write failure, not generic absence."""
++    from tools import recovery_environment as prep
++    baseline_path=locks.PROJECT_ROOT/'evaluation/rover_passive_start_permission_2026_11_22/diagnosis.json'
++    baseline_raw=_prelaunch_bytes(baseline_path);baseline=json.loads(baseline_raw)
++    if baseline['session_id']!=original['owner_id']:raise locks.VehicleBusy('Partial deployment evidence owner differs')
++    selected=get_profile('rover_only');package=selected.launch_package;filename=selected.launch_file
++    launches=[f'/root/ardu_ws/src/ardupilot_gz/{package}/launch/{filename}',
++              f'/root/ardu_ws/install/{package}/share/{package}/launch/{filename}']
++    paths=launches+['/tmp/tfg_sim_processes.py','/tmp/tfg_simulation_profiles.py']
++    code=r'''import os,sys,json,stat,hashlib
++from pathlib import Path
++files={}
++for name in json.loads(sys.argv[1]):
++ before=os.lstat(name)
++ if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size>2097152:raise ValueError('Unsafe deployed artifact')
++ with os.fdopen(os.open(name,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
++  raw=f.read(2097153);during=os.fstat(f.fileno())
++ after=os.lstat(name);key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_uid,s.st_gid,s.st_mode)
++ if key(before)!=key(during) or key(before)!=key(after) or len(raw)!=before.st_size:raise ValueError('Changing deployed artifact')
++ files[name]={'sha256':hashlib.sha256(raw).hexdigest(),'bytes_hex':raw.hex(),'uid':before.st_uid,'gid':before.st_gid,
++  'mode':oct(before.st_mode),'inode':before.st_ino,'device':before.st_dev,'symlink':False,'mtime_ns':before.st_mtime_ns}
++print(json.dumps({'files':files,'euid':os.geteuid(),'protected_regular':Path('/proc/sys/fs/protected_regular').read_text().strip()}))
++'''
++    execution=original['environment_execution'];assert_environment_execution(execution)
++    d=prep.Docker();cid=execution['persistent_identity']['container_id'];before=d.metadata(cid)
++    value=d._json(['exec',cid,'python3','-I','-S','-B','-c',code,json.dumps(paths)])
++    if value['euid']!=0 or value['protected_regular']!='2' or set(value['files'])!=set(paths):
++        raise locks.VehicleBusy('Partial deployment permission context differs')
++    for name in paths[2:]:
++        retained=baseline['permissions']['paths'][name]
++        if any(value['files'][name][k]!=v for k,v in retained.items()):
++            raise locks.VehicleBusy('Historical shared helper changed since failure')
++    if any(hashlib.sha256(bytes.fromhex(row['bytes_hex'])).hexdigest()!=row['sha256'] for row in value['files'].values()):
++        raise locks.VehicleBusy('Partial deployment bytes/hash contract differs')
++    started=_wall(original['started_at'])
++    retained_owner=baseline['permissions']['paths']['/tmp/tfg_sim_processes.py']['uid']
++    for name in launches:
++        row=value['files'][name]
++        # V2 overwrote existing launch files without changing their original
++        # project uid. Validate root or the recorded project owner, never chown.
++        if (row['sha256']!=reference['launch_sha256'] or row['uid'] not in {value['euid'],retained_owner}
++                or not started-2<=row['mtime_ns']/1e9<=started+START_BACKEND_TIMEOUT_S+2):
++            raise locks.VehicleBusy('Partially deployed launch integrity/window differs')
++    if d._json(['inspect','--format','{{json .ExecIDs}}',cid]) not in (None,[]) or d.metadata(cid)!=before:
++        raise locks.VehicleBusy('Partial deployment observation/execution uncertain')
++    assert_environment_execution(execution)
++    return {'stage':'DEPLOYMENT_FAILED_BEFORE_PROCESS_START','retained':value,
++            'baseline_sha256':hashlib.sha256(baseline_raw).hexdigest()}
+ 
+ 
+ def _prelaunch_host_workers(owner):
+@@ -1348,7 +1411,7 @@
+             or json.loads(bytes.fromhex(originals[str(_passive_session_path(owner))]))!=session):
+         raise locks.VehicleBusy('Original operation and reservation differ')
+     reference=json.loads(bytes.fromhex(originals[str(root/'rover_environment_reference.json')]))
+-    _prelaunch_import_proof(bytes.fromhex(originals[str(root/'backend.log')]),reference)
++    kind=_prelaunch_import_proof(bytes.fromhex(originals[str(root/'backend.log')]),reference)
+     from simulation.ros2_gazebo.scripts.sim_processes import PASSIVE_START_SOURCES
+     if set(reference['passive_source_hashes'])!=set(PASSIVE_START_SOURCES):
+         raise locks.VehicleBusy('Unexpected original staging source set')
+@@ -1362,17 +1425,26 @@
+             or reference['environment']!=lease['environment_execution']['persistent_identity']
+             or reference['pre_start_state']['StartedAt']!=lease['environment_execution']['container_started_at']):
+         raise locks.VehicleBusy('Original claim/reference identity differs')
+-    sources={name:hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/name)).hexdigest()
+-             for name in reference['passive_source_hashes']}
+-    if sources!=reference['passive_source_hashes']:raise locks.VehicleBusy('Original launch inputs changed')
++    sources={}
++    for name,expected in reference['passive_source_hashes'].items():
++        current=hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/name)).hexdigest();sources[name]=current
++        if current!=expected:
++            # The classified failure ran the preserved V2 sources, not today's
++            # private-deployment revision. Bind both revisions without rewriting either.
++            archive='tools/rover_xrce_trace/reader_compat/process_readers_v2/'+Path(name).name
++            if (name not in PRELAUNCH_IMPORT_READERS or expected!=PRELAUNCH_IMPORT_READERS[name]
++                    or hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/archive)).hexdigest()!=expected):
++                raise locks.VehicleBusy('Original launch inputs changed without exact archived revision')
++            sources[archive]=expected
+     for name in ('tools/simulation_lifecycle.py','tools/recovery_environment.py','tools/vehicle_execution_lock.py',
+                  'tools/rover_xrce_trace/session_precheck.py'):
+         sources[name]=hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/name)).hexdigest()
+     environment=_prelaunch_environment(lease['environment_execution'])
++    partial=_partial_deployment_files(lease,reference) if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND else None
+     if _prelaunch_host_workers(owner) or any(_prelaunch_bytes(Path(p)).hex()!=raw for p,raw in originals.items()):
+         raise locks.VehicleBusy('Original records or pending host effects changed')
+-    return {'kind':PRELAUNCH_CLOSE_KIND,'owner_id':owner,'originals':originals,'sources':sources,
+-            'environment':environment,'host_boot_id':locks.process_identity()['boot_id']}
++    return {'kind':kind,'owner_id':owner,'originals':originals,'sources':sources,
++            'environment':environment,'partial_deployment':partial,'host_boot_id':locks.process_identity()['boot_id']}
+ 
+ 
+ def prelaunch_close_authorization(scope):
+@@ -1417,18 +1489,24 @@
+                 if _prelaunch_snapshot(owner)!=scope['snapshot']:raise locks.VehicleBusy('Prelaunch proof changed before commit')
+                 fresh();locks.atomic_json(lease,record)
+                 session=_read_passive_session(owner)
+-                closed={**session,'state':'CLOSED_INCOMPLETE','prelaunch_outcome':PRELAUNCH_CLOSE_KIND,
++                kind=scope['snapshot']['kind']
++                closed={**session,'state':'CLOSED_INCOMPLETE','prelaunch_outcome':kind,
+                         'prelaunch_close_operation':str(root/'operation.json'),'updated_at':locks.utc_now()}
+                 locks.atomic_json(_passive_session_path(owner),closed)
+                 execution=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'operation.json')]))['environment_execution']
+                 if (_prelaunch_environment(execution)!=scope['snapshot']['environment']
+                         or _read_protected_record(lease,'prelaunch closing lease')!=record
+                         or _read_passive_session(owner)!=closed):raise locks.VehicleBusy('Closure state/environment uncertain')
+-                complete={**record,'state':'FINISHED','outcome':PRELAUNCH_CLOSE_KIND,'signals_sent':0,
++                if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND:
++                    original_record=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'operation.json')]))
++                    reference=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'rover_environment_reference.json')]))
++                    if _partial_deployment_files(original_record,reference)!=scope['snapshot']['partial_deployment']:
++                        raise locks.VehicleBusy('Retained deployment changed during closure')
++                complete={**record,'state':'FINISHED','outcome':kind,'signals_sent':0,
+                           'closed_session_state':'CLOSED_INCOMPLETE','finished_at':locks.utc_now()}
+                 locks.atomic_json(root/'operation.json',complete)
+                 lease.unlink() # only this verified closing operation; never an arbitrary lock
+-                return {'success':True,'status':'CLOSED_PRE_LAUNCH','operation_path':str(root/'operation.json'),
++                return {'success':True,'status':'CLOSED_PARTIAL_DEPLOYMENT' if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND else 'CLOSED_PRE_LAUNCH','operation_path':str(root/'operation.json'),
+                         'owner_id':owner,'signals_sent':0,'movement_authorized':False}
+             except BaseException as exc:
+                 uncertain={**record,'state':'UNCONFIRMED','error':str(exc)}
+--- a/tools/rover_xrce_trace/historical_disposition.py
++++ b/tools/rover_xrce_trace/historical_disposition.py
+@@ -26,7 +26,8 @@
+ RESOURCE_READER_REASON='Classify TCP states explicitly; retain TIME_WAIT as unavailable cooldown'
+ PROCESS_READER_SUCCESSOR_PROTOCOL = 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
+ PROCESS_READER_V1_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': '1eefbb427ddd7afd0345f4130c60d1837e29498836681120de7925beb19e9a92', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+-PROCESS_READER_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
++PROCESS_READER_V2_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
++PROCESS_READER_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'a42670cd5a09a410796dd884122ceccd45c3ab8cdf5c30d08ad3e6de550f757f', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '0fb1aef86496bec75e3adc76a30be2d4bfec330184fe5f192129574b9b7c7c00', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+ # A host reboot necessarily changes these execution facts and nothing else.
+ # Persistent container identity, history, proof, effects and flags stay exact.
+ BOOT_SUCCESSOR_PROTOCOL='HOST_BOOT_RECOVERY_SUCCESSOR_V1'
+@@ -140,6 +141,7 @@
+     start = 'simulation/ros2_gazebo/scripts/start_sim_backend.sh'
+     original = {name: row['from_sha256'] for name, row in PROCESS_READER_V1_REVISIONS.items()}
+     r1 = {name: row['to_sha256'] for name, row in PROCESS_READER_V1_REVISIONS.items()}
++    v2 = {name: row['to_sha256'] for name, row in PROCESS_READER_V2_REVISIONS.items()}
+     current = {name: row['to_sha256'] for name, row in PROCESS_READER_REVISIONS.items()}
+     before = original if before is None else {name: before.get(name) for name in original}
+     after = current if after is None else {name: after.get(name) for name in original}
+@@ -157,22 +159,38 @@
+         revisions = deepcopy(PROCESS_READER_V1_REVISIONS)
+         protocol = 'ROVER_PROCESS_READERS_SUCCESSOR_V1'
+         reason = 'Bind passive START/STOP to owner, exact container execution and process generations; no automatic passive cleanup'
+-    elif after == current and before in (original, r1):
++    elif after == v2 and before in (original,r1):
++        for name,sha in v2.items():
++            archive=root/'tools/rover_xrce_trace/reader_compat/process_readers_v2'/Path(name).name
++            if hashlib.sha256(archive.read_bytes()).hexdigest()!=sha:
++                raise ValueError('Archived V2 process-reader bytes are not the reviewed pair')
++        revisions=deepcopy(PROCESS_READER_V2_REVISIONS)
++        if before==r1:
++            revisions={helper:{'from_sha256':r1[helper],'to_sha256':v2[helper],
++                'archive':'tools/rover_xrce_trace/reader_compat/process_readers_r1/sim_processes.py'}}
++        protocol=PROCESS_READER_SUCCESSOR_PROTOCOL
++        reason='Pure diagnostic classification, captured passive imports and validated STOP contract/AST'
++    elif after == current and before in (original, r1, v2):
+         for name, digest_ in current.items():
+             if hashlib.sha256((root/name).read_bytes()).hexdigest() != digest_:
+                 raise ValueError('Process-reader transition source bytes are not the reviewed pair')
+         revisions = deepcopy(PROCESS_READER_REVISIONS)
+-        if before == r1:
+-            revisions = {helper: {'from_sha256': r1[helper], 'to_sha256': current[helper],
+-                'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_r1/sim_processes.py'}}
++        if before in (r1,v2):
++            archive_dir='process_readers_r1' if before==r1 else 'process_readers_v2'
++            revisions={name:{'from_sha256':before[name],'to_sha256':current[name],
++                'archive':'tools/rover_xrce_trace/reader_compat/'+archive_dir+'/'+Path(name).name}
++                for name in current if before[name]!=current[name]}
++            for row in revisions.values():
++                if hashlib.sha256((root/row['archive']).read_bytes()).hexdigest()!=row['from_sha256']:
++                    raise ValueError('Process-reader predecessor bytes are not the reviewed pair')
+         protocol = PROCESS_READER_SUCCESSOR_PROTOCOL
+-        reason = 'Pure diagnostic classification, captured passive imports and validated STOP contract/AST'
++        reason = 'Private session deployment of captured helpers and launch; unchanged ownership and STOP wire contract'
+     else:
+         raise ValueError('Process-reader transition hashes differ or pair is incomplete')
+     proof = {'protocol': protocol, 'reason': reason, 'reader_revisions': revisions,
+              'authorization': 'Existing exact AUTHORIZE_DIAGNOSTIC_DISPOSITION owner scope-sha256 required',
+              'opening_authorized': False, 'movement_authorized': False}
+-    if before == r1 and after == current:
++    if before == r1 and after == v2:
+         proof['unchanged_readers'] = {start: r1[start]}
+     return proof
+ 

@@ -1,0 +1,13 @@
+--- a/tools/simulation_lifecycle.py
++++ b/tools/simulation_lifecycle.py
+@@ -89,6 +89,10 @@
+     env = {**clean, "TFG_SIM_PROFILE": selected.name, "TFG_LIFECYCLE_PROCESS": json.dumps(process),
+            "TFG_LIFECYCLE_FD": str(descriptor), "TFG_SIM_GUI": "true" if gui else "false",
+            "TFG_LIFECYCLE_RESULT_DIR": str(log_path.parent)}
++    # Host staging runs the helper by filename; resolve its project imports
++    # from this checkout. Container probes keep their captured module sources.
++    if selected.name == "rover_only" and lease.get("passive_session_id"):
++        env["PYTHONPATH"] = str(locks.PROJECT_ROOT)
+     if action == "start" and selected.name in {"two_drones_rover", "rover_only"}:
+         # Bounded metadata reads, under the existing lifecycle exclusion. A failed
+         # identity read cannot be replaced by a container name or a guessed ID.

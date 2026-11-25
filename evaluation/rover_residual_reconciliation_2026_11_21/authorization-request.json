@@ -1,0 +1,29 @@
+{
+  "operation": "RECONCILE_ROVER_RESIDUALS_V1",
+  "status": "AWAITING_AUTHORIZATION",
+  "scope_sha256": "f145348196a4673ace3851ddc139ce3b527bdb599933374c652b09d0303b769b",
+  "declaration": "AUTHORIZE_RECONCILE_ROVER_RESIDUALS joelm f145348196a4673ace3851ddc139ce3b527bdb599933374c652b09d0303b769b",
+  "command_argv": [
+    ".venv/bin/python",
+    "-m",
+    "tools.rover_residual_reconciliation",
+    "apply",
+    "--scope",
+    "evaluation/rover_residual_reconciliation_2026_11_21/scope.json",
+    "--authorization",
+    "AUTHORIZE_RECONCILE_ROVER_RESIDUALS joelm f145348196a4673ace3851ddc139ce3b527bdb599933374c652b09d0303b769b"
+  ],
+  "effect": "Move only the two verified residual files, preserving bytes and inode; leave diagnostic pointer unchanged",
+  "destination": "/tmp/tfg_residual_archive/43513da3-dab3-4e84-90f0-c92515238e05",
+  "max_age_s": 3600,
+  "no_signals_or_vehicle_launches": true,
+  "applied": false,
+  "next_read_only_command": [
+    ".venv/bin/python",
+    "-m",
+    "tools.rover_xrce_trace.historical_disposition",
+    "dry-run-successor",
+    "--owner",
+    "891dab60-75f4-4008-b63d-2623ca5221a4"
+  ]
+}

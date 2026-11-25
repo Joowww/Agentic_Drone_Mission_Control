@@ -15,6 +15,7 @@ import sys
 import time
 
 from tools import rover_pipe_worker as w
+w.SERVICE_SETTLE_S = 0.0   # scripted backend: services are ready from the start; no DDS matching to settle
 
 
 class ScriptedBackend:

@@ -1,0 +1,39 @@
+.................F............                                           [100%]
+=================================== FAILURES ===================================
+_________ test_preserved_v1_chain_remains_readable_and_upgrades_to_v2 __________
+
+setup = (<tools.rover_xrce_trace.historical_disposition.OfflineDisposition object at 0x789fcf5da4b0>, {'target': {'descriptor'.....}, ...}, ...}, {'restriction': None, 'guards': {}, 'other_sessions': [], 'host_processes': [], ...}, 38664.656685673)
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-7/test_preserved_v1_chain_remain0')
+
+    def test_preserved_v1_chain_remains_readable_and_upgrades_to_v2(setup,tmp_path):
+        engine,records,current,now=setup;original=snapshot(engine);parent=engine.predecessor_binding()
+        template=copy.deepcopy(apply(setup))
+        old=copy.deepcopy(template);old['scope'].pop('consumer_revision')
+        for name,pair in d.PROCESS_READER_V1_REVISIONS.items():old['scope']['reader_hashes'][name]=pair['to_sha256']
+        old['scope']['reader_hashes'][d.SUCCESSOR_PIN]='703343f336d523d5d82f7eab195716abdf2330793d3dd683ec1677d776919505'
+        old['scope']['consumer_revision']=d._successor_link(parent,old['scope'])
+        assert old['scope']['consumer_revision']['process_reader_transition']['protocol']=='ROVER_PROCESS_READERS_SUCCESSOR_V1'
+        old['scope_sha256']=d.digest(old['scope']);old['authorization']=f"AUTHORIZE_DIAGNOSTIC_DISPOSITION {engine.owner} {old['scope_sha256']}"
+        for observation in old['application_observations']:observation['resources']['reader_hashes']=copy.deepcopy(old['scope']['reader_hashes'])
+        folder=tmp_path/'preserved-v1';folder.mkdir()
+        for name,raw in original.items():(folder/name).write_bytes(raw)
+        historical=folder/'revisions'/old['scope_sha256'];historical.mkdir(parents=True)
+        (historical/'intent.json').write_text(json.dumps(old));(historical/'originals.json').write_text(json.dumps(old['scope']))
+        before={p.name:p.read_bytes() for p in historical.iterdir()}
+        new=d.OfflineDisposition(folder,owner=engine.owner,clock=lambda:now);new.offline_only=False
+        assert new.query()['consumer_successor']==old
+        candidate=(new,records,current,now);review=report(candidate)
+        assert review['status']=='DRY_RUN_ELIGIBLE',review
+        proof=review['scope']['consumer_revision']['process_reader_transition']
+        assert proof['protocol']=='ROVER_PROCESS_READERS_SUCCESSOR_V2'
+>       assert set(proof['reader_revisions'])=={'simulation/ros2_gazebo/scripts/sim_processes.py'}
+E       AssertionError: assert {'simulation/...m_backend.sh'} == {'simulation/...processes.py'}
+E         
+E         Extra items in the left set:
+E         'simulation/ros2_gazebo/scripts/start_sim_backend.sh'
+E         Use -v to get more diff
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_stop_v2_functional.py:124: AssertionError
+=========================== short test summary info ============================
+FAILED ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_stop_v2_functional.py::test_preserved_v1_chain_remains_readable_and_upgrades_to_v2
+1 failed, 29 passed in 13.62s

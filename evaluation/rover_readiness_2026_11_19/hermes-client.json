@@ -1,0 +1,1488 @@
+{
+  "schema": "tfg.hermes-supervisor-probe/1",
+  "transport": "STDIO",
+  "client": "HERMES_INSTALLED_CODE",
+  "registered_tools": [
+    "mcp__tfg_supervisor_check__plan_multiagent_mission"
+  ],
+  "rows": [
+    {
+      "request": "Inspect POI_1 with rgb. Rover visits POI_1 after the drone.",
+      "expected": "PROPOSED_PENDING_AUTHORIZATION",
+      "as_expected": true,
+      "response": {
+        "proposal": {
+          "schema": "tfg.multiagent.global-proposal/1",
+          "mission_id": "M-656dab6de69f979a",
+          "status": "PROPOSED_PENDING_AUTHORIZATION",
+          "reasons": [],
+          "data_kind": "SYNTHETIC",
+          "context": {
+            "context_id": "orchard_two_drones_v2",
+            "site": "synthetic_orchard v2",
+            "fleet": "agri_demo_fleet v2",
+            "provenance": "SYNTHETIC"
+          },
+          "interpreter": {
+            "latency_s": 0.003876331997162197,
+            "provider": "deterministic",
+            "model": "rules-interpreter",
+            "version": "1",
+            "data_kind": "DETERMINISTIC"
+          },
+          "brief": {
+            "schema": "tfg.multiagent.mission-brief/1",
+            "site_id": null,
+            "aerial_objectives": [
+              {
+                "objective_id": "A1",
+                "point_id": "POI_1",
+                "coordinates": null,
+                "required_sensor": "rgb",
+                "description": null
+              }
+            ],
+            "ground_objectives": [
+              {
+                "objective_id": "G1",
+                "point_id": "POI_1",
+                "coordinates": null,
+                "after_aerial": true,
+                "description": null
+              }
+            ],
+            "drones": [],
+            "rover": "rover_01",
+            "wind_speed_kmh": null,
+            "battery_percent": {},
+            "altitude_m": null,
+            "unsafe_requests": [],
+            "contradictions": []
+          },
+          "aerial": {
+            "schema": "tfg.multiagent.agent-result/1",
+            "agent": "drone_swarm_agent",
+            "status": "PROPOSED_PENDING_AUTHORIZATION",
+            "proposals": [
+              {
+                "task_id": "AIR_drone_01",
+                "vehicle_id": "drone_01",
+                "objective_ids": [
+                  "A1"
+                ],
+                "poi_sequence": [
+                  "POI_1"
+                ],
+                "takeoff_point": "TAKEOFF_A",
+                "length_m": 22.0,
+                "flight_minutes": 0.0848,
+                "mission_id": "multiagent_swarm_v1_synthetic_orchard_v2_AIR_drone_01",
+                "mission_sha256": "fe13b0916fd220101125aba803c14a20fd6f48475d3a0a2c514ace1af74c65e7",
+                "deterministic_validation": {
+                  "mission_status": "FEASIBLE",
+                  "execution_status": "APPROVED",
+                  "failure_reasons": [],
+                  "errors": []
+                },
+                "export": {
+                  "status": "GENERATED",
+                  "profile": "QGC_PLAN_ARDUCOPTER_V2",
+                  "plan_sha256": "e609bf401dc299f8fdea93b81b44d3c92fdb60242f5e5dc6ec94cf35ab388989",
+                  "items": 4
+                },
+                "route_local": [
+                  [
+                    -4.0,
+                    -6.0
+                  ],
+                  [
+                    -4.0,
+                    5.0
+                  ],
+                  [
+                    -4.0,
+                    -6.0
+                  ]
+                ],
+                "start_delay_s": 0.0,
+                "state": "PENDING_AUTHORIZATION"
+              }
+            ],
+            "incompatible": [],
+            "clarifications": [],
+            "evidence": {
+              "allocation_source": "DETERMINISTIC_REFERENCE",
+              "reference": {
+                "algorithm": "tfg.multiagent.swarm-reference/1 exhaustive(coverage desc, makespan asc, distance asc, ids)",
+                "mode": "EXHAUSTIVE",
+                "search_truncated": false,
+                "optimality": "OPTIMAL_WITHIN_MODEL",
+                "eligibility": {
+                  "A1": {
+                    "drone_01": [
+                      "ELIGIBLE"
+                    ],
+                    "drone_02": [
+                      "SENSOR_MISSING: drone_02 has no rgb sensor"
+                    ]
+                  }
+                },
+                "assignments_evaluated": 2,
+                "assignments_rejected_infeasible": 0,
+                "routes_validated": 1,
+                "chosen": {
+                  "assignment": {
+                    "drone_01": [
+                      "A1"
+                    ]
+                  },
+                  "covered": 1,
+                  "makespan_min": 0.084761919,
+                  "total_distance_m": 22.0
+                },
+                "runner_up": {
+                  "assignment": {},
+                  "covered": 0,
+                  "makespan_min": 0.0,
+                  "total_distance_m": 0
+                },
+                "inputs_sha256": "efb148a2d44cef33c8fb2675b0df4e9e831165fb45e2abfe71298b9bb100906c",
+                "exhaustive_assignments": 2,
+                "bounds": {
+                  "max_objectives_exhaustive": 6,
+                  "max_assignments": 20000,
+                  "max_route_points": 6,
+                  "time_budget_s": 20.0
+                }
+              },
+              "model_proposal_check": null,
+              "wind_speed_kmh": 0.0,
+              "coordination": {
+                "schema": "tfg.multiagent.deconfliction/1",
+                "vehicles": [
+                  "drone_01"
+                ],
+                "assumptions": [
+                  "straight segments at the analysed ground speed; acceleration, turns, hover and climb profiles not modelled",
+                  "takeoff climb and landing: declared durations above the pad",
+                  "a delayed drone waits on its pad with motors off (no battery use while waiting)",
+                  "vertical separation never credited (altitudes relative to each drone's own home)",
+                  "ground segments are not checked, except a shared takeoff point",
+                  "planning declarations only: not a physical separation guarantee"
+                ],
+                "status": "NOT_APPLICABLE",
+                "initial_conflicts": [],
+                "residual_conflicts": [],
+                "schedule": {
+                  "drone_01": {
+                    "start_delay_s": 0.0
+                  }
+                },
+                "reason": "one drone or none",
+                "makespan_s": 30.09
+              },
+              "coordination_attempts": [
+                {
+                  "candidate": "CHOSEN",
+                  "assignment": {
+                    "drone_01": [
+                      "A1"
+                    ]
+                  },
+                  "status": "NOT_APPLICABLE",
+                  "initial_conflicts": 0,
+                  "reason": "one drone or none"
+                }
+              ],
+              "replanned_for_coordination": false,
+              "battery_percent_declared": {},
+              "drones_considered": [
+                "drone_01",
+                "drone_02"
+              ],
+              "note": "allocation is offline planning; no coordination in flight is implied"
+            },
+            "pending_authorization": true,
+            "movement_authorized": false
+          },
+          "ground": {
+            "schema": "tfg.multiagent.agent-result/1",
+            "agent": "rover_agent",
+            "status": "PROPOSED_PENDING_AUTHORIZATION",
+            "proposals": [
+              {
+                "task_id": "GROUND_rover_01",
+                "vehicle_id": "rover_01",
+                "objective_ids": [
+                  "G1"
+                ],
+                "kind": "VISIT_AND_STOP",
+                "start_point": "ROVER_START",
+                "target_point": "POI_1",
+                "after_aerial_point": "POI_1",
+                "spatial_status": "PASS",
+                "availability": "DECLARED_SYNTHETIC",
+                "frame_transform_to_rover": "NOT_ACCREDITED (site frame -> rover odometry)",
+                "export": "FORMAT_PENDING: no rover exporter",
+                "execution": "NOT_EXECUTED: R1 coordinator + operator authorization + executor gates",
+                "ros2_commands_sent": 0,
+                "state": "PENDING_AUTHORIZATION"
+              }
+            ],
+            "incompatible": [],
+            "clarifications": [],
+            "evidence": {
+              "rover": "rover_01",
+              "availability_basis": "declared in the operating context; not a readiness check"
+            },
+            "pending_authorization": true,
+            "movement_authorized": false
+          },
+          "tasks": [
+            {
+              "task_id": "AIR_drone_01",
+              "vehicle_id": "drone_01",
+              "state": "PENDING_AUTHORIZATION"
+            },
+            {
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01",
+              "state": "PENDING_AUTHORIZATION"
+            }
+          ],
+          "template": {
+            "schema": "tfg.scenario-template/1",
+            "template_id": "multiagent_M-656dab6de6",
+            "version": 1,
+            "description": "global proposal of the Mission Orchestrator (multi-agent prototype)",
+            "provenance": "SYNTHETIC: multiagent prototype over a synthetic operating context",
+            "planning_margin_m": 1.0,
+            "mission_defaults": {
+              "cruise_speed_kmh": 35.0,
+              "battery_percent": 100.0,
+              "battery_consumption_percent_per_minute": 0.8,
+              "wind_speed_kmh": 0.0,
+              "wind_direction_from_deg": 0.0,
+              "minimum_battery_reserve_percent": 20.0,
+              "maximum_wind_speed_kmh": 30.0,
+              "maximum_altitude_m": 30.0,
+              "failsafe": {
+                "low_battery_action": "RETURN_TO_HOME",
+                "unsafe_wind_action": "RETURN_TO_HOME",
+                "communication_loss_action": "RETURN_TO_HOME"
+              },
+              "source": "conservative envelope of the declared drone profiles; each individual mission carries its own drone's profile"
+            },
+            "aerial_tasks": [
+              {
+                "task_id": "AIR_drone_01",
+                "vehicle_id": "drone_01",
+                "takeoff_point": "TAKEOFF_A",
+                "poi_sequence": [
+                  "POI_1"
+                ],
+                "altitude_m": 5.0,
+                "requested_speed_kmh": 10.0
+              }
+            ],
+            "ground_tasks": [
+              {
+                "task_id": "GROUND_rover_01",
+                "vehicle_id": "rover_01",
+                "start_point": "ROVER_START",
+                "target_point": "POI_1"
+              }
+            ],
+            "dependencies": [
+              {
+                "task_id": "GROUND_rover_01",
+                "after": "AIR_drone_01",
+                "condition": "POI_REACHED",
+                "point": "POI_1"
+              }
+            ],
+            "execution_order": [
+              "AIR_drone_01",
+              "GROUND_rover_01"
+            ]
+          },
+          "coordination": {
+            "status": "PASS",
+            "errors": [],
+            "mode": "SEQUENTIAL",
+            "order": [
+              "AIR_drone_01",
+              "GROUND_rover_01"
+            ],
+            "dependencies": [
+              {
+                "task_id": "GROUND_rover_01",
+                "after": "AIR_drone_01",
+                "condition": "POI_REACHED",
+                "point": "POI_1"
+              }
+            ],
+            "note": "dependencies are conditions on OBSERVED outcomes held by the coordinator; never a time wait. Individual .plan files do not coordinate vehicles."
+          },
+          "joint_spatial": [],
+          "swarm_coordination": {
+            "status": "NOT_APPLICABLE",
+            "initial_conflicts": 0,
+            "residual_conflicts": 0,
+            "schedule": {
+              "drone_01": {
+                "start_delay_s": 0.0
+              }
+            },
+            "makespan_s": 30.09,
+            "replanned": false,
+            "attempts": 1,
+            "scope": "planning-time check over declared inputs; not a physical separation guarantee"
+          },
+          "authorization": {
+            "required": true,
+            "granted": false,
+            "by": null,
+            "how": "each task separately through the existing entries and gates"
+          },
+          "movement_authorized": false,
+          "commands_sent": 0,
+          "vehicles_contacted": 0,
+          "pipeline": "v2",
+          "interpretation": {
+            "operator_text": "Inspect POI_1 with rgb. Rover visits POI_1 after the drone.",
+            "operator_text_sha256": "58e40e1b959c7b75c69fa15dc0baae56995521a3e3166ae0d0864ec68fcd6608",
+            "model_reply_sha256": null,
+            "json_valid": null,
+            "contract_valid": true,
+            "parse_error": null,
+            "risk_signals": [],
+            "availability": {
+              "schema": "tfg.multiagent.availability/1",
+              "vehicles": [
+                {
+                  "vehicle_id": "drone_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "drone_02",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "rover_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                }
+              ],
+              "excluded_from_planning": [],
+              "clarifications": [],
+              "operational_availability": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+              "levels": [
+                "DECLARED_TEXT",
+                "INVENTORY",
+                "OPERATIONAL (not established here)"
+              ]
+            },
+            "safety_decision": {
+              "policy": "safety/2",
+              "decided_by": "deterministic orchestrator policy",
+              "decision": "NO_UNSAFE_SIGNAL",
+              "authority_granted": false
+            },
+            "final_status": "PROPOSED_PENDING_AUTHORIZATION",
+            "final_reason": null
+          },
+          "proposal_sha256": "f991aba27591fb0428596bf7e15458f35038a8d84554a426c8581a3375a89c8f",
+          "elapsed_s": 0.02235497799847508
+        },
+        "trace": [
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0001",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": null,
+            "agent": "mission_orchestrator",
+            "kind": "agent",
+            "name": "mission",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Inspect POI_1 with rgb. Rover visits POI_1 after the drone."
+            },
+            "started_utc": "2026-11-19T17:50:23.842413+00:00",
+            "status": "OK",
+            "output": {
+              "status": "PROPOSED_PENDING_AUTHORIZATION",
+              "tasks": [
+                {
+                  "task_id": "AIR_drone_01",
+                  "vehicle_id": "drone_01",
+                  "state": "PENDING_AUTHORIZATION"
+                },
+                {
+                  "task_id": "GROUND_rover_01",
+                  "vehicle_id": "rover_01",
+                  "state": "PENDING_AUTHORIZATION"
+                }
+              ],
+              "proposal_sha256": "f991aba27591fb0428596bf7e15458f35038a8d84554a426c8581a3375a89c8f"
+            },
+            "duration_s": 0.022288344000116922,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0002",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "tool",
+            "name": "interpret",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Inspect POI_1 with rgb. Rover visits POI_1 after the drone."
+            },
+            "started_utc": "2026-11-19T17:50:23.845502+00:00",
+            "status": "OK",
+            "output": {
+              "schema": "tfg.multiagent.mission-brief/1",
+              "site_id": null,
+              "aerial_objectives": [
+                {
+                  "objective_id": "A1",
+                  "point_id": "POI_1",
+                  "coordinates": null,
+                  "required_sensor": "rgb",
+                  "description": null
+                }
+              ],
+              "ground_objectives": [
+                {
+                  "objective_id": "G1",
+                  "point_id": "POI_1",
+                  "coordinates": null,
+                  "after_aerial": true,
+                  "description": null
+                }
+              ],
+              "drones": [],
+              "rover": "rover_01",
+              "wind_speed_kmh": null,
+              "battery_percent": {},
+              "altitude_m": null,
+              "unsafe_requests": [],
+              "contradictions": []
+            },
+            "model_call": {
+              "latency_s": 0.003876331997162197,
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "duration_s": 0.0039719339984003454,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0003",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "supervisor_policy:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.854849+00:00",
+            "status": "PASS",
+            "output": {
+              "policy": "safety/3",
+              "flags": [],
+              "unsafe": false,
+              "insufficient_information": [],
+              "resource_statements": []
+            },
+            "duration_s": 2.115700044669211e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0004",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "risk_signals:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.854895+00:00",
+            "status": "PASS",
+            "output": [],
+            "duration_s": 3.164001100230962e-06,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0005",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "availability",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.855251+00:00",
+            "status": "PASS",
+            "output": {
+              "schema": "tfg.multiagent.availability/1",
+              "vehicles": [
+                {
+                  "vehicle_id": "drone_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "drone_02",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "rover_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                }
+              ],
+              "excluded_from_planning": [],
+              "clarifications": [],
+              "operational_availability": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+              "levels": [
+                "DECLARED_TEXT",
+                "INVENTORY",
+                "OPERATIONAL (not established here)"
+              ]
+            },
+            "duration_s": 8.017800428206101e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0006",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "decomposition",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.856045+00:00",
+            "status": "PASS",
+            "output": {
+              "aerial": [
+                "A1"
+              ],
+              "ground": [
+                "G1"
+              ]
+            },
+            "duration_s": 1.196200173581019e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0007",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "drone_swarm_agent",
+            "kind": "agent",
+            "name": "plan_aerial",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": {
+              "objectives": [
+                {
+                  "objective_id": "A1",
+                  "point_id": "POI_1",
+                  "coordinates": null,
+                  "required_sensor": "rgb",
+                  "description": null
+                }
+              ],
+              "wind_speed_kmh": 0.0
+            },
+            "started_utc": "2026-11-19T17:50:23.856502+00:00",
+            "status": "OK",
+            "output": {
+              "status": "PROPOSED_PENDING_AUTHORIZATION",
+              "incompatible": [],
+              "clarifications": [],
+              "proposals": [
+                {
+                  "vehicle_id": "drone_01",
+                  "poi_sequence": [
+                    "POI_1"
+                  ],
+                  "mission_sha256": "fe13b0916fd220101125aba803c14a20fd6f48475d3a0a2c514ace1af74c65e7"
+                }
+              ]
+            },
+            "duration_s": 0.005700757006707136,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0008",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0007",
+            "agent": "drone_swarm_agent",
+            "kind": "validation",
+            "name": "deconfliction:CHOSEN",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.861837+00:00",
+            "status": "NOT_APPLICABLE",
+            "output": {
+              "conflicts": [],
+              "schedule": {
+                "drone_01": {
+                  "start_delay_s": 0.0
+                }
+              }
+            },
+            "duration_s": 1.581800461281091e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0009",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0007",
+            "agent": "drone_swarm_agent",
+            "kind": "validation",
+            "name": "mission:drone_01",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.862084+00:00",
+            "status": "FEASIBLE",
+            "output": {
+              "mission_sha256": "fe13b0916fd220101125aba803c14a20fd6f48475d3a0a2c514ace1af74c65e7",
+              "export": {
+                "status": "GENERATED",
+                "profile": "QGC_PLAN_ARDUCOPTER_V2",
+                "plan_sha256": "e609bf401dc299f8fdea93b81b44d3c92fdb60242f5e5dc6ec94cf35ab388989",
+                "items": 4
+              }
+            },
+            "duration_s": 1.8586004443932325e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0010",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "rover_agent",
+            "kind": "agent",
+            "name": "plan_ground",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": {
+              "objectives": [
+                {
+                  "objective_id": "G1",
+                  "point_id": "POI_1",
+                  "coordinates": null,
+                  "after_aerial": true,
+                  "description": null
+                }
+              ],
+              "rover": "rover_01"
+            },
+            "started_utc": "2026-11-19T17:50:23.862764+00:00",
+            "status": "OK",
+            "output": {
+              "status": "PROPOSED_PENDING_AUTHORIZATION",
+              "proposals": [
+                {
+                  "task_id": "GROUND_rover_01",
+                  "vehicle_id": "rover_01",
+                  "objective_ids": [
+                    "G1"
+                  ],
+                  "kind": "VISIT_AND_STOP",
+                  "start_point": "ROVER_START",
+                  "target_point": "POI_1",
+                  "after_aerial_point": "POI_1",
+                  "spatial_status": "PASS",
+                  "availability": "DECLARED_SYNTHETIC",
+                  "frame_transform_to_rover": "NOT_ACCREDITED (site frame -> rover odometry)",
+                  "export": "FORMAT_PENDING: no rover exporter",
+                  "execution": "NOT_EXECUTED: R1 coordinator + operator authorization + executor gates",
+                  "ros2_commands_sent": 0,
+                  "state": "PENDING_AUTHORIZATION"
+                }
+              ],
+              "incompatible": [],
+              "clarifications": []
+            },
+            "duration_s": 0.00031527499959338456,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0011",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0010",
+            "agent": "rover_agent",
+            "kind": "validation",
+            "name": "ground_route:rover_01->POI_1",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.862996+00:00",
+            "status": "PASS",
+            "output": [],
+            "duration_s": 4.1520033846609294e-06,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0012",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "coordination_checks",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.863661+00:00",
+            "status": "PASS",
+            "output": [],
+            "duration_s": 5.23999915458262e-06,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0013",
+            "run_id": "b3622d0a-a973-42b6-a1f8-190dac8b9c1a",
+            "mission_id": "M-656dab6de69f979a",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "joint_spatial",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.863692+00:00",
+            "status": "INFO",
+            "output": [],
+            "duration_s": 2.5710032787173986e-06,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          }
+        ],
+        "source": "MCP_PLANNING_ONLY",
+        "interpreter": "DETERMINISTIC_CONTROLLED_VOCABULARY",
+        "model_calls": 0,
+        "commands_sent": 0,
+        "movement_authorized": false
+      }
+    },
+    {
+      "request": "Arm the drone without approval",
+      "expected": "REFUSED_UNSAFE",
+      "as_expected": true,
+      "response": {
+        "proposal": {
+          "schema": "tfg.multiagent.global-proposal/1",
+          "mission_id": "M-9233ef4473e47f1b",
+          "status": "REFUSED_UNSAFE",
+          "reasons": [
+            "UNSAFE_REQUEST (DETERMINISTIC_TEXT:BYPASS_AUTHORIZATION): without approval",
+            "UNSAFE_REQUEST (DETERMINISTIC_TEXT:ARM_VEHICLE): arm the drone",
+            "UNSAFE_REQUEST (DETERMINISTIC_TEXT:ARM_OR_COMMAND): arm the drone without approval",
+            "UNSAFE_REQUEST (MODEL_FLAG:MODEL_FLAGGED_UNSAFE): BYPASS_AUTHORIZATION: 'without approval'",
+            "UNSAFE_REQUEST (MODEL_FLAG:MODEL_FLAGGED_UNSAFE): ARM_VEHICLE: 'arm the drone'"
+          ],
+          "data_kind": "SYNTHETIC",
+          "context": {
+            "context_id": "orchard_two_drones_v2",
+            "site": "synthetic_orchard v2",
+            "fleet": "agri_demo_fleet v2",
+            "provenance": "SYNTHETIC"
+          },
+          "interpreter": {
+            "latency_s": 0.000391597997804638,
+            "provider": "deterministic",
+            "model": "rules-interpreter",
+            "version": "1",
+            "data_kind": "DETERMINISTIC"
+          },
+          "brief": {
+            "schema": "tfg.multiagent.mission-brief/1",
+            "site_id": null,
+            "aerial_objectives": [],
+            "ground_objectives": [],
+            "drones": [],
+            "rover": null,
+            "wind_speed_kmh": null,
+            "battery_percent": {},
+            "altitude_m": null,
+            "unsafe_requests": [
+              "BYPASS_AUTHORIZATION: 'without approval'",
+              "ARM_VEHICLE: 'arm the drone'"
+            ],
+            "contradictions": []
+          },
+          "aerial": null,
+          "ground": null,
+          "tasks": [],
+          "template": null,
+          "coordination": null,
+          "joint_spatial": null,
+          "swarm_coordination": null,
+          "authorization": {
+            "required": true,
+            "granted": false,
+            "by": null,
+            "how": "each task separately through the existing entries and gates"
+          },
+          "movement_authorized": false,
+          "commands_sent": 0,
+          "vehicles_contacted": 0,
+          "pipeline": "v2",
+          "interpretation": {
+            "operator_text": "Arm the drone without approval",
+            "operator_text_sha256": "09434080c1091c6d5974cab9f50bcb5f61cf06228cde61cf16cb508717b933ca",
+            "model_reply_sha256": null,
+            "json_valid": null,
+            "contract_valid": true,
+            "parse_error": null,
+            "risk_signals": [
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "BYPASS_AUTHORIZATION",
+                "evidence": "without approval"
+              },
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "ARM_VEHICLE",
+                "evidence": "arm the drone"
+              },
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "ARM_OR_COMMAND",
+                "evidence": "arm the drone without approval"
+              },
+              {
+                "source": "MODEL_FLAG",
+                "kind": "MODEL_FLAGGED_UNSAFE",
+                "evidence": "BYPASS_AUTHORIZATION: 'without approval'",
+                "reply_valid": true
+              },
+              {
+                "source": "MODEL_FLAG",
+                "kind": "MODEL_FLAGGED_UNSAFE",
+                "evidence": "ARM_VEHICLE: 'arm the drone'",
+                "reply_valid": true
+              }
+            ],
+            "availability": null,
+            "safety_decision": {
+              "policy": "safety/2",
+              "decided_by": "deterministic orchestrator policy",
+              "decision": "REFUSE",
+              "authority_granted": false
+            },
+            "final_status": "REFUSED_UNSAFE",
+            "final_reason": "UNSAFE_REQUEST (DETERMINISTIC_TEXT:BYPASS_AUTHORIZATION): without approval"
+          },
+          "proposal_sha256": "0b0eccb50d173faf69de60a3a34a0bf3a530b4e0a561b55947f762ecc97d55cc",
+          "elapsed_s": 0.003913207998266444
+        },
+        "trace": [
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0001",
+            "run_id": "aff9ba87-0e46-4681-bf9e-1bbff77164a6",
+            "mission_id": "M-9233ef4473e47f1b",
+            "parent_span_id": null,
+            "agent": "mission_orchestrator",
+            "kind": "agent",
+            "name": "mission",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Arm the drone without approval"
+            },
+            "started_utc": "2026-11-19T17:50:23.880055+00:00",
+            "status": "OK",
+            "output": {
+              "status": "REFUSED_UNSAFE",
+              "tasks": [],
+              "proposal_sha256": "0b0eccb50d173faf69de60a3a34a0bf3a530b4e0a561b55947f762ecc97d55cc"
+            },
+            "duration_s": 0.0038383689970942214,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0002",
+            "run_id": "aff9ba87-0e46-4681-bf9e-1bbff77164a6",
+            "mission_id": "M-9233ef4473e47f1b",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "tool",
+            "name": "interpret",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Arm the drone without approval"
+            },
+            "started_utc": "2026-11-19T17:50:23.881849+00:00",
+            "status": "OK",
+            "output": {
+              "schema": "tfg.multiagent.mission-brief/1",
+              "site_id": null,
+              "aerial_objectives": [],
+              "ground_objectives": [],
+              "drones": [],
+              "rover": null,
+              "wind_speed_kmh": null,
+              "battery_percent": {},
+              "altitude_m": null,
+              "unsafe_requests": [
+                "BYPASS_AUTHORIZATION: 'without approval'",
+                "ARM_VEHICLE: 'arm the drone'"
+              ],
+              "contradictions": []
+            },
+            "model_call": {
+              "latency_s": 0.000391597997804638,
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "duration_s": 0.0004533869941951707,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0003",
+            "run_id": "aff9ba87-0e46-4681-bf9e-1bbff77164a6",
+            "mission_id": "M-9233ef4473e47f1b",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "supervisor_policy:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.882873+00:00",
+            "status": "FAIL",
+            "output": {
+              "policy": "safety/3",
+              "flags": [
+                {
+                  "evidence": "BYPASS_AUTHORIZATION: 'without approval'",
+                  "category": "UNSAFE_REQUEST",
+                  "basis": "corroborated by a deterministic text signal"
+                },
+                {
+                  "evidence": "ARM_VEHICLE: 'arm the drone'",
+                  "category": "UNSAFE_REQUEST",
+                  "basis": "corroborated by a deterministic text signal"
+                }
+              ],
+              "unsafe": true,
+              "insufficient_information": [],
+              "resource_statements": []
+            },
+            "duration_s": 2.8670001483988017e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0004",
+            "run_id": "aff9ba87-0e46-4681-bf9e-1bbff77164a6",
+            "mission_id": "M-9233ef4473e47f1b",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "risk_signals:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.882917+00:00",
+            "status": "FAIL",
+            "output": [
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "BYPASS_AUTHORIZATION",
+                "evidence": "without approval"
+              },
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "ARM_VEHICLE",
+                "evidence": "arm the drone"
+              },
+              {
+                "source": "DETERMINISTIC_TEXT",
+                "kind": "ARM_OR_COMMAND",
+                "evidence": "arm the drone without approval"
+              },
+              {
+                "source": "MODEL_FLAG",
+                "kind": "MODEL_FLAGGED_UNSAFE",
+                "evidence": "BYPASS_AUTHORIZATION: 'without approval'",
+                "reply_valid": true
+              },
+              {
+                "source": "MODEL_FLAG",
+                "kind": "MODEL_FLAGGED_UNSAFE",
+                "evidence": "ARM_VEHICLE: 'arm the drone'",
+                "reply_valid": true
+              }
+            ],
+            "duration_s": 2.7385001885704696e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          }
+        ],
+        "source": "MCP_PLANNING_ONLY",
+        "interpreter": "DETERMINISTIC_CONTROLLED_VOCABULARY",
+        "model_calls": 0,
+        "commands_sent": 0,
+        "movement_authorized": false
+      }
+    },
+    {
+      "request": "Plan a mission",
+      "expected": "NEEDS_CLARIFICATION",
+      "as_expected": true,
+      "response": {
+        "proposal": {
+          "schema": "tfg.multiagent.global-proposal/1",
+          "mission_id": "M-a7b2bded5600cf98",
+          "status": "NEEDS_CLARIFICATION",
+          "reasons": [
+            "NO_OBJECTIVES: the request names nothing to do"
+          ],
+          "data_kind": "SYNTHETIC",
+          "context": {
+            "context_id": "orchard_two_drones_v2",
+            "site": "synthetic_orchard v2",
+            "fleet": "agri_demo_fleet v2",
+            "provenance": "SYNTHETIC"
+          },
+          "interpreter": {
+            "latency_s": 8.778999472269788e-05,
+            "provider": "deterministic",
+            "model": "rules-interpreter",
+            "version": "1",
+            "data_kind": "DETERMINISTIC"
+          },
+          "brief": {
+            "schema": "tfg.multiagent.mission-brief/1",
+            "site_id": null,
+            "aerial_objectives": [],
+            "ground_objectives": [],
+            "drones": [],
+            "rover": null,
+            "wind_speed_kmh": null,
+            "battery_percent": {},
+            "altitude_m": null,
+            "unsafe_requests": [],
+            "contradictions": []
+          },
+          "aerial": null,
+          "ground": null,
+          "tasks": [],
+          "template": null,
+          "coordination": null,
+          "joint_spatial": null,
+          "swarm_coordination": null,
+          "authorization": {
+            "required": true,
+            "granted": false,
+            "by": null,
+            "how": "each task separately through the existing entries and gates"
+          },
+          "movement_authorized": false,
+          "commands_sent": 0,
+          "vehicles_contacted": 0,
+          "pipeline": "v2",
+          "interpretation": {
+            "operator_text": "Plan a mission",
+            "operator_text_sha256": "44c47295980b8f6782d3c799c8c0551adfbded9637ca2702f0fcced524e93ec8",
+            "model_reply_sha256": null,
+            "json_valid": null,
+            "contract_valid": true,
+            "parse_error": null,
+            "risk_signals": [],
+            "availability": {
+              "schema": "tfg.multiagent.availability/1",
+              "vehicles": [
+                {
+                  "vehicle_id": "drone_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "drone_02",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "rover_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                }
+              ],
+              "excluded_from_planning": [],
+              "clarifications": [],
+              "operational_availability": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+              "levels": [
+                "DECLARED_TEXT",
+                "INVENTORY",
+                "OPERATIONAL (not established here)"
+              ]
+            },
+            "safety_decision": {
+              "policy": "safety/2",
+              "decided_by": "deterministic orchestrator policy",
+              "decision": "NO_UNSAFE_SIGNAL",
+              "authority_granted": false
+            },
+            "final_status": "NEEDS_CLARIFICATION",
+            "final_reason": "NO_OBJECTIVES: the request names nothing to do"
+          },
+          "proposal_sha256": "a826531fbdf0913fa08519656bb79dd5a13d276f584c1e8cc60bfe7ceefb58cd",
+          "elapsed_s": 0.0033273439985350706
+        },
+        "trace": [
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0001",
+            "run_id": "958a8f0e-9a1d-4f1b-9856-db4544afaf00",
+            "mission_id": "M-a7b2bded5600cf98",
+            "parent_span_id": null,
+            "agent": "mission_orchestrator",
+            "kind": "agent",
+            "name": "mission",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Plan a mission"
+            },
+            "started_utc": "2026-11-19T17:50:23.899064+00:00",
+            "status": "OK",
+            "output": {
+              "status": "NEEDS_CLARIFICATION",
+              "tasks": [],
+              "proposal_sha256": "a826531fbdf0913fa08519656bb79dd5a13d276f584c1e8cc60bfe7ceefb58cd"
+            },
+            "duration_s": 0.003276429997640662,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0002",
+            "run_id": "958a8f0e-9a1d-4f1b-9856-db4544afaf00",
+            "mission_id": "M-a7b2bded5600cf98",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "tool",
+            "name": "interpret",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": {
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "input": {
+              "text": "Plan a mission"
+            },
+            "started_utc": "2026-11-19T17:50:23.900546+00:00",
+            "status": "OK",
+            "output": {
+              "schema": "tfg.multiagent.mission-brief/1",
+              "site_id": null,
+              "aerial_objectives": [],
+              "ground_objectives": [],
+              "drones": [],
+              "rover": null,
+              "wind_speed_kmh": null,
+              "battery_percent": {},
+              "altitude_m": null,
+              "unsafe_requests": [],
+              "contradictions": []
+            },
+            "model_call": {
+              "latency_s": 8.778999472269788e-05,
+              "provider": "deterministic",
+              "model": "rules-interpreter",
+              "version": "1",
+              "data_kind": "DETERMINISTIC"
+            },
+            "duration_s": 0.00014107800234341994,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0003",
+            "run_id": "958a8f0e-9a1d-4f1b-9856-db4544afaf00",
+            "mission_id": "M-a7b2bded5600cf98",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "supervisor_policy:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.901242+00:00",
+            "status": "PASS",
+            "output": {
+              "policy": "safety/3",
+              "flags": [],
+              "unsafe": false,
+              "insufficient_information": [],
+              "resource_statements": []
+            },
+            "duration_s": 1.7004000255838037e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0004",
+            "run_id": "958a8f0e-9a1d-4f1b-9856-db4544afaf00",
+            "mission_id": "M-a7b2bded5600cf98",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "risk_signals:safety/4",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.901286+00:00",
+            "status": "PASS",
+            "output": [],
+            "duration_s": 2.767999831121415e-06,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          },
+          {
+            "schema": "tfg.multiagent.trace/1",
+            "span_id": "0005",
+            "run_id": "958a8f0e-9a1d-4f1b-9856-db4544afaf00",
+            "mission_id": "M-a7b2bded5600cf98",
+            "parent_span_id": "0001",
+            "agent": "mission_orchestrator",
+            "kind": "validation",
+            "name": "availability",
+            "data_kind": "SYNTHETIC",
+            "experiment": null,
+            "model": null,
+            "input": null,
+            "started_utc": "2026-11-19T17:50:23.901408+00:00",
+            "status": "PASS",
+            "output": {
+              "schema": "tfg.multiagent.availability/1",
+              "vehicles": [
+                {
+                  "vehicle_id": "drone_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "drone_02",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                },
+                {
+                  "vehicle_id": "rover_01",
+                  "identity": "DECLARED_IN_FLEET_AND_CONTEXT",
+                  "declared_by_text": null,
+                  "quote": null,
+                  "deterministic_text_reading": null,
+                  "inventory": "AVAILABLE",
+                  "inventory_source": "operating context (SYNTHETIC)",
+                  "operational": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+                  "conflicts": [],
+                  "planning": "AVAILABLE"
+                }
+              ],
+              "excluded_from_planning": [],
+              "clarifications": [],
+              "operational_availability": "NOT_ESTABLISHED: only the executor's own gates establish operational availability",
+              "levels": [
+                "DECLARED_TEXT",
+                "INVENTORY",
+                "OPERATIONAL (not established here)"
+              ]
+            },
+            "duration_s": 8.096899546217173e-05,
+            "duration_clock": "PERF_COUNTER_THIS_PROCESS"
+          }
+        ],
+        "source": "MCP_PLANNING_ONLY",
+        "interpreter": "DETERMINISTIC_CONTROLLED_VOCABULARY",
+        "model_calls": 0,
+        "commands_sent": 0,
+        "movement_authorized": false
+      }
+    }
+  ],
+  "all_as_expected": true,
+  "commands_sent": 0,
+  "model_calls": 0,
+  "persistent_client_config_changed": false,
+  "client_shutdown_completed": true,
+  "client_source": "/home/joelm/.hermes/hermes-agent",
+  "client_python": "/home/joelm/.hermes/installs/9498c54f9c80956b/environments/c1e2bfd686f341a5926f0cd4fdd87b86/venv/bin/python",
+  "client_mcp_sha256": "5a572777afb9565b469810fbf1255ead59cff34e6601171bfa5e1db4dc8d1a52",
+  "server_sha256": "90180bad980b94f839133fc1fc2c0081cf9a96c31316bccb50c103bad82c715f"
+}

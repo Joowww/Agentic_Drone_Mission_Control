@@ -98,6 +98,26 @@ def check_dependency(point: str, aerial_points: list[str]) -> dict:
     return {"status": entry["status"], "output": entry["output"], "notice": entry["notice"]}
 
 
+def plan_multiagent_mission(context: str, text: str) -> dict:
+    """Run the existing deterministic supervisor on an allow-listed synthetic context; zero commands.
+
+    Plain function, NOT exposed by the module-level server nor by any role (capability policy). Hermes reaches the
+    supervisor through multiagent.supervisor.mcp_server instead.
+    """
+    from multiagent.interpreters import RulesInterpreter
+    from multiagent.orchestrator import MissionOrchestrator
+    from multiagent.tracing import Tracer
+    if not isinstance(text, str) or not text.strip() or len(text) > 10000:
+        raise ValueError("text must contain 1 to 10000 characters")
+    _, ctx, _, _ = _problem(context, [])
+    tracer = Tracer(mission_id="pending", data_kind="SYNTHETIC")
+    supervisor = MissionOrchestrator(ctx, RulesInterpreter(), tracer=tracer, pipeline="v2", safety_policy="safety/4")
+    proposal = supervisor.run(text)
+    return {"proposal": proposal, "trace": tracer.records, "source": "MCP_PLANNING_ONLY",
+            "interpreter": "DETERMINISTIC_CONTROLLED_VOCABULARY", "model_calls": 0,
+            "commands_sent": 0, "movement_authorized": False}
+
+
 # ------------------------------------------------------------------ role-scoped server (capability policy)
 # The module-level ``server`` above lists every planning tool for any caller (finding of the tool-contract comparison:
 # no role separation). ``build_server`` exposes ONLY the tools of one role and checks the capability gate at the real

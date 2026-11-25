@@ -1,0 +1,66 @@
+{
+  "decision": "NO_GO",
+  "session_id": "b3040dee-55b1-462b-994b-7af12cc4c7b3",
+  "code_correction": null,
+  "facts": {
+    "publisher_component": "ArduPilot AP_DDS_Client through Micro XRCE-DDS Agent",
+    "status_topic_ros": "/ap/v3/status",
+    "status_topic_dds": "rt/ap/v3/status",
+    "status_type": "ardupilot_msgs/msg/Status",
+    "get_parameters_service_ros": "/ap/v3/get_parameters",
+    "service_type": "rcl_interfaces/srv/GetParameters",
+    "service_native_created": true,
+    "service_ros_discovery_available": "NOT_PROVEN",
+    "effective_agent_domain": 87,
+    "reader_domain_configuration": 87,
+    "status_compiled_symbol_present": true,
+    "configured_writer_qos": {
+      "reliability": "RELIABLE",
+      "durability": "TRANSIENT_LOCAL",
+      "history": "KEEP_LAST",
+      "depth": 1
+    },
+    "configured_reader_qos": {
+      "reliability": "BEST_EFFORT",
+      "durability": "VOLATILE",
+      "history": "KEEP_LAST",
+      "depth": 5
+    },
+    "effective_remote_qos_capture": "NOT_AVAILABLE",
+    "native_status_callbacks": 0,
+    "native_odometry_callbacks": 3234,
+    "odometry_discarded_before_status": 3234,
+    "rpc_requests": 0,
+    "rpc_gate": "counts[/ap/v3/status] > 0",
+    "socket_error": "PROCESS_INVALID_OR_ZOMBIE",
+    "socket_first_utc": "2026-11-24T21:03:17.242005+00:00",
+    "socket_last_utc": "2026-11-24T21:05:08.691939+00:00",
+    "container_finished_utc": "2026-11-24T21:07:09.309532706Z",
+    "last_socket_source": "/proc/170/stat",
+    "socket_error_identity": "PID 170 stat validation; saved journal does not retain raw stat content, so Z versus invalid stat is not distinguishable. It is not evidence that agent PID 72 died."
+  },
+  "unproven_hypotheses": [
+    "AP Status update/clock/serialization/stream publication did not progress",
+    "Agent DDS discovery/transport visibility differs from ROS nodes"
+  ],
+  "missing_guarantee": "Current real Status source plus correlated failsafe parameter response bound to native XRCE instance, process generation, container and session. Native endpoint creation alone is insufficient.",
+  "next_protected_authorization": null,
+  "alternative_proposal": "MAVLink read-only PARAM_REQUEST_READ/PARAM_VALUE for six failsafe parameters with sysid/compid and same-session socket/process provenance. No per-response cryptographic origin or RPC GUID correlation. Requires explicit acceptance of a revised trust contract; not an automatic replacement.",
+  "evidence": {
+    "native-rpc.jsonl": "7d914555585c601b0830599ffa1f1d8a401a0ebefae7eb1a08699da970ee5285",
+    "native-rpc.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic-trace.log": "3335bf92141cb8110452be8786d5258bb5d2355257b8611ca3e72350d8087ed2",
+    "diagnostic-sockets.jsonl": "edf0be5637c817463fb7007a47d8d74811b6b648afe7aa28fd20beb01682c8af",
+    "diagnostic-monitor.json": "24dd06a941b157b5d7a715291c3bab800ee749ef5c2e910128a488adff950d50",
+    "launch.log": "b86def2dd4e74ac53b03cea8932942fc310cdbd079b84e69924d35ee26d2c493"
+  },
+  "additional_start_performed": false,
+  "offline_tests": {
+    "command": "pytest tests/test_rover_demo_control.py -k goal_is_one_metre_from_measured_orientation/hard_lateral_absolute_and_speed_limits/policy_closed_prevents_private_worker_spawn/scoped_policy_restores_without_writing_flags_and_cannot_replay",
+    "passed": 12,
+    "deselected": 39,
+    "duration_s": 1.16,
+    "real_movement": false
+  },
+  "supervisor_contract": "/home/joelm/TFG/Agentic_Drone_Mission_Control/docs/rover-demo-supervisor-contract.md"
+}

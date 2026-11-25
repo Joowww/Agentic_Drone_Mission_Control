@@ -186,5 +186,9 @@ class StructuredInterpreter:
                      "data_kind": "DETERMINISTIC", "source": mission_input["source"]}
 
     def interpret(self, text):
-        return parse_brief(self.mission_input["brief"]), {**self.info, "mission_input": {
+        metadata = {**self.info, "mission_input": {
             k: self.mission_input[k] for k in ("status", "findings", "provenance")}}
+        if self.mission_input.get("status") != "OK":
+            from multiagent.interpreters import BriefRejected
+            raise BriefRejected(f"STRUCTURED_INPUT_NOT_ADMITTED: {self.mission_input.get('status')}", metadata)
+        return parse_brief(self.mission_input["brief"]), metadata

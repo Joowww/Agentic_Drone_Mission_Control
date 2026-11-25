@@ -1,0 +1,2144 @@
+.FFFFFFF......FFF..FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.FFFFFFFFFFFFF [ 61%]
+.FFFFFFFFFFFFFFFFFFF....................FFFFF                            [100%]
+=================================== FAILURES ===================================
+____ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-has no frame] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b227a0>, message = 'has no frame'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_____ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-ambiguous] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b22840>, message = 'ambiguous'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-terrain AltitudeMode 3] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b228e0>
+message = 'terrain AltitudeMode 3'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-terrain AltitudeMode 4] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b22980>
+message = 'terrain AltitudeMode 4'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 2 does not match frame 3] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b22a20>
+message = 'AltitudeMode 2 does not match frame 3'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 7 does not match] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b22ac0>
+message = 'AltitudeMode 7 does not match'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:46: Failed
+_ test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 1 does not match frame 10] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_waypoint_altitude_is_ne6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+change = <function <lambda> at 0x75b205b22b60>
+message = 'AltitudeMode 1 does not match frame 10'
+
+    @pytest.mark.parametrize("change,message", [
+        (lambda i: i.pop("frame"), "has no frame"),
+        (lambda i: i.update(Altitude=120.0), "ambiguous"),
+        (lambda i: i.update(AltitudeMode=3), "terrain AltitudeMode 3"),
+        (lambda i: i.update(AltitudeMode=4), "terrain AltitudeMode 4"),
+        (lambda i: i.update(AltitudeMode=2), "AltitudeMode 2 does not match frame 3"),
+        (lambda i: i.update(AltitudeMode=7), "AltitudeMode 7 does not match"),
+        (lambda i: i.update(frame=10), "AltitudeMode 1 does not match frame 10"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=10)), "Terrain-relative"),
+        (lambda i: (i.pop("AltitudeMode"), i.update(frame=1)), "Unsupported MAVLink coordinate frame"),
+    ])
+    def test_a_waypoint_altitude_is_never_reinterpreted(tmp_path, qgc_plan_path, qgc_context, change, message):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: change(_items(d, 16)[1]))
+>       with pytest.raises(ValueError, match=message):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'AltitudeMode 1 does not match frame 10'
+E         Actual message: 'Terrain-relative QGroundControl altitude frames are not supported yet.'
+
+tests/test_qgroundcontrol_altitude_reference.py:46: AssertionError
+_____ test_the_takeoff_altitude_must_match_the_first_waypoint[10.0-False] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_takeoff_altitude_must2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+takeoff_altitude = 10.0, accepted = False
+
+    @pytest.mark.parametrize("takeoff_altitude,accepted", [(30.0, True), (30.004, True), (10.0, False), (45.0, False)])
+    def test_the_takeoff_altitude_must_match_the_first_waypoint(tmp_path, qgc_plan_path, qgc_context, takeoff_altitude,
+                                                                accepted):
+        def change(d):
+            takeoff = _items(d, 22)[0]
+            takeoff["params"][6] = takeoff_altitude
+            takeoff["Altitude"] = takeoff_altitude
+        plan = _plan_variant(tmp_path, qgc_plan_path, change)
+        if accepted:
+            assert load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context).mission.route.waypoints
+        else:
+>           with pytest.raises(ValueError, match="TAKEOFF altitude"):
+E           Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:77: Failed
+_____ test_the_takeoff_altitude_must_match_the_first_waypoint[45.0-False] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_takeoff_altitude_must3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+takeoff_altitude = 45.0, accepted = False
+
+    @pytest.mark.parametrize("takeoff_altitude,accepted", [(30.0, True), (30.004, True), (10.0, False), (45.0, False)])
+    def test_the_takeoff_altitude_must_match_the_first_waypoint(tmp_path, qgc_plan_path, qgc_context, takeoff_altitude,
+                                                                accepted):
+        def change(d):
+            takeoff = _items(d, 22)[0]
+            takeoff["params"][6] = takeoff_altitude
+            takeoff["Altitude"] = takeoff_altitude
+        plan = _plan_variant(tmp_path, qgc_plan_path, change)
+        if accepted:
+            assert load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context).mission.route.waypoints
+        else:
+>           with pytest.raises(ValueError, match="TAKEOFF altitude"):
+E           Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:77: Failed
+__________________ test_the_takeoff_needs_a_stated_frame_too ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_takeoff_needs_a_state0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def test_the_takeoff_needs_a_stated_frame_too(tmp_path, qgc_plan_path, qgc_context):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _items(d, 22)[0].pop("frame"))
+>       with pytest.raises(ValueError, match="has no frame"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:83: Failed
+________ test_an_unsupported_or_missing_format_version_is_rejected[2-2] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 2, mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+________ test_an_unsupported_or_missing_format_version_is_rejected[1-1] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1, mission_version = 1
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+______ test_an_unsupported_or_missing_format_version_is_rejected[None-2] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = None, mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+______ test_an_unsupported_or_missing_format_version_is_rejected[1-None] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1, mission_version = None
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+__ test_an_unsupported_or_missing_format_version_is_rejected[file_version4-2] __
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = <object object at 0x75b208aaabc0>, mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_ test_an_unsupported_or_missing_format_version_is_rejected[1-mission_version5] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1, mission_version = <object object at 0x75b208aaabc0>
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_______ test_an_unsupported_or_missing_format_version_is_rejected[1-2_0] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = '1', mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_______ test_an_unsupported_or_missing_format_version_is_rejected[1-2_1] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing7')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1, mission_version = '2'
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+________ test_an_unsupported_or_missing_format_version_is_rejected[3-2] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing8')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 3, mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_______ test_an_unsupported_or_missing_format_version_is_rejected[1-99] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing9')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1, mission_version = 99
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_______ test_an_unsupported_or_missing_format_version_is_rejected[1.5-2] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_or_missing10')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+file_version = 1.5, mission_version = 2
+
+    @pytest.mark.parametrize("file_version,mission_version", [
+        (2, 2), (1, 1), (None, 2), (1, None), (MISSING, 2), (1, MISSING), ("1", 2), (1, "2"), (3, 2), (1, 99), (1.5, 2)])
+    def test_an_unsupported_or_missing_format_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, file_version,
+                                                                  mission_version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: (
+            _set(d, "version", file_version), _set(d["mission"], "version", mission_version)))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:42: Failed
+_______ test_a_version_that_is_not_an_integer_is_rejected[file-1-false] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'false'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+_______ test_a_version_that_is_not_an_integer_is_rejected[file-1-float] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'float'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+______ test_a_version_that_is_not_an_integer_is_rejected[file-1-missing] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'missing'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+________ test_a_version_that_is_not_an_integer_is_rejected[file-1-null] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'null'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+_______ test_a_version_that_is_not_an_integer_is_rejected[file-1-string] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'string'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+________ test_a_version_that_is_not_an_integer_is_rejected[file-1-true] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'file', supported = 1, kind = 'true'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+______ test_a_version_that_is_not_an_integer_is_rejected[mission-2-false] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'false'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+______ test_a_version_that_is_not_an_integer_is_rejected[mission-2-float] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_7')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'float'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+_____ test_a_version_that_is_not_an_integer_is_rejected[mission-2-missing] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_8')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'missing'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+______ test_a_version_that_is_not_an_integer_is_rejected[mission-2-null] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_9')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'null'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+_____ test_a_version_that_is_not_an_integer_is_rejected[mission-2-string] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_10')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'string'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+______ test_a_version_that_is_not_an_integer_is_rejected[mission-2-true] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_version_that_is_not_an_11')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+field = 'mission', supported = 2, kind = 'true'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("field,supported", [("file", 1), ("mission", 2)])
+    def test_a_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, field, supported, kind):
+        value = _not_a_version(kind, supported)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d if field == "file" else d["mission"], "version",
+                                                                     value))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl Plan version") as error:
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:67: Failed
+__ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-false] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'false'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+__ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-float] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'float'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-missing] __
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'missing'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+___ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-null] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'null'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+__ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-string] __
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'string'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+___ test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-true] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', kind = 'true'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-false] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'false'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-float] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is7')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'float'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-missing] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is8')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'missing'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-null] __
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is9')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'null'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-string] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is10')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'string'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+_ test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-true] __
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_version_that_is11')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', kind = 'true'
+
+    @pytest.mark.parametrize("kind", sorted(NOT_A_VERSION))
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    def test_a_section_version_that_is_not_an_integer_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, kind):
+        value = _not_a_version(kind, 2)
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", value))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:77: Failed
+____________ test_an_unsupported_integer_version_is_rejected[file] _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_integer_ve0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+target = 'file'
+
+    @pytest.mark.parametrize("target", ["file", "mission", "geoFence", "rallyPoints"])
+    def test_an_unsupported_integer_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, target):
+        container = {"file": lambda d: d, "mission": lambda d: d["mission"]}.get(target, lambda d: d[target])
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(container(d), "version", 7))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:85: Failed
+___________ test_an_unsupported_integer_version_is_rejected[mission] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_integer_ve1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+target = 'mission'
+
+    @pytest.mark.parametrize("target", ["file", "mission", "geoFence", "rallyPoints"])
+    def test_an_unsupported_integer_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, target):
+        container = {"file": lambda d: d, "mission": lambda d: d["mission"]}.get(target, lambda d: d[target])
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(container(d), "version", 7))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:85: Failed
+__________ test_an_unsupported_integer_version_is_rejected[geoFence] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_integer_ve2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+target = 'geoFence'
+
+    @pytest.mark.parametrize("target", ["file", "mission", "geoFence", "rallyPoints"])
+    def test_an_unsupported_integer_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, target):
+        container = {"file": lambda d: d, "mission": lambda d: d["mission"]}.get(target, lambda d: d[target])
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(container(d), "version", 7))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:85: Failed
+_________ test_an_unsupported_integer_version_is_rejected[rallyPoints] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_an_unsupported_integer_ve3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+target = 'rallyPoints'
+
+    @pytest.mark.parametrize("target", ["file", "mission", "geoFence", "rallyPoints"])
+    def test_an_unsupported_integer_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, target):
+        container = {"file": lambda d: d, "mission": lambda d: d["mission"]}.get(target, lambda d: d[target])
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(container(d), "version", 7))
+>       with pytest.raises(ValueError, match="Unsupported QGroundControl"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:85: Failed
+__________ test_a_section_of_another_version_is_rejected[1-geoFence] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', version = 1
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_________ test_a_section_of_another_version_is_rejected[1-rallyPoints] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', version = 1
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+__________ test_a_section_of_another_version_is_rejected[3-geoFence] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', version = 3
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_________ test_a_section_of_another_version_is_rejected[3-rallyPoints] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', version = 3
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_________ test_a_section_of_another_version_is_rejected[None-geoFence] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', version = None
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_______ test_a_section_of_another_version_is_rejected[None-rallyPoints] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', version = None
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_______ test_a_section_of_another_version_is_rejected[version3-geoFence] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', version = <object object at 0x75b208aaabc0>
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_____ test_a_section_of_another_version_is_rejected[version3-rallyPoints] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers7')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', version = <object object at 0x75b208aaabc0>
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+__________ test_a_section_of_another_version_is_rejected[2-geoFence] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers8')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', version = '2'
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_________ test_a_section_of_another_version_is_rejected[2-rallyPoints] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_section_of_another_vers9')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', version = '2'
+
+    @pytest.mark.parametrize("section", ["geoFence", "rallyPoints"])
+    @pytest.mark.parametrize("version", [1, 3, None, MISSING, "2"])
+    def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_context, section, version):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d[section], "version", version))
+>       with pytest.raises(ValueError, match=f"Unsupported QGroundControl {section}"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:101: Failed
+_ test_fence_or_rally_content_is_not_silently_dropped[geoFence-polygons-content0] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_fence_or_rally_content_is0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', key = 'polygons'
+content = [{'inclusion': True, 'polygon': [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]], 'version': 1}]
+
+    @pytest.mark.parametrize("section,key,content", [
+        ("geoFence", "polygons", [{"inclusion": True, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]],
+                                   "version": 1}]),
+        ("geoFence", "circles", [{"circle": {"center": [41.27, 1.98], "radius": 50}, "inclusion": True, "version": 1}]),
+        ("rallyPoints", "points", [[41.276, 1.99, 30.0]])])
+    def test_fence_or_rally_content_is_not_silently_dropped(tmp_path, qgc_plan_path, qgc_context, section, key, content):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: d[section].update({key: content}))
+>       with pytest.raises(ValueError, match=f"{section} content is not imported"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:112: Failed
+_ test_fence_or_rally_content_is_not_silently_dropped[geoFence-circles-content1] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_fence_or_rally_content_is1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'geoFence', key = 'circles'
+content = [{'circle': {'center': [41.27, 1.98], 'radius': 50}, 'inclusion': True, 'version': 1}]
+
+    @pytest.mark.parametrize("section,key,content", [
+        ("geoFence", "polygons", [{"inclusion": True, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]],
+                                   "version": 1}]),
+        ("geoFence", "circles", [{"circle": {"center": [41.27, 1.98], "radius": 50}, "inclusion": True, "version": 1}]),
+        ("rallyPoints", "points", [[41.276, 1.99, 30.0]])])
+    def test_fence_or_rally_content_is_not_silently_dropped(tmp_path, qgc_plan_path, qgc_context, section, key, content):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: d[section].update({key: content}))
+>       with pytest.raises(ValueError, match=f"{section} content is not imported"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:112: Failed
+_ test_fence_or_rally_content_is_not_silently_dropped[rallyPoints-points-content2] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_fence_or_rally_content_is2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+section = 'rallyPoints', key = 'points', content = [[41.276, 1.99, 30.0]]
+
+    @pytest.mark.parametrize("section,key,content", [
+        ("geoFence", "polygons", [{"inclusion": True, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]],
+                                   "version": 1}]),
+        ("geoFence", "circles", [{"circle": {"center": [41.27, 1.98], "radius": 50}, "inclusion": True, "version": 1}]),
+        ("rallyPoints", "points", [[41.276, 1.99, 30.0]])])
+    def test_fence_or_rally_content_is_not_silently_dropped(tmp_path, qgc_plan_path, qgc_context, section, key, content):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: d[section].update({key: content}))
+>       with pytest.raises(ValueError, match=f"{section} content is not imported"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:112: Failed
+____________________ test_a_rejected_file_is_left_unchanged ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_rejected_file_is_left_u0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def test_a_rejected_file_is_left_unchanged(tmp_path, qgc_plan_path, qgc_context):
+        plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: _set(d, "version", 2))
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_plan_versions.py:124: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_0')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = None
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_0/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+>       home_latitude = float(
+            home[0]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'NoneType'
+
+inputs/qgroundcontrol_adapter.py:289: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_1')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = None
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_1/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+        home_latitude = float(
+            home[0]
+        )
+    
+>       home_longitude = float(
+            home[1]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'NoneType'
+
+inputs/qgroundcontrol_adapter.py:293: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_2')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = None
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_2/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+        home_latitude = float(
+            home[0]
+        )
+    
+        home_longitude = float(
+            home[1]
+        )
+    
+>       home_amsl_m = float(
+            home[2]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'NoneType'
+
+inputs/qgroundcontrol_adapter.py:297: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_3')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = True
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_4')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = True
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_5')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = True
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_6')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = '584'
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition latitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlatitude\n  Input should be less than or equal to 90 [type=less_than_equal, input_value=584.0, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_7')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = '584'
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition longitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlongitude\n  Input should be less than or equal to 180 [type=less_than_equal, input_value=584.0, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_8')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = '584'
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_9')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = [584]
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_9/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+>       home_latitude = float(
+            home[0]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'list'
+
+inputs/qgroundcontrol_adapter.py:289: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_10')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = [584]
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_10/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+        home_latitude = float(
+            home[0]
+        )
+    
+>       home_longitude = float(
+            home[1]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'list'
+
+inputs/qgroundcontrol_adapter.py:293: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_11')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = [584]
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+        with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+>           load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+tests/test_qgroundcontrol_home_position.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file_path = '/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_11/home.plan'
+context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+
+    def load_qgroundcontrol_plan(
+        file_path: str,
+        context: QGroundControlImportContext,
+    ) -> QGroundControlImportResult:
+        path = Path(
+            file_path
+        )
+    
+        if not path.exists():
+            raise FileNotFoundError(
+                f"QGroundControl plan not found: {file_path}"
+            )
+    
+        if not path.is_file():
+            raise ValueError(
+                "QGroundControl path is not a file."
+            )
+    
+        if path.suffix.lower() != ".plan":
+            raise ValueError(
+                "QGroundControl plan must use "
+                "the .plan extension."
+            )
+    
+        try:
+            with path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(
+                    file
+                )
+    
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid QGroundControl JSON: {error}"
+            ) from error
+    
+        if data.get(
+            "fileType"
+        ) != "Plan":
+            raise ValueError(
+                "File is not a QGroundControl Plan."
+            )
+    
+        mission_data = data.get(
+            "mission"
+        )
+    
+        if not isinstance(
+            mission_data,
+            dict,
+        ):
+            raise ValueError(  # noqa: TRY004
+                "QGroundControl Plan has no "
+                "valid mission object."
+            )
+    
+        home = mission_data.get(
+            "plannedHomePosition"
+        )
+    
+        if (
+            not isinstance(
+                home,
+                list,
+            )
+            or len(home) < 3
+        ):
+            raise ValueError(
+                "QGroundControl mission has no "
+                "valid plannedHomePosition."
+            )
+    
+        home_latitude = float(
+            home[0]
+        )
+    
+        home_longitude = float(
+            home[1]
+        )
+    
+>       home_amsl_m = float(
+            home[2]
+        )
+E       TypeError: float() argument must be a string or a real number, not 'list'
+
+inputs/qgroundcontrol_adapter.py:297: TypeError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_12')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = nan
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition latitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlatitude\n  Input should be less than or equal to 90 [type=less_than_equal, input_value=nan, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_13')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = nan
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition longitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlongitude\n  Input should be less than or equal to 180 [type=less_than_equal, input_value=nan, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_14')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = nan
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-0-latitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_15')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 0, name = 'latitude', value = inf
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition latitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlatitude\n  Input should be less than or equal to 90 [type=less_than_equal, input_value=inf, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-1-longitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_16')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 1, name = 'longitude', value = inf
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'plannedHomePosition longitude is not a finite number'
+E         Actual message: '1 validation error for GeoPoint\nlongitude\n  Input should be less than or equal to 180 [type=less_than_equal, input_value=inf, input_type=float]\n    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal'
+
+tests/test_qgroundcontrol_home_position.py:29: AssertionError
+_ test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-2-altitude] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_home_value_that_is_not_17')
+qgc_plan_path = PosixPath('/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/qgroundcontrol_examples/simple_field_mission.plan')
+qgc_context = QGroundControlImportContext(battery_percent=82.0, battery_consumption_percent_per_minute=0.8, wind_speed_kmh=12.0, win... minimum_battery_reserve_percent=20.0, maximum_wind_speed_kmh=30.0, maximum_altitude_m=120.0, vehicle_id='qgc_vehicle')
+index = 2, name = 'altitude', value = inf
+
+    @pytest.mark.parametrize("index,name", [(0, "latitude"), (1, "longitude"), (2, "altitude")])
+    @pytest.mark.parametrize("value", [None, True, "584", [584], float("nan"), float("inf")])
+    def test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error(tmp_path, qgc_plan_path, qgc_context, index,
+                                                                             name, value):
+        plan = _variant(tmp_path, qgc_plan_path, index, value)
+        before = hashlib.sha256(plan.read_bytes()).hexdigest()
+>       with pytest.raises(ValueError, match=f"plannedHomePosition {name} is not a finite number"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_home_position.py:29: Failed
+_ test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes0-5.0-OK] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_plan_altitude_reaches0')
+altitudes = (5.0, 5.0), expected_altitude = 5.0, status = 'OK'
+
+    @pytest.mark.parametrize("altitudes,expected_altitude,status", [((5.0, 5.0), 5.0, "OK"),
+                                                                     ((120.0, 120.0), 120.0, "OK"),
+                                                                     ((5.0, 12.0), None, "NEEDS_CLARIFICATION")])
+    def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tmp_path, altitudes, expected_altitude,
+                                                                                   status):
+        # found by the offline integrated demo (2026-11-13): the altitude of an imported plan was dropped and the planner
+        # used its default, so a 120 m plan was proposed at 5 m while Hermes' direct path refused it
+        md = mission(["POI_1", "POI_3"])
+        for wp, alt in zip(md.route.waypoints, altitudes):
+            wp.altitude_m = alt
+        r = mi.from_mission_definition(md, site=SITE, context=CTX, source={"kind": "MISSION_DEFINITION"})
+>       assert r["status"] == status and r["brief"]["altitude_m"] == expected_altitude
+E       AssertionError: assert ('OK' == 'OK'
+E         
+E           OK and None == 5.0)
+
+tests/test_multiagent_mission_inputs.py:157: AssertionError
+_ test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes1-120.0-OK] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_plan_altitude_reaches1')
+altitudes = (120.0, 120.0), expected_altitude = 120.0, status = 'OK'
+
+    @pytest.mark.parametrize("altitudes,expected_altitude,status", [((5.0, 5.0), 5.0, "OK"),
+                                                                     ((120.0, 120.0), 120.0, "OK"),
+                                                                     ((5.0, 12.0), None, "NEEDS_CLARIFICATION")])
+    def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tmp_path, altitudes, expected_altitude,
+                                                                                   status):
+        # found by the offline integrated demo (2026-11-13): the altitude of an imported plan was dropped and the planner
+        # used its default, so a 120 m plan was proposed at 5 m while Hermes' direct path refused it
+        md = mission(["POI_1", "POI_3"])
+        for wp, alt in zip(md.route.waypoints, altitudes):
+            wp.altitude_m = alt
+        r = mi.from_mission_definition(md, site=SITE, context=CTX, source={"kind": "MISSION_DEFINITION"})
+>       assert r["status"] == status and r["brief"]["altitude_m"] == expected_altitude
+E       AssertionError: assert ('OK' == 'OK'
+E         
+E           OK and None == 120.0)
+
+tests/test_multiagent_mission_inputs.py:157: AssertionError
+_ test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes2-None-NEEDS_CLARIFICATION] _
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_the_plan_altitude_reaches2')
+altitudes = (5.0, 12.0), expected_altitude = None
+status = 'NEEDS_CLARIFICATION'
+
+    @pytest.mark.parametrize("altitudes,expected_altitude,status", [((5.0, 5.0), 5.0, "OK"),
+                                                                     ((120.0, 120.0), 120.0, "OK"),
+                                                                     ((5.0, 12.0), None, "NEEDS_CLARIFICATION")])
+    def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tmp_path, altitudes, expected_altitude,
+                                                                                   status):
+        # found by the offline integrated demo (2026-11-13): the altitude of an imported plan was dropped and the planner
+        # used its default, so a 120 m plan was proposed at 5 m while Hermes' direct path refused it
+        md = mission(["POI_1", "POI_3"])
+        for wp, alt in zip(md.route.waypoints, altitudes):
+            wp.altitude_m = alt
+        r = mi.from_mission_definition(md, site=SITE, context=CTX, source={"kind": "MISSION_DEFINITION"})
+>       assert r["status"] == status and r["brief"]["altitude_m"] == expected_altitude
+E       AssertionError: assert ('OK' == 'NEEDS_CLARIFICATION'
+E         
+E         - NEEDS_CLARIFICATION
+E         + OK)
+
+tests/test_multiagent_mission_inputs.py:157: AssertionError
+_____ test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths _____
+
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-19/test_a_uniform_plan_altitude_i0')
+
+    def test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths(tmp_path):
+        from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+        from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+        from multiagent import hermes_mission_adapter as ha
+        from tools.hermes_mission_validation import validate_mission
+        md = mission(["POI_1", "POI_3"])
+        for wp in md.route.waypoints:
+            wp.altitude_m = 12.0
+        path = export_qgroundcontrol_plan(md, tmp_path / "m12.plan", planned_home_amsl_m=584.0)
+        original = path.read_bytes()
+        imported = load_qgroundcontrol_plan(str(path), IC)                 # Hermes direct path
+        direct = imported.mission
+        # the exported LAND comes back as a final navigation endpoint at 0 m (existing importer semantics, warned)
+        assert {w.altitude_m for w in direct.route.waypoints[:-1]} == {12.0} and direct.route.waypoints[-1].altitude_m == 0
+        assert any("MAV_CMD_NAV_LAND was converted" in w for w in imported.warnings)
+        assert validate_mission(direct)["execution_status"] == "APPROVED"
+        r = mi.from_qgc_plan(path, site=SITE, context=CTX, import_context=IC)  # multi-agent path
+>       assert r["brief"]["altitude_m"] == 12.0 and r["provenance"]["altitude_m"]["value"] == 12.0
+E       assert (None == 12.0)
+
+tests/test_multiagent_mission_inputs.py:183: AssertionError
+_ test_without_declared_flat_terrain_the_plan_altitude_is_not_carried_but_asked _
+
+    def test_without_declared_flat_terrain_the_plan_altitude_is_not_carried_but_asked():
+        site = SITE.model_copy(update={"vertical_reference": SITE.vertical_reference.model_copy(update={"terrain": "UNKNOWN"})})
+        md = mission(["POI_1", "POI_3"])
+        for wp in md.route.waypoints:
+            wp.altitude_m = 12.0
+        r = mi.from_mission_definition(md, site=site, context=CTX, source={"kind": "MISSION_DEFINITION"})
+>       assert r["status"] == "NEEDS_CLARIFICATION" and r["brief"]["altitude_m"] is None
+E       AssertionError: assert ('OK' == 'NEEDS_CLARIFICATION'
+E         
+E         - NEEDS_CLARIFICATION
+E         + OK)
+
+tests/test_multiagent_mission_inputs.py:199: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-has no frame]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-ambiguous]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-terrain AltitudeMode 3]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-terrain AltitudeMode 4]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 2 does not match frame 3]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 7 does not match]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_a_waypoint_altitude_is_never_reinterpreted[<lambda>-AltitudeMode 1 does not match frame 10]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_the_takeoff_altitude_must_match_the_first_waypoint[10.0-False]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_the_takeoff_altitude_must_match_the_first_waypoint[45.0-False]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_the_takeoff_needs_a_stated_frame_too
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[2-2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-1]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[None-2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-None]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[file_version4-2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-mission_version5]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-2_0]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-2_1]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[3-2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1-99]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_or_missing_format_version_is_rejected[1.5-2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-false]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-float]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-missing]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-null]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-string]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[file-1-true]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-false]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-float]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-missing]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-null]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-string]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_version_that_is_not_an_integer_is_rejected[mission-2-true]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-false]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-float]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-missing]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-null]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-string]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[geoFence-true]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-false]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-float]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-missing]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-null]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-string]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_version_that_is_not_an_integer_is_rejected[rallyPoints-true]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_integer_version_is_rejected[file]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_integer_version_is_rejected[mission]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_integer_version_is_rejected[geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_an_unsupported_integer_version_is_rejected[rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[1-geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[1-rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[3-geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[3-rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[None-geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[None-rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[version3-geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[version3-rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[2-geoFence]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_section_of_another_version_is_rejected[2-rallyPoints]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_fence_or_rally_content_is_not_silently_dropped[geoFence-polygons-content0]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_fence_or_rally_content_is_not_silently_dropped[geoFence-circles-content1]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_fence_or_rally_content_is_not_silently_dropped[rallyPoints-points-content2]
+FAILED tests/test_qgroundcontrol_plan_versions.py::test_a_rejected_file_is_left_unchanged
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[None-2-altitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[True-2-altitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[584-2-altitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[value3-2-altitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[nan-2-altitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-0-latitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-1-longitude]
+FAILED tests/test_qgroundcontrol_home_position.py::test_a_home_value_that_is_not_a_finite_number_is_a_clear_value_error[inf-2-altitude]
+FAILED tests/test_multiagent_mission_inputs.py::test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes0-5.0-OK]
+FAILED tests/test_multiagent_mission_inputs.py::test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes1-120.0-OK]
+FAILED tests/test_multiagent_mission_inputs.py::test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced[altitudes2-None-NEEDS_CLARIFICATION]
+FAILED tests/test_multiagent_mission_inputs.py::test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths
+FAILED tests/test_multiagent_mission_inputs.py::test_without_declared_flat_terrain_the_plan_altitude_is_not_carried_but_asked
+86 failed, 31 passed in 2.28s

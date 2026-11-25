@@ -1,0 +1,135 @@
+{
+  "schema": "tfg.rover.sitl-readiness/1",
+  "vehicle_id": "rover_01",
+  "status": "BLOCKED",
+  "source": "ENVIRONMENT_INSPECTION_NOT_VEHICLE_TELEMETRY",
+  "blockers": [
+    "SIMULATION_CONTAINER_NOT_RUNNING_OR_UNKNOWN",
+    "NO_CURRENT_SIMULATION_BINDING",
+    "ROVER_ONLY_START_PROMOTION_DISABLED",
+    "ALL_ROVER_MOVEMENT_POLICIES_DISABLED",
+    "CURRENT_ROVER_IDENTITY_LOCALIZATION_AND_STOP_NOT_VERIFIED",
+    "EXACT_TRIAL_SCOPE_AND_OPERATOR_DECLARATIONS_REQUIRED"
+  ],
+  "policies": {
+    "passive_start": false,
+    "operational_execution": false,
+    "sitl_trial": false
+  },
+  "container": {
+    "id": "0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f",
+    "state": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 255,
+      "FinishedAt": "2026-11-15T15:04:27.82107532Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-11-13T17:15:27.1401882Z",
+      "Status": "exited"
+    }
+  },
+  "binding": {
+    "schema": "tfg.active-simulation/1",
+    "status": "UNKNOWN",
+    "bound": false,
+    "reasons": [
+      "ActiveExecutionReadError: metadata.before.status: METADATA_NOT_ACTIVE"
+    ],
+    "movement_authorized": false,
+    "observed_at": "2026-11-19T17:52:00.651007+00:00"
+  },
+  "movement_authorized": false,
+  "commands_sent": 0,
+  "measured_displacement_m": null,
+  "stop_verified": false,
+  "observed_at_utc": "2026-11-19T17:52:00.651152+00:00",
+  "inventory": {
+    "container_inspect": {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{\"id\":\"{{.Id}}\",\"state\":{{json .State}}}",
+        "tfg-ardupilot-gazebo"
+      ],
+      "exit": 0,
+      "stdout": "{\"id\":\"0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f\",\"state\":{\"Dead\":false,\"Error\":\"\",\"ExitCode\":255,\"FinishedAt\":\"2026-11-15T15:04:27.82107532Z\",\"OOMKilled\":false,\"Paused\":false,\"Pid\":0,\"Restarting\":false,\"Running\":false,\"StartedAt\":\"2026-11-13T17:15:27.1401882Z\",\"Status\":\"exited\"}}\n",
+      "stderr": ""
+    },
+    "containers": {
+      "argv": [
+        "docker",
+        "ps",
+        "-a",
+        "--format",
+        "{{.Names}}\t{{.Status}}\t{{.Image}}"
+      ],
+      "exit": 0,
+      "stdout": "odoo18-mycontent\tExited (0) 6 days ago\taupaeu-odoo-odoo\ntfg-ardupilot-gazebo\tExited (255) 4 days ago\tardupilot/ardupilot-dev-ros:tfg\ntfg-ardupilot-ros2\tExited (137) 6 weeks ago\tardupilot/ardupilot-dev-ros:tfg\nvibrant_liskov\tExited (0) 6 weeks ago\tvsc-moucultura-2e2af3c2ed979202f59f9487a9e17cdd3a6493b0593f87aa77f54c469475e379\nodoo18\tUp 33 hours\taupaeu-odoo-odoo\npostgres-init\tExited (0) 6 weeks ago\taupaeu/postgres:15.0\npostgres\tUp 33 hours (healthy)\taupaeu/postgres:15.0\nelasticsearch\tUp 33 hours\tdocker.elastic.co/elasticsearch/elasticsearch:8.17.1\nkind-control-plane\tUp 33 hours\tkindest/node:v1.32.2\nsleepy_chatterjee\tExited (0) 3 months ago\tvsc-moucultura-84eea01febdf108ced43a2f3e0d0f83a2a40a285731b67c5b4d3705cd44e3236\njolly_haibt\tExited (0) 7 months ago\tvsc-e-vital_backend_laia-dd6eb6e91468aa26f7162ea650c903abb55c289722d492a83468e61b16e1d393\nnightup-t2v-transformers-1\tExited (137) 6 weeks ago\tsemitechnologies/transformers-inference:sentence-transformers-paraphrase-multilingual-MiniLM-L12-v2\nnightup-weaviate-1\tExited (0) 6 weeks ago\tsemitechnologies/weaviate:1.24.1\nmongodb1\tUp 33 hours\tmongo:8.0\nea-docker-seminari-frontend-1\tExited (0) 6 weeks ago\tea-docker-seminari-frontend\nea-docker-seminari-api-1\tExited (1) 6 weeks ago\tea-docker-seminari-api\nea-docker-seminari-mongo-1\tExited (0) 6 weeks ago\tmongo:6.0.8\n",
+      "stderr": ""
+    },
+    "volumes": {
+      "argv": [
+        "docker",
+        "volume",
+        "ls",
+        "--format",
+        "{{.Name}}"
+      ],
+      "exit": 0,
+      "stdout": "2ff83be83349f317905329b289f23ac177a642f8a286f0037aa1dfeda7170876\n4bd6341bd1235e45ac3735e798bfdc3a93f7ca37378299293e7e85b3c34737ee\n6b88a9ffc342906950eefaed2520c40c302e57797b8a74c41b32ef4b69248ba5\n05673bbcccb9a50d3763eb173fd7e80f4caad4c361d487f1cd98061c057eb80b\n036378ab80a08c86c5fdb755398832e1bf13f19908f1cfd3f10708dc4d61c7b8\naupaeu-odoo_db\naupaeu-odoo_elasticsearch-storage\naupaeu-odoo_filestore\nbe99050867f9feaaca67180af7cd011171e76c8d8fb3b27aaa0c063f417f8d27\nc752523c3380bdb9a1d5ff7ef2120be0810d24ec3c609c6239ad208da0e887f9\ndind-var-lib-docker-0rfuac3u7ddrope7hq17cbvr73r6liv29f4r0u86jnmb6poe28r3\ndind-var-lib-docker-02ccpj8cc6he4puq9vkes8quakjd2pa058bu2oa2ptrer2uqht20\ndind-var-lib-docker-089n91hvp8kd5iv75a3lbdi0qkv6ei1hfpfqsjk0goido2trjs1u\ne-vital_backend_laia_mongo_data\nea-docker-seminari_mongodb_data\nnightup_weaviate_data\ntfg-dist_hermes-home\ntfg-entrega-r2-prueba_hermes-home\ntfg-estudiante_hermes-home\nvscode\n",
+      "stderr": ""
+    },
+    "host_ros2_in_path": null,
+    "host_gazebo_version": {
+      "argv": [
+        "gz",
+        "sim",
+        "--versions"
+      ],
+      "exit": 0,
+      "stdout": "8.15.0\n",
+      "stderr": ""
+    },
+    "container_packages": {
+      "status": "READ_INSTALLED_METADATA_ONLY",
+      "packages": {
+        "gz-harmonic": {
+          "Version": "1.0.0-1~jammy",
+          "Status": "install ok installed"
+        },
+        "gz-tools2": {
+          "Version": "2.0.4-1~jammy",
+          "Status": "install ok installed"
+        },
+        "libgz-sim8": {
+          "Version": "8.15.0-1~jammy",
+          "Status": "install ok installed"
+        },
+        "ros-humble-rclpy": {
+          "Version": "3.3.21-1jammy.20260724.022150",
+          "Status": "install ok installed"
+        },
+        "ros-humble-ros-environment": {
+          "Version": "3.2.2-1jammy.20260226.005101",
+          "Status": "install ok installed"
+        }
+      }
+    }
+  },
+  "ardurover_binary": {
+    "path": "/home/joelm/TFG/ardupilot_ros2_ws/install/ardupilot_sitl/bin/ardurover",
+    "exists": true,
+    "sha256": "95f4b5a5efddbe2723496d0febebd4bb0b2b7019ce228b91da422fbcb19a76fb",
+    "executed": false
+  },
+  "policy_source_sha256": {
+    "tools/simulation_lifecycle.py": "cb6734649ee07d22fa883fb7ac33b939181af6f156285edfd47fe4c3175d2532",
+    "tools/rover_ground_executor.py": "a5db83999263790c7e7d34e5fe6952b91f339d0883facb6e965c462a06c7958d",
+    "tools/rover_sitl_trial_policy.py": "a78a20161e4f894ab7c8e56b05dfe35084973e5a89134d1e683f9d8396ead2e6"
+  }
+}

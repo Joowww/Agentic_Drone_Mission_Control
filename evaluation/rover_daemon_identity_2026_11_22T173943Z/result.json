@@ -1,0 +1,67 @@
+{
+  "case": "C_ATTRIBUTION_UNPROVEN",
+  "identity": {
+    "pid": 906,
+    "ppid": 1,
+    "start_ticks": 3345067,
+    "state": "S",
+    "uid": 0,
+    "argv": [
+      "/usr/bin/python3",
+      "-c",
+      "from ros2cli.daemon.daemonize import main; main()",
+      "--name",
+      "ros2-daemon",
+      "--ros-domain-id",
+      "0",
+      "--rmw-implementation",
+      "rmw_fastrtps_cpp"
+    ]
+  },
+  "exe": "/usr/bin/python3.10",
+  "cwd": "/",
+  "cgroup": "0::/\n",
+  "namespaces": {
+    "pid": "pid:[4026533401]",
+    "net": "net:[4026533403]",
+    "time": "time:[4026533473]",
+    "mnt": "mnt:[4026533398]",
+    "user": "user:[4026531837]",
+    "uts": "uts:[4026533399]"
+  },
+  "relative_start": {
+    "after_launch_supervisor_seconds": 1.49,
+    "basis": "SAME_BOOT_KERNEL_START_TICKS",
+    "causal_attribution": false
+  },
+  "evidence": {
+    "TFG_session_tags": false,
+    "original_parent_lost": true,
+    "daemon_log_empty": true,
+    "verified_START_source_sha256": "0fb1aef86496bec75e3adc76a30be2d4bfec330184fe5f192129574b9b7c7c00",
+    "START_readiness_command": "docker exec <container> bash -lc <source ROS; ros2 topic list> without passive session environment",
+    "ROS_daemon_spawn_inherits_environment": true,
+    "daemon_xmlrpc_port": 11511,
+    "daemon_idle_timeout_seconds": 7200,
+    "daemon_timeout_resets_on_API_requests": true
+  },
+  "protected_resources": "FREE",
+  "simulation_processes_remaining": 0,
+  "daemon_still_alive": true,
+  "reservation_closed": false,
+  "signals_sent": 0,
+  "protected_state_modified": false,
+  "safe_next_action": {
+    "kind": "WAIT_FOR_NATIVE_DAEMON_IDLE_EXIT",
+    "avoid_daemon_API_calls": true,
+    "observation": "Read /proc only, preserving identity and reservation; on natural exit prepare-finalize with fresh resources and obtain exact AUTHORIZE_PASSIVE_STOP_FINALIZE declaration",
+    "timeout_caveat": "Two hours without API activity; last API request time not recorded, so no exact expiry claimed"
+  },
+  "missing_evidence": "Original creator process identity or an authenticated session tag recorded at spawn; current timing alone is insufficient",
+  "movement_plan": "evaluation/rover_stop_cooldown_2026_11_22T171615Z/movement-preparation.json",
+  "policies": [
+    true,
+    false,
+    false
+  ]
+}

@@ -147,3 +147,32 @@ Etiquetas de esta página:
 - **El subsistema rover, carga y lectura de vuelta en SITL de los dos `.plan` derivados de Hermes** (transferencia, separada de la ejecución): [sitl-plan-transfer-handoff.md](sitl-plan-transfer-handoff.md). Preparado, no ejecutado.
 - **El subsistema rover, simulador para la entrega:** construcción reproducible según el traspaso de [simulator-distribution-handoff.md](simulator-distribution-handoff.md) §8. **No se usa `docker commit`.**
 
+
+## Integración multiagente verificable (19/11/2026)
+
+- [Arquitectura, inventario de módulos y contratos](architecture/mission-integration-2026-11-19.md).
+- [Decisión: ejecución offline sobre los agentes existentes](architecture/adr-offline-execution.md).
+- [Estado y procedimiento de rover SITL](architecture/rover-sitl-readiness-2026-11-19.md).
+- [Preparación JetRacer Pro e interfaz de hardware](architecture/jetracer-integration.md).
+- [Auditoría, regresiones y reproducción del MVP](integration-audit-2026-11-19.md).
+
+## Movimiento rover y conexión de planificación (19/11/2026)
+
+- [Decisión operativa, inventario y resolución del bloqueo SITL](architecture/rover-sitl-decision-2026-11-19.md).
+- [ADR: promoción de sesión y cierre protegido](architecture/adr-rover-session-promotion.md).
+- [Diagnóstico y evidencia de la carrera temporal del rover](architecture/rover-timing-race-2026-11-19.md).
+
+## Revisión R1 de propiedad y cierre del rover (19/11/2026)
+
+- [Informe técnico: nueve respuestas, correcciones candidatas y condiciones para R2](architecture/rover-r1-protected-review-2026-11-19.md).
+- [ADR propuesto: sesión pasiva y transición exacta de lectores](architecture/adr-rover-process-reader-transition-r1.md).
+- [Paquete independiente: manifiesto, parche, originales y pruebas](../evaluation/rover_r1_2026_11_19/README.md).
+- [Revisión adicional R1: reinicio entre inspección y sonda, captura de fuentes y camino mínimo hacia R2](architecture/rover-r1-start-fence-review-2026-11-19.md).
+- [Parche actualizado y delta respecto al candidato R1 revisado](../evaluation/rover_r1_followup_2026_11_19/README.md).
+
+## Adopción R1 y diseño de preparación para R2 (20/11/2026)
+
+- [R1 adoptado: hashes, pruebas activas, revisión STOP y configuración efectiva](architecture/rover-r1-adoption-and-r2-preparation-2026-11-20.md).
+- [ADR: separar adopción de código y autoridad operativa](architecture/adr-rover-r1-code-adoption-2026-11-20.md).
+- [Evidencias de adopción y propuesta STOP independiente, sin aplicar](../evaluation/rover_r1_adoption_2026_11_20/README.md).
+- [Auditoría STOP V2: contraejemplos y bloqueo por revisión del lector fijado](architecture/rover-stop-v2-audit-2026-11-20.md).

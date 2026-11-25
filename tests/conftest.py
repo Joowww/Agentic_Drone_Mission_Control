@@ -69,3 +69,10 @@ def isolated_vehicle_lock(tmp_path, monkeypatch):
     # Never create or clear a real vehicle restriction from offline tests.
     import tools.vehicle_execution_lock as vehicle_lock
     monkeypatch.setattr(vehicle_lock, "LOCK_ROOT", tmp_path / "vehicle_locks")
+
+
+@pytest.fixture(autouse=True)
+def isolated_demo_restoration_debt(tmp_path, monkeypatch):
+    # The real restoration-owed marker of the rover demo must never leak into offline tests (nor be written by them).
+    import tools.rover_demo_target as demo_target
+    monkeypatch.setattr(demo_target, "OWED", tmp_path / "restoration-owed.json")

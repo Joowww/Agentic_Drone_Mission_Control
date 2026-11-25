@@ -1,0 +1,424 @@
+{
+ "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+ "all_as_expected": true,
+ "no_command_anywhere": true,
+ "rover_contract": {
+  "contract_files_modified_since_head": false,
+  "contract_sha256": {
+   "schemas/rover-mission-execution-v2.schema.json": "63986df027a0ab1be5b308be3885db278231fe7859fc3f4e80ced79a897a54af",
+   "tools/rover_agent_adapter.py": "89296de6946084341529644dd179584a78a4ced2c1073e0b6911c93223a2a5f5",
+   "tools/rover_control.py": "5bb1238ee0f6e9b80f08e6bbdcb2f8e9484fd119d69b07cdbfd1022083cf3682",
+   "tools/rover_ground_executor.py": "a5db83999263790c7e7d34e5fe6952b91f339d0883facb6e965c462a06c7958d",
+   "tools/rover_local_authorization.py": "17d48c2132479e5b82a3bc8f5dd49ec3f33ce89cafb998009573e8a1f0dd822b",
+   "tools/rover_mission_payload.py": "750ce4a598a1a9ba62bdb79afb5987f2d237756bb20bd135a64175e99d1f64f8",
+   "tools/rover_payload_executor_adapter.py": "6ae748ff7a85ad257ff3fa88c7d50f73dd4d2b72dddf62258ef0e22462f27df7"
+  },
+  "repository_head": "0c0c54a309542016ba286315cc4556ca12ce4223",
+  "source": "LOCAL_REPOSITORY_IMPORT"
+ },
+ "rows": [
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "EXECUTION_BLOCKED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "EXECUTION_BLOCKED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED",
+   "handoff_first_block": "executor_admit: ['OPERATIONAL_ROVER_POLICY_DISABLED']",
+   "scenario": "red_card",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "EXECUTION_BLOCKED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "yellow_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "EXECUTION_BLOCKED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED",
+   "handoff_first_block": "executor_admit: ['OPERATIONAL_ROVER_POLICY_DISABLED']",
+   "scenario": "yellow_card",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "detections": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "EXECUTION_BLOCKED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "battery-only spec",
+   "detections": 2,
+   "expected": {
+    "coordinator": "EXECUTION_BLOCKED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "detections": 2,
+    "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED",
+   "handoff_first_block": "executor_admit: ['OPERATIONAL_ROVER_POLICY_DISABLED']",
+   "scenario": "two_cards",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "NO_DETECTION_ROVER_KEEPS_WAITING",
+   "demo_scenario": "no_target",
+   "detections": 0,
+   "expected": {
+    "demo": "NO_DETECTION_ROVER_KEEPS_WAITING"
+   },
+   "handoff": null,
+   "scenario": "no_detection",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "DETECTION_AMBIGUOUS_ROVER_KEEPS_WAITING",
+   "demo_scenario": "ambiguous_detection",
+   "detections": 0,
+   "expected": {
+    "demo": "DETECTION_AMBIGUOUS_ROVER_KEEPS_WAITING"
+   },
+   "handoff": null,
+   "scenario": "ambiguous_detection",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "TARGET_NOT_GEOREFERENCED",
+   "demo_scenario": "missing_depth",
+   "detections": 1,
+   "expected": {
+    "demo": "TARGET_NOT_GEOREFERENCED"
+   },
+   "handoff": null,
+   "scenario": "missing_depth",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "TARGET_NOT_GEOREFERENCED",
+   "demo_scenario": "missing_camera_pose",
+   "detections": 1,
+   "expected": {
+    "demo": "TARGET_NOT_GEOREFERENCED"
+   },
+   "handoff": null,
+   "scenario": "missing_pose",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "ground": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "AUTHORIZATION_REQUESTED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "ground": "WAITING_FOR_ROVER_LOCALIZATION",
+    "handoff": "BLOCKED_BEFORE_SUBMISSION"
+   },
+   "ground_final": "WAITING_FOR_ROVER_LOCALIZATION",
+   "handoff": "BLOCKED_BEFORE_SUBMISSION",
+   "handoff_first_block": "frames: ['ROVER_LOCALIZATION_NOT_ACCREDITED']",
+   "scenario": "rover_without_localization",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "AUTHORIZATION_REQUESTED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "BLOCKED_BEFORE_SUBMISSION"
+   },
+   "ground_final": "WAITING_FOR_ROVER_LOCALIZATION",
+   "handoff": "BLOCKED_BEFORE_SUBMISSION",
+   "handoff_first_block": "frames: ['CHAIN_NOT_USABLE: synthetic_orchard_local<-odom: EXPIRED_OR_NOT_YET_VALID']",
+   "scenario": "wrong_transform",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true,
+    "separation": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "separation": "DECONFLICTED_BY_START_DELAY"
+   },
+   "handoff": null,
+   "scenario": "separation_conflict_resolved_by_delay",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "OBSERVATION_REFUSED",
+   "demo_scenario": "stale_observation",
+   "detections": 1,
+   "expected": {
+    "demo": "OBSERVATION_REFUSED"
+   },
+   "handoff": null,
+   "scenario": "stale_observation",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "duplicate_observation",
+   "detections": 1,
+   "expected": {
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION"
+   },
+   "handoff": null,
+   "scenario": "duplicate_target",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AWAITING_DETECTION",
+   "demo_classification": "DEPENDENCY_IMPOSSIBLE",
+   "demo_scenario": "impossible_dependency",
+   "detections": 1,
+   "expected": {
+    "demo": "DEPENDENCY_IMPOSSIBLE"
+   },
+   "handoff": null,
+   "scenario": "aerial_dependency_failed",
+   "separation": "NOT_APPLICABLE"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "AUTHORIZATION_REQUESTED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "BLOCKED_BEFORE_SUBMISSION"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "BLOCKED_BEFORE_SUBMISSION",
+   "handoff_first_block": "authorization: ['NO_HUMAN_AUTHORIZATION_RECORD']",
+   "scenario": "no_authorization",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "AUTHORIZATION_REQUESTED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "AUTHORIZATION_REQUESTED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "BLOCKED_BEFORE_SUBMISSION"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "BLOCKED_BEFORE_SUBMISSION",
+   "handoff_first_block": "authorization: ['OUTSIDE_VALIDITY_WINDOW']",
+   "scenario": "expired_plan",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "EXECUTION_BLOCKED",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "EXECUTION_BLOCKED",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED",
+   "handoff_first_block": "executor_admit: ['OPERATIONAL_ROVER_POLICY_DISABLED']",
+   "scenario": "executor_refuses",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "coordinator": true,
+    "demo": true,
+    "handoff": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "UNKNOWN",
+   "demo_classification": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+   "demo_scenario": "red_target",
+   "detections": 1,
+   "expected": {
+    "coordinator": "UNKNOWN",
+    "demo": "PLANNING_COMPLETED_EXECUTION_PENDING_AUTHORIZATION",
+    "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED"
+   },
+   "ground_final": "READY_FOR_AUTHORIZATION",
+   "handoff": "READY_TO_SUBMIT_EXECUTOR_POLICY_BLOCKED",
+   "handoff_first_block": "executor_admit: ['OPERATIONAL_ROVER_POLICY_DISABLED']",
+   "scenario": "uncertain_stop",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  },
+  {
+   "agents": "DETERMINISTIC_AGENT (scripted doubles through the real contracts; NOT Qwen)",
+   "as_expected": true,
+   "checks": {
+    "demo": true,
+    "no_command": true
+   },
+   "commands": 0,
+   "coordinator_final": "CANCELLED",
+   "demo_classification": "MISSION_CANCELLED",
+   "demo_scenario": "mission_cancelled",
+   "detections": 1,
+   "expected": {
+    "demo": "MISSION_CANCELLED"
+   },
+   "handoff": null,
+   "scenario": "mission_cancelled",
+   "separation": "DECONFLICTED_BY_START_DELAY"
+  }
+ ],
+ "schema": "tfg.multiagent.integration-battery/1"
+}

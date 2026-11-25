@@ -64,7 +64,8 @@ public:
 int main(int argc,char**argv){
  signal(SIGPIPE,SIG_IGN);
  if(!tfg_identity_probe::terminal_stderr_ready())return 2;
- const bool rpc_mode=argc>=4&&std::string(argv[3])=="--rpc-metadata";
+ const bool independent_rpc=argc==4&&std::string(argv[3])=="--rpc-independent";
+ const bool rpc_mode=argc>=4&&(std::string(argv[3])=="--rpc-metadata"||independent_rpc);
  const bool phased=argc==5&&rpc_mode&&std::string(argv[4])=="--credit-selection";
  const bool status_mode=argc==4&&std::string(argv[3])=="--status-availability";
  if((argc!=3&&!(argc==4&&rpc_mode)&&!phased&&!status_mode)||std::string(argv[1])!="--session-id"){
@@ -82,7 +83,7 @@ int main(int argc,char**argv){
   }
   stage="ROS_INIT";rclcpp::init(0,nullptr);auto node=std::make_shared<rclcpp::Node>("tfg_rover_observation_source",options);
   rclcpp::executors::SingleThreadedExecutor executor;executor.add_node(node);
-  if(node->get_node_base_interface()->get_context()->get_domain_id()!=0)throw std::runtime_error("Unreviewed DDS domain");
+  const auto domain=tfg_identity_probe::parameter_domain(node->get_node_base_interface()->get_context()->get_domain_id());
   std::map<std::string,unsigned>counts{{"/ap/v3/status",0},{"/rover1/odometry",0}};
   std::map<std::string,int64_t>last_stamp;unsigned omitted=0,before_status=0,spacing_omitted=0;std::exception_ptr failure;
   std::unique_ptr<tfg_identity_probe::ParameterRpc>rpc;
@@ -98,7 +99,7 @@ int main(int argc,char**argv){
    if(sample)fields="\"callback\":"+std::to_string(diagnostic_callbacks)+",\"original_receipt_ns\":"+std::to_string(sample->receipt.steady_ns);
    diagnostic->emit(event,fields);
   };
-  output.emit("header","\"process\":"+process(session)+",\"max_samples\":20,\"duration_s\":120,\"spacing_source_ns\":"+std::string(phased?"0":"500000000")+",\"selection_mode\":"+quote(phased?"CREDIT_PHASED_V1":"DIAGNOSTIC_SPACING_V1")+",\"after_status\":true,\"clock_scope\":\"SAME_PROC_BOOT_AND_MONOTONIC\"");
+  output.emit("header","\"independent_rpc_diagnostic\":"+std::string(independent_rpc?"true":"false")+",\"process\":"+process(session)+",\"max_samples\":20,\"duration_s\":"+std::string(independent_rpc?"45":"120")+",\"spacing_source_ns\":"+std::string(phased?"0":"500000000")+",\"selection_mode\":"+quote(phased?"CREDIT_PHASED_V1":"DIAGNOSTIC_SPACING_V1")+",\"after_status\":true,\"clock_scope\":\"SAME_PROC_BOOT_AND_MONOTONIC\"");
   stage="SUBSCRIPTIONS";auto observer=std::make_unique<Observer>(*node,[&](const Sample&sample){try{
    ++callbacks[sample.topic];
    if(!first_receipt.count(sample.topic))first_receipt[sample.topic]=sample.receipt.steady_ns;
@@ -115,8 +116,15 @@ int main(int argc,char**argv){
   if(diagnostic&&!diagnostic->create_marker(false))throw std::runtime_error("Status request marker uncertain");
   bool closing=false,diagnostic_exhausted=false,model_requested=false,scene_requested=false;auto next=started;
   stage="RECEPTION";
+  auto graph_due=started;
+  unsigned graphs=0;
+  const auto capture_budget=independent_rpc?std::chrono::milliseconds(45000):std::chrono::milliseconds(119950);
+  if(independent_rpc){
+   session.check();
+   rpc=std::make_unique<tfg_identity_probe::ParameterRpc>(domain,[&](const auto&event,const auto&fields){output.emit(event,fields);});
+  }
   try {
-  while(rclcpp::ok()&&!closing&&counts.begin()->second+counts.rbegin()->second<20&&std::chrono::steady_clock::now()-started<std::chrono::milliseconds(119950)){
+  while(rclcpp::ok()&&!closing&&counts.begin()->second+counts.rbegin()->second<20&&std::chrono::steady_clock::now()-started<capture_budget){
    const auto now=std::chrono::steady_clock::now();if(now>=next){session.check();next=now+std::chrono::seconds(1);}
    if(diagnostic&&!matched_marker){
     stage="STATUS_MATCH_QUERY";
@@ -139,10 +147,27 @@ int main(int argc,char**argv){
     else if(n==1&&phased){auto credit=selection.grant(value);output.emit("selection_credit","\"credit\":"+std::to_string(credit)+",\"phase\":"+quote(std::string(1,value)));}
     else throw std::runtime_error("Unexpected local input");}
    executor.spin_once(std::chrono::milliseconds(10));if(failure)std::rethrow_exception(failure);
+   if(independent_rpc){
+    rpc->poll(std::chrono::duration<double>(now.time_since_epoch()).count());
+    if(now>=graph_due&&graphs<4){
+     output.emit("diagnostic_status_graph","\"discovery\":"+serialize_discovery(observer->discover("/ap/v3/status")));
+     std::string services="[";
+     for(const auto&entry:node->get_service_names_and_types()){
+      if(entry.first.find("get_parameters")==std::string::npos)continue;
+      if(services.size()>1)services+=",";
+      services+="{\"name\":"+quote(entry.first)+",\"types\":[";
+      bool first=true;for(const auto&type:entry.second){if(!first)services+=",";first=false;services+=quote(type);}
+      services+="]}";
+     }
+     output.emit("diagnostic_services","\"services\":"+services+"]");
+     ++graphs;graph_due=now+std::chrono::seconds(3);
+    }
+    if(rpc->finished()&&graphs>=2)closing=true;
+   }
    if(diagnostic&&diagnostic->exhausted())throw tfg_identity_probe::DiagnosticExhausted();
-   if(rpc_mode&&counts["/ap/v3/status"]>0){
+   if(rpc_mode&&!independent_rpc&&counts["/ap/v3/status"]>0){
     if(!model_requested){tfg_identity_probe::trigger_model(session.id,session.prefix+"/capture/model_request");model_requested=true;}
-    if(!rpc)rpc=std::make_unique<tfg_identity_probe::ParameterRpc>(0,[&](const auto&event,const auto&fields){output.emit(event,fields);});
+    if(!rpc)rpc=std::make_unique<tfg_identity_probe::ParameterRpc>(domain,[&](const auto&event,const auto&fields){output.emit(event,fields);});
     rpc->poll(std::chrono::duration<double>(now.time_since_epoch()).count());
    }
    if(rpc_mode&&!scene_requested&&counts["/ap/v3/status"]>0&&counts["/rover1/odometry"]>0){

@@ -34,7 +34,7 @@ def verify_backend():
     closing = json.loads(os.environ['TFG_DIAGNOSTIC_CLOSE_TARGET']) if os.environ.get('TFG_DIAGNOSTIC_CLOSE_TARGET') else None
     if closing != lease.get('diagnostic_close_target'):
         raise locks.VehicleBusy('Lifecycle/diagnostic close identity mismatch')
-    expected_boot = lease.get('environment_execution', {}).get('container_boot_id') if lease.get('closing_failed_start') or lease.get('closing_ground_trial') or lease.get('closing_passive_session') or lease.get('closing_diagnostic_session') else None
+    expected_boot = lease.get('environment_execution', {}).get('container_boot_id') if lease.get('closing_failed_start') or lease.get('closing_ground_trial') or lease.get('closing_diagnostic_session') else None
     if os.environ.get('TFG_DIAGNOSTIC_CLOSE_BOOT_ID') != expected_boot:
         raise locks.VehicleBusy('Failed-start close boot fence mismatch')
     expected_passive=lease.get('passive_session_id') if lease.get('passive_session_id') else (lease.get('closing_passive_session') or {}).get('session_id')
@@ -43,6 +43,10 @@ def verify_backend():
     expected_passive_boot=(lease.get('environment_execution') or {}).get('container_boot_id') if expected_passive else None
     if os.environ.get('TFG_PASSIVE_SESSION_BOOT_ID') != expected_passive_boot:
         raise locks.VehicleBusy('Passive lifecycle boot fence mismatch')
+    expected_execution = lease.get('environment_execution') if expected_passive else None
+    raw_execution = os.environ.get('TFG_PASSIVE_SESSION_EXECUTION')
+    if (json.loads(raw_execution) if raw_execution else None) != expected_execution:
+        raise locks.VehicleBusy('Passive lifecycle exact container execution mismatch')
     # Python verifier <- shell backend <- owning Python lifecycle process.
     fields = Path(f"/proc/{os.getppid()}/stat").read_text().rpartition(")")[2].split()
     descriptor = int(os.environ["TFG_LIFECYCLE_FD"])
@@ -81,10 +85,14 @@ def assert_environment_execution(expected):
 def _backend(action, gui, descriptor, process, log_path):
     selected = get_profile(json.loads((locks.LOCK_ROOT / "lifecycle.json").read_text())["profile"])
     lease = json.loads((locks.LOCK_ROOT / "lifecycle.json").read_text())
-    clean = {k:v for k,v in os.environ.items() if k not in {'TFG_DIAGNOSTIC_AGENT','TFG_XRCE_TRACE','TFG_DIAGNOSTIC_CLOSE_TARGET','TFG_DIAGNOSTIC_CLOSE_BOOT_ID','TFG_PASSIVE_SESSION_ID','TFG_PASSIVE_SESSION_BOOT_ID'}}
+    clean = {k:v for k,v in os.environ.items() if k not in {'TFG_DIAGNOSTIC_AGENT','TFG_XRCE_TRACE','TFG_DIAGNOSTIC_CLOSE_TARGET','TFG_DIAGNOSTIC_CLOSE_BOOT_ID','TFG_PASSIVE_SESSION_ID','TFG_PASSIVE_SESSION_BOOT_ID','TFG_PASSIVE_SESSION_EXECUTION','TFG_PASSIVE_SESSION_INIT_TICKS'}}
     env = {**clean, "TFG_SIM_PROFILE": selected.name, "TFG_LIFECYCLE_PROCESS": json.dumps(process),
            "TFG_LIFECYCLE_FD": str(descriptor), "TFG_SIM_GUI": "true" if gui else "false",
            "TFG_LIFECYCLE_RESULT_DIR": str(log_path.parent)}
+    # Host staging runs the helper by filename; resolve its project imports
+    # from this checkout. Container probes keep their captured module sources.
+    if selected.name == "rover_only" and lease.get("passive_session_id"):
+        env["PYTHONPATH"] = str(locks.PROJECT_ROOT)
     if action == "start" and selected.name in {"two_drones_rover", "rover_only"}:
         # Bounded metadata reads, under the existing lifecycle exclusion. A failed
         # identity read cannot be replaced by a container name or a guessed ID.
@@ -97,6 +105,11 @@ def _backend(action, gui, descriptor, process, log_path):
         context = {"lifecycle_id": lease["owner_id"], "profile": selected.name,
                    "environment": identity, "pre_start_state": observed["state"],
                    "launch_sha256": hashlib.sha256((SCRIPTS.parent/"launch"/selected.launch_file).read_bytes()).hexdigest()}
+        if selected.name == 'rover_only':
+            from simulation.ros2_gazebo.scripts.sim_processes import PASSIVE_START_SOURCES
+            context['passive_source_hashes'] = {
+                name: hashlib.sha256((locks.PROJECT_ROOT/name).read_bytes()).hexdigest()
+                for name in PASSIVE_START_SOURCES}
         locks.atomic_json(log_path.parent / "rover_environment_reference.json", context)
         env["TFG_SIM_START_CONTEXT"] = json.dumps(context)
         if action == 'start' and lease.get('diagnostic_agent'):
@@ -110,10 +123,11 @@ def _backend(action, gui, descriptor, process, log_path):
     if lease.get('passive_session_id'):
         env['TFG_PASSIVE_SESSION_ID']=lease['passive_session_id']
         env['TFG_PASSIVE_SESSION_BOOT_ID']=lease['environment_execution']['container_boot_id']
+        env['TFG_PASSIVE_SESSION_EXECUTION']=json.dumps(lease['environment_execution'])
     if action == 'stop' and lease.get('closing_passive_session'):
         env['TFG_PASSIVE_SESSION_ID']=lease['closing_passive_session']['session_id']
         env['TFG_PASSIVE_SESSION_BOOT_ID']=lease['environment_execution']['container_boot_id']
-        env['TFG_DIAGNOSTIC_CLOSE_BOOT_ID'] = lease['environment_execution']['container_boot_id']
+        env['TFG_PASSIVE_SESSION_EXECUTION']=json.dumps(lease['environment_execution'])
     if action == 'stop' and lease.get('diagnostic_close_target'):
         from tools.reconciliation_environment import inspect_environment
         from tools.rover_xrce_trace.selection import check_frozen_descriptor
@@ -226,7 +240,7 @@ START_CLOSE_AUTHORIZATION = 'AUTHORIZE_FAILED_START_CLOSE'
 START_BACKEND_TIMEOUT_S = 180  # _backend() start budget; the launch must begin inside it
 STOP_BACKEND_TIMEOUT_S = 60    # _backend() stop budget
 # Draft policy gate: remain disabled until the exact diff is reviewed and promoted.
-PASSIVE_SCOPE_POLICY_ENABLED = False
+PASSIVE_SCOPE_POLICY_ENABLED = True
 PASSIVE_STOP_GUARD_S = 0.25
 PASSIVE_STOP_GATE_WAIT_S = 5.0
 PASSIVE_STOP_READ_RESERVE_S = 5.0  # lifecycle admission reads and state writes around the backend call
@@ -663,11 +677,33 @@ def _verify_passive_final_inventory(inventory, scope):
 def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_manifest=None,
                   close_owner=None, ground_owner=None, start_close_request=None,
                   passive_scope=None, passive_scope_sha256=None, passive_authorization=None,
-                  passive_session_owner=None):
+                  passive_session_owner=None, passive_stop_recovery=None,
+                  target_container=None, demo_scope=None, demo_authorization=None,
+                  demo_trial=None, demo_parameter_trial=None):
+    if target_container is not None or demo_scope is not None or demo_authorization is not None:
+        from tools import rover_demo_target as demo
+        if target_container not in (None, 'tfg-ardupilot-gazebo', demo.NAME):
+            return {'status':'BLOCKED','success':False,'message':'Unapproved lifecycle destination'}
+        if target_container == demo.NAME:
+            if (profile!='rover_only' or gui is not False or any(v is not None for v in
+                    (diagnostic_agent_manifest,close_owner,ground_owner,start_close_request,passive_scope,
+                     passive_scope_sha256,passive_authorization,passive_session_owner,passive_stop_recovery))):
+                return {'status':'BLOCKED','success':False,'message':'Mixed or unsupported demo lifecycle scope'}
+            # trial/parameter_trial are validated by execute() against the scope; None keeps the passive path.
+            try:return demo.execute(action,demo_scope,demo_authorization,trial=demo_trial,
+                                    parameter_trial=demo_parameter_trial)
+            except (OSError,ValueError,KeyError,TypeError,locks.VehicleBusy,subprocess.SubprocessError) as exc:
+                retained=locks.restriction()
+                status='UNCONFIRMED' if retained and retained.get('target')==demo.NAME else 'BLOCKED'
+                return {'status':status,'success':False,'message':str(exc)}
+        if demo_scope is not None or demo_authorization is not None:
+            return {'status':'BLOCKED','success':False,'message':'Demo authorization cannot target original container'}
     if action not in {"start", "stop", "restart"} or type(gui) is not bool:
         return {"success": False, "status": "ERROR", "message": "Invalid action or GUI mode"}
     try:
         selected = get_profile(profile)  # before mutex files, leases or subprocesses
+        if passive_stop_recovery is not None and (action!='stop' or selected.name!='rover_only' or close_owner is not None or ground_owner is not None or start_close_request is not None):
+            raise ValueError('Recovery authorizes only the exact passive STOP')
         passive_args=(passive_scope is not None or passive_scope_sha256 is not None or passive_authorization is not None
                       or passive_session_owner is not None)
         if selected.name=='rover_only' and action=='restart':
@@ -745,7 +781,10 @@ def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_ma
                 if len(active_passive)!=1 or active_passive[0].get('session_id')!=passive_session_owner:
                     raise locks.VehicleBusy('STOP owner does not name the unique active passive session')
                 passive_context=active_passive[0]
-                if passive_context.get('state')!='STARTED':
+                if passive_stop_recovery is not None:
+                    from tools.rover_passive_stop_recovery import validate_locked
+                    validate_locked(passive_stop_recovery, passive_session_owner, passive_context, barrier)
+                elif passive_context.get('state')!='STARTED':
                     raise locks.VehicleBusy('Passive session is not confirmed STARTED; no STOP replay')
                 execution_reference=passive_context.get('environment_execution')
                 if not isinstance(execution_reference,dict):
@@ -766,7 +805,7 @@ def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_ma
                 if start_scope['profile'] != selected.name:
                     raise locks.VehicleBusy('Failed-start close profile differs from the reviewed scope')
                 execution_reference = start_scope['environment_execution']
-            elif barrier is not None:
+            elif barrier is not None and passive_stop_recovery is None:
                 raise locks.VehicleBusy("Flight/lifecycle/reconciliation restriction remains; no simulator recovery")
             if diagnostic_stop:
                 if selected.name!='two_drones_rover':
@@ -845,6 +884,9 @@ def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_ma
                 record['closing_diagnostic_session'] = True
             if action == 'stop' and target and target.get('state') != 'CLOSED':
                 record['diagnostic_close_target'] = target['descriptor']
+            if passive_stop_recovery is not None:
+                record['recovering_passive_stop']={'previous_operation':barrier,'scope':passive_stop_recovery['scope'],
+                    'authorization_sha256':hashlib.sha256(passive_stop_recovery['authorization'].encode()).hexdigest()}
             locks.atomic_json(locks.LOCK_ROOT / "lifecycle.json", record)
             locks.atomic_json(root / "operation.json", record)
             passive_state_path=None
@@ -892,7 +934,7 @@ def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_ma
                 if passive_context and action=='stop':
                     stop_monotonic=time.monotonic()
                     from tools.rover_passive_scope import remaining_session_seconds
-                    remaining=remaining_session_seconds(passive_context,current_host_boot_id=locks.process_identity()['boot_id'],
+                    remaining=remaining_session_seconds(barrier['closing_passive_session'] if passive_stop_recovery is not None else passive_context,current_host_boot_id=locks.process_identity()['boot_id'],
                                                         now_monotonic=stop_monotonic)
                     record['passive_session_timing']={'started_host_monotonic_s':passive_context['started_host_monotonic_s'],
                         'stopped_host_monotonic_s':stop_monotonic,
@@ -1198,9 +1240,315 @@ def run_passive_sequence(scope, scope_sha256, authorization, operations, *, gui=
         "failures":failures,"session_state":state.get("state"),"movement_authorized":False}
 
 
+PRELAUNCH_CLOSE_TTL_S = 300
+PRELAUNCH_CLOSE_KIND = 'START_UNCONFIRMED_PRE_LAUNCH'
+PARTIAL_DEPLOYMENT_CLOSE_KIND = 'START_UNCONFIRMED_PARTIAL_DEPLOYMENT'
+# These reviewed readers fail synchronously at their top-level import, before
+# stage-passive-start can copy anything or the shell can reach Docker exec.
+# Other source revisions/failure classes require their own proof, not a waiver.
+PRELAUNCH_IMPORT_READERS = {
+    'simulation/ros2_gazebo/scripts/start_sim_backend.sh': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4',
+    'simulation/ros2_gazebo/scripts/sim_processes.py': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d',
+}
+
+
+def _prelaunch_bytes(path):
+    before=os.lstat(path)
+    if not stat.S_ISREG(before.st_mode) or before.st_size>2*1024*1024:
+        raise locks.VehicleBusy('Unsafe prelaunch evidence')
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+        raw=f.read(2*1024*1024+1);during=os.fstat(f.fileno())
+    after=os.lstat(path)
+    identity=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+    if identity(before)!=identity(during) or identity(before)!=identity(after) or len(raw)!=before.st_size:
+        raise locks.VehicleBusy('Prelaunch evidence changed during read')
+    return raw
+
+
+def _prelaunch_import_proof(raw, reference):
+    helper=SCRIPTS/'sim_processes.py'
+    expected=(f'Traceback (most recent call last):\n  File "{helper}", line 24, in <module>\n'
+        "    from tools.simulation_profiles import get_profile\nModuleNotFoundError: No module named 'tools'\n\n"
+        'During handling of the above exception, another exception occurred:\n\n'
+        f'Traceback (most recent call last):\n  File "{helper}", line 29, in <module>\n'
+        "    from tfg_simulation_profiles import get_profile\nModuleNotFoundError: No module named 'tfg_simulation_profiles'\n").encode()
+    if any(reference['passive_source_hashes'].get(n)!=sha for n,sha in PRELAUNCH_IMPORT_READERS.items()):
+        raise locks.VehicleBusy('No qualified synchronous prelaunch failure proof')
+    if raw==expected:return PRELAUNCH_CLOSE_KIND
+    partial=("========================================\n TFG - Start Drone Simulation\n========================================\n\n"
+        "[2/6] Stopping previous simulation processes...\n      Waiting for expected SITL ports [5780] to be released...\n"
+        "      SITL ports are free.\n[3/6] Preparing scoped Gazebo resource lookup (no model rewriting)...\n"
+        "[4/6] Updating launch file inside Docker...\n[5/6] Starting Gazebo + ArduPilot...\n"
+        'Traceback (most recent call last):\n  File "<string>", line 19, in <module>\n'
+        '  File "/usr/lib/python3.10/pathlib.py", line 1143, in write_bytes\n    with self.open(mode=\'wb\') as f:\n'
+        '  File "/usr/lib/python3.10/pathlib.py", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\n'
+        "PermissionError: [Errno 13] Permission denied: '/tmp/tfg_sim_processes.py'\n").encode()
+    if raw==partial:return PARTIAL_DEPLOYMENT_CLOSE_KIND
+    raise locks.VehicleBusy('No qualified synchronous prelaunch failure proof')
+
+
+def _partial_deployment_files(original,reference):
+    """Read-only receipt for the exact V2 write failure, not generic absence."""
+    from tools import recovery_environment as prep
+    baseline_path=locks.PROJECT_ROOT/'evaluation/rover_passive_start_permission_2026_11_22/diagnosis.json'
+    baseline_raw=_prelaunch_bytes(baseline_path);baseline=json.loads(baseline_raw)
+    if baseline['session_id']!=original['owner_id']:raise locks.VehicleBusy('Partial deployment evidence owner differs')
+    selected=get_profile('rover_only');package=selected.launch_package;filename=selected.launch_file
+    launches=[f'/root/ardu_ws/src/ardupilot_gz/{package}/launch/{filename}',
+              f'/root/ardu_ws/install/{package}/share/{package}/launch/{filename}']
+    paths=launches+['/tmp/tfg_sim_processes.py','/tmp/tfg_simulation_profiles.py']
+    code=r'''import os,sys,json,stat,hashlib
+from pathlib import Path
+files={}
+for name in json.loads(sys.argv[1]):
+ before=os.lstat(name)
+ if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size>2097152:raise ValueError('Unsafe deployed artifact')
+ with os.fdopen(os.open(name,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+  raw=f.read(2097153);during=os.fstat(f.fileno())
+ after=os.lstat(name);key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_uid,s.st_gid,s.st_mode)
+ if key(before)!=key(during) or key(before)!=key(after) or len(raw)!=before.st_size:raise ValueError('Changing deployed artifact')
+ files[name]={'sha256':hashlib.sha256(raw).hexdigest(),'bytes_hex':raw.hex(),'uid':before.st_uid,'gid':before.st_gid,
+  'mode':oct(before.st_mode),'inode':before.st_ino,'device':before.st_dev,'symlink':False,'mtime_ns':before.st_mtime_ns}
+print(json.dumps({'files':files,'euid':os.geteuid(),'protected_regular':Path('/proc/sys/fs/protected_regular').read_text().strip()}))
+'''
+    execution=original['environment_execution'];assert_environment_execution(execution)
+    d=prep.Docker();cid=execution['persistent_identity']['container_id'];before=d.metadata(cid)
+    value=d._json(['exec',cid,'python3','-I','-S','-B','-c',code,json.dumps(paths)])
+    if value['euid']!=0 or value['protected_regular']!='2' or set(value['files'])!=set(paths):
+        raise locks.VehicleBusy('Partial deployment permission context differs')
+    for name in paths[2:]:
+        retained=baseline['permissions']['paths'][name]
+        if any(value['files'][name][k]!=v for k,v in retained.items()):
+            raise locks.VehicleBusy('Historical shared helper changed since failure')
+    if any(hashlib.sha256(bytes.fromhex(row['bytes_hex'])).hexdigest()!=row['sha256'] for row in value['files'].values()):
+        raise locks.VehicleBusy('Partial deployment bytes/hash contract differs')
+    started=_wall(original['started_at'])
+    retained_owner=baseline['permissions']['paths']['/tmp/tfg_sim_processes.py']['uid']
+    for name in launches:
+        row=value['files'][name]
+        # V2 overwrote existing launch files without changing their original
+        # project uid. Validate root or the recorded project owner, never chown.
+        if (row['sha256']!=reference['launch_sha256'] or row['uid'] not in {value['euid'],retained_owner}
+                or not started-2<=row['mtime_ns']/1e9<=started+START_BACKEND_TIMEOUT_S+2):
+            raise locks.VehicleBusy('Partially deployed launch integrity/window differs')
+    if d._json(['inspect','--format','{{json .ExecIDs}}',cid]) not in (None,[]) or d.metadata(cid)!=before:
+        raise locks.VehicleBusy('Partial deployment observation/execution uncertain')
+    assert_environment_execution(execution)
+    return {'stage':'DEPLOYMENT_FAILED_BEFORE_PROCESS_START','retained':value,
+            'baseline_sha256':hashlib.sha256(baseline_raw).hexdigest()}
+
+
+def _prelaunch_host_workers(owner):
+    found=host_role_processes()
+    original=_read_protected_record(locks.LOCK_ROOT.parent/'simulation_lifecycle'/owner/'operation.json',
+                                    'original prelaunch operation')['process']
+    for p in Path('/proc').iterdir():
+        if not p.name.isdigit() or int(p.name)==os.getpid():continue
+        try:
+            if p.stat().st_uid!=os.getuid():continue # original backend inherits this host uid
+            args=[v.decode() for v in (p/'cmdline').read_bytes().split(b'\0') if v]
+            identity=locks.process_identity(int(p.name))
+            if identity is None:raise locks.VehicleBusy('Host identity disappeared/unknown during prelaunch read')
+            if {'start_sim_backend.sh','stop_sim_backend.sh','sim_processes.py'} & {Path(a).name for a in args}:
+                found.append(identity);continue
+            # A stable process older than the invoking Python cannot be a child
+            # of its synchronous backend. Do not require access to unrelated
+            # systemd/credential-service environments. Known project roles above
+            # remain blockers regardless of age; PID reuse is never inferred away.
+            if (identity['boot_id']==original['boot_id'] and identity['start_ticks']<original['start_ticks']
+                    and locks.process_identity(int(p.name))==identity):continue
+            env=(p/'environ').read_bytes().split(b'\0')
+            if locks.process_identity(int(p.name))!=identity:raise locks.VehicleBusy('Host PID generation changed')
+            if f'TFG_PASSIVE_SESSION_ID={owner}'.encode() in env:found.append(identity)
+        except (FileNotFoundError,ProcessLookupError):continue
+    return found # permission/decoding failures propagate as UNKNOWN
+
+
+def _prelaunch_environment(execution):
+    from tools import recovery_environment as prep
+    assert_environment_execution(execution)
+    d=prep.Docker();cid=execution['persistent_identity']['container_id'];before=d.metadata(cid)
+    if d._json(['inspect','--format','{{json .ExecIDs}}',cid]) not in (None,[]):
+        raise locks.VehicleBusy('Pending Docker execution; prelaunch effects uncertain')
+    inventory=d.inventory(cid);roles=prep._validate_inventory(inventory)
+    if sorted(p['role'] for p in roles)!=['CONTAINER_INIT','READ_ONLY_OBSERVER']:
+        raise locks.VehicleBusy('Container not completely idle')
+    # Do not import mutable project helpers to inspect retained container files.
+    records=d._json(['exec',cid,'python3','-I','-S','-B','-c',r'''
+import json,os,stat
+files={}
+for path in ('/tmp/tfg_demo.processes.json','/tmp/tfg_demo.pid','/tmp/tfg_demo.diagnostic.json'):
+ try:before=os.lstat(path)
+ except FileNotFoundError:continue
+ if not stat.S_ISREG(before.st_mode) or before.st_size>2097152:raise ValueError('Unsafe retained state')
+ with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+  raw=f.read(2097153);during=os.fstat(f.fileno())
+ after=os.lstat(path)
+ key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+ if key(before)!=key(during) or key(before)!=key(after) or len(raw)!=before.st_size:raise ValueError('Changing retained state')
+ files[path]=raw.decode()
+print(json.dumps(files))
+'''])
+    target=protected_session_state()['diagnostic']
+    from tools.rover_xrce_trace.session_precheck import _recorded
+    if (set(records)!={'/tmp/tfg_demo.diagnostic.json'}
+            or not target or target['state']!='CLOSED'
+            or _recorded(json.loads(records['/tmp/tfg_demo.diagnostic.json']))!=target['descriptor']):
+        raise locks.VehicleBusy('Unexpected container state or partial launch effects')
+    if (d._json(['inspect','--format','{{json .ExecIDs}}',cid]) not in (None,[])
+            or d.metadata(cid)!=before or inventory['boot_id']!=execution['container_boot_id']):
+        raise locks.VehicleBusy('Pending execution or container changed')
+    assert_environment_execution(execution)
+    return {'metadata_sha256':prep.digest(before),'boot_id':inventory['boot_id'],
+            'init_ticks':inventory['init_ticks'],'pid_namespace':inventory['pid_namespace'],
+            'idle_processes':[p for p in roles if p['role']=='CONTAINER_INIT'],
+            'state_files_sha256':prep.digest(records)}
+
+
+def _prelaunch_snapshot(owner):
+    if str(UUID(owner))!=owner:raise locks.VehicleBusy('Canonical prelaunch owner required')
+    root=locks.LOCK_ROOT.parent/'simulation_lifecycle'/owner
+    if not _real_directory(root.parent,'lifecycle registry') or not _real_directory(root,'original lifecycle'):
+        raise locks.VehicleBusy('Original lifecycle directory absent/unsafe')
+    lease_path=locks.LOCK_ROOT/'lifecycle.json'
+    lease=_read_protected_record(lease_path,'prelaunch lease');session=_read_passive_session(owner)
+    if (not lease or lease.get('owner_id')!=owner or lease.get('passive_session_id')!=owner
+            or lease.get('state')!='UNCONFIRMED' or lease.get('action')!='start'
+            or lease.get('profile')!='rover_only' or lease.get('movement_authorized') is not False
+            or lease.get('error')!='RuntimeError: start backend returned 1; inspect before another lifecycle'
+            or session['state']!='UNCONFIRMED' or session['phase_journal']['receipts']!=[]
+            or session['scope']!=lease['passive_scope'] or session['scope_sha256']!=lease['passive_scope_sha256']
+            or session['start_operation']!=str(root/'operation.json')
+            or session['environment_execution']!=lease['environment_execution']):
+        raise locks.VehicleBusy('Not this passive prelaunch UNCONFIRMED attempt')
+    protected=protected_session_state()
+    if protected['passive_open']!=[session] or (protected['diagnostic'] and protected['diagnostic']['state']!='CLOSED'):
+        raise locks.VehicleBusy('Other protected session present')
+    names=_list_protected_dir(locks.LOCK_ROOT,'prelaunch lock registry') or ()
+    if {n for n in names if n.endswith(('.json','.tmp'))}!={'lifecycle.json'}:
+        raise locks.VehicleBusy('Other/unknown reservation present')
+    if (lease['process']['boot_id']!=locks.process_identity()['boot_id'] or
+            locks.process_identity(lease['process']['pid']) is not None or _prelaunch_host_workers(owner)):
+        raise locks.VehicleBusy('Original owner alive/reused or backend effects pending/unknown')
+    claim_path=PASSIVE_SCOPE_CLAIM_ROOT/(lease['passive_scope_sha256']+'.json')
+    paths=[lease_path,root/'operation.json',root/'rover_environment_reference.json',root/'backend.log',
+           _passive_session_path(owner),claim_path,locks.LOCK_ROOT.parent/'diagnostic_agent_session.json']
+    originals={str(p):_prelaunch_bytes(p).hex() for p in paths}
+    if (bytes.fromhex(originals[str(lease_path)])!=bytes.fromhex(originals[str(root/'operation.json')])
+            or json.loads(bytes.fromhex(originals[str(lease_path)]))!=lease
+            or json.loads(bytes.fromhex(originals[str(_passive_session_path(owner))]))!=session):
+        raise locks.VehicleBusy('Original operation and reservation differ')
+    reference=json.loads(bytes.fromhex(originals[str(root/'rover_environment_reference.json')]))
+    kind=_prelaunch_import_proof(bytes.fromhex(originals[str(root/'backend.log')]),reference)
+    from simulation.ros2_gazebo.scripts.sim_processes import PASSIVE_START_SOURCES
+    if set(reference['passive_source_hashes'])!=set(PASSIVE_START_SOURCES):
+        raise locks.VehicleBusy('Unexpected original staging source set')
+    from tools.rover_passive_scope import scope_sha256,authorization_text
+    claim=json.loads(bytes.fromhex(originals[str(claim_path)]));sha=scope_sha256(lease['passive_scope'])
+    declaration=authorization_text(lease['passive_scope']['operator_id'],sha)
+    if (sha!=lease['passive_scope_sha256'] or claim!=lease['passive_claim'] or claim['state']!='CONSUMED'
+            or claim['lifecycle_owner']!=owner or claim['scope_sha256']!=sha
+            or claim['authorization_sha256']!=hashlib.sha256(declaration.encode()).hexdigest()
+            or reference['lifecycle_id']!=owner or reference['profile']!='rover_only'
+            or reference['environment']!=lease['environment_execution']['persistent_identity']
+            or reference['pre_start_state']['StartedAt']!=lease['environment_execution']['container_started_at']):
+        raise locks.VehicleBusy('Original claim/reference identity differs')
+    sources={}
+    for name,expected in reference['passive_source_hashes'].items():
+        current=hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/name)).hexdigest();sources[name]=current
+        if current!=expected:
+            # The classified failure ran the preserved V2 sources, not today's
+            # private-deployment revision. Bind both revisions without rewriting either.
+            archive='tools/rover_xrce_trace/reader_compat/process_readers_v2/'+Path(name).name
+            if (name not in PRELAUNCH_IMPORT_READERS or expected!=PRELAUNCH_IMPORT_READERS[name]
+                    or hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/archive)).hexdigest()!=expected):
+                raise locks.VehicleBusy('Original launch inputs changed without exact archived revision')
+            sources[archive]=expected
+    for name in ('tools/simulation_lifecycle.py','tools/recovery_environment.py','tools/vehicle_execution_lock.py',
+                 'tools/rover_xrce_trace/session_precheck.py'):
+        sources[name]=hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/name)).hexdigest()
+    environment=_prelaunch_environment(lease['environment_execution'])
+    partial=_partial_deployment_files(lease,reference) if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND else None
+    if _prelaunch_host_workers(owner) or any(_prelaunch_bytes(Path(p)).hex()!=raw for p,raw in originals.items()):
+        raise locks.VehicleBusy('Original records or pending host effects changed')
+    return {'kind':kind,'owner_id':owner,'originals':originals,'sources':sources,
+            'environment':environment,'partial_deployment':partial,'host_boot_id':locks.process_identity()['boot_id']}
+
+
+def prelaunch_close_authorization(scope):
+    sha=hashlib.sha256(json.dumps(scope,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+    return f'AUTHORIZE_PRELAUNCH_START_CLOSE {scope["operator_id"]} {scope["snapshot"]["owner_id"]} {sha}'
+
+
+def inspect_prelaunch_close(owner,operator):
+    with (locks.file_mutex(locks.LOCK_ROOT/'v1.execution.lock',blocking=False),
+          locks.file_mutex(locks.LOCK_ROOT/'registry.lock',blocking=False)):
+        if not operator or any(c.isspace() for c in operator):raise locks.VehicleBusy('Operator required')
+        snapshot=_prelaunch_snapshot(owner)
+        scope={'schema':'tfg.prelaunch-start-close/1','operator_id':operator,'created_monotonic':time.monotonic(),
+               'max_age_s':PRELAUNCH_CLOSE_TTL_S,'snapshot':snapshot}
+    return {'status':'ELIGIBLE','scope':scope,'required_authorization':prelaunch_close_authorization(scope)}
+
+
+def close_prelaunch(scope,authorization):
+    """Explicit zero-signal closure, using the existing lifecycle mutexes/audit."""
+    try:
+        with (locks.file_mutex(locks.LOCK_ROOT/'v1.execution.lock',blocking=False),
+              locks.file_mutex(locks.LOCK_ROOT/'registry.lock',blocking=False)):
+            def fresh():
+                if (set(scope)!={'schema','operator_id','created_monotonic','max_age_s','snapshot'}
+                        or scope['schema']!='tfg.prelaunch-start-close/1' or scope['max_age_s']!=PRELAUNCH_CLOSE_TTL_S
+                        or type(scope['created_monotonic']) not in (int,float)
+                        or not 0<=time.monotonic()-scope['created_monotonic']<=PRELAUNCH_CLOSE_TTL_S
+                        or authorization!=prelaunch_close_authorization(scope)):
+                    raise locks.VehicleBusy('Exact unexpired prelaunch-close authorization required')
+            fresh();owner=scope['snapshot']['owner_id']
+            if _prelaunch_snapshot(owner)!=scope['snapshot']:raise locks.VehicleBusy('Prelaunch close scope changed')
+            fresh()
+            original=locks.LOCK_ROOT.parent/'simulation_lifecycle'/owner
+            claim=original/'prelaunch-close-claim';claim.mkdir(mode=0o700) # one-shot, even after uncertainty
+            closing_id=str(uuid4());root=original.parent/closing_id;root.mkdir(mode=0o700)
+            lease=locks.LOCK_ROOT/'lifecycle.json';record={'kind':'SIMULATION_LIFECYCLE','owner_id':closing_id,
+                'state':'EXECUTING','action':'close_prelaunch','profile':'rover_only','original_start_owner':owner,
+                'scope':scope,'authorization':authorization,'process':locks.process_identity(),'movement_authorized':False}
+            try:
+                locks.atomic_json(root/'operation.json',record) # includes all original bytes, including consumed claim
+                # Revalidate after the durable intent, before changing protected state.
+                if _prelaunch_snapshot(owner)!=scope['snapshot']:raise locks.VehicleBusy('Prelaunch proof changed before commit')
+                fresh();locks.atomic_json(lease,record)
+                session=_read_passive_session(owner)
+                kind=scope['snapshot']['kind']
+                closed={**session,'state':'CLOSED_INCOMPLETE','prelaunch_outcome':kind,
+                        'prelaunch_close_operation':str(root/'operation.json'),'updated_at':locks.utc_now()}
+                locks.atomic_json(_passive_session_path(owner),closed)
+                execution=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'operation.json')]))['environment_execution']
+                if (_prelaunch_environment(execution)!=scope['snapshot']['environment']
+                        or _read_protected_record(lease,'prelaunch closing lease')!=record
+                        or _read_passive_session(owner)!=closed):raise locks.VehicleBusy('Closure state/environment uncertain')
+                if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND:
+                    original_record=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'operation.json')]))
+                    reference=json.loads(bytes.fromhex(scope['snapshot']['originals'][str(original/'rover_environment_reference.json')]))
+                    if _partial_deployment_files(original_record,reference)!=scope['snapshot']['partial_deployment']:
+                        raise locks.VehicleBusy('Retained deployment changed during closure')
+                complete={**record,'state':'FINISHED','outcome':kind,'signals_sent':0,
+                          'closed_session_state':'CLOSED_INCOMPLETE','finished_at':locks.utc_now()}
+                locks.atomic_json(root/'operation.json',complete)
+                lease.unlink() # only this verified closing operation; never an arbitrary lock
+                return {'success':True,'status':'CLOSED_PARTIAL_DEPLOYMENT' if kind==PARTIAL_DEPLOYMENT_CLOSE_KIND else 'CLOSED_PRE_LAUNCH','operation_path':str(root/'operation.json'),
+                        'owner_id':owner,'signals_sent':0,'movement_authorized':False}
+            except BaseException as exc:
+                uncertain={**record,'state':'UNCONFIRMED','error':str(exc)}
+                locks.atomic_json(root/'operation.json',uncertain)
+                if _read_protected_record(lease,'prelaunch lease')==record:locks.atomic_json(lease,uncertain)
+                if isinstance(exc,(KeyboardInterrupt,SystemExit)):raise
+                return {'success':False,'status':'UNCONFIRMED','reason':str(exc),'retry_allowed':False}
+    except (OSError,ValueError,KeyError,TypeError,locks.VehicleBusy,subprocess.SubprocessError) as exc:
+        return {'success':False,'status':'BLOCKED','reason':str(exc),'retry_allowed':False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("start", "stop", "restart", "verify", "inspect-start-close"))
+    parser.add_argument("action", choices=("start", "stop", "restart", "verify", "inspect-start-close", "inspect-prelaunch-close", "close-prelaunch"))
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--profile", default="two_drones")
     parser.add_argument('--diagnostic-agent-manifest', type=Path,
@@ -1211,7 +1559,16 @@ def main():
     parser.add_argument('--authorization', help='Exact operator declaration for that scope')
     parser.add_argument('--passive-scope-file', type=Path, help='Exact versioned passive rover scope JSON')
     parser.add_argument('--passive-session-owner', help='Same-session owner UUID required for protected rover_only STOP')
+    parser.add_argument('--prelaunch-scope-file',type=Path)
+    parser.add_argument('--operator-id')
     args = parser.parse_args()
+    if args.action=='inspect-prelaunch-close':
+        result=inspect_prelaunch_close(args.start_close_owner,args.operator_id)
+        print(json.dumps(result));return 0
+    if args.action=='close-prelaunch':
+        if not args.prelaunch_scope_file:parser.error('Prelaunch scope file required')
+        result=close_prelaunch(json.loads(args.prelaunch_scope_file.read_text()),args.authorization)
+        print(json.dumps(result));return 0 if result['success'] else 1
     if args.action == "verify":
         get_profile(args.profile)
         verify_backend()

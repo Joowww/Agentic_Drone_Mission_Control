@@ -1,0 +1,431 @@
+--- a/simulation/ros2_gazebo/scripts/stop_sim_backend.sh
++++ b/simulation/ros2_gazebo/scripts/stop_sim_backend.sh
+@@ -60,6 +60,7 @@
+  "environment":json.loads(os.environ["TFG_PASSIVE_SESSION_EXECUTION"])["persistent_identity"],
+  "passive_source_hashes":{name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in PASSIVE_START_SOURCES}}))')"
+     export TFG_SIM_START_CONTEXT
++    PASSIVE_ENV+=(-e "TFG_SIM_START_CONTEXT=$TFG_SIM_START_CONTEXT")
+     STOP_SOURCE_SHA="$("$PROJECT_DIR/.venv/bin/python" -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$SCRIPT_DIR/stop_sim_backend.sh")"
+     PASSIVE_SOURCE_DIR="$(mktemp -d /tmp/tfg-passive-stop.XXXXXXXX)"
+     trap 'rm -rf -- "$PASSIVE_SOURCE_DIR"' EXIT
+--- a/tools/simulation_lifecycle.py
++++ b/tools/simulation_lifecycle.py
+@@ -677,11 +677,13 @@
+ def run_lifecycle(action, *, gui=True, profile="two_drones", diagnostic_agent_manifest=None,
+                   close_owner=None, ground_owner=None, start_close_request=None,
+                   passive_scope=None, passive_scope_sha256=None, passive_authorization=None,
+-                  passive_session_owner=None):
++                  passive_session_owner=None, passive_stop_recovery=None):
+     if action not in {"start", "stop", "restart"} or type(gui) is not bool:
+         return {"success": False, "status": "ERROR", "message": "Invalid action or GUI mode"}
+     try:
+         selected = get_profile(profile)  # before mutex files, leases or subprocesses
++        if passive_stop_recovery is not None and (action!='stop' or selected.name!='rover_only' or close_owner is not None or ground_owner is not None or start_close_request is not None):
++            raise ValueError('Recovery authorizes only the exact passive STOP')
+         passive_args=(passive_scope is not None or passive_scope_sha256 is not None or passive_authorization is not None
+                       or passive_session_owner is not None)
+         if selected.name=='rover_only' and action=='restart':
+@@ -759,7 +761,10 @@
+                 if len(active_passive)!=1 or active_passive[0].get('session_id')!=passive_session_owner:
+                     raise locks.VehicleBusy('STOP owner does not name the unique active passive session')
+                 passive_context=active_passive[0]
+-                if passive_context.get('state')!='STARTED':
++                if passive_stop_recovery is not None:
++                    from tools.rover_passive_stop_recovery import validate_locked
++                    validate_locked(passive_stop_recovery, passive_session_owner, passive_context, barrier)
++                elif passive_context.get('state')!='STARTED':
+                     raise locks.VehicleBusy('Passive session is not confirmed STARTED; no STOP replay')
+                 execution_reference=passive_context.get('environment_execution')
+                 if not isinstance(execution_reference,dict):
+@@ -780,7 +785,7 @@
+                 if start_scope['profile'] != selected.name:
+                     raise locks.VehicleBusy('Failed-start close profile differs from the reviewed scope')
+                 execution_reference = start_scope['environment_execution']
+-            elif barrier is not None:
++            elif barrier is not None and passive_stop_recovery is None:
+                 raise locks.VehicleBusy("Flight/lifecycle/reconciliation restriction remains; no simulator recovery")
+             if diagnostic_stop:
+                 if selected.name!='two_drones_rover':
+@@ -859,6 +864,9 @@
+                 record['closing_diagnostic_session'] = True
+             if action == 'stop' and target and target.get('state') != 'CLOSED':
+                 record['diagnostic_close_target'] = target['descriptor']
++            if passive_stop_recovery is not None:
++                record['recovering_passive_stop']={'previous_operation':barrier,'scope':passive_stop_recovery['scope'],
++                    'authorization_sha256':hashlib.sha256(passive_stop_recovery['authorization'].encode()).hexdigest()}
+             locks.atomic_json(locks.LOCK_ROOT / "lifecycle.json", record)
+             locks.atomic_json(root / "operation.json", record)
+             passive_state_path=None
+@@ -906,7 +914,7 @@
+                 if passive_context and action=='stop':
+                     stop_monotonic=time.monotonic()
+                     from tools.rover_passive_scope import remaining_session_seconds
+-                    remaining=remaining_session_seconds(passive_context,current_host_boot_id=locks.process_identity()['boot_id'],
++                    remaining=remaining_session_seconds(barrier['closing_passive_session'] if passive_stop_recovery is not None else passive_context,current_host_boot_id=locks.process_identity()['boot_id'],
+                                                         now_monotonic=stop_monotonic)
+                     record['passive_session_timing']={'started_host_monotonic_s':passive_context['started_host_monotonic_s'],
+                         'stopped_host_monotonic_s':stop_monotonic,
+--- /dev/null
++++ b/tools/rover_passive_stop_recovery.py
+@@ -0,0 +1,184 @@
++"""Explicit recovery of a passive STOP rejected by its missing deployment context.
++
++Preparation is read only. Execution remains inside the existing lifecycle locks,
++lease, exact-session reader, selective shutdown and final inventory path.
++"""
++from datetime import datetime, timedelta, timezone
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++import time
++from uuid import UUID
++
++from tools import simulation_lifecycle as life
++
++PREFIX = 'AUTHORIZE_PASSIVE_STOP_RECOVERY'
++TTL_S = life.PRELAUNCH_CLOSE_TTL_S
++
++
++def digest(value):
++    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
++
++
++def authorization(scope):
++    return f'{PREFIX} {scope["operator_id"]} {scope["session_id"]} {digest(scope)}'
++
++
++def _read(path):
++    return life._prelaunch_bytes(Path(path))
++
++
++def snapshot_locked(owner):
++    """Called under both lifecycle mutexes; never signals or mutates a reservation."""
++    from simulation.ros2_gazebo.scripts import sim_processes as reader
++    if str(UUID(owner)) != owner:
++        raise life.locks.VehicleBusy('Canonical session owner required')
++    protected = life.protected_session_state()
++    active = protected['passive_open']
++    if len(active) != 1 or active[0]['session_id'] != owner or active[0]['state'] != 'UNCONFIRMED':
++        raise life.locks.VehicleBusy('Not the unique uncertain passive session')
++    session = active[0]
++    barrier = life.locks.restriction()
++    if (not barrier or barrier.get('kind') != 'SIMULATION_LIFECYCLE'
++            or barrier.get('action') != 'stop' or barrier.get('state') != 'UNCONFIRMED'
++            or barrier.get('profile') != 'rover_only' or barrier.get('passive_session_id') != owner
++            or barrier.get('error') != 'RuntimeError: stop backend returned 1; inspect before another lifecycle'
++            or barrier.get('closing_passive_session', {}).get('state') != 'STARTED'
++            or life.locks.identity_alive(barrier.get('process'))):
++        raise life.locks.VehicleBusy('Not the terminated context-failure STOP')
++    root = life.locks.LOCK_ROOT.parent / 'simulation_lifecycle'
++    start_path = root / owner / 'operation.json'
++    stop_path = root / barrier['owner_id'] / 'operation.json'
++    if session.get('start_operation') != str(start_path) or session.get('stop_operation') != str(stop_path):
++        raise life.locks.VehicleBusy('Original operation association differs')
++    paths = [life._passive_session_path(owner), life.locks.LOCK_ROOT/'lifecycle.json',
++             start_path, stop_path, root/owner/'rover_environment_reference.json',
++             root/barrier['owner_id']/'backend.log',
++             life.PASSIVE_SCOPE_CLAIM_ROOT/(session['scope_sha256']+'.json')]
++    raw = {str(p): _read(p) for p in paths}
++    start = json.loads(raw[str(start_path)])
++    reference = json.loads(raw[str(root/owner/'rover_environment_reference.json')])
++    if (json.loads(raw[str(life.locks.LOCK_ROOT/'lifecycle.json')]) != barrier
++            or json.loads(raw[str(life._passive_session_path(owner))]) != session
++            or json.loads(raw[str(life.PASSIVE_SCOPE_CLAIM_ROOT/(session['scope_sha256']+'.json'))]) != start.get('passive_claim')
++            or session.get('scope') != start.get('passive_scope')
++            or json.loads(raw[str(stop_path)]) != barrier or start.get('state') != 'FINISHED'
++            or start.get('action') != 'start' or start.get('owner_id') != owner
++            or start.get('passive_scope_sha256') != session['scope_sha256']
++            or start.get('environment_execution') != session['environment_execution']
++            or barrier.get('environment_execution') != session['environment_execution']
++            or reference.get('lifecycle_id') != owner or reference.get('profile') != 'rover_only'
++            or reference.get('environment') != session['environment_execution']['persistent_identity']):
++        raise life.locks.VehicleBusy('Original START/STOP context differs')
++    log = raw[str(root/barrier['owner_id']/'backend.log')].decode()
++    if (not log.startswith('Traceback (most recent call last):\n')
++            or not log.endswith("KeyError: 'TFG_SIM_START_CONTEXT'\n")
++            or 'in verify_passive_stop\n' not in log or 'in verify_private_deployment\n' not in log
++            or 'shutdown' in log or log.count('Traceback') != 1):
++        raise life.locks.VehicleBusy('STOP failure not proven to precede shutdown')
++    names = life._list_protected_dir(life.locks.LOCK_ROOT, 'STOP recovery registry') or ()
++    if {n for n in names if n.endswith(('.json','.tmp'))} != {'lifecycle.json'}:
++        raise life.locks.VehicleBusy('Other/unknown reservation present')
++    if ((protected['diagnostic'] and protected['diagnostic'].get('state') != 'CLOSED')
++            or (life.locks.LOCK_ROOT/'reconciliation.json').exists()
++            or any(life.locks.restriction(v) is not None for v in life.locks.RESERVATION_INTERFACES)
++            or life.locks.sequence_restriction() is not None or life.host_role_processes()):
++        raise life.locks.VehicleBusy('Other restriction or host execution present')
++    source_names = (*reader.PASSIVE_START_SOURCES,
++                    'simulation/ros2_gazebo/scripts/stop_sim_backend.sh',
++                    'tools/simulation_lifecycle.py', 'tools/rover_passive_stop_recovery.py')
++    sources = {n: _read(life.locks.PROJECT_ROOT/n) for n in source_names}
++    hashes = {n: hashlib.sha256(b).hexdigest() for n,b in sources.items()}
++    if reference.get('passive_source_hashes') != {n:hashes[n] for n in reader.PASSIVE_START_SOURCES}:
++        raise life.locks.VehicleBusy('Current readers differ from the actual START capture')
++    execution = session['environment_execution']
++    life.assert_environment_execution(execution)
++    env = {'TFG_SIM_PROFILE':'rover_only', 'TFG_PASSIVE_SESSION_ID':owner,
++           'TFG_PASSIVE_SESSION_BOOT_ID':execution['container_boot_id'],
++           'TFG_PASSIVE_SESSION_EXECUTION':json.dumps(execution),
++           'TFG_SIM_START_CONTEXT':json.dumps(reference)}
++    probe = reader.readonly_probe_source('verify_passive_stop',
++                source=sources[reader.PASSIVE_START_SOURCES[0]].decode(),
++                profiles=sources['tools/simulation_profiles.py'].decode())
++    cmd = ['docker', 'exec']
++    for name,value in env.items(): cmd += ['-e', name+'='+value]
++    cmd += [execution['persistent_identity']['container_id'], 'python3', '-B', '-c', probe]
++    result = subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=False)
++    if result.returncode:
++        raise life.locks.VehicleBusy('Read-only STOP probe failed: '+result.stderr[-500:])
++    check = json.loads(result.stdout, object_pairs_hook=reader._unique_json_object)
++    reader.validate_stop_probe_result(check, owner)
++    inventory = life.read_container_inventory(execution['persistent_identity']['container_id'])
++    state = json.loads(inventory['state_files']['/tmp/tfg_demo.processes.json'])
++    if (inventory.get('ambiguous') or inventory.get('container_init_ticks') != check['container_init_ticks']
++            or state['passive_session']['container_init_ticks'] != check['container_init_ticks']
++            or any(p.get('passive_session_id') != owner or p.get('passive_boot_id') != execution['container_boot_id']
++                   or p.get('profile_tag') != 'rover_only' or not p.get('tagged') for p in inventory['owned'])
++            or sorted(check['processes']) != sorted([[p['pid'],p['start_ticks']] for p in inventory['owned']])):
++        raise life.locks.VehicleBusy('Process identity/generation/ownership changed or uncertain')
++    life.assert_environment_execution(execution)
++    if any(_read(p) != b for p,b in raw.items()) or any(_read(life.locks.PROJECT_ROOT/n)!=b for n,b in sources.items()):
++        raise life.locks.VehicleBusy('Protected recovery input changed during inspection')
++    return {'session_id':owner, 'failed_stop_owner':barrier['owner_id'], 'environment_execution':execution,
++            'container_init_ticks':check['container_init_ticks'], 'source_hashes':hashes,
++            'protected_hashes':{p:hashlib.sha256(b).hexdigest() for p,b in raw.items()},
++            'state_files':inventory['state_files'],
++            'processes':sorted(inventory['owned'],key=lambda p:p['pid'])}
++
++
++def prepare(owner, operator):
++    if not isinstance(operator,str) or not operator or any(c.isspace() for c in operator):
++        raise life.locks.VehicleBusy('Operator required')
++    with (life.locks.file_mutex(life.locks.LOCK_ROOT/'v1.execution.lock',blocking=False),
++          life.locks.file_mutex(life.locks.LOCK_ROOT/'registry.lock',blocking=False)):
++        facts = snapshot_locked(owner)
++        now = datetime.now(timezone.utc)
++        scope = {'schema':'tfg.passive-stop-recovery/1','operator_id':operator,'session_id':owner,
++                 'issued_at_utc':now.isoformat(),'expires_at_utc':(now+timedelta(seconds=TTL_S)).isoformat(),
++                 'issued_host_monotonic_s':time.monotonic(),'host_boot_id':life.locks.process_identity()['boot_id'],
++                 'snapshot':facts,'allowed_operation':'STOP_SAME_SESSION','movement_authorized':False}
++    return {'status':'ELIGIBLE','scope':scope,'required_authorization':authorization(scope)}
++
++
++def validate_locked(request, owner, session, barrier):
++    scope = request['scope']
++    if (scope.get('schema') != 'tfg.passive-stop-recovery/1' or scope.get('session_id') != owner
++            or scope.get('allowed_operation') != 'STOP_SAME_SESSION' or scope.get('movement_authorized') is not False
++            or scope.get('host_boot_id') != life.locks.process_identity()['boot_id']
++            or request.get('authorization') != authorization(scope)
++            or not 0 <= time.monotonic()-scope['issued_host_monotonic_s'] <= TTL_S
++            or not datetime.fromisoformat(scope['issued_at_utc']) <= datetime.now(timezone.utc) < datetime.fromisoformat(scope['expires_at_utc'])):
++        raise life.locks.VehicleBusy('STOP recovery authorization absent, different or expired')
++    if snapshot_locked(owner) != scope['snapshot']:
++        raise life.locks.VehicleBusy('STOP recovery scope changed; new authorization required')
++    # The existing lifecycle passed these objects before invoking the same locked snapshot.
++    if session != life._read_passive_session(owner) or barrier != life.locks.restriction():
++        raise life.locks.VehicleBusy('STOP recovery reservation changed')
++
++
++def main():
++    import argparse
++    parser=argparse.ArgumentParser(description=__doc__)
++    sub=parser.add_subparsers(dest='action',required=True)
++    inspect=sub.add_parser('prepare');inspect.add_argument('--owner',required=True);inspect.add_argument('--operator',required=True)
++    execute=sub.add_parser('execute');execute.add_argument('--request-file',required=True);execute.add_argument('--authorization',required=True)
++    args=parser.parse_args()
++    try:
++        if args.action=='prepare':
++            result=prepare(args.owner,args.operator)
++        else:
++            request=json.loads(_read(args.request_file))
++            result=life.run_lifecycle('stop',gui=False,profile='rover_only',
++                passive_session_owner=request['scope']['session_id'],
++                passive_stop_recovery={'scope':request['scope'],'authorization':args.authorization})
++        print(json.dumps(result,indent=2))
++        return 0 if result.get('status') in {'ELIGIBLE','SUCCESS'} else 1
++    except (life.locks.VehicleBusy,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
++        print(json.dumps({'status':'BLOCKED','reason':str(exc),'signals_authorized':False}))
++        return 1
++
++
++if __name__=='__main__':
++    raise SystemExit(main())
+--- /dev/null
++++ b/tests/test_rover_stop_context_recovery.py
+@@ -0,0 +1,174 @@
++"""Focused context propagation and recovery tests; Docker and signals are doubled."""
++import ast
++import copy
++from datetime import datetime, timedelta, timezone
++import json
++import os
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++from simulation.ros2_gazebo.scripts import sim_processes as reader
++from tools import simulation_lifecycle as life
++from tools import rover_passive_stop_recovery as recovery
++from tests.test_rover_session_process_revision import shell
++
++ROOT = Path(__file__).resolve().parents[1]
++OWNER = '786d7885-ed10-48f7-945e-c84ccd8deea4'
++STOP = '76166a6f-f7a9-4da1-a58a-d2afbb5d0d90'
++EVIDENCE = ROOT/'evaluation/rover_passive_ready_2026_11_22T164546Z'
++
++
++def test_shell_forwards_the_identical_context_to_probe_and_stop(shell):
++    result,calls = shell(action='stop')
++    assert result.returncode == 0, result.stderr
++    relevant = [c for c in calls if c[0]=='exec' and '-c' in c and 'tfg_readonly_processes' in c[-1]]
++    relevant += [c for c in calls if c[0]=='exec' and c[-1]=='stop']
++    assert len(relevant)==2
++    contexts=[]
++    for call in relevant:
++        env = dict(item.split('=',1) for item in call if item.startswith('TFG_') and '=' in item)
++        context=json.loads(env['TFG_SIM_START_CONTEXT'])
++        assert context['lifecycle_id']==env['TFG_PASSIVE_SESSION_ID']
++        assert context['environment']==json.loads(env['TFG_PASSIVE_SESSION_EXECUTION'])['persistent_identity']
++        contexts.append(context)
++    assert contexts[0]==contexts[1]
++
++
++@pytest.fixture
++def case(tmp_path,monkeypatch):
++    # Every write and every lifecycle mutex is below this explicit sandbox root.
++    generated=tmp_path/'sandbox'/'generated';lockroot=generated/'vehicle_locks';lockroot.mkdir(parents=True)
++    real=ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/originals'
++    active_root=ROOT/'missions/generated'
++    monkeypatch.setattr(life.locks,'LOCK_ROOT',lockroot)
++    monkeypatch.setattr(life,'PASSIVE_SESSION_ROOT',generated/'passive_sessions')
++    monkeypatch.setattr(life,'PASSIVE_SCOPE_CLAIM_ROOT',lockroot/'passive_scope_claims')
++    original=json.loads((EVIDENCE/'start-result.json').read_text())['operation']
++    # Discover the persisted session root via the module's original path convention.
++    source_session=real/'passive_rover_sessions'/f'{OWNER}.json'
++    if not source_session.exists():
++        source_session=next(real.glob(f'*/{OWNER}.json'))
++    paths=[real/'vehicle_locks/lifecycle.json',source_session,
++           real/'simulation_lifecycle'/OWNER/'operation.json',
++           real/'simulation_lifecycle'/OWNER/'rover_environment_reference.json',
++           real/'simulation_lifecycle'/STOP/'operation.json',
++           real/'simulation_lifecycle'/STOP/'backend.log',
++           real/'vehicle_locks/passive_scope_claims'/(original['passive_scope_sha256']+'.json')]
++    for src in paths:
++        dest=(life._passive_session_path(OWNER) if src==source_session else generated/src.relative_to(real))
++        assert dest.is_relative_to(tmp_path)
++        dest.parent.mkdir(parents=True,exist_ok=True)
++        dest.write_text(src.read_text().replace(str(active_root),str(generated)))
++    session_path=life._passive_session_path(OWNER)
++    inventory=json.loads((ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/current-inventory.json').read_text())
++    ref=json.loads((real/'simulation_lifecycle'/OWNER/'rover_environment_reference.json').read_text())
++    monkeypatch.setattr(life,'protected_session_state',lambda:{'passive_open':[json.loads(session_path.read_text())],'diagnostic':{'state':'CLOSED'}})
++    monkeypatch.setattr(life.locks,'identity_alive',lambda _:False)
++    monkeypatch.setattr(life.locks,'process_identity',lambda pid=None:{'pid':os.getpid(),'start_ticks':1,'boot_id':inventory['boot_id']})
++    monkeypatch.setattr(life,'host_role_processes',lambda:[])
++    monkeypatch.setattr(life,'assert_environment_execution',lambda e: None if e==original['environment_execution'] else pytest.fail('wrong execution'))
++    monkeypatch.setattr(life,'read_container_inventory',lambda _:copy.deepcopy(inventory))
++    probes=[]
++    def fake_run(cmd,**kwargs):
++        assert cmd[:2]==['docker','exec'] and cmd[-3:-1]==['-B','-c']
++        env=dict(v.split('=',1) for v in cmd if v.startswith('TFG_'))
++        assert json.loads(env['TFG_SIM_START_CONTEXT'])==ref
++        assert env['TFG_PASSIVE_SESSION_ID']==OWNER
++        tree=ast.parse(cmd[-1])
++        assert ast.dump(tree.body[-1])==ast.dump(ast.parse('print(json.dumps(m.verify_passive_stop()))').body[0])
++        assert not any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='shutdown' for n in ast.walk(tree))
++        probes.append(cmd)
++        return SimpleNamespace(returncode=0,stderr='',stdout=json.dumps({'success':True,'session_id':OWNER,
++            'container_init_ticks':inventory['container_init_ticks'],'processes':[[p['pid'],p['start_ticks']] for p in inventory['owned']]}))
++    monkeypatch.setattr(recovery.subprocess,'run',fake_run)
++    return generated,inventory,probes
++
++
++def request():
++    r=recovery.prepare(OWNER,'joelm')
++    return {'scope':r['scope'],'authorization':r['required_authorization']}
++
++
++def test_fresh_recovery_revalidates_actual_start_context_and_preserves_records(case):
++    generated,_,probes=case
++    before={str(p):p.read_bytes() for p in generated.rglob('*.json')}
++    r=request();session=life._read_passive_session(OWNER);barrier=life.locks.restriction()
++    recovery.validate_locked(r,OWNER,session,barrier)
++    assert len(probes)==2
++    assert all(Path(p).read_bytes()==b for p,b in before.items())
++    assert r['scope']['snapshot']['container_init_ticks']==1085920
++
++
++@pytest.mark.parametrize('change',['absent','incorrect','expired','other_session','identity','generation','record','process','unknown','source'])
++def test_recovery_rejects_changed_or_unauthorized_input_without_backend(case,monkeypatch,change):
++    generated,inventory,_=case;r=request()
++    before=(life.locks.LOCK_ROOT/'lifecycle.json').read_bytes()
++    if change=='absent':r['authorization']=None
++    elif change=='incorrect':r['authorization']='old authorization'
++    elif change=='expired':
++        r['scope']['issued_host_monotonic_s']-=recovery.TTL_S+1
++        r['scope']['expires_at_utc']=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()
++        r['authorization']=recovery.authorization(r['scope'])
++    elif change=='other_session':r['scope']['session_id']='00000000-0000-4000-8000-000000000000'
++    elif change=='identity':
++        monkeypatch.setattr(life,'assert_environment_execution',lambda _:(_ for _ in ()).throw(life.locks.VehicleBusy('changed execution')))
++    elif change=='generation':inventory['container_init_ticks']+=1
++    elif change=='process':inventory['owned'][0]['passive_session_id']='foreign'
++    elif change=='unknown':
++        monkeypatch.setattr(life,'read_container_inventory',lambda _:(_ for _ in ()).throw(ValueError('UNKNOWN')))
++    elif change=='source':
++        old=recovery._read
++        monkeypatch.setattr(recovery,'_read',lambda p:b'changed' if str(p).endswith('start_sim_backend.sh') else old(p))
++    else:
++        path=generated/'simulation_lifecycle'/OWNER/'rover_environment_reference.json'
++        value=json.loads(path.read_text());value['lifecycle_id']='foreign';path.write_text(json.dumps(value))
++    monkeypatch.setattr(life,'_backend',lambda *a:pytest.fail('Rejected recovery must not execute backend'))
++    result=life.run_lifecycle('stop',gui=False,profile='rover_only',passive_session_owner=OWNER,passive_stop_recovery=r)
++    assert result['status']=='BLOCKED',result
++    assert (life.locks.LOCK_ROOT/'lifecycle.json').read_bytes()==before
++    assert not [p for p in (generated/'simulation_lifecycle').iterdir() if p.name not in (OWNER,STOP)]
++
++
++def test_missing_context_is_not_silently_replaced_for_private_reader(tmp_path,monkeypatch):
++    reference=json.loads((ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/originals/simulation_lifecycle'/OWNER/'rover_environment_reference.json').read_text())
++    inv=json.loads((ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/current-inventory.json').read_text())
++    execution=json.loads(inv['state_files']['/tmp/tfg_demo.processes.json'])['passive_session']['environment_execution']
++    for name,value in {'TFG_SIM_PROFILE':'rover_only','TFG_PASSIVE_SESSION_ID':OWNER,
++          'TFG_PASSIVE_SESSION_BOOT_ID':inv['boot_id'],'TFG_PASSIVE_SESSION_EXECUTION':json.dumps(execution),
++          'TFG_PASSIVE_SESSION_INIT_TICKS':str(inv['container_init_ticks']),'TFG_SIM_START_CONTEXT':json.dumps(reference)}.items():
++        monkeypatch.setenv(name,value)
++    monkeypatch.setattr(reader,'container_init_ticks',lambda:inv['container_init_ticks'])
++    monkeypatch.setattr(reader,'PASSIVE_DEPLOYMENT_BASE',tmp_path)
++    inputs=[(ROOT/n).read_bytes() for n in (reader.PASSIVE_START_SOURCES[0],'tools/simulation_profiles.py',reader.PASSIVE_START_SOURCES[-1])]
++    directory=reader.deploy_private_passive(*inputs)
++    assert reader.verify_private_deployment(reader.passive_context())==directory
++    monkeypatch.delenv('TFG_SIM_START_CONTEXT')
++    with pytest.raises(KeyError):reader.verify_private_deployment(reader.passive_context())
++    reference['passive_source_hashes'][reader.PASSIVE_START_SOURCES[0]]='0'*64
++    monkeypatch.setenv('TFG_SIM_START_CONTEXT',json.dumps(reference))
++    with pytest.raises(ValueError):reader.verify_private_deployment(reader.passive_context())
++
++
++def test_authorized_recovery_closes_only_after_confirmed_final_inventory(case,monkeypatch):
++    generated,inventory,_=case;r=request();backend=[]
++    original_stop=(generated/'simulation_lifecycle'/STOP/'operation.json').read_bytes()
++    original_claim=(life.PASSIVE_SCOPE_CLAIM_ROOT/(life._read_passive_session(OWNER)['scope_sha256']+'.json')).read_bytes()
++    def stopped(*args):
++        backend.append(args)
++        inventory.update(owned=[],ambiguous=[],agents=[])
++        inventory['state_files'].pop('/tmp/tfg_demo.processes.json')
++        inventory['state_files'].pop('/tmp/tfg_demo.pid')
++        return 0
++    monkeypatch.setattr(life,'_backend',stopped)
++    execution=life._read_passive_session(OWNER)['environment_execution']
++    monkeypatch.setattr(life,'_fresh_passive_precheck',lambda _:{'status':'SATISFIED','precheck_satisfied':True,'current_environment_execution':execution})
++    result=life.run_lifecycle('stop',gui=False,profile='rover_only',passive_session_owner=OWNER,passive_stop_recovery=r)
++    assert result['status']=='SUCCESS',result
++    assert len(backend)==1 and backend[0][0]=='stop'
++    assert life._read_passive_session(OWNER)['state']=='CLOSED_INCOMPLETE'
++    assert not (life.locks.LOCK_ROOT/'lifecycle.json').exists()
++    assert (generated/'simulation_lifecycle'/STOP/'operation.json').read_bytes()==original_stop
++    assert (life.PASSIVE_SCOPE_CLAIM_ROOT/(json.loads(original_claim)['scope_sha256']+'.json')).read_bytes()==original_claim
++    replay=life.run_lifecycle('stop',gui=False,profile='rover_only',passive_session_owner=OWNER,passive_stop_recovery=r)
++    assert replay['status']=='BLOCKED' and len(backend)==1

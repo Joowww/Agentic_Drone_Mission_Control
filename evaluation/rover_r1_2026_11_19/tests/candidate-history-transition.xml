@@ -1,0 +1,2063 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="58" failures="5" skipped="0" tests="236" time="476.576" timestamp="2026-11-19T20:09:16.437010+01:00" hostname="MSI"><testcase classname="tests.test_rover_process_reader_transition" name="test_process_readers_are_not_generically_revisable" time="0.035" /><testcase classname="tests.test_rover_process_reader_transition" name="test_exact_pair_successor_keeps_originals_and_requires_its_own_scope" time="3.635"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'Exact scope authorization required'&#10;  Actual message: 'Exact new successor scope authorization required'">setup = (&lt;tools.rover_xrce_trace.historical_disposition.OfflineDisposition object at 0x7e2df967b890&gt;, {'target': {'descriptor'.....}, ...}, ...}, {'restriction': None, 'guards': {}, 'other_sessions': [], 'host_processes': [], ...}, 38664.656685673)
+
+    def test_exact_pair_successor_keeps_originals_and_requires_its_own_scope(setup):
+        engine, records, current, now = setup
+        before = snapshot(engine)
+        reviewed = report(setup)
+        assert reviewed['status'] == 'DRY_RUN_ELIGIBLE', reviewed
+        link = reviewed['scope']['consumer_revision']
+        assert link['process_reader_transition'] == d._verified_process_reader_transition()
+        assert set(link['process_reader_transition']['reader_revisions']) == set(d.PROCESS_READER_REVISIONS)
+&gt;       with pytest.raises(ValueError, match='Exact scope authorization required'):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'Exact scope authorization required'
+E         Actual message: 'Exact new successor scope authorization required'
+
+tests/test_rover_process_reader_transition.py:28: AssertionError</failure></testcase><testcase classname="tests.test_rover_process_reader_transition" name="test_pair_is_atomic_and_does_not_permit_any_other_reader_revision[one_reader_only]" time="2.218" /><testcase classname="tests.test_rover_process_reader_transition" name="test_pair_is_atomic_and_does_not_permit_any_other_reader_revision[wrong_before]" time="2.149" /><testcase classname="tests.test_rover_process_reader_transition" name="test_pair_is_atomic_and_does_not_permit_any_other_reader_revision[wrong_after]" time="2.176" /><testcase classname="tests.test_rover_process_reader_transition" name="test_pair_is_atomic_and_does_not_permit_any_other_reader_revision[other_reader]" time="2.221" /><testcase classname="tests.test_rover_process_reader_transition" name="test_pair_is_atomic_and_does_not_permit_any_other_reader_revision[added_reader]" time="2.159" /><testcase classname="tests.test_rover_process_reader_transition" name="test_reviewed_source_bytes_are_verified_not_only_declared[archive]" time="0.024" /><testcase classname="tests.test_rover_process_reader_transition" name="test_reviewed_source_bytes_are_verified_not_only_declared[current]" time="0.017" /><testcase classname="tests.test_rover_historical_disposition" name="test_full_flow_is_not_admission" time="1.312" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[authorization]" time="0.495" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[guards]" time="0.933" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[process]" time="0.843" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[unknown]" time="0.839" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[stale]" time="1.020" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[descriptor]" time="0.452" /><testcase classname="tests.test_rover_historical_disposition" name="test_fail_closed[changed]" time="1.525" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_persistence_blocks_replay[1-OSError]" time="1.286" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_persistence_blocks_replay[1-KeyboardInterrupt]" time="1.459" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_persistence_blocks_replay[2-OSError]" time="1.450" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_persistence_blocks_replay[2-KeyboardInterrupt]" time="1.607" /><testcase classname="tests.test_rover_historical_disposition" name="test_no_runtime_store_and_unknown_real_dry_run" time="0.010"><failure message="Failed: DID NOT RAISE ValueError">records = {'target': {'descriptor': {'manifest': {'schema': 'tfg.xrce-agent-selection/1', 'engine_id': '2c4ad774-b7c7-4d26-ba0e-...start_state': {'Dead': False, 'Error': '', 'ExitCode': 0, 'FinishedAt': '2026-10-21T06:18:55.300888Z', ...}, ...}, ...}
+
+    def test_no_runtime_store_and_unknown_real_dry_run(records):
+&gt;       with pytest.raises(ValueError):OfflineDisposition(Path('missions/generated/dispositions'))
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_rover_historical_disposition.py:84: Failed</failure></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failure_after_final_replace_is_still_uncertain" time="1.489" /><testcase classname="tests.test_rover_historical_disposition" name="test_other_disposition_or_modified_archive_not_reused" time="1.443" /><testcase classname="tests.test_rover_historical_disposition" name="test_competing_apply_excluded_without_sleeps" time="0.537" /><testcase classname="tests.test_rover_historical_disposition" name="test_archived_cli_assessment_does_not_promote_old_inventory" time="0.620" /><testcase classname="tests.test_rover_historical_disposition" name="test_project_path_reuses_actual_lock_locations_in_temporary_project" time="1.445" /><testcase classname="tests.test_rover_historical_disposition" name="test_current_dry_run_query_failure_is_not_absence" time="0.012" /><testcase classname="tests.test_rover_historical_disposition" name="test_current_dry_run_stopped_is_distinct_from_query_failure" time="0.007" /><testcase classname="tests.test_rover_historical_disposition" name="test_future_consumption_never_reuses_stale_current_reads" time="2.711" /><testcase classname="tests.test_rover_historical_disposition" name="test_supplied_dry_run_metadata_does_not_change_stable_scope" time="0.936" /><testcase classname="tests.test_rover_historical_disposition" name="test_public_supervisor_inventory_reuses_ownership_and_propagates_failures" time="0.024" /><testcase classname="tests.test_rover_historical_disposition" name="test_exact_reviewed_disposition_satisfies_only_diagnostic_precheck" time="0.014"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[missing]" time="0.008"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[audit_hash]" time="0.007"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[audit_scope]" time="0.005"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[audit_flag]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[offline]" time="0.007"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[owner]" time="0.014"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[engine]" time="0.015"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[stale]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[guard]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[process]" time="0.011"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[target_active]" time="0.008"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[monitor]" time="0.018"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_diagnostic_disposition_never_hides_changed_context[different_reviewed_scope]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_lifecycle_consumes_under_exclusion_before_any_backend[False-start]" time="0.024"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_lifecycle_consumes_under_exclusion_before_any_backend[False-restart]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_lifecycle_consumes_under_exclusion_before_any_backend[True-start]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_lifecycle_consumes_under_exclusion_before_any_backend[True-restart]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_standalone_precheck_and_lifecycle_use_same_reader_and_audit" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'&quot;">@pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+        report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+&gt;       audit=json.loads((r/'disposition_application_20261024/audit_copy/intent.json').read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_application_20261024/audit_copy/intent.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_partial_current_reader_does_not_invoke_classifier[STOPPED]" time="0.018" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_current_reader_does_not_invoke_classifier[DOCKER_UNAVAILABLE]" time="0.006" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_current_reader_does_not_invoke_classifier[UNKNOWN]" time="0.012" /><testcase classname="tests.test_rover_historical_disposition" name="test_partial_records_without_environment_block_before_classifier" time="0.005" /><testcase classname="tests.test_rover_historical_disposition" name="test_precheck_does_not_hide_programming_typeerror" time="0.020" /><testcase classname="tests.test_rover_historical_disposition" name="test_environment_changed_during_current_reads_blocks" time="0.006" /><testcase classname="tests.test_rover_historical_disposition" name="test_real_reader_partial_environment_path[STOPPED]" time="0.023" /><testcase classname="tests.test_rover_historical_disposition" name="test_real_reader_partial_environment_path[DOCKER_UNAVAILABLE]" time="0.034" /><testcase classname="tests.test_rover_historical_disposition" name="test_real_reader_partial_environment_path[UNKNOWN]" time="0.032" /><testcase classname="tests.test_rover_historical_disposition" name="test_real_reader_partial_environment_path[MISMATCH]" time="0.021" /><testcase classname="tests.test_rover_historical_disposition" name="test_failed_originals_review_is_not_application_or_monitor_closure" time="0.016"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_review_rejects_changes[altered]" time="0.015"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_review_rejects_changes[missing]" time="0.016"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_review_rejects_changes[closure]" time="0.006"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_review_rejects_changes[environment]" time="0.007"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_review_rejects_changes[ambiguous]" time="0.017"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_historical_disposition" name="test_failed_case_project_route_is_owner_scoped_and_temp_only" time="0.005"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'&quot;">@pytest.fixture
+    def failed_records():
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e'
+&gt;       return d.historical_records(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_historical_disposition.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/historical_disposition.py:508: in historical_records
+    target=read('host_state_after.json')['target'];pointer=target['descriptor']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rover_xrce_trace/historical_disposition.py:497: in read
+    def read(name):return json.loads((root/name).read_bytes())
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_25/0f678646-fe41-47b0-ba33-20fad1ae873e/host_state_after.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_disposition_version_review" name="test_offline_candidate_changes_only_the_exact_reader_version" time="0.015"><failure message="AssertionError: assert {'simulation/..._profiles.py'} &lt;= {'tools/rover..._profiles.py'}&#10;  &#10;  Extra items in the left set:&#10;  'simulation/ros2_gazebo/scripts/start_sim_backend.sh'&#10;  'simulation/ros2_gazebo/scripts/sim_processes.py'">audit = {'schema': 'tfg.diagnostic-disposition/3', 'status': 'DISPOSED_DIAGNOSTICALLY_INCOMPLETE', 'owner_id': '891dab60-75f4-4008-b63d-2623ca5221a4', 'scope_sha256': '92f270fe69e3e9cb15b377f07f8bee9131970a0c4e889607d0838692a65b0d19', ...}
+
+    def test_offline_candidate_changes_only_the_exact_reader_version(audit):
+        new=read(PLAN/'candidate-scope.json');old=audit['scope']
+        assert {k for k in old if old[k]!=new[k]}=={'reader_hashes'}
+        # Immutable proposal predates the now explicitly authorized implementation.
+        assert new['reader_hashes'][d.SUCCESSOR_PIN]=='1c6110f73b80c6f97bbd78d71bf4ebf768e282143b78d390b4f97790e7899d74'
+        # Since then only revisable pins may differ (consumer and the profile catalogue).
+        changed_current={k for k,v in recovery.reader_hashes().items() if new['reader_hashes'][k]!=v}
+        # The exact PRESENT_RESOURCE_READER_SUCCESSOR_V1 was separately authorized and
+        # pins only the reviewed current reader bytes; it is not a generic revisable pin.
+&gt;       assert changed_current&lt;=set(d.REVISABLE_PINS)|{d.RESOURCE_READER_PIN}
+E       AssertionError: assert {'simulation/..._profiles.py'} &lt;= {'tools/rover..._profiles.py'}
+E         
+E         Extra items in the left set:
+E         'simulation/ros2_gazebo/scripts/start_sim_backend.sh'
+E         'simulation/ros2_gazebo/scripts/sim_processes.py'
+
+tests/test_rover_disposition_version_review.py:39: AssertionError</failure></testcase><testcase classname="tests.test_rover_disposition_version_review" name="test_different_scope_even_with_new_declaration_is_not_supported" time="2.180" /><testcase classname="tests.test_rover_disposition_version_review" name="test_old_declaration_cannot_authorize_the_new_hash" time="0.030" /><testcase classname="tests.test_rover_disposition_version_review" name="test_old_repeat_is_only_query_not_a_version_transition" time="1.233" /><testcase classname="tests.test_rover_disposition_version_review" name="test_corrupt_other_owner_or_interrupted_predecessor_cannot_transition[scope]" time="0.048" /><testcase classname="tests.test_rover_disposition_version_review" name="test_corrupt_other_owner_or_interrupted_predecessor_cannot_transition[authorization]" time="0.027" /><testcase classname="tests.test_rover_disposition_version_review" name="test_corrupt_other_owner_or_interrupted_predecessor_cannot_transition[owner]" time="0.038" /><testcase classname="tests.test_rover_disposition_version_review" name="test_corrupt_other_owner_or_interrupted_predecessor_cannot_transition[interrupted]" time="0.031" /><testcase classname="tests.test_rover_disposition_version_review" name="test_unsupported_sidecar_does_not_override_applied_audit" time="0.996" /><testcase classname="tests.test_rover_disposition_version_review" name="test_projection_matches_existing_review_only_with_explicit_synthetic_observations" time="2.144" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_two_consecutive_reboots_recover_and_keep_every_prior_record_byte_exact" time="27.322" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_same_boot_pin_successor_then_reboot_extends_the_same_chain" time="22.267" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[container]" time="4.035" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[image]" time="4.073" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[engine]" time="4.258" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[created]" time="3.786" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[historical]" time="3.861" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[proof]" time="4.095" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[limitations]" time="3.851" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[opening]" time="3.621" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[movement]" time="3.133" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[source]" time="3.078" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[effects]" time="3.325" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[preserved]" time="3.235" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[host_time_namespace]" time="3.100" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[env_boot]" time="3.080" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[ctx_boot]" time="3.527" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[same_started_at]" time="3.069" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[empty_namespace]" time="3.028" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[extra_context]" time="3.280" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[other_pin]" time="3.475" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[extra_field]" time="3.410" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[removed_field]" time="3.377" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reboot_link_rejects_anything_beyond_the_new_execution_context[restart_without_reboot]" time="3.181" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_reviewed_reboot_link_itself_is_exact" time="3.288" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_different_container_blocks_the_review_before_any_scope" time="2.266" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[occupied]" time="6.328" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[incomplete_reader]" time="6.887" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[restriction]" time="6.566" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[guard]" time="6.403" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[host_process]" time="6.560" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[other_session]" time="6.477" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_occupied_uncertain_or_reserved_current_state_never_reviews_or_applies[container_process]" time="6.618" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_wrong_hash_or_authorization_writes_nothing[previous_authorization]" time="3.405" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_wrong_hash_or_authorization_writes_nothing[unreviewed_hash]" time="4.928" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_wrong_hash_or_authorization_writes_nothing[other_owner]" time="2.273" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_wrong_hash_or_authorization_writes_nothing[llm_style_text]" time="2.339" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_scope_reviewed_before_a_reboot_cannot_be_applied_after_it" time="4.397" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_revision_applied_twice_is_never_written_twice" time="15.774" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_forked_orphaned_or_interrupted_chains_fail_closed_without_fallback[fork]" time="8.628" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_forked_orphaned_or_interrupted_chains_fail_closed_without_fallback[orphan]" time="9.060" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_forked_orphaned_or_interrupted_chains_fail_closed_without_fallback[interrupted_second]" time="12.224" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_forked_orphaned_or_interrupted_chains_fail_closed_without_fallback[edited_first]" time="12.601" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_historical_stores_remain_exact_and_new_reader_link_is_versioned" time="3.869"><failure message="AssertionError: assert {'after_sha25...ization', ...} == {'after_sha25...ization', ...}&#10;  &#10;  Extra items in the left set:&#10;  'process_reader_transition'&#10;  Use -v to get more diff">world = &lt;tests.test_rover_boot_recovery_successor.World object at 0x7e2df9904050&gt;
+
+    def test_historical_stores_remain_exact_and_new_reader_link_is_versioned(world):
+        # Sealed copy without revisions: identical audit, no chain fields added.
+        assert world.engine.query() == read(world.engine.root/'intent.json')
+        parent = world.engine.predecessor_binding()
+        assert world.engine.record_binding(parent['audit']) == parent
+        assert world.engine.chain_bindings() == (parent, None)
+        scope = {k: v for k, v in world.review()['scope'].items() if k != 'consumer_revision'}
+        link = d._successor_link(parent, scope)
+&gt;       assert set(link) - {'reader_revision', 'reader_transition'} == {'protocol', 'owner_id',
+            'predecessor_scope_sha256', 'predecessor_authorization', 'audit_file_hashes',
+            'pin', 'before_sha256', 'after_sha256'}
+E       AssertionError: assert {'after_sha25...ization', ...} == {'after_sha25...ization', ...}
+E         
+E         Extra items in the left set:
+E         'process_reader_transition'
+E         Use -v to get more diff
+
+tests/test_rover_boot_recovery_successor.py:305: AssertionError</failure></testcase><testcase classname="tests.test_rover_boot_recovery_successor" name="test_versioned_present_reader_successor_is_exact_and_fail_closed[unknown_protocol]" time="1.955" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_versioned_present_reader_successor_is_exact_and_fail_closed[missing_transition]" time="2.240" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_versioned_present_reader_successor_is_exact_and_fail_closed[altered_transition]" time="2.288" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_versioned_present_reader_successor_is_exact_and_fail_closed[wrong_current_pin]" time="2.125" /><testcase classname="tests.test_rover_boot_recovery_successor" name="test_versioned_present_reader_successor_is_exact_and_fail_closed[unapproved_pin]" time="1.891" /><testcase classname="tests.test_rover_consumer_successor" name="test_full_successor_preserves_original_and_is_consumed_with_current_checks" time="7.734" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[other_pin]" time="1.467" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[extra_pin]" time="1.426" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[removed_pin]" time="1.429" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[context]" time="1.441" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[historical]" time="1.374" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[effect]" time="1.284" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[unknown_from]" time="1.397" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[parent_owner]" time="1.356" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[parent_auth]" time="1.396" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[parent_digest]" time="1.408" /><testcase classname="tests.test_rover_consumer_successor" name="test_only_the_reviewed_consumer_pin_transition_is_allowed[byte_hash]" time="1.359" /><testcase classname="tests.test_rover_consumer_successor" name="test_scope_authorizes_the_exact_link_not_just_a_reader_version" time="1.731" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[old_authorization]" time="1.847" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[different_digest]" time="2.298" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[stale]" time="2.421" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[resources]" time="2.848" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[context_second]" time="3.300" /><testcase classname="tests.test_rover_consumer_successor" name="test_application_revalidates_and_requires_new_exact_authorization[parent_changed]" time="2.361" /><testcase classname="tests.test_rover_consumer_successor" name="test_interrupted_successor_persistence_keeps_original_and_blocks_replay[originals]" time="4.110" /><testcase classname="tests.test_rover_consumer_successor" name="test_interrupted_successor_persistence_keeps_original_and_blocks_replay[final]" time="3.786" /><testcase classname="tests.test_rover_consumer_successor" name="test_interrupted_successor_persistence_keeps_original_and_blocks_replay[after_final]" time="3.919" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[link]" time="3.824" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[scope]" time="4.067" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[authorization]" time="4.107" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[owner]" time="4.038" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[symlink]" time="4.386" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[ambiguous]" time="4.520" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[missing_intent]" time="4.494" /><testcase classname="tests.test_rover_consumer_successor" name="test_corrupt_partial_or_ambiguous_successor_never_falls_back[extra_file]" time="3.870" /><testcase classname="tests.test_rover_consumer_successor" name="test_empty_interrupted_revision_directory_blocks_replay" time="0.550" /><testcase classname="tests.test_rover_consumer_successor" name="test_predecessor_bytes_changed_after_successor_blocks_even_if_json_same" time="4.032" /><testcase classname="tests.test_rover_consumer_successor" name="test_semantic_corruption_rejected_even_with_consistent_new_digest_and_declaration[link]" time="4.102" /><testcase classname="tests.test_rover_consumer_successor" name="test_semantic_corruption_rejected_even_with_consistent_new_digest_and_declaration[other_pin]" time="4.256" /><testcase classname="tests.test_rover_consumer_successor" name="test_semantic_corruption_rejected_even_with_consistent_new_digest_and_declaration[context]" time="4.158" /><testcase classname="tests.test_rover_consumer_successor" name="test_semantic_corruption_rejected_even_with_consistent_new_digest_and_declaration[from_version]" time="3.970" /><testcase classname="tests.test_rover_consumer_successor" name="test_different_second_successor_cannot_reuse_existing_authorization" time="4.348" /><testcase classname="tests.test_rover_consumer_successor" name="test_review_expiry_includes_successor_link_validation" time="0.912" /><testcase classname="tests.test_rover_consumer_successor" name="test_project_review_application_and_precheck_use_same_owner_store_and_locks" time="7.343" /><testcase classname="tests.test_rover_consumer_successor" name="test_existing_project_exclusion_also_blocks_successor" time="1.126" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[missing]" time="3.799" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[stale]" time="3.938" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[failed]" time="3.810" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[reader]" time="3.784" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[malformed]" time="3.830" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[conditions]" time="3.665" /><testcase classname="tests.test_rover_consumer_successor" name="test_stored_successor_requires_both_valid_revalidation_receipts[resources]" time="3.350" /><testcase classname="tests.test_rover_present_recovery" name="test_free_reads_all_tables_to_eof_with_existing_bounds" time="0.029" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[foreign]" time="0.032" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[wildcard]" time="0.021" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[dual_stack]" time="0.031" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[shared]" time="0.026" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[unknown]" time="0.032" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[foreign_namespace]" time="0.037" /><testcase classname="tests.test_rover_present_recovery" name="test_occupied_relevant_endpoint_always_rejects[tcp_timewait]" time="0.018" /><testcase classname="tests.test_rover_present_recovery" name="test_tcp_states_are_explicit_but_never_treated_as_free[01-ESTABLISHED-ACTIVE-RELEVANT_LOCAL_ENDPOINT_OCCUPIED]" time="0.024" /><testcase classname="tests.test_rover_present_recovery" name="test_tcp_states_are_explicit_but_never_treated_as_free[06-TIME_WAIT-TIME_WAIT_COOLDOWN-RELEVANT_TCP_TIME_WAIT_COOLDOWN]" time="0.014" /><testcase classname="tests.test_rover_present_recovery" name="test_tcp_states_are_explicit_but_never_treated_as_free[0A-LISTEN-ACTIVE-RELEVANT_LOCAL_ENDPOINT_OCCUPIED]" time="0.026" /><testcase classname="tests.test_rover_present_recovery" name="test_tcp_states_are_explicit_but_never_treated_as_free[FF-UNKNOWN-UNKNOWN-RELEVANT_LOCAL_ENDPOINT_STATE_UNKNOWN]" time="0.031" /><testcase classname="tests.test_rover_present_recovery" name="test_malformed_tcp_state_is_incomplete_and_never_free" time="0.018" /><testcase classname="tests.test_rover_present_recovery" name="test_incomplete_or_changed_observation_never_free[permission]" time="0.037" /><testcase classname="tests.test_rover_present_recovery" name="test_incomplete_or_changed_observation_never_free[truncated]" time="0.028" /><testcase classname="tests.test_rover_present_recovery" name="test_incomplete_or_changed_observation_never_free[pid_changed]" time="0.028" /><testcase classname="tests.test_rover_present_recovery" name="test_incomplete_or_changed_observation_never_free[context_changed]" time="0.026" /><testcase classname="tests.test_rover_present_recovery" name="test_incomplete_or_changed_observation_never_free[eof_missing]" time="0.036" /><testcase classname="tests.test_rover_present_recovery" name="test_synthetic_present_review_does_not_repair_historical_freshness" time="0.028"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_synthetic_present_review_0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98c1b80&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[reservation]" time="0.034"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df611e5a0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[process]" time="0.023"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe1/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98ea4b0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[session]" time="0.031"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe2/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df611d730&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[old]" time="0.037"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe3/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98c0bc0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[incomplete]" time="0.030"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe4/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98ea450&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[identity]" time="0.017"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe5/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df6139cd0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[context]" time="0.026"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe6/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98eb7d0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[reader]" time="0.021"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe7/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df611de50&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[scope]" time="0.030"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe8/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df6139eb0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[resources_old]" time="0.022"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe9/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9560dd0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[occupied]" time="0.021"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe10/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df613a780&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[audit_interrupted]" time="0.032"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe11/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98e8c80&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_review_rejects_pending_or_unknown_facts[old_audit]" time="0.047"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_review_rejects_pe12/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9563ef0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_synthetic_audit_consumption_rechecks_resources_and_context" time="0.022"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_synthetic_audit_consumpti0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9905940&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_context_change_during_application_rejected" time="0.030"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_context_change_during_app0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9561dc0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_interrupted_persistence_is_uncertain_and_never_replayed" time="0.020"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_interrupted_persistence_i0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98eb7d0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_bound_endpoints_and_startup_failure_guard" time="0.016" /><testcase classname="tests.test_rover_present_recovery" name="test_distinct_socket_inodes_sharing_endpoint_are_reported_shared" time="0.022" /><testcase classname="tests.test_rover_present_recovery" name="test_configuration_drift_fails_without_peer_fallback" time="0.016" /><testcase classname="tests.test_rover_present_recovery" name="test_project_apply_route_is_only_exercised_in_synthetic_tmp_project" time="0.036"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_project_apply_route_is_on0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98a44a0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_present_basis_is_not_an_exception_for_e837" time="0.026"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_present_basis_is_not_an_e0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df6171160&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_sdk_epoch_and_namespace_do_not_define_host_freshness[-100000000.0]" time="0.027"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_sdk_epoch_and_namespace_d0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98a7a10&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_sdk_epoch_and_namespace_do_not_define_host_freshness[100000000.0]" time="0.016"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_sdk_epoch_and_namespace_d1/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98eb2f0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_host_window_closes_after_validation_and_slow_query_blocks" time="0.016"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_host_window_closes_after_0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df61702c0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_old_host_sample_cannot_be_renewed_by_recent_receipt_or_sdk_time" time="0.022"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_old_host_sample_cannot_be0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df61728a0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_changed_context_or_invalid_host_window_rejected[host_clock]" time="0.023"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_changed_context_or_invali0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df61712e0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_changed_context_or_invalid_host_window_rejected[sdk_context]" time="0.017"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_changed_context_or_invali1/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9561010&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_changed_context_or_invalid_host_window_rejected[receipt_before_start]" time="0.022"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_changed_context_or_invali2/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df98a6930&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_changed_context_or_invalid_host_window_rejected[receipt_future]" time="0.024"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_changed_context_or_invali3/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9a167e0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_complete_host_acquisition_groups_reads_and_checks_both_contexts[None]" time="0.025"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_complete_host_acquisition0/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df96ec860&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_complete_host_acquisition_groups_reads_and_checks_both_contexts[sdk_namespace]" time="0.020"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_complete_host_acquisition1/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9560ad0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_complete_host_acquisition_groups_reads_and_checks_both_contexts[incarnation]" time="0.031"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_complete_host_acquisition2/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df9a14bc0&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_complete_host_acquisition_groups_reads_and_checks_both_contexts[engine]" time="0.025"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_complete_host_acquisition3/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df60b0860&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_complete_host_acquisition_groups_reads_and_checks_both_contexts[container]" time="0.024"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'&quot;">proc = PosixPath('/tmp/pytest-of-joelm/pytest-59/test_complete_host_acquisition4/proc')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e2df6171a00&gt;
+
+    @pytest.fixture
+    def review_data(proc,monkeypatch):
+        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+        records=json.loads((history/'post-current-records-serializable.json').read_text())
+&gt;       records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
+                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</error></testcase><testcase classname="tests.test_rover_present_recovery" name="test_sealed_function_result_inventory_v1_remains_readable" time="0.005"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c/manifest.json'">def test_sealed_function_result_inventory_v1_remains_readable():
+        from tools.rover_xrce_trace.session_precheck import recorded_cleanup_archive
+        directory=Path(__file__).resolve().parents[1]/'evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c'
+&gt;       reference=closure_archive_reference(directory)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_present_recovery.py:345: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/rover_xrce_trace/session_precheck.py:167: in closure_archive_reference
+    'manifest_sha256':hashlib.sha256((root/'manifest.json').read_bytes()).hexdigest()}
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c/manifest.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c/manifest.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError</failure></testcase><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_exact_resource_reader_delta_is_only_a_non_enforceable_proposal" time="0.008" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[extra_pin]" time="0.004" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[missing_pin]" time="0.009" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[wrong_old]" time="0.005" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[wrong_new]" time="0.013" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[scope_change]" time="0.004" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[bad_parent_hash]" time="0.004" /><testcase classname="tests.test_rover_reader_pin_successor_design" name="test_proposal_rejects_unreviewed_transition_or_incomplete_predecessor[bad_file_hash]" time="0.009" /></testsuite></testsuites>

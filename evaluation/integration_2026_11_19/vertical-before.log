@@ -1,0 +1,511 @@
+F.FFFFFFFFFFFF.                                                          [100%]
+=================================== FAILURES ===================================
+____ test_invalid_vertical_fields_are_rejected_without_coercion[frame-None] ____
+
+field = 'frame', value = None
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+        with pytest.raises(ValueError):
+>           _item_altitude_m(item, 584.0)
+
+tests/test_qgroundcontrol_altitude_reference.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = {'command': 16, 'frame': None, 'params': [0, 0, 0, 0, 0, 0, ...]}
+home_amsl_m = 584.0
+
+    def _item_altitude_m(
+        item: dict,
+        home_amsl_m: float,
+    ) -> float:
+        """Altitude relative to the planned home, or a ValueError.
+    
+        Nothing is assumed: the frame must be stated, the item's own
+        ``Altitude`` (when present) must equal ``params[6]``, and the
+        ``AltitudeMode`` (when present) must agree with the frame.
+        """
+        params = item.get(
+            "params"
+        ) or []
+    
+        altitude = (
+            params[6]
+            if len(params) >= 7
+            else None
+        )
+    
+        command = item.get(
+            "command"
+        )
+    
+        if altitude is None:
+            raise ValueError(
+                f"QGroundControl item {command} "
+                "has no altitude (params[6])."
+            )
+    
+        if "frame" not in item:
+            raise ValueError(
+                f"QGroundControl item {command} has no "
+                "frame: the altitude reference is unknown."
+            )
+    
+>       frame = int(
+            item["frame"]
+        )
+E       TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+
+inputs/qgroundcontrol_adapter.py:248: TypeError
+____ test_invalid_vertical_fields_are_rejected_without_coercion[frame-3.5] _____
+
+field = 'frame', value = 3.5
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+_____ test_invalid_vertical_fields_are_rejected_without_coercion[frame-3] ______
+
+field = 'frame', value = '3'
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+_ test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-True] _
+
+field = 'AltitudeMode', value = True
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+_ test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-1.5] _
+
+field = 'AltitudeMode', value = 1.5
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+__ test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-1] __
+
+field = 'AltitudeMode', value = '1'
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+__ test_invalid_vertical_fields_are_rejected_without_coercion[altitude-True] ___
+
+field = 'altitude', value = True
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+___ test_invalid_vertical_fields_are_rejected_without_coercion[altitude-40] ____
+
+field = 'altitude', value = '40'
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+___ test_invalid_vertical_fields_are_rejected_without_coercion[altitude-inf] ___
+
+field = 'altitude', value = inf
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+___ test_invalid_vertical_fields_are_rejected_without_coercion[altitude-nan] ___
+
+field = 'altitude', value = nan
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+_ test_invalid_vertical_fields_are_rejected_without_coercion[altitude-value11] _
+
+field = 'altitude', value = [40]
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+        with pytest.raises(ValueError):
+>           _item_altitude_m(item, 584.0)
+
+tests/test_qgroundcontrol_altitude_reference.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = {'command': 16, 'frame': 3, 'params': [0, 0, 0, 0, 0, 0, ...]}
+home_amsl_m = 584.0
+
+    def _item_altitude_m(
+        item: dict,
+        home_amsl_m: float,
+    ) -> float:
+        """Altitude relative to the planned home, or a ValueError.
+    
+        Nothing is assumed: the frame must be stated, the item's own
+        ``Altitude`` (when present) must equal ``params[6]``, and the
+        ``AltitudeMode`` (when present) must agree with the frame.
+        """
+        params = item.get(
+            "params"
+        ) or []
+    
+        altitude = (
+            params[6]
+            if len(params) >= 7
+            else None
+        )
+    
+        command = item.get(
+            "command"
+        )
+    
+        if altitude is None:
+            raise ValueError(
+                f"QGroundControl item {command} "
+                "has no altitude (params[6])."
+            )
+    
+        if "frame" not in item:
+            raise ValueError(
+                f"QGroundControl item {command} has no "
+                "frame: the altitude reference is unknown."
+            )
+    
+        frame = int(
+            item["frame"]
+        )
+    
+        stated = item.get(
+            "Altitude"
+        )
+    
+        if (
+            stated is not None
+            and abs(
+                float(stated)
+                - float(altitude)
+            ) > 1e-6
+        ):
+            raise ValueError(
+                f"QGroundControl item {command} is "
+                f"ambiguous: Altitude {stated} differs "
+                f"from params[6] {altitude}."
+            )
+    
+        mode = item.get(
+            "AltitudeMode"
+        )
+    
+        if mode is not None:
+            mode = int(
+                mode
+            )
+    
+            if mode in {
+                3,
+                4,
+            }:
+                raise ValueError(
+                    f"QGroundControl item {command} uses "
+                    f"terrain AltitudeMode {mode}; "
+                    "terrain-relative altitudes are not "
+                    "supported yet."
+                )
+    
+            if frame not in ALTITUDE_MODE_FRAMES.get(
+                mode,
+                set(),
+            ):
+                raise ValueError(
+                    f"QGroundControl item {command}: "
+                    f"AltitudeMode {mode} does not match "
+                    f"frame {frame}."
+                )
+    
+        return _relative_altitude_m(
+>           altitude=float(
+                altitude
+            ),
+            frame=frame,
+            home_amsl_m=home_amsl_m,
+        )
+E       TypeError: float() argument must be a string or a real number, not 'list'
+
+inputs/qgroundcontrol_adapter.py:300: TypeError
+_ test_invalid_vertical_fields_are_rejected_without_coercion[Altitude-value12] _
+
+field = 'Altitude', value = [40]
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+        with pytest.raises(ValueError):
+>           _item_altitude_m(item, 584.0)
+
+tests/test_qgroundcontrol_altitude_reference.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = {'command': 16, 'frame': 3, 'params': [0, 0, 0, 0, 0, 0, ...], 'Altitude': [40]}
+home_amsl_m = 584.0
+
+    def _item_altitude_m(
+        item: dict,
+        home_amsl_m: float,
+    ) -> float:
+        """Altitude relative to the planned home, or a ValueError.
+    
+        Nothing is assumed: the frame must be stated, the item's own
+        ``Altitude`` (when present) must equal ``params[6]``, and the
+        ``AltitudeMode`` (when present) must agree with the frame.
+        """
+        params = item.get(
+            "params"
+        ) or []
+    
+        altitude = (
+            params[6]
+            if len(params) >= 7
+            else None
+        )
+    
+        command = item.get(
+            "command"
+        )
+    
+        if altitude is None:
+            raise ValueError(
+                f"QGroundControl item {command} "
+                "has no altitude (params[6])."
+            )
+    
+        if "frame" not in item:
+            raise ValueError(
+                f"QGroundControl item {command} has no "
+                "frame: the altitude reference is unknown."
+            )
+    
+        frame = int(
+            item["frame"]
+        )
+    
+        stated = item.get(
+            "Altitude"
+        )
+    
+        if (
+            stated is not None
+            and abs(
+>               float(stated)
+                - float(altitude)
+            ) > 1e-6
+        ):
+E       TypeError: float() argument must be a string or a real number, not 'list'
+
+inputs/qgroundcontrol_adapter.py:259: TypeError
+___ test_invalid_vertical_fields_are_rejected_without_coercion[Altitude-nan] ___
+
+field = 'Altitude', value = nan
+
+    @pytest.mark.parametrize("field,value", [
+        ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+        ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+        ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+        ("altitude", float("nan")), ("altitude", [40]),
+        ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+    ])
+    def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+        from inputs.qgroundcontrol_adapter import _item_altitude_m
+        item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+        if field == "altitude":
+            item["params"][6] = value
+        else:
+            item[field] = value
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_qgroundcontrol_altitude_reference.py:109: Failed
+=========================== short test summary info ============================
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[frame-None]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[frame-3.5]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[frame-3]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-True]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-1.5]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[AltitudeMode-1]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[altitude-True]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[altitude-40]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[altitude-inf]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[altitude-nan]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[altitude-value11]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[Altitude-value12]
+FAILED tests/test_qgroundcontrol_altitude_reference.py::test_invalid_vertical_fields_are_rejected_without_coercion[Altitude-nan]
+13 failed, 2 passed, 18 deselected in 0.31s

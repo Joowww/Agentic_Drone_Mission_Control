@@ -1,0 +1,93 @@
+{
+  "status": "HISTORICAL_RESIDUALS_CONFIRMED",
+  "observed_at_utc": "2026-11-21T09:35:24.902466+00:00",
+  "execution": {
+    "container_id": "0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f",
+    "StartedAt": "2026-11-21T08:51:13.407044948Z",
+    "boot_id": "09905a45-1564-4995-85eb-c6cddf8c2297",
+    "init_ticks": 1085920,
+    "pid_namespace": "pid:[4026533401]"
+  },
+  "PID_894": [],
+  "inventory": {
+    "complete": true,
+    "boot_id": "09905a45-1564-4995-85eb-c6cddf8c2297",
+    "init_ticks": 1085920,
+    "observer_pid": 28,
+    "pid_namespace": "pid:[4026533401]",
+    "processes": [
+      {
+        "pid": 1,
+        "ppid": 0,
+        "start_ticks": 1085920,
+        "zombie": false,
+        "uid": 0,
+        "argv": [
+          "bash"
+        ]
+      },
+      {
+        "pid": 28,
+        "ppid": 0,
+        "start_ticks": 1295915,
+        "zombie": false,
+        "uid": 0,
+        "argv": [
+          "python3",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import os,json\nfrom pathlib import Path\ndef init():return int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19])\nbefore=init();rows=[]\nfor p in Path('/proc').iterdir():\n if not p.name.isdigit():continue\n try:\n  fields=(p/'stat').read_text().rpartition(')')[2].split()\n  args=[a.decode(errors='strict') for a in (p/'cmdline').read_bytes().split(b'\\0') if a]\n  rows.append({'pid':int(p.name),'ppid':int(fields[1]),'start_ticks':int(fields[19]),'zombie':fields[0]=='Z','uid':p.stat().st_uid,'argv':args})\n except (FileNotFoundError,ProcessLookupError):continue\nafter=init()\nif before!=after or not {1,os.getpid()}<={r['pid'] for r in rows}:raise ValueError('Incomplete or changing namespace')\nprint(json.dumps({'complete':True,'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'init_ticks':after,'observer_pid':os.getpid(),'pid_namespace':os.readlink('/proc/self/ns/pid'),'processes':rows}))\n"
+        ]
+      }
+    ]
+  },
+  "attributed_processes": [
+    {
+      "pid": 1,
+      "ppid": 0,
+      "start_ticks": 1085920,
+      "zombie": false,
+      "uid": 0,
+      "argv": [
+        "bash"
+      ],
+      "role": "CONTAINER_INIT"
+    },
+    {
+      "pid": 28,
+      "ppid": 0,
+      "start_ticks": 1295915,
+      "zombie": false,
+      "uid": 0,
+      "argv": [
+        "python3",
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import os,json\nfrom pathlib import Path\ndef init():return int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19])\nbefore=init();rows=[]\nfor p in Path('/proc').iterdir():\n if not p.name.isdigit():continue\n try:\n  fields=(p/'stat').read_text().rpartition(')')[2].split()\n  args=[a.decode(errors='strict') for a in (p/'cmdline').read_bytes().split(b'\\0') if a]\n  rows.append({'pid':int(p.name),'ppid':int(fields[1]),'start_ticks':int(fields[19]),'zombie':fields[0]=='Z','uid':p.stat().st_uid,'argv':args})\n except (FileNotFoundError,ProcessLookupError):continue\nafter=init()\nif before!=after or not {1,os.getpid()}<={r['pid'] for r in rows}:raise ValueError('Incomplete or changing namespace')\nprint(json.dumps({'complete':True,'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'init_ticks':after,'observer_pid':os.getpid(),'pid_namespace':os.readlink('/proc/self/ns/pid'),'processes':rows}))\n"
+      ],
+      "role": "READ_ONLY_OBSERVER"
+    }
+  ],
+  "files": {
+    "/tmp/tfg_demo.processes.json": {
+      "sha256": "0ee96170ece7e7327a99d6e2e8612bf821322f6736804fe3630fb3ac1a163fa7",
+      "content": "{\"project\": \"Agentic_Drone_Mission_Control\", \"identities\": [[894, 2606243]]}",
+      "mtime": 1794610907
+    },
+    "/tmp/tfg_demo.pid": {
+      "sha256": "eaa1938017b2d55e02387d0837e1b56bc124ae8a17624e10e366bae6c4b9c834",
+      "content": "894",
+      "mtime": 1794610907
+    },
+    "/tmp/tfg_demo.diagnostic.json": {
+      "sha256": "8fb7dc12ef1574304f150fa8eba7f3fc6ccc6a80192703fc7eee97513677905a",
+      "content": "{\"helpers\": {\"analyze.py\": \"a627814f09a645495775cbbea2c78a27e1108ba5f74ec09c74f6391110f584ff\", \"budget.py\": \"c498401151ded2b01e11cb34faef59d519e7eb3165f57e979f4ba448211cdd46\", \"monitor.py\": \"d71be743ea66e76c61747309a84fd055f8d83873013c7f2ab7ddfe9d8f2cad3f\", \"selection.py\": \"e5e2986d1a73ab650d97db839147fca7c4ff10b11caddc7c3c3d6fbe3aa26886\", \"socket_inventory.py\": \"e26d16282ccbd9deae6d94efdec54e44db6fbf7ea83d2cbd8277a174c9efed31\"}, \"lifecycle_id\": \"891dab60-75f4-4008-b63d-2623ca5221a4\", \"manifest\": {\"bridge_library_path\": \"/tmp/tfg-identity-build-1895b961-27af-4427-86fe-baadc86e81af/bridge/libros_gz_bridge.so\", \"bridge_library_sha256\": \"5842aa4764e9861acaff01f8715d1fa0fd6820dab1a6f59bb365b68ff14625e4\", \"bridge_path\": \"/tmp/tfg-identity-build-1895b961-27af-4427-86fe-baadc86e81af/bridge/parameter_bridge\", \"bridge_sha256\": \"44b065a6bef150a42f6b8d0316007a9c775ba19d9cfc0b6a6c72f2e11128f386\", \"container_id\": \"0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f\", \"engine_id\": \"2c4ad774-b7c7-4d26-ba0e-690fb9d0ff99\", \"image_id\": \"sha256:5d5de3c69e2af0a4d565e74e4637b26880f574c7db5d8f3f8b90f479983e3d66\", \"library_path\": \"/tmp/tfg-status-diagnostic-c29d228d-3170-49ca-a0cb-b93b5874b9f8/libmicroxrcedds_agent.so.2.4.2\", \"library_sha256\": \"8607e46a95760451bd123f6eb1bf628413e4024a4ed5961cafec28d4cc1acaf1\", \"model_library_path\": \"/tmp/tfg-model-integrated-build-f71b76ab/libTFGArduPilotIdentity.so\", \"model_library_sha256\": \"bc94c8367974854e1f48dea15f376284aae57cf57edbeee7624015f7afe82562\", \"rover_path\": \"/tmp/tfg-status-diagnostic-c29d228d-3170-49ca-a0cb-b93b5874b9f8/ardurover\", \"rover_sha256\": \"8749eeef15347a9d9dd7edc25278e7d72b1b085f3e59e363c217adb02882161e\", \"schema\": \"tfg.xrce-agent-selection/4\", \"sitl_launch_sha256\": \"73bfae61370efaeef74ec50cd6d3f618aee7638d1c6592b019a04b40aa2ef31c\", \"wildthumper_launch_sha256\": \"ede33db7bd6217f42eaac0c44fcd1fd7dd0b8e201c2ed854e6ef6361c4c947f1\", \"wrapper_path\": \"/tmp/tfg-status-diagnostic-c29d228d-3170-49ca-a0cb-b93b5874b9f8/micro_ros_agent\", \"wrapper_sha256\": \"d1078c0db5edef6ae90f73d1cd19ca1433f04066622660360ae9c82145c491c3\"}, \"movement_authorized\": false, \"prefix\": \"/tmp/tfg_diagnostic_agents/891dab60-75f4-4008-b63d-2623ca5221a4\", \"selection_sha256\": \"12386b8faabb8ce72fddf94b6b1cf9ed4149b5fe793bad50f0c14b05fdd77d60\", \"source_association_verified\": false, \"status\": \"BLOCKED\"}",
+      "mtime": 1793455966
+    }
+  },
+  "no_other_active_session_processes": true
+}

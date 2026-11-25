@@ -1,0 +1,52 @@
+{
+  "status": "OFFLINE_SOURCE_PREPARED_LIVE_PROVENANCE_NOT_YET_VERIFIED",
+  "cause": "Public rclpy Future has no per-response server identity; diagnostic status is unconditional, not an observed identity mismatch.",
+  "expected": {
+    "container": "tfg-rover-demo-20261124",
+    "container_id": "120ae925b0fc2ba3c5677c04bc740e918de64f712e4e2abc5dfbae200e41ff64",
+    "image_id": "sha256:01826bb6390fa763a03b6cc0e16230f8252dc1fa1f16a1e62109b929d27b2e32",
+    "domain": 87,
+    "service": "/ap/v3/get_parameters",
+    "sysid": 3,
+    "dds_use_ns": 1
+  },
+  "observed_server_instance": null,
+  "last_passive_session_rpc_evidence": "No GetParameters request or native RPC identity trace retained; no verified server PID/generation association.",
+  "source_corrections": [
+    "Read-only native receiver accepts domains 0 and 87 and passes its actual ROS domain to ParameterRpc",
+    "Domain 0 retains its original two-name query; domain 87 requests identity plus six mandatory failsafe parameters in one eight-name read",
+    "Reject incomplete, wrongly typed, nonfinite or wrong SYSID/DDS_USE_NS responses; keep native attribution explicitly unverified until join",
+    "Require new pure contract header in receiver source hashes"
+  ],
+  "files": {
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tools/rover_identity_probe/parameter_contract.hpp": "f37c1b86f92544b26c39a305d5950be904cb1dd65fd5b34ad52f156f9bbb52f4",
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tools/rover_identity_probe/parameter_rpc.hpp": "b644064e6a0de9c8ac3e1046f405f564e9d40540097e0945ab88c3754fd3e45c",
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tools/rover_identity_probe/observation_receiver.cpp": "fe35d021ecf1007f0d9eb51fbf65995fd8f2920a9f12cc3167dfbdfaae721aeb",
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tools/rover_xrce_trace/passive_trial.py": "29309eadeca2ea554a6b4dbe23feab7a3d881d81d8733f3cf7ffc0a9fc0c8184",
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tests/test_rover_parameter_instance.py": "2fd1a441ac4e0630ce4ee373d839a05984ed5ab4f73b3733549bcb4b73666726",
+    "/home/joelm/TFG/Agentic_Drone_Mission_Control/tests/test_rover_transport_driver.py": "245ab5815f408704a346d98435df2f1e4ca59b1a4219927b53a4aa76743593bc"
+  },
+  "tests": {
+    "reader_rpc_cpp": 43,
+    "selection_integrity": 7,
+    "live_failsafe_required": 12,
+    "total_passed": 62,
+    "ros_or_dds_started": false
+  },
+  "next_sequence": [
+    "Build and verify the revised native receiver and matching agent instrumentation offline; record actual binary/dependency hashes for this demo, never reuse the original-container selection",
+    "Prepare a NEW passive diagnostic START scope for domain 87 and the exact demo container/image/generation, with all policies unchanged and protected closure within 300 seconds",
+    "After explicit START approval, verify current lifecycle/lease, agent PID+start_ticks+boot, XRCE client key/session/generation, Status writer and parameter replier commit/reader/writer GUIDs",
+    "Read all eight parameter values; join each received SampleInfo sample/related identity with that exact native request/reply and current Status source; reject stale, mixed or missing evidence",
+    "Close the passive session protected; obtain independent policy/ARM/movement approval for a future motion session, with a new current failsafe read in that session"
+  ],
+  "start_eligible": false,
+  "next_permission": "Authorize offline native artifact build/verification only; not START, not deployment, not policy changes, not ARM/movement.",
+  "public_reader_eligible_for_motion_admission": false,
+  "policies": [
+    true,
+    false,
+    false
+  ],
+  "commits": 0
+}
