@@ -24,7 +24,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = "tfg-supervisor"
-TOOLS = ("supervisor_registry", "supervisor_plan_mission", "supervisor_mission_status", "supervisor_get_manifest")
+TOOLS = ("supervisor_registry", "supervisor_plan_mission", "supervisor_mission_status", "supervisor_get_manifest",
+         "rover_readiness")
+SESSION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 CALL_LOG = "mcp_calls.jsonl"   # server-side record of every tool call: name, argument digest, outcome, duration
 DEFAULT_SCENARIO = ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json"
 MISSION_ID = re.compile(r"^SUP-\d{8}T\d{6}Z-[0-9a-f]{10}$")
@@ -192,6 +194,51 @@ def supervisor_mission_status(mission_id: str) -> dict:
     return json.loads(path.read_bytes())
 
 
+def controller_root() -> Path:
+    return Path(os.environ.get("TFG_ROVER_CONTROLLER_ROOT", "/home/joelm/TFG/Agentic_Drone_Mission_Control"))
+
+
+def rover_readiness(session_id: str) -> dict:
+    """READ-ONLY. Evidence of ONE closed rover demo session: the one-metre GUIDED trial, or a .plan route
+    (sequential GUIDED goals) which alone can count as a .plan execution.
+
+    Reads the protected lifecycle record and trial report the controller wrote; re-derives the verdict with
+    rover_plan_execution.read_first_metre. Never a .plan execution result, never an authorization."""
+    from multiagent.supervisor import rover_plan_execution as rpe
+    if not SESSION_ID.fullmatch(session_id or ""):
+        raise ValueError("session_id must be a canonical lifecycle UUID")
+    root = controller_root() / "missions/generated/simulation_lifecycle" / session_id
+    op_path = root / "operation.json"
+    if not op_path.exists():
+        return {"session_id": session_id, "state": "UNKNOWN_SESSION", "counts_as_plan_execution": False,
+                "movement_authorized": False}
+    operation = json.loads(op_path.read_bytes())
+    result_json = {"status": operation.get("outcome") or operation.get("state"),
+                   "success": operation.get("state") == "FINISHED", "identity": operation.get("identity"),
+                   "operation_path": str(op_path), "movement_authorized": False}
+    base = {"session_id": session_id, "lifecycle_state": operation.get("state"),
+            "outcome": operation.get("outcome"), "counts_as_plan_execution": False, "movement_authorized": False}
+    if "control_contract" not in (operation.get("scope") or {}):
+        return {**base, "state": "NOT_A_MOTION_SESSION"}
+    if "route_contract" in operation["scope"]:
+        trial = root / "trial-result.json"
+        if operation.get("state") != "FINISHED" or not trial.exists():
+            return {**base, "kind": rpe.ROUTE_KIND, "state": "NOT_EXECUTED_OR_NOT_CLOSED"}
+        ev = rpe.read_route_execution(json.loads(trial.read_bytes()), request_json={"scope": operation["scope"]},
+                                      result_json=result_json)
+        return {**base, "kind": ev["kind"], "state": ev["state"], "reasons": ev["reasons"], "legs": ev.get("legs"),
+                "metrics": ev.get("metrics"), "plan_sha256": ev["plan_sha256"],
+                "counts_as_plan_execution": ev["counts_as_plan_execution"], "trial_result_path": str(trial)}
+    trial = root / "trial-result.json"
+    if operation.get("state") != "FINISHED" or not trial.exists():
+        return {**base, "state": "NOT_EXECUTED_OR_NOT_CLOSED"}
+    evidence = rpe.read_first_metre(json.loads(trial.read_bytes()), request_json={"scope": operation["scope"]},
+                                    result_json=result_json)
+    return {**base, "state": evidence["state"], "reasons": evidence["reasons"],
+            "metrics": evidence.get("metrics"), "socket_owner_pid": evidence.get("socket_owner_pid"),
+            "report_sha256": evidence["report_sha256"], "trial_result_path": str(trial)}
+
+
 def build_server():
     from mcp.server import MCPServer
     server = MCPServer(name=SERVER, title="TFG Hermes supervisor (planning)",
@@ -214,6 +261,10 @@ def build_server():
                                 "re-checked on disk. Argument: mission_id returned by supervisor_plan_mission.")
     server.add_tool(_logged("supervisor_mission_status")(supervisor_mission_status), name="supervisor_mission_status",
                     description="Global and per-vehicle status of a planned mission (mission_id).")
+    server.add_tool(_logged("rover_readiness")(rover_readiness), name="rover_readiness",
+                    description="READ-ONLY. Re-derived readiness evidence of one closed ArduRover demo session "
+                                "(one-metre GUIDED trial, session_id UUID). Never a .plan mission result; it does not "
+                                "authorize, arm or move anything.")
     return server
 
 
