@@ -550,7 +550,8 @@ def test_only_restore_only_start_can_be_prepared_while_owed(monkeypatch, tmp_pat
     from tools import rover_demo_target as t
     owed = tmp_path / 'owed.json'; owed.write_text('{}')
     monkeypatch.setattr(t, 'OWED', owed)
-    for kw in ({'control_trial': True, 'parameter_trial': True}, {'diagnostic': True, 'parameter_trial': True}, {}):
+    for kw in ({'control_trial': True, 'parameter_trial': True}, {'diagnostic': True, 'parameter_trial': True}, {},
+               {'control_trial': True, 'parameter_trial': True, 'diagnostic': True}):
         with pytest.raises(t.life.locks.VehicleBusy):
             t.prepare('start', **kw)
     owed.unlink()

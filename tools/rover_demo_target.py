@@ -241,9 +241,9 @@ def prepare(action,operator='joelm',*,control_trial=False,diagnostic=False,param
     if OWED.exists():
         # The shared EEPROM may hold GUID_TIMEOUT=2: only a START that ends by restoring 3 is admissible
         # (restore-only, or the combined motion START, whose held() accepts 2 and restores 3 in finally).
-        check(action=='start' and diagnostic and (restore_trial and not control_trial and not parameter_trial
-              or control_trial and parameter_trial and not restore_trial),
-              'GUID_TIMEOUT restoration owed: only a restore-only or combined motion START can be prepared')
+        # Operator rule (25/11): no ground mission while a restoration is owed. Only the restore-only START.
+        check(action=='start' and diagnostic and restore_trial and not control_trial and not parameter_trial,
+              'GUID_TIMEOUT restoration owed: only a restore-only START can be prepared')
     else:
         check(not restore_trial,'No restoration is owed')
     with prep._mutexes():
@@ -301,8 +301,8 @@ def execute(action,scope,declaration,*,trial=None,parameter_trial=None):
             path=FOLDER/name
             check(path.resolve().is_relative_to(FOLDER.resolve()) and hashlib.sha256(path.read_bytes()).hexdigest()==digest,'Diagnostic bytes changed')
     restore_only='restore_contract' in scope
-    check(not OWED.exists() or scope.get('restoration_owed_sha256')==hashlib.sha256(OWED.read_bytes()).hexdigest(),
-          'GUID_TIMEOUT restoration owed: only a START prepared for that debt may run')
+    check(not OWED.exists() or (restore_only and scope.get('restoration_owed_sha256')==hashlib.sha256(OWED.read_bytes()).hexdigest()),
+          'GUID_TIMEOUT restoration owed: only the exact restore-only START may run')
     combined='parameter_contract' in scope and 'control_contract' in scope
     if restore_only:
         from tools.rover_guid_timeout import declarations as parameter_declarations
