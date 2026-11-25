@@ -1,0 +1,95 @@
+{
+  "status": "UNCONFIRMED_PRESERVED",
+  "session_id": "f58126f9-779f-45ff-bed1-542a8b59dcd6",
+  "permissions": {
+    "euid": 0,
+    "egid": 0,
+    "paths": {
+      "/tmp": {
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o41777",
+        "inode": 850751,
+        "device": 1048650,
+        "symlink": false,
+        "mtime_ns": 1795254533555605587
+      },
+      "/tmp/tfg_sim_processes.py": {
+        "uid": 1000,
+        "gid": 1000,
+        "mode": "0o100644",
+        "inode": 373049,
+        "device": 1048650,
+        "symlink": false,
+        "mtime_ns": 1794347823000000000
+      },
+      "/tmp/tfg_simulation_profiles.py": {
+        "uid": 1000,
+        "gid": 1000,
+        "mode": "0o100644",
+        "inode": 67742,
+        "device": 1048650,
+        "symlink": false,
+        "mtime_ns": 1794502503000000000
+      },
+      "/tmp/tfg_demo.processes.json": {
+        "absent": true
+      },
+      "/tmp/tfg_demo.pid": {
+        "absent": true
+      }
+    },
+    "protected_regular": "2"
+  },
+  "processes": [
+    {
+      "pid": 1,
+      "uid": 0,
+      "role": "CONTAINER_INIT"
+    },
+    {
+      "pid": 387,
+      "uid": 0,
+      "role": "READ_ONLY_OBSERVER"
+    }
+  ],
+  "inventory": {
+    "complete": true,
+    "boot_id": "09905a45-1564-4995-85eb-c6cddf8c2297",
+    "init_ticks": 1085920,
+    "observer_pid": 387,
+    "pid_namespace": "pid:[4026533401]",
+    "processes": [
+      {
+        "pid": 1,
+        "ppid": 0,
+        "start_ticks": 1085920,
+        "zombie": false,
+        "uid": 0,
+        "argv": [
+          "bash"
+        ]
+      },
+      {
+        "pid": 387,
+        "ppid": 0,
+        "start_ticks": 2378830,
+        "zombie": false,
+        "uid": 0,
+        "argv": [
+          "python3",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import os,json\nfrom pathlib import Path\ndef init():return int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19])\nbefore=init();rows=[]\nfor p in Path('/proc').iterdir():\n if not p.name.isdigit():continue\n try:\n  fields=(p/'stat').read_text().rpartition(')')[2].split()\n  args=[a.decode(errors='strict') for a in (p/'cmdline').read_bytes().split(b'\\0') if a]\n  rows.append({'pid':int(p.name),'ppid':int(fields[1]),'start_ticks':int(fields[19]),'zombie':fields[0]=='Z','uid':p.stat().st_uid,'argv':args})\n except (FileNotFoundError,ProcessLookupError):continue\nafter=init()\nif before!=after or not {1,os.getpid()}<={r['pid'] for r in rows}:raise ValueError('Incomplete or changing namespace')\nprint(json.dumps({'complete':True,'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'init_ticks':after,'observer_pid':os.getpid(),'pid_namespace':os.readlink('/proc/self/ns/pid'),'processes':rows}))\n"
+        ]
+      }
+    ]
+  },
+  "no_Gazebo_SITL_or_ArduRover_processes": true,
+  "retry_performed": false,
+  "signals_sent": 0,
+  "permission_or_sysctl_changes": false,
+  "original_lease_preserved": true
+}

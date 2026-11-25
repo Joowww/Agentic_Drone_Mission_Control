@@ -1,0 +1,142 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.09kB done
+#1 DONE 0.0s
+
+#2 [context sdk] load .dockerignore
+#2 transferring sdk: 2B done
+#2 DONE 0.0s
+
+#3 [context source] load .dockerignore
+#3 transferring source: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/tfg-rover-failsafe-build-base:20261124-01826bb6390f
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [context source] load from client
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [context sdk] load from client
+#8 DONE 0.0s
+
+#9 [build 1/7] FROM docker.io/library/tfg-rover-failsafe-build-base:20261124-01826bb6390f@sha256:01826bb6390fa763a03b6cc0e16230f8252dc1fa1f16a1e62109b929d27b2e32
+#9 resolve docker.io/library/tfg-rover-failsafe-build-base:20261124-01826bb6390f@sha256:01826bb6390fa763a03b6cc0e16230f8252dc1fa1f16a1e62109b929d27b2e32 0.0s done
+#9 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 2.39kB done
+#7 DONE 0.0s
+
+#6 [context source] load from client
+#6 transferring source: 17.00kB 0.0s done
+#6 DONE 0.0s
+
+#10 [build 2/7] COPY --from=source / /src/tools/
+#10 CACHED
+
+#11 [build 3/7] COPY focused.CMakeLists.txt /src/tools/rover_identity_probe/CMakeLists.txt
+#11 DONE 0.0s
+
+#8 [context sdk] load from client
+#8 transferring sdk: 4.33MB 5.7s
+#8 transferring sdk: 4.35MB 6.1s done
+#8 DONE 6.5s
+
+#12 [build 4/7] RUN --network=none --mount=type=bind,from=sdk,target=/root/ardu_ws,readonly     source /opt/ros/humble/setup.bash  && source /root/ardu_ws/install/setup.bash  && cmake -S /src/tools/rover_identity_probe -B /build -DCMAKE_BUILD_TYPE=Release  && cmake --build /build --target rover_observation_receiver --parallel 2
+#12 1.218 -- The CXX compiler identification is GNU 11.4.0
+#12 1.231 -- Detecting CXX compiler ABI info
+#12 1.361 -- Detecting CXX compiler ABI info - done
+#12 1.378 -- Check for working CXX compiler: /usr/lib/ccache/c++ - skipped
+#12 1.379 -- Detecting CXX compile features
+#12 1.380 -- Detecting CXX compile features - done
+#12 1.386 -- Found ament_cmake: 1.3.14 (/opt/ros/humble/share/ament_cmake/cmake)
+#12 2.959 -- Found Python3: /usr/bin/python3 (found version "3.10.12") found components: Interpreter 
+#12 3.110 -- Found rclcpp: 16.0.19 (/opt/ros/humble/share/rclcpp/cmake)
+#12 3.172 -- Found rosidl_generator_c: 3.1.9 (/opt/ros/humble/share/rosidl_generator_c/cmake)
+#12 3.184 -- Found rosidl_adapter: 3.1.9 (/opt/ros/humble/share/rosidl_adapter/cmake)
+#12 3.199 -- Found rosidl_generator_cpp: 3.1.9 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)
+#12 3.219 -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+#12 3.244 -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+#12 3.317 -- Found rmw_implementation_cmake: 6.1.3 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)
+#12 3.322 -- Found rmw_fastrtps_cpp: 6.2.10 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)
+#12 3.468 -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")  
+#12 3.506 -- Found FastRTPS: /opt/ros/humble/include  
+#12 3.564 -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+#12 3.581 -- Looking for C++ include pthread.h
+#12 3.744 -- Looking for C++ include pthread.h - found
+#12 3.744 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+#12 3.890 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+#12 3.892 -- Found Threads: TRUE  
+#12 3.982 -- Found ardupilot_msgs: 0.0.0 (/root/ardu_ws/install/ardupilot_msgs/share/ardupilot_msgs/cmake)
+#12 4.027 -- Found nav_msgs: 4.9.2 (/opt/ros/humble/share/nav_msgs/cmake)
+#12 4.054 -- Looking for gz-transport13 -- found version 13.7.0
+#12 4.071 -- Searching for dependencies of gz-transport13
+#12 4.101 -- Found Protobuf: /usr/lib/x86_64-linux-gnu/libprotobuf.so (found version "3.12.4") 
+#12 4.116 -- Config-file not installed for ZeroMQ -- checking for pkg-config
+#12 4.122 -- Checking for module 'libzmq >= 4'
+#12 4.139 --   Found libzmq , version 4.3.4
+#12 4.192 -- Found ZeroMQ: TRUE (Required is at least version "4") 
+#12 4.200 -- Checking for module 'uuid'
+#12 4.220 --   Found uuid, version 2.37.2
+#12 4.272 -- Found UUID: TRUE  
+#12 4.277 -- Looking for gz-utils2 -- found version 2.2.1
+#12 4.278 -- Searching for dependencies of gz-utils2
+#12 4.279 -- Searching for <gz-utils2> component [cli]
+#12 4.284 -- Looking for gz-utils2-cli -- found version 2.2.1
+#12 4.286 -- Searching for dependencies of gz-utils2-cli
+#12 4.293 -- Looking for gz-msgs10 -- found version 10.4.0
+#12 4.294 -- Searching for dependencies of gz-msgs10
+#12 4.318 -- Looking for gz-utils2 -- found version 2.2.1
+#12 4.322 -- Looking for gz-math7 -- found version 7.7.0
+#12 4.323 -- Searching for dependencies of gz-math7
+#12 4.323 -- Looking for gz-utils2 -- found version 2.2.1
+#12 4.331 -- Checking for module 'tinyxml2'
+#12 4.351 --   Found tinyxml2, version 9.0.0
+#12 4.398 -- Looking for gz-msgs10 -- found version 10.4.0
+#12 4.435 -- Configuring done
+#12 4.460 -- Generating done
+#12 4.462 -- Build files have been written to: /build
+#12 4.554 [ 50%] Building CXX object CMakeFiles/rover_observation_receiver.dir/observation_receiver.cpp.o
+#12 68.54 [100%] Linking CXX executable rover_observation_receiver
+#12 69.98 [100%] Built target rover_observation_receiver
+#12 DONE 70.1s
+
+#13 [build 5/7] COPY extended_contract.cpp /src/tools/rover_identity_probe/contract_test.cpp
+#13 DONE 0.1s
+
+#14 [build 6/7] COPY verify.py /verify.py
+#14 DONE 0.1s
+
+#15 [build 7/7] RUN --network=none --mount=type=bind,from=sdk,target=/root/ardu_ws,readonly     source /opt/ros/humble/setup.bash  && source /root/ardu_ws/install/setup.bash  && cmake --build /build --target rover_observation_contract_test --parallel 2  && /usr/bin/python3 /verify.py
+#15 1.309 [ 50%] Building CXX object CMakeFiles/rover_observation_contract_test.dir/contract_test.cpp.o
+#15 38.64 [100%] Linking CXX executable rover_observation_contract_test
+#15 39.58 [100%] Built target rover_observation_contract_test
+#15 40.31 {
+#15 40.31   "ros_distro": "humble",
+#15 40.31   "simulation_started": false,
+#15 40.31   "ros_initialized": false,
+#15 40.31   "contract_test": {
+#15 40.31     "native_failsafe_cdr_contract": "PASSED",
+#15 40.31     "domain_0_preserved": true,
+#15 40.31     "domain_87_supported": true,
+#15 40.31     "dds_participant_created": false,
+#15 40.31     "ros_initialized": false
+#15 40.31   }
+#15 40.31 }
+#15 DONE 40.4s
+
+#16 [artifacts 1/1] COPY --from=build /export/ /
+#16 DONE 0.1s
+
+#17 exporting to client directory
+#17 copying files 2.64MB 0.0s done
+#17 DONE 0.1s

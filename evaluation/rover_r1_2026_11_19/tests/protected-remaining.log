@@ -1,0 +1,244 @@
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+....................................................FF.F..............FF [ 99%]
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_historical_preparation_is_untouched ___________________
+
+    def test_historical_preparation_is_untouched():
+        predecessor = load('revision.json')['predecessor']
+>       assert sha(OLD / 'SHA256SUMS') == predecessor['seal_sha256']
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py:16: in sha
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_clock_path_preparation_2026_10_31/54b7adc8-690b-4da1-98fa-eacdc78e9e0e/SHA256SUMS')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_clock_path_preparation_2026_10_31/54b7adc8-690b-4da1-98fa-eacdc78e9e0e/SHA256SUMS'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+______ test_only_the_listed_source_pins_differ_from_the_historical_reader ______
+
+    def test_only_the_listed_source_pins_differ_from_the_historical_reader():
+>       old, new, revision = json.loads((PREP / 'reader.prepared.json').read_text()), load('preparation/reader.prepared.json'), load('revision.json')
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1029: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_clock_path_preparation_2026_10_31/54b7adc8-690b-4da1-98fa-eacdc78e9e0e/preparation/reader.prepared.json')
+mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-r1-20261119/candidate/evaluation/operations/rover_clock_path_preparation_2026_10_31/54b7adc8-690b-4da1-98fa-eacdc78e9e0e/preparation/reader.prepared.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_______ test_revised_reader_still_blocks_selection_and_executes_nothing ________
+
+    def test_revised_reader_still_blocks_selection_and_executes_nothing():
+        result = selection_dry_run(ROOT, PREP / 'agent.prepared.json', REV / 'preparation/reader.prepared.json',
+                                   socket_helper_review=PREP / 'socket-helper-review.json')
+        assert result['selection_files_valid'] is False and result['executed'] is False
+        expected = 'Host lifecycle helper review' if _prepared_reader_sources_match() else 'source differs'
+>       assert expected in result['reason']
+E       AssertionError: assert 'source differs' in 'Regular explicit manifest required'
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py:66: AssertionError
+_______ test_v2_schema_accepts_a_complete_plan_and_conditional_proposal ________
+
+    def test_v2_schema_accepts_a_complete_plan_and_conditional_proposal():
+        import json
+        from pathlib import Path
+        from jsonschema import Draft202012Validator, FormatChecker
+    
+>       schema = json.loads(Path('schemas/rover-mission-execution-v2.schema.json').read_text())
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1029: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('schemas/rover-mission-execution-v2.schema.json'), mode = 'r'
+buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'schemas/rover-mission-execution-v2.schema.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+______ test_v2_schema_rejects_malformed_frame_transform_and_authorization ______
+
+    def test_v2_schema_rejects_malformed_frame_transform_and_authorization():
+        import json
+        from pathlib import Path
+        from jsonschema import Draft202012Validator, ValidationError
+    
+>       schema = json.loads(Path('schemas/rover-mission-execution-v2.schema.json').read_text())
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1029: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('schemas/rover-mission-execution-v2.schema.json'), mode = 'r'
+buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'schemas/rover-mission-execution-v2.schema.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ test_bridge_scope_schema_change_is_optional_and_preserves_committed_v2_contract _
+
+    def test_bridge_scope_schema_change_is_optional_and_preserves_committed_v2_contract():
+        from tests.history_requirements import require_commits
+        require_commits("2e206f1fa4c0c6db056adac4a3fcaaa0835e47f1")
+        import hashlib
+        import json
+        import subprocess
+        from pathlib import Path
+        from jsonschema import Draft202012Validator, ValidationError
+    
+        base = '2e206f1fa4c0c6db056adac4a3fcaaa0835e47f1'
+>       raw_head = subprocess.run(['git', 'show', f'{base}:schemas/rover-mission-execution-v2.schema.json'],
+            check=True, capture_output=True).stdout
+
+/tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['git', 'show', '2e206f1fa4c0c6db056adac4a3fcaaa0835e47f1:schemas/rover-mission-execution-v2.schema.json'],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout is given, and the process takes too long, a TimeoutExpired
+        exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', 'show', '2e206f1fa4c0c6db056adac4a3fcaaa0835e47f1:schemas/rover-mission-execution-v2.schema.json']' returned non-zero exit status 128.
+
+/usr/lib/python3.12/subprocess.py:571: CalledProcessError
+=========================== short test summary info ============================
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py::test_historical_preparation_is_untouched
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py::test_only_the_listed_source_pins_differ_from_the_historical_reader
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_xrce_pin_revision.py::test_revised_reader_still_blocks_selection_and_executes_nothing
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py::test_v2_schema_accepts_a_complete_plan_and_conditional_proposal
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py::test_v2_schema_rejects_malformed_frame_transform_and_authorization
+FAILED ../../tmp/rover-r1-20261119/candidate/tests/test_rover_mission_payload.py::test_bridge_scope_schema_change_is_optional_and_preserves_committed_v2_contract
+6 failed, 212 passed in 33.85s

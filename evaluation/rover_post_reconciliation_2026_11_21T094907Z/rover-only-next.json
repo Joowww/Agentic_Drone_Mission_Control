@@ -1,0 +1,20 @@
+{
+  "status": "WAITING_FOR_SUCCESSOR_AND_SEPARATE_PASSIVE_AUTHORIZATION",
+  "next_scope_command": [
+    ".venv/bin/python",
+    "-m",
+    "tools.rover_passive_scope",
+    "prepare",
+    "--operator-id",
+    "joelm"
+  ],
+  "requires": [
+    "Completed reviewed historical successor",
+    "Independent authorization to promote PASSIVE_SCOPE_POLICY_ENABLED; operational and trial policies stay False",
+    "Fresh exact AUTHORIZE_PASSIVE_ROVER_SESSION joelm <digest>; current scope expires after 60 seconds",
+    "Protected rover_only lifecycle START; bounded session with same-session STOP"
+  ],
+  "simulator_start_entrypoint": "tools.simulation_lifecycle.run_lifecycle(start, profile=rover_only, passive_scope=..., passive_scope_sha256=..., passive_authorization=...)",
+  "session_scope_not_generated": true,
+  "gazebo_sitl_started": false
+}

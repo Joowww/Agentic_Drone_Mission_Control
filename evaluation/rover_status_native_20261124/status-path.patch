@@ -1,0 +1,61 @@
+--- FastDDSMiddleware.cpp
++++ FastDDSMiddleware.cpp
+@@ -1,3 +1,7 @@
++#include <atomic>
++#include <cstdio>
++#include <unistd.h>
++#include <fastdds/dds/core/status/PublicationMatchedStatus.hpp>
+ #include <uxr/agent/diagnostic/identity_trace.hpp>
+ #include <uxr/agent/diagnostic/trace.hpp>
+ #include <rmw_fastrtps_shared_cpp/create_rmw_gid.hpp>
+@@ -363,6 +367,10 @@
+                             tfg_xrce_trace::hex(gid.data, sizeof(gid.data)), gid.implementation_identifier,
+                             native->get_topic()->get_name(), native->get_topic()->get_type_name(),
+                             (**it_publisher->second->get_participant())->get_domain_id());
++                        if(native->get_topic()->get_name()=="rt/ap/v3/status"){
++                            const auto q=native->get_qos();
++                            std::fprintf(stderr,"TFG_STATUS_PATH {\"event\":\"writer_created\",\"pid\":%d,\"writer_id\":%u,\"reliability\":%d,\"durability\":%d,\"history\":%d,\"depth\":%d}\n",getpid(),unsigned(datawriter_id),int(q.reliability().kind),int(q.durability().kind),int(q.history().kind),q.history().depth);
++                        }
+                     } catch (...) { tfg_xrce_trace::emit("\"event\":\"trace_error\",\"incomplete\":true"); }
+                 }
+                 callback_factory_.execute_callbacks(Middleware::Kind::FASTDDS,
+@@ -402,6 +410,10 @@
+                             tfg_xrce_trace::hex(gid.data, sizeof(gid.data)), gid.implementation_identifier,
+                             native->get_topic()->get_name(), native->get_topic()->get_type_name(),
+                             (**it_publisher->second->get_participant())->get_domain_id());
++                        if(native->get_topic()->get_name()=="rt/ap/v3/status"){
++                            const auto q=native->get_qos();
++                            std::fprintf(stderr,"TFG_STATUS_PATH {\"event\":\"writer_created\",\"pid\":%d,\"writer_id\":%u,\"reliability\":%d,\"durability\":%d,\"history\":%d,\"depth\":%d}\n",getpid(),unsigned(datawriter_id),int(q.reliability().kind),int(q.durability().kind),int(q.history().kind),q.history().depth);
++                        }
+                     } catch (...) { tfg_xrce_trace::emit("\"event\":\"trace_error\",\"incomplete\":true"); }
+                 }
+                 callback_factory_.execute_callbacks(Middleware::Kind::FASTDDS,
+@@ -444,6 +456,10 @@
+                             tfg_xrce_trace::hex(gid.data, sizeof(gid.data)), gid.implementation_identifier,
+                             native->get_topic()->get_name(), native->get_topic()->get_type_name(),
+                             (**it_publisher->second->get_participant())->get_domain_id());
++                        if(native->get_topic()->get_name()=="rt/ap/v3/status"){
++                            const auto q=native->get_qos();
++                            std::fprintf(stderr,"TFG_STATUS_PATH {\"event\":\"writer_created\",\"pid\":%d,\"writer_id\":%u,\"reliability\":%d,\"durability\":%d,\"history\":%d,\"depth\":%d}\n",getpid(),unsigned(datawriter_id),int(q.reliability().kind),int(q.durability().kind),int(q.history().kind),q.history().depth);
++                        }
+                     } catch (...) { tfg_xrce_trace::emit("\"event\":\"trace_error\",\"incomplete\":true"); }
+                 }
+                 callback_factory_.execute_callbacks(Middleware::Kind::FASTDDS,
+@@ -947,7 +963,17 @@
+    auto it = datawriters_.find(datawriter_id);
+    if (datawriters_.end() != it)
+    {
++       const auto* native=it->second->ptr();
++       const bool status=native->get_topic()->get_name()=="rt/ap/v3/status";
++       static std::atomic<unsigned> status_rows{0};
++       const bool log=status && tfg_xrce_trace::enabled() && status_rows.fetch_add(1)<8;
++       if(log)std::fprintf(stderr,"TFG_STATUS_PATH {\"event\":\"xrce_payload_received\",\"pid\":%d,\"writer_id\":%u,\"bytes\":%zu}\n",getpid(),unsigned(datawriter_id),data.size());
+        rv = it->second->write(data);
++       if(log){
++           eprosima::fastdds::dds::PublicationMatchedStatus match;
++           auto code=const_cast<eprosima::fastdds::dds::DataWriter*>(native)->get_publication_matched_status(match);
++           std::fprintf(stderr,"TFG_STATUS_PATH {\"event\":\"dds_write_return\",\"pid\":%d,\"writer_id\":%u,\"accepted\":%s,\"match_query_ok\":%s,\"matched_readers\":%d}\n",getpid(),unsigned(datawriter_id),rv?"true":"false",code==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK?"true":"false",match.current_count);
++       }
+    }
+    return rv;
+ }

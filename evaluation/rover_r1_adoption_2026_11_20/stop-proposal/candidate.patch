@@ -1,0 +1,153 @@
+diff --git a/simulation/ros2_gazebo/scripts/stop_sim_backend.sh b/simulation/ros2_gazebo/scripts/stop_sim_backend.sh
+--- a/simulation/ros2_gazebo/scripts/stop_sim_backend.sh
++++ b/simulation/ros2_gazebo/scripts/stop_sim_backend.sh
+@@ -49,10 +49,41 @@
+     PASSIVE_ENV=(-e "TFG_PASSIVE_SESSION_ID=$TFG_PASSIVE_SESSION_ID"
+                  -e "TFG_PASSIVE_SESSION_BOOT_ID=$TFG_PASSIVE_SESSION_BOOT_ID"
+                  -e "TFG_PASSIVE_SESSION_EXECUTION=$TFG_PASSIVE_SESSION_EXECUTION")
+-    READONLY_PROBE="$("$PROJECT_DIR/.venv/bin/python" "$SCRIPT_DIR/sim_processes.py" probe-source --probe verify_passive_stop)"
++    # Proposal only: same captured R1 reader for the probe AND selective STOP.
++    # This context binds local source consistency; it grants no lifecycle authority.
++    TFG_SIM_START_CONTEXT="$(cd "$PROJECT_DIR" && "$PROJECT_DIR/.venv/bin/python" -c '
++import hashlib,json,os
++from pathlib import Path
++from simulation.ros2_gazebo.scripts.sim_processes import PASSIVE_START_SOURCES
++root=Path.cwd()
++print(json.dumps({"lifecycle_id":os.environ["TFG_PASSIVE_SESSION_ID"],"profile":"rover_only",
++ "environment":json.loads(os.environ["TFG_PASSIVE_SESSION_EXECUTION"])["persistent_identity"],
++ "passive_source_hashes":{name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in PASSIVE_START_SOURCES}}))')"
++    export TFG_SIM_START_CONTEXT
++    STOP_SOURCE_SHA="$("$PROJECT_DIR/.venv/bin/python" -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$SCRIPT_DIR/stop_sim_backend.sh")"
++    PASSIVE_SOURCE_DIR="$(mktemp -d /tmp/tfg-passive-stop.XXXXXXXX)"
++    trap 'rm -rf -- "$PASSIVE_SOURCE_DIR"' EXIT
++    "$PROJECT_DIR/.venv/bin/python" "$SCRIPT_DIR/sim_processes.py" stage-passive-start --directory "$PASSIVE_SOURCE_DIR"
++    passive_stop_source_command() {
++        "$PROJECT_DIR/.venv/bin/python" -c 'import hashlib,sys;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==sys.argv[2],"STOP source changed"' "$SCRIPT_DIR/stop_sim_backend.sh" "$STOP_SOURCE_SHA"
++        (cd "$PASSIVE_SOURCE_DIR" && PYTHONPATH="$PASSIVE_SOURCE_DIR" "$PROJECT_DIR/.venv/bin/python" -B \
++            "$PASSIVE_SOURCE_DIR/simulation/ros2_gazebo/scripts/sim_processes.py" "$@" --directory "$PASSIVE_SOURCE_DIR")
++    }
++    passive_stop_source_command guard-passive-start
++    READONLY_PROBE="$(passive_stop_source_command probe-source --probe verify_passive_stop)"
+     PROBE_RESULT="$(docker exec "${PASSIVE_ENV[@]}" -e "TFG_SIM_PROFILE=$PROFILE" "$CONTAINER" python3 -c "$READONLY_PROBE")"
+     PASSIVE_INIT_TICKS="$("$PROJECT_DIR/.venv/bin/python" -c 'import json,sys; value=json.loads(sys.argv[1])["container_init_ticks"]; assert type(value) is int and value>=0; print(value)' "$PROBE_RESULT")"
++    passive_stop_source_command guard-passive-start
+     PASSIVE_ENV+=(-e "TFG_PASSIVE_SESSION_INIT_TICKS=$PASSIVE_INIT_TICKS")
++    # No docker cp, no reload of a mutable container helper, no general fallback.
++    STOP_RUNNER="$(printf '%s' "$READONLY_PROBE" | "$PROJECT_DIR/.venv/bin/python" -c '
++import sys
++probe=sys.stdin.read()
++print(probe.rsplit("print(json.dumps(",1)[0]+"result=m.shutdown();print(json.dumps(result));sys.exit(0 if result[\"success\"] else 1)\n")')"
++    passive_stop_source_command guard-passive-start
++    docker exec "${PASSIVE_ENV[@]}" -e "TFG_SIM_PROFILE=$PROFILE" "$CONTAINER" python3 -B -c "$STOP_RUNNER" stop
++    echo "SIMULATION STOPPED: exact passive session closure confirmed."
++    exit 0
+ fi
+ if [[ -n "${TFG_DIAGNOSTIC_CLOSE_BOOT_ID:-}" && -z "${TFG_DIAGNOSTIC_CLOSE_TARGET:-}" ]]; then
+     echo "[BLOCKED] CLOSE_DESCRIPTOR_MISSING: boot fence given without its close descriptor; nothing signalled." >&2
+diff --git a/tests/test_rover_passive_stop_sources.py b/tests/test_rover_passive_stop_sources.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_rover_passive_stop_sources.py
+@@ -0,0 +1,102 @@
++"""Separate STOP proposal: fake Docker, fake processes, no active backend execution."""
++import ast
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++
++import pytest
++from simulation.ros2_gazebo.scripts import sim_processes as processes
++from tests import test_rover_session_process_revision as base
++from tests.test_rover_session_process_revision import shell, world
++from tests.test_rover_passive_start_revision import RACE_DOCKER, staged
++
++
++STOP_DOCKER=RACE_DOCKER.replace(
++    "if mode=='restart_before_probe' and n==1:state['changed']=True;save()",
++    "if mode=='restart_before_probe' and n==1:state['changed']=True;save()\n    if mode=='source_after_probe' and n==2:mutate()")
++STOP_DOCKER=STOP_DOCKER.replace(
++    "print(json.dumps({'success':True,'container_init_ticks':999 if state['changed'] else 123}))",
++    "print(json.dumps({'success':True,'container_init_ticks':999 if state['changed'] else 123}));sys.exit(int(os.environ.get('PROBE_RC','0')))")
++
++
++@pytest.fixture
++def stop_shell(monkeypatch,request):
++    monkeypatch.setattr(base,'DOCKER',STOP_DOCKER)
++    return request.getfixturevalue('shell')
++
++
++def no_effects(calls):
++    assert not [c for c in calls if c[0] in ('cp','start','stop','restart')]
++    assert not [c for c in calls if c[0]=='exec' and (c[-1]=='stop' or 'mkdir' in c or c[-1].startswith('\nsource /opt/ros'))]
++    assert all('-c' in c and 'tfg_readonly_processes' in c[-1] for c in calls if c[0]=='exec')
++
++
++@pytest.mark.parametrize('mode',['restart_before_probe','restart_during_probe','started_after_inspect',
++    'inspect_error','inspect_malformed','unknown','image_id','container_id','name','created_at','engine'])
++def test_stop_execution_change_or_unknown_has_no_signal_or_copy(stop_shell,mode):
++    result,calls=stop_shell(action='stop',RACE=mode)
++    assert result.returncode!=0
++    no_effects(calls)
++
++
++@pytest.mark.parametrize('moment',['source_at_probe','source_after_probe'])
++@pytest.mark.parametrize('name',(*processes.PASSIVE_START_SOURCES,'simulation/ros2_gazebo/scripts/stop_sim_backend.sh'))
++def test_stop_host_source_drift_is_rejected_before_effects(stop_shell,moment,name):
++    result,calls=stop_shell(action='stop',RACE=moment,MUTATE_SOURCE=name)
++    assert result.returncode!=0 and 'source changed' in result.stderr.lower()
++    no_effects(calls)
++
++
++def test_unknown_stop_inventory_does_not_deploy_or_signal(stop_shell):
++    result,calls=stop_shell(action='stop',probe=1)
++    assert result.returncode!=0
++    no_effects(calls)
++
++
++def test_known_stop_runs_one_captured_reader_without_copy_or_cleanup(stop_shell):
++    result,calls=stop_shell(action='stop')
++    assert result.returncode==0,result.stderr
++    assert not [c for c in calls if c[0] in ('cp','start','stop','restart')]
++    stops=[c for c in calls if c[-1]=='stop']
++    assert len(stops)==1 and '-c' in stops[0]
++    assert 'result=m.shutdown()' in stops[0][-2]
++    assert len([c for c in calls if c[0]=='inspect' and '--type' in c])==3
++
++
++def test_start_cli_uses_paths_from_captured_catalog(staged,monkeypatch):
++    project,capture=staged
++    monkeypatch.setattr(processes,'get_profile',lambda *_:pytest.fail('Ambient host profile function must not be used'))
++    script=capture/processes.PASSIVE_START_SOURCES[0]
++    run=subprocess.run([sys.executable,'-B',str(script),'passive-start-payload','--kind','launch','--directory',str(capture)],
++        cwd=capture,env={**os.environ,'PYTHONPATH':str(capture)},capture_output=True,text=True,timeout=10)
++    assert run.returncode==0,run.stderr
++    prefix=run.stdout.rsplit('\nm.check_passive_start()\n',1)[0]
++    previous={key:sys.modules.get(key) for key in ('tfg_simulation_profiles','tfg_readonly_processes')}
++    try:
++        namespace={};exec(compile(prefix,'<captured-profile-check>','exec'),namespace)
++        profile=namespace['p'].get_profile('rover_only')
++        assert namespace['m'].get_profile is namespace['p'].get_profile
++        node=next(n for n in ast.parse(run.stdout).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='files' for t in n.targets))
++        files=ast.literal_eval(node.value)
++        assert set(files)=={f'/root/ardu_ws/src/ardupilot_gz/{profile.launch_package}/launch/{profile.launch_file}',
++            f'/root/ardu_ws/install/{profile.launch_package}/share/{profile.launch_package}/launch/{profile.launch_file}'}
++        assert set(files.values())=={(capture/'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py').read_bytes()}
++    finally:
++        for key,value in previous.items():
++            if value is None:sys.modules.pop(key,None)
++            else:sys.modules[key]=value
++
++
++def test_stop_proposal_preserves_all_reviewed_fixed_reader_bytes():
++    import hashlib
++    from tools.rover_xrce_trace import historical_disposition as disposition, present_recovery
++    root=Path(processes.__file__).resolve().parents[3]
++    manifest=json.loads((root/'evaluation/rover_r1_followup_2026_11_19/manifest.json').read_text())
++    for name,digest in manifest['passive_source_revision'].items():
++        assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
++    proof=disposition._verified_process_reader_transition()
++    assert proof['reader_revisions']==manifest['process_reader_transition']
++    assert 'simulation/ros2_gazebo/scripts/stop_sim_backend.sh' not in present_recovery.reader_hashes()
++    assert not set(proof['reader_revisions']) & set(disposition.REVISABLE_PINS)

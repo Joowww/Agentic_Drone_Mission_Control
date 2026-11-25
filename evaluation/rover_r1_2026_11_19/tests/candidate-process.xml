@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="149" time="41.378" timestamp="2026-11-19T20:03:22.083530+01:00" hostname="MSI"><testcase classname="tests.test_rover_session_process_revision" name="test_passive_stop_only_signals_its_own_generation" time="0.031"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...assive_session_id=None, passive_boot_id=None, profile_tag=None)}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02cdade0&gt;)
+
+    def test_passive_stop_only_signals_its_own_generation(world):
+        table, sent, stop = world
+        table[90] = processes.Process(90, 1, 900, ('unrelated',))
+&gt;       result = stop()
+                 ^^^^^^
+
+tests/test_rover_session_process_revision.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_other_session_blocks_before_any_signal_or_state_write" time="0.028"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c45440&gt;)
+
+    def test_other_session_blocks_before_any_signal_or_state_write(world):
+        table, sent, stop = world
+        table[20] = row(20, owner=OTHER)
+        before = processes.STATE.read_bytes()
+        try:
+&gt;           stop()
+
+tests/test_rover_session_process_revision.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_unmarked_descendant_blocks_before_signals" time="0.028"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c45c60&gt;)
+
+    def test_unmarked_descendant_blocks_before_signals(world):
+        table, sent, stop = world
+        table[11] = replace(table[11], passive_session_id=None)
+        with pytest.raises(ValueError):
+&gt;           stop()
+
+tests/test_rover_session_process_revision.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_pid_recycled_between_inventory_and_signal_is_never_signalled" time="0.007"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c462a0&gt;)
+
+    def test_pid_recycled_between_inventory_and_signal_is_never_signalled(world):
+        table, sent, stop = world
+&gt;       result = stop(read=lambda pid: replace(table[pid], start_ticks=99999) if pid in table else None)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_session_process_revision.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_owner_replacement_between_inventory_and_signal_is_never_signalled" time="0.014"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c46b60&gt;)
+
+    def test_owner_replacement_between_inventory_and_signal_is_never_signalled(world):
+        table, sent, stop = world
+&gt;       result = stop(read=lambda pid: replace(table[pid], passive_session_id=OTHER) if pid in table else None)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_session_process_revision.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused[TFG_PASSIVE_SESSION_BOOT_ID-other-boot]" time="0.019" /><testcase classname="tests.test_rover_session_process_revision" name="test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused[TFG_PASSIVE_SESSION_ID-c60c8074-e906-415b-9a87-29681a419ffc]" time="0.020"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c47420&gt;)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e3e02d3f620&gt;
+field = 'TFG_PASSIVE_SESSION_ID', value = 'c60c8074-e906-415b-9a87-29681a419ffc'
+
+    @pytest.mark.parametrize('field,value', [('TFG_PASSIVE_SESSION_BOOT_ID', 'other-boot'),
+        ('TFG_PASSIVE_SESSION_ID', OTHER), ('TFG_PASSIVE_SESSION_EXECUTION', '{}'),
+        ('TFG_SIM_PROFILE', 'two_drones'), ('TFG_DIAGNOSTIC_CLOSE_BOOT_ID', BOOT)])
+    def test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused(world, monkeypatch, field, value):
+        _, sent, stop = world
+        monkeypatch.setenv(field, value)
+        with pytest.raises(ValueError):
+&gt;           stop()
+
+tests/test_rover_session_process_revision.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused[TFG_PASSIVE_SESSION_EXECUTION-{}]" time="0.018" /><testcase classname="tests.test_rover_session_process_revision" name="test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused[TFG_SIM_PROFILE-two_drones]" time="0.025" /><testcase classname="tests.test_rover_session_process_revision" name="test_wrong_boot_owner_execution_profile_or_mixed_mode_is_refused[TFG_DIAGNOSTIC_CLOSE_BOOT_ID-f5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2]" time="0.023" /><testcase classname="tests.test_rover_session_process_revision" name="test_unknown_inventory_blocks_and_preserves_evidence" time="0.018" /><testcase classname="tests.test_rover_session_process_revision" name="test_scoped_state_cannot_fall_back_to_general_project_cleanup" time="0.016" /><testcase classname="tests.test_rover_session_process_revision" name="test_diagnostic_descriptor_without_boot_does_not_use_general_selection" time="0.007" /><testcase classname="tests.test_rover_session_process_revision" name="test_uncertain_signal_followed_by_process_exit_keeps_state" time="0.009"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c47380&gt;)
+
+    def test_uncertain_signal_followed_by_process_exit_keeps_state(world):
+        table, sent, stop = world
+        count = [0]
+        def scan():
+            count[0] += 1
+            return dict(table) if count[0] &lt;= 2 else {}
+&gt;       result = stop(read=lambda pid: replace(table[pid], passive_session_id=OTHER), scan=scan)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_session_process_revision.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rover_session_process_revision.py:63: in stop
+    return processes.shutdown(scan=scan or (lambda: dict(table)), send=send, read=read or table.get,
+simulation/ros2_gazebo/scripts/sim_processes.py:303: in shutdown
+    passive = passive_context()
+              ^^^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:219: in passive_context
+    init = read_process(1)
+           ^^^^^^^^^^^^^^^
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_passive_start_never_cleans_existing_processes_and_does_not_start_container" time="4.205" /><testcase classname="tests.test_rover_session_process_revision" name="test_unknown_inventory_blocks_before_copy_start_or_signal[start]" time="2.134" /><testcase classname="tests.test_rover_session_process_revision" name="test_unknown_inventory_blocks_before_copy_start_or_signal[stop]" time="0.989" /><testcase classname="tests.test_rover_session_process_revision" name="test_other_profile_runs_exactly_one_cleanup_not_two" time="2.454" /><testcase classname="tests.test_rover_session_process_revision" name="test_passive_stop_valid_scope_preflights_then_cleans_exact_session_once" time="1.465" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[boot_container-start]" time="1.663" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[boot_container-stop]" time="0.726" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[unknown_state-start]" time="1.528" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[unknown_state-stop]" time="0.439" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[stopped-start]" time="1.600" /><testcase classname="tests.test_rover_session_process_revision" name="test_changed_or_unknown_container_blocks_before_effects[stopped-stop]" time="0.402" /><testcase classname="tests.test_rover_session_process_revision" name="test_container_init_generation_change_before_cleanup_blocks" time="0.011"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c98400&gt;)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e3e02d9bf20&gt;
+
+    def test_container_init_generation_change_before_cleanup_blocks(world, monkeypatch):
+        _, sent, stop = world
+&gt;       initial = processes.read_process(1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_session_process_revision.py:251: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_passive_launch_inherits_and_persists_exact_scope" time="0.013"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c98d60&gt;)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7e3e02d92f90&gt;
+
+    def test_passive_launch_inherits_and_persists_exact_scope(world, monkeypatch):
+        from types import SimpleNamespace
+        processes.STATE.unlink()
+        monkeypatch.setenv('TFG_PASSIVE_SESSION_INIT_TICKS', str(INIT_TICKS))
+        monkeypatch.setattr(processes, 'snapshot', lambda: {})
+        monkeypatch.setattr(processes.signal, 'signal', lambda *args: None)
+&gt;       initial = processes.read_process(1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rover_session_process_revision.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+simulation/ros2_gazebo/scripts/sim_processes.py:66: in read_process
+    environment = (directory / "environ").read_bytes().split(b"\0")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_rover_session_process_revision" name="test_compiled_readonly_probe_uses_the_same_validation_without_writing" time="0.089"><failure message="PermissionError: [Errno 13] Permission denied: '/proc/1/environ'">world = ({10: ScopedProcess(pid=10, ppid=1, start_ticks=100, argv=('relay',), tagged=True, zombie=False, diagnostic_selection_...5bf9f39-1e73-44d5-a2ea-2fdaaf2f85f2', profile_tag='rover_only')}, [], &lt;function world.&lt;locals&gt;.stop at 0x7e3e02c44a40&gt;)
+tmp_path = PosixPath('/tmp/pytest-of-joelm/pytest-55/test_compiled_readonly_probe_u0')
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x7e3e02d9b530&gt;
+
+    def test_compiled_readonly_probe_uses_the_same_validation_without_writing(world, tmp_path, capsys):
+        payload = processes.readonly_probe_source('check_passive_start')
+        prefix, call = payload.rsplit('print(json.dumps(', 1)
+        code = prefix + f"m.STATE=m.Path({str(tmp_path/'absent-state')!r});m.PID_FILE=m.Path({str(tmp_path/'absent-pid')!r});m.snapshot=lambda:{{}}\nprint(json.dumps(" + call
+        previous = {k: sys.modules.get(k) for k in ('tfg_simulation_profiles', 'tfg_readonly_processes')}
+        try:
+&gt;           exec(compile(code, '&lt;readonly-probe&gt;', 'exec'), {})
+
+tests/test_rover_session_process_revision.py:292: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;readonly-probe&gt;:8: in &lt;module&gt;
+    ???
+&lt;string&gt;:266: in check_passive_start
+    ???
+&lt;string&gt;:219: in passive_context
+    ???
+&lt;string&gt;:66: in read_process
+    ???
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/proc/1/environ'), mode = 'rb', buffering = -1
+encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/proc/1/environ'
+
+/usr/lib/python3.12/pathlib.py:1015: PermissionError</failure></testcase><testcase classname="tests.test_simulation_lifecycle" name="test_four_project_supervisors_and_all_auxiliaries_are_selected" time="0.015" /><testcase classname="tests.test_simulation_lifecycle" name="test_graceful_shutdown_signals_all_roots_and_no_foreign_processes" time="0.018" /><testcase classname="tests.test_simulation_lifecycle" name="test_bounded_escalation_includes_helpers_and_verifies_survivors" time="0.111" /><testcase classname="tests.test_simulation_lifecycle" name="test_orphaned_marker_is_recognized_without_a_live_launch" time="0.017" /><testcase classname="tests.test_simulation_lifecycle" name="test_reparented_legacy_helpers_remain_owned_during_escalation" time="0.061" /><testcase classname="tests.test_simulation_lifecycle" name="test_stale_pid_file_never_selects_an_unrelated_process" time="0.012" /><testcase classname="tests.test_simulation_lifecycle" name="test_reused_pid_not_signaled_even_if_snapshot_was_owned" time="0.088" /><testcase classname="tests.test_simulation_lifecycle" name="test_own_shell_and_ancestors_are_protected" time="0.068" /><testcase classname="tests.test_simulation_lifecycle" name="test_zombies_do_not_count_as_live_project_processes" time="0.013" /><testcase classname="tests.test_simulation_lifecycle" name="test_proc_parser_uses_start_time_and_exact_environment_marker" time="0.005" /><testcase classname="tests.test_simulation_lifecycle" name="test_start_refuses_duplicate_project_processes_without_spawning" time="0.005" /><testcase classname="tests.test_simulation_lifecycle" name="test_start_marks_children_restores_sigint_and_preserves_old_log" time="0.008" /><testcase classname="tests.test_simulation_lifecycle" name="test_unattributed_namespaced_orphan_blocks_success_but_is_never_signaled" time="0.018" /><testcase classname="tests.test_simulation_lifecycle" name="test_unrelated_namespaces_and_launch_argument_text_are_not_owned_or_blockers" time="0.016" /><testcase classname="tests.test_simulation_lifecycle" name="test_scripts_abort_on_cleanup_failure_with_a_fake_docker_only[start_sim.sh]" time="2.814" /><testcase classname="tests.test_simulation_lifecycle" name="test_scripts_abort_on_cleanup_failure_with_a_fake_docker_only[stop_sim.sh]" time="1.928" /><testcase classname="tests.test_simulation_lifecycle" name="test_scripts_abort_on_cleanup_failure_with_a_fake_docker_only[restart_sim.sh]" time="1.599" /><testcase classname="tests.test_simulation_lifecycle" name="test_permission_error_does_not_claim_a_successful_shutdown" time="0.077" /><testcase classname="tests.test_simulation_lifecycle" name="test_rover_tree_cleanup_preserves_foreign_and_recycled_identity" time="0.018" /><testcase classname="tests.test_simulation_lifecycle" name="test_rover_orphan_defaults_block_without_becoming_signal_target" time="0.006" /><testcase classname="tests.test_stop_backend_boundary" name="test_passive_close_is_refused_before_any_inspection_or_signal" time="0.107" /><testcase classname="tests.test_stop_backend_boundary" name="test_close_boot_fence_without_descriptor_is_refused" time="0.103" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_with_uninspectable_or_unexpected_state_is_unknown[-1]" time="0.255" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_with_uninspectable_or_unexpected_state_is_unknown[-125]" time="0.283" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_with_uninspectable_or_unexpected_state_is_unknown[paused-0]" time="0.238" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_with_uninspectable_or_unexpected_state_is_unknown[unknown-0]" time="0.179" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_of_a_stopped_container_sends_nothing" time="0.220" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_stop_runs_the_project_cleanup_once" time="0.569" /><testcase classname="tests.test_stop_backend_boundary" name="test_failed_stop_is_reported_as_failure" time="0.622" /><testcase classname="tests.test_stop_backend_boundary" name="test_process_reader_refuses_an_empty_descriptor_before_scanning" time="0.006" /><testcase classname="tests.test_stop_backend_boundary" name="test_ordinary_cleanup_never_signals_foreign_processes" time="0.012" /><testcase classname="tests.test_stop_backend_boundary" name="test_any_passive_mark_refuses_the_stop_before_docker[passive+descriptor+boot]" time="0.139" /><testcase classname="tests.test_stop_backend_boundary" name="test_any_passive_mark_refuses_the_stop_before_docker[passive+descriptor]" time="0.142" /><testcase classname="tests.test_stop_backend_boundary" name="test_any_passive_mark_refuses_the_stop_before_docker[passive-boot-only]" time="0.122" /><testcase classname="tests.test_stop_backend_boundary" name="test_descriptor_without_boot_is_refused_before_docker[absent]" time="0.100" /><testcase classname="tests.test_stop_backend_boundary" name="test_descriptor_without_boot_is_refused_before_docker[empty]" time="0.111" /><testcase classname="tests.test_stop_backend_boundary" name="test_diagnostic_close_passes_its_exact_descriptor_and_boot" time="0.716" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[OPENING-two_drones]" time="0.017" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[OPENING-two_drones_rover]" time="0.020" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[STARTED-two_drones]" time="0.011" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[STARTED-two_drones_rover]" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[STOPPING-two_drones]" time="0.010" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[STOPPING-two_drones_rover]" time="0.029" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[UNCONFIRMED-two_drones]" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_stop_of_another_profile_never_reaches_a_protected_passive_session[UNCONFIRMED-two_drones_rover]" time="0.010" /><testcase classname="tests.test_stop_close_modes" name="test_protected_closes_of_other_owners_are_refused_while_a_passive_session_is_open[close_owner]" time="0.007" /><testcase classname="tests.test_stop_close_modes" name="test_protected_closes_of_other_owners_are_refused_while_a_passive_session_is_open[ground_owner]" time="0.007" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_passive_state_is_unknown_never_no_session[dangling_registry]" time="0.017" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_passive_state_is_unknown_never_no_session[registry_is_file]" time="0.009" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_passive_state_is_unknown_never_no_session[malformed_record]" time="0.021" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_passive_state_is_unknown_never_no_session[unknown_state]" time="0.026" /><testcase classname="tests.test_stop_close_modes" name="test_passive_stop_with_an_open_diagnostic_session_is_ambiguous" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_diagnostic_close_carries_its_exact_descriptor_and_boot" time="0.080" /><testcase classname="tests.test_stop_close_modes" name="test_another_profile_cannot_close_a_diagnostic_session[two_drones]" time="0.015" /><testcase classname="tests.test_stop_close_modes" name="test_another_profile_cannot_close_a_diagnostic_session[rover_only_ground]" time="3.108" /><testcase classname="tests.test_stop_close_modes" name="test_diagnostic_session_without_recorded_execution_is_not_closed_generally" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_diagnostic_close_with_changed_or_unreadable_execution_is_refused[restarted]" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_diagnostic_close_with_changed_or_unreadable_execution_is_refused[other_boot]" time="0.015" /><testcase classname="tests.test_stop_close_modes" name="test_diagnostic_close_with_changed_or_unreadable_execution_is_refused[unreadable]" time="0.027" /><testcase classname="tests.test_stop_close_modes" name="test_ordinary_start_close_cannot_close_an_open_diagnostic_session" time="0.015" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_diagnostic_record_is_unknown_never_no_session[dangling_link]" time="0.009" /><testcase classname="tests.test_stop_close_modes" name="test_unreadable_diagnostic_record_is_unknown_never_no_session[directory]" time="0.018" /><testcase classname="tests.test_stop_close_modes" name="test_backend_refuses_a_descriptor_without_boot_even_if_a_lease_carries_one" time="0.045" /><testcase classname="tests.test_stop_close_modes" name="test_ordinary_stop_without_protected_sessions_is_ordinary" time="0.056" /><testcase classname="tests.test_stop_close_modes" name="test_closed_diagnostic_session_does_not_turn_a_stop_into_a_diagnostic_close" time="0.061" /><testcase classname="tests.test_stop_close_modes" name="test_pinned_reader_with_descriptor_and_boot_signals_only_its_session" time="0.021" /><testcase classname="tests.test_stop_close_modes" name="test_pinned_reader_refuses_another_boot_before_any_signal" time="0.023" /><testcase classname="tests.test_rover_passive_scope_start" name="test_rover_only_start_is_closed_by_default_and_requires_scope" time="0.006" /><testcase classname="tests.test_rover_passive_scope_start" name="test_positive_simulated_start_and_same_session_stop_consume_exact_scope" time="0.253" /><testcase classname="tests.test_rover_passive_scope_start" name="test_scope_mutation_stale_precheck_and_wrong_stop_owner_are_blocked" time="0.194" /><testcase classname="tests.test_rover_passive_scope_start" name="test_uncertain_start_is_retained_and_cannot_be_replayed_or_stopped" time="0.186" /><testcase classname="tests.test_rover_passive_scope_start" name="test_incomplete_final_inventory_keeps_stop_unconfirmed" time="0.223" /><testcase classname="tests.test_rover_passive_scope_start" name="test_concurrent_duplicate_start_has_one_backend_invocation" time="0.088" /><testcase classname="tests.test_simulation_start_close" name="test_inspection_is_read_only_and_eligible_for_the_recorded_launch_tree" time="0.033" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes0]" time="0.014" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes1]" time="0.010" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes2]" time="0.006" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes3]" time="0.018" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes4]" time="0.018" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes5]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes6]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes7]" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes8]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes9]" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes10]" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes11]" time="0.004" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes12]" time="0.004" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes13]" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes14]" time="0.015" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes15]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes16]" time="0.004" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes17]" time="0.018" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes18]" time="0.017" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes19]" time="0.013" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes20]" time="0.008" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes21]" time="0.020" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes22]" time="0.012" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes23]" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes24]" time="0.013" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes25]" time="0.014" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes26]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes27]" time="0.011" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes28]" time="0.015" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes29]" time="0.007" /><testcase classname="tests.test_simulation_start_close" name="test_any_missing_or_contradictory_condition_blocks[changes30]" time="0.010" /><testcase classname="tests.test_simulation_start_close" name="test_owner_dead_with_recorded_identity_is_eligible" time="0.005" /><testcase classname="tests.test_simulation_start_close" name="test_different_container_run_blocks_through_the_execution_fence" time="0.024" /><testcase classname="tests.test_simulation_start_close" name="test_wrong_scope_or_authorization_changes_nothing[authorization]" time="0.038" /><testcase classname="tests.test_simulation_start_close" name="test_wrong_scope_or_authorization_changes_nothing[scope]" time="0.041" /><testcase classname="tests.test_simulation_start_close" name="test_scope_change_between_review_and_application_blocks" time="0.043" /><testcase classname="tests.test_simulation_start_close" name="test_complete_close_releases_the_lease_only_after_confirmed_cleanup_and_is_idempotent" time="0.082" /><testcase classname="tests.test_simulation_start_close" name="test_partial_or_unverified_cleanup_keeps_a_protected_lease[remaining]" time="0.102" /><testcase classname="tests.test_simulation_start_close" name="test_partial_or_unverified_cleanup_keeps_a_protected_lease[ambiguous_cleanup]" time="0.096" /><testcase classname="tests.test_simulation_start_close" name="test_partial_or_unverified_cleanup_keeps_a_protected_lease[still_owned]" time="0.118" /><testcase classname="tests.test_simulation_start_close" name="test_partial_or_unverified_cleanup_keeps_a_protected_lease[agent_left]" time="0.089" /><testcase classname="tests.test_simulation_start_close" name="test_partial_or_unverified_cleanup_keeps_a_protected_lease[no_receipt]" time="0.115" /><testcase classname="tests.test_simulation_start_close" name="test_interruption_during_close_keeps_the_closing_lease_and_never_replays" time="0.126" /><testcase classname="tests.test_simulation_start_close" name="test_concurrent_lifecycle_holder_blocks_close" time="0.027" /><testcase classname="tests.test_simulation_start_close" name="test_ordinary_close_cannot_be_combined_with_other_close_paths_or_actions" time="0.032" /><testcase classname="tests.test_simulation_start_close" name="test_plain_stop_still_refuses_the_retained_barrier" time="0.036" /><testcase classname="tests.test_simulation_start_close" name="test_sealed_historical_records_are_not_read_as_close_candidates" time="0.009" /></testsuite></testsuites>

@@ -1,0 +1,41 @@
+{
+  "status": "AWAITING_EXPLICIT_SESSION_AUTHORIZATION",
+  "declaration": "AUTHORIZE_PASSIVE_ROVER_SESSION joelm 27fe4840b130ec412f1163afa681b6540daa78069868db0efd912b663f526e08",
+  "scope_sha256": "27fe4840b130ec412f1163afa681b6540daa78069868db0efd912b663f526e08",
+  "expires_at_utc": "2026-11-21T10:43:11.256819+00:00",
+  "policies": {
+    "PASSIVE_SCOPE_POLICY_ENABLED": true,
+    "OPERATIONAL_ROVER_ENABLED": false,
+    "SITL_TRIAL_POLICY_ENABLED": false
+  },
+  "start_command_argv": [
+    ".venv/bin/python",
+    "-m",
+    "tools.simulation_lifecycle",
+    "start",
+    "--headless",
+    "--profile",
+    "rover_only",
+    "--passive-scope-file",
+    "evaluation/rover_passive_scope_2026_11_21T104209Z/scope.json",
+    "--scope-sha256",
+    "27fe4840b130ec412f1163afa681b6540daa78069868db0efd912b663f526e08",
+    "--authorization",
+    "AUTHORIZE_PASSIVE_ROVER_SESSION joelm 27fe4840b130ec412f1163afa681b6540daa78069868db0efd912b663f526e08"
+  ],
+  "same_session_stop_command_argv": [
+    ".venv/bin/python",
+    "-m",
+    "tools.simulation_lifecycle",
+    "stop",
+    "--headless",
+    "--profile",
+    "rover_only",
+    "--passive-session-owner",
+    "92c43a8b-ca60-4b3d-81fe-68a99ca60155"
+  ],
+  "max_session_duration_s": 300.0,
+  "session_opened": false,
+  "simulation_started": false,
+  "movement_authorized": false
+}

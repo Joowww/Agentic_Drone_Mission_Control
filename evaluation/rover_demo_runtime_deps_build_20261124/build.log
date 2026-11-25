@@ -1,0 +1,405 @@
+#0 building with "default" instance using docker driver
+
+#1 [stage-0 1/6] FROM docker.io/library/tfg-rover-demo-harmonic-base:20261124@sha256:339a5cb83da0f676a64bcbc5eecc85b0760b4e5fc6bca0bff13e2aaeae799189
+#1 resolve docker.io/library/tfg-rover-demo-harmonic-base:20261124@sha256:339a5cb83da0f676a64bcbc5eecc85b0760b4e5fc6bca0bff13e2aaeae799189 0.0s done
+#1 CACHED
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.03kB done
+#2 DONE 0.0s
+
+#3 [context sdk] load .dockerignore
+#3 transferring sdk: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/tfg-rover-demo-harmonic-base:20261124
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 102B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 7.42kB done
+#6 DONE 0.0s
+
+#7 [stage-0 2/6] COPY packages.lock /tmp/demo-packages.lock
+#7 DONE 0.1s
+
+#8 [context sdk] load from client
+#8 ...
+
+#9 [stage-0 3/6] COPY python.lock /tmp/demo-python.lock
+#9 DONE 0.1s
+
+#8 [context sdk] load from client
+#8 ...
+
+#10 [stage-0 4/6] COPY verify_runtime.py /usr/local/share/verify-demo-runtime.py
+#10 DONE 0.1s
+
+#8 [context sdk] load from client
+#8 transferring sdk: 388.42MB 5.0s
+#8 transferring sdk: 764.08MB 10.0s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 1.120 Get:1 http://packages.ros.org/ros2/ubuntu jammy InRelease [4682 B]
+#11 1.175 Get:2 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+#11 1.191 Get:3 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+#11 1.599 Get:4 https://packages.osrfoundation.org/gazebo/ubuntu-stable jammy InRelease [4276 B]
+#11 1.855 Get:5 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [96.7 kB]
+#11 1.908 Get:6 http://packages.ros.org/ros2/ubuntu jammy/main Sources [1910 kB]
+#11 1.968 Get:7 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+#11 2.148 Get:8 https://packages.osrfoundation.org/gazebo/ubuntu-stable jammy/main amd64 Packages [133 kB]
+#11 2.157 Get:9 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4559 kB]
+#11 2.340 Get:10 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+#11 2.704 Get:11 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+#11 9.040 Get:12 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8139 kB]
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 1.02GB 15.1s
+#8 transferring sdk: 1.37GB 20.1s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 12.53 Get:13 http://packages.ros.org/ros2/ubuntu jammy/main amd64 Packages [1879 kB]
+#11 22.10 Get:14 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1329 kB]
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 1.75GB 25.2s
+#8 transferring sdk: 2.09GB 30.3s
+#8 transferring sdk: 2.46GB 35.3s
+#8 transferring sdk: 2.84GB 40.3s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 43.64 Get:15 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 3.44GB 50.4s
+#8 transferring sdk: 3.85GB 55.5s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 58.77 Get:16 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+#11 59.65 Get:17 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+#11 60.14 Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [104 kB]
+#11 60.59 Get:19 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8446 kB]
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 4.59GB 64.5s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 65.35 Get:20 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1631 kB]
+#11 65.67 Get:21 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4897 kB]
+#11 66.82 Get:22 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+#11 66.82 Get:23 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+#11 67.28 Fetched 53.6 MB in 1min 4s (837 kB/s)
+#11 67.28 Reading package lists...
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 5.17GB 71.2s
+#8 transferring sdk: 5.74GB 76.3s
+#8 transferring sdk: 6.16GB 81.4s
+#8 ...
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 70.99 Reading package lists...
+#11 73.94 Building dependency tree...
+#11 74.67 Reading state information...
+#11 74.74 gz-harmonic is already the newest version (1.0.0-1~jammy).
+#11 74.74 gz-launch7-cli is already the newest version (7.1.2-1~jammy).
+#11 74.74 gz-plugin2-cli is already the newest version (2.0.4-1~jammy).
+#11 74.74 gz-sim8-cli is already the newest version (8.15.0-1~jammy).
+#11 74.74 gz-tools2 is already the newest version (2.0.4-1~jammy).
+#11 74.74 gz-transport13-cli is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-cmake3-dev is already the newest version (3.7.0-1~jammy).
+#11 74.74 libgz-common5 is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-av is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-av-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-core-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-events is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-events-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-geospatial is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-geospatial-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-graphics is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-graphics-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-io is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-io-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-profiler is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-profiler-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-testing is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-common5-testing-dev is already the newest version (5.9.0-1~jammy).
+#11 74.74 libgz-fuel-tools9 is already the newest version (9.1.1-1~jammy).
+#11 74.74 libgz-fuel-tools9-dev is already the newest version (9.1.1-1~jammy).
+#11 74.74 libgz-gui8 is already the newest version (8.4.0-1~jammy).
+#11 74.74 libgz-gui8-dev is already the newest version (8.4.0-1~jammy).
+#11 74.74 libgz-launch7 is already the newest version (7.1.2-1~jammy).
+#11 74.74 libgz-launch7-dev is already the newest version (7.1.2-1~jammy).
+#11 74.74 libgz-math7 is already the newest version (7.7.0-1~jammy).
+#11 74.74 libgz-math7-dev is already the newest version (7.7.0-1~jammy).
+#11 74.74 libgz-math7-eigen3-dev is already the newest version (7.7.0-1~jammy).
+#11 74.74 libgz-msgs10 is already the newest version (10.4.0-1~jammy).
+#11 74.74 libgz-msgs10-dev is already the newest version (10.4.0-1~jammy).
+#11 74.74 libgz-physics7 is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-bullet is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-bullet-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-core-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-dartsim is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-dartsim-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-heightmap-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-mesh-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-sdf-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-tpe is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-tpe-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-tpelib is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-physics7-tpelib-dev is already the newest version (7.9.0-1~jammy).
+#11 74.74 libgz-plugin2 is already the newest version (2.0.4-1~jammy).
+#11 74.74 libgz-plugin2-dev is already the newest version (2.0.4-1~jammy).
+#11 74.74 libgz-rendering8 is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-core-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-ogre1 is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-ogre1-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-ogre2 is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-rendering8-ogre2-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8 is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-air-pressure is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-air-pressure-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-air-speed is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-air-speed-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-altimeter is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-altimeter-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-boundingbox-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-boundingbox-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-core-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-depth-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-depth-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-dvl is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-dvl-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-force-torque is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-force-torque-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-gpu-lidar is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-gpu-lidar-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-imu is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-imu-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-lidar is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-lidar-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-logical-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-logical-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-magnetometer is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-magnetometer-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-navsat is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-navsat-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-rendering is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-rendering-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-rgbd-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-rgbd-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-segmentation-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-segmentation-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-thermal-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-thermal-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-wide-angle-camera is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sensors8-wide-angle-camera-dev is already the newest version (8.3.0-1~jammy).
+#11 74.74 libgz-sim8 is already the newest version (8.15.0-1~jammy).
+#11 74.74 libgz-sim8-dev is already the newest version (8.15.0-1~jammy).
+#11 74.74 libgz-sim8-plugins is already the newest version (8.15.0-1~jammy).
+#11 74.74 libgz-tools2-dev is already the newest version (2.0.4-1~jammy).
+#11 74.74 libgz-transport13 is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-core-dev is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-dev is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-log is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-log-dev is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-parameters is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-transport13-parameters-dev is already the newest version (13.7.0-1~jammy).
+#11 74.74 libgz-utils2 is already the newest version (2.2.1-1~jammy).
+#11 74.74 libgz-utils2-cli-dev is already the newest version (2.2.1-1~jammy).
+#11 74.74 libgz-utils2-dev is already the newest version (2.2.1-1~jammy).
+#11 74.74 libsdformat14 is already the newest version (14.9.0-1~jammy).
+#11 74.74 libsdformat14-dev is already the newest version (14.9.0-1~jammy).
+#11 74.74 python3-gz-math7 is already the newest version (7.7.0-1~jammy).
+#11 74.74 python3-gz-msgs10 is already the newest version (10.4.0-1~jammy).
+#11 74.74 python3-gz-sim8 is already the newest version (8.15.0-1~jammy).
+#11 75.50 python3-gz-transport13 is already the newest version (13.7.0-1~jammy).
+#11 75.50 python3-sdformat14 is already the newest version (14.9.0-1~jammy).
+#11 75.50 The following additional packages will be installed:
+#11 75.50   ros-humble-topic-tools-interfaces
+#11 75.59 The following NEW packages will be installed:
+#11 75.59   libgflags2.2 ros-humble-actuator-msgs ros-humble-gps-msgs
+#11 75.59   ros-humble-micro-ros-msgs ros-humble-topic-tools
+#11 75.59   ros-humble-topic-tools-interfaces ros-humble-vision-msgs
+#11 75.75 0 upgraded, 7 newly installed, 0 to remove and 235 not upgraded.
+#11 75.75 Need to get 743 kB of archives.
+#11 75.75 After this operation, 7883 kB of additional disk space will be used.
+#11 75.75 Get:1 http://archive.ubuntu.com/ubuntu jammy/universe amd64 libgflags2.2 amd64 2.2.2-2 [78.1 kB]
+#11 76.23 Get:2 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-actuator-msgs amd64 0.0.1-1jammy.20261105.201057 [89.3 kB]
+#11 76.54 Get:3 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-gps-msgs amd64 3.1.1-1jammy.20261105.202123 [74.0 kB]
+#11 76.67 Get:4 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-micro-ros-msgs amd64 1.0.0-3jammy.20261105.194152 [67.8 kB]
+#11 76.80 Get:5 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-topic-tools-interfaces amd64 1.1.2-1jammy.20261105.200025 [81.0 kB]
+#11 76.93 Get:6 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-topic-tools amd64 1.1.2-1jammy.20261110.111011 [197 kB]
+#11 77.24 Get:7 http://packages.ros.org/ros2/ubuntu jammy/main amd64 ros-humble-vision-msgs amd64 4.1.1-1jammy.20261105.204929 [156 kB]
+#11 79.23 debconf: delaying package configuration, since apt-utils is not installed
+#11 79.33 Fetched 743 kB in 2s (451 kB/s)
+#11 79.39 Selecting previously unselected package libgflags2.2.
+#11 79.39 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 83780 files and directories currently installed.)
+#11 79.52 Preparing to unpack .../0-libgflags2.2_2.2.2-2_amd64.deb ...
+#11 79.53 Unpacking libgflags2.2 (2.2.2-2) ...
+#11 79.60 Selecting previously unselected package ros-humble-actuator-msgs.
+#11 79.61 Preparing to unpack .../1-ros-humble-actuator-msgs_0.0.1-1jammy.20261105.201057_amd64.deb ...
+#11 79.61 Unpacking ros-humble-actuator-msgs (0.0.1-1jammy.20261105.201057) ...
+#11 79.77 Selecting previously unselected package ros-humble-gps-msgs.
+#11 79.78 Preparing to unpack .../2-ros-humble-gps-msgs_3.1.1-1jammy.20261105.202123_amd64.deb ...
+#11 79.78 Unpacking ros-humble-gps-msgs (3.1.1-1jammy.20261105.202123) ...
+#11 79.91 Selecting previously unselected package ros-humble-micro-ros-msgs.
+#11 79.92 Preparing to unpack .../3-ros-humble-micro-ros-msgs_1.0.0-3jammy.20261105.194152_amd64.deb ...
+#11 79.93 Unpacking ros-humble-micro-ros-msgs (1.0.0-3jammy.20261105.194152) ...
+#11 80.04 Selecting previously unselected package ros-humble-topic-tools-interfaces.
+#11 80.05 Preparing to unpack .../4-ros-humble-topic-tools-interfaces_1.1.2-1jammy.20261105.200025_amd64.deb ...
+#11 80.06 Unpacking ros-humble-topic-tools-interfaces (1.1.2-1jammy.20261105.200025) ...
+#11 80.17 Selecting previously unselected package ros-humble-topic-tools.
+#11 80.18 Preparing to unpack .../5-ros-humble-topic-tools_1.1.2-1jammy.20261110.111011_amd64.deb ...
+#11 80.19 Unpacking ros-humble-topic-tools (1.1.2-1jammy.20261110.111011) ...
+#11 80.28 Selecting previously unselected package ros-humble-vision-msgs.
+#11 80.29 Preparing to unpack .../6-ros-humble-vision-msgs_4.1.1-1jammy.20261105.204929_amd64.deb ...
+#11 80.29 Unpacking ros-humble-vision-msgs (4.1.1-1jammy.20261105.204929) ...
+#11 80.51 Setting up ros-humble-topic-tools-interfaces (1.1.2-1jammy.20261105.200025) ...
+#11 80.53 Setting up ros-humble-actuator-msgs (0.0.1-1jammy.20261105.201057) ...
+#11 80.54 Setting up ros-humble-topic-tools (1.1.2-1jammy.20261110.111011) ...
+#11 80.56 Setting up ros-humble-micro-ros-msgs (1.0.0-3jammy.20261105.194152) ...
+#11 80.57 Setting up ros-humble-gps-msgs (3.1.1-1jammy.20261105.202123) ...
+#11 80.59 Setting up ros-humble-vision-msgs (4.1.1-1jammy.20261105.204929) ...
+#11 80.60 Setting up libgflags2.2 (2.2.2-2) ...
+#11 80.61 Processing triggers for libc-bin (2.35-0ubuntu3.14) ...
+#11 ...
+
+#8 [context sdk] load from client
+#8 transferring sdk: 6.50GB 84.9s done
+#8 DONE 85.1s
+
+#11 [stage-0 5/6] RUN apt-get -o Acquire::https::No-Cache=true -o Acquire::http::No-Cache=true update  && DEBIAN_FRONTEND=noninteractive xargs -r -a /tmp/demo-packages.lock apt-get install -y --no-install-recommends  && /usr/bin/python3 -m pip install --no-cache-dir -r /tmp/demo-python.lock  && rm -rf /var/lib/apt/lists/*
+#11 82.95 Collecting MAVProxy==1.8.75 (from -r /tmp/demo-python.lock (line 1))
+#11 83.04   Downloading mavproxy-1.8.75-py3-none-any.whl.metadata (4.0 kB)
+#11 83.06 Requirement already satisfied: pymavlink==2.4.50 in /usr/local/lib/python3.10/dist-packages (from -r /tmp/demo-python.lock (line 2)) (2.4.50)
+#11 83.09 Collecting defusedxml>=0.7.1 (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 83.12   Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+#11 83.13 Requirement already satisfied: pyserial>=3.0 in /usr/lib/python3/dist-packages (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1)) (3.5)
+#11 83.13 Requirement already satisfied: numpy in /usr/lib/python3/dist-packages (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1)) (1.21.5)
+#11 83.18 Collecting pynmeagps (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 83.21   Downloading pynmeagps-1.2.0-py3-none-any.whl.metadata (21 kB)
+#11 83.30 Collecting vtk (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 83.33   Downloading vtk-9.7.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.6 kB)
+#11 83.36 Collecting quantized-mesh-tile (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 83.38   Downloading quantized_mesh_tile-0.7.0-py3-none-any.whl.metadata (2.3 kB)
+#11 83.54 Collecting opencv-python>=4.10 (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 83.56   Downloading opencv_python-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl.metadata (20 kB)
+#11 83.98 Collecting matplotlib>=3.9 (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 84.01   Downloading matplotlib-3.10.9-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (52 kB)
+#11 84.04 Requirement already satisfied: lxml in /usr/local/lib/python3.10/dist-packages (from pymavlink==2.4.50->-r /tmp/demo-python.lock (line 2)) (6.1.3)
+#11 84.04 Requirement already satisfied: fastcrc in /usr/local/lib/python3.10/dist-packages (from pymavlink==2.4.50->-r /tmp/demo-python.lock (line 2)) (0.5.0)
+#11 84.24 Collecting contourpy>=1.0.1 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 84.27   Downloading contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (5.5 kB)
+#11 84.31 Collecting cycler>=0.10 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 84.34   Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+#11 84.73 Collecting fonttools>=4.22.0 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 84.76   Downloading fonttools-4.65.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (125 kB)
+#11 84.96 Collecting kiwisolver>=1.3.1 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 84.99   Downloading kiwisolver-1.5.1-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl.metadata (5.2 kB)
+#11 85.38 Collecting numpy (from MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 85.40   Downloading numpy-2.2.6-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (62 kB)
+#11 85.42 Requirement already satisfied: packaging>=20.0 in /usr/local/lib/python3.10/dist-packages (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1)) (26.3)
+#11 85.80 Collecting pillow>=8 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 85.82   Downloading pillow-12.3.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+#11 85.89 Collecting pyparsing>=3 (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 85.91   Downloading pyparsing-3.3.3-py3-none-any.whl.metadata (5.9 kB)
+#11 85.91 Requirement already satisfied: python-dateutil>=2.7 in /usr/lib/python3/dist-packages (from matplotlib>=3.9->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1)) (2.8.1)
+#11 86.10 Collecting shapely>=2.0.0 (from quantized-mesh-tile->MAVProxy==1.8.75->-r /tmp/demo-python.lock (line 1))
+#11 86.13   Downloading shapely-2.1.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.8 kB)
+#11 86.18 Downloading mavproxy-1.8.75-py3-none-any.whl (28.9 MB)
+#11 92.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 28.9/28.9 MB 4.7 MB/s eta 0:00:00
+#11 92.36 Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+#11 92.39 Downloading matplotlib-3.10.9-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.8 MB)
+#11 94.26    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.8/8.8 MB 4.7 MB/s eta 0:00:00
+#11 94.28 Downloading numpy-2.2.6-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (16.8 MB)
+#11 97.74    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.8/16.8 MB 4.9 MB/s eta 0:00:00
+#11 97.77 Downloading opencv_python-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl (79.2 MB)
+#11 118.0    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 79.2/79.2 MB 4.2 MB/s eta 0:00:00
+#11 118.1 Downloading pynmeagps-1.2.0-py3-none-any.whl (64 kB)
+#11 118.1 Downloading quantized_mesh_tile-0.7.0-py3-none-any.whl (22 kB)
+#11 118.1 Downloading vtk-9.7.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (139.6 MB)
+#11 150.2    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 139.6/139.6 MB 4.5 MB/s eta 0:00:00
+#11 150.2 Downloading contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (325 kB)
+#11 150.3 Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+#11 150.3 Downloading fonttools-4.65.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.3 MB)
+#11 151.5    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.3/5.3 MB 4.4 MB/s eta 0:00:00
+#11 151.5 Downloading kiwisolver-1.5.1-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl (1.6 MB)
+#11 151.9    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 5.1 MB/s eta 0:00:00
+#11 151.9 Downloading pillow-12.3.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.9 MB)
+#11 153.6    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.9/6.9 MB 4.1 MB/s eta 0:00:00
+#11 153.6 Downloading pyparsing-3.3.3-py3-none-any.whl (126 kB)
+#11 153.7 Downloading shapely-2.1.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.1 MB)
+#11 154.3    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.1/3.1 MB 4.9 MB/s eta 0:00:00
+#11 155.3 Installing collected packages: pyparsing, pynmeagps, pillow, numpy, kiwisolver, fonttools, defusedxml, cycler, shapely, opencv-python, contourpy, quantized-mesh-tile, matplotlib, vtk, MAVProxy
+#11 155.3   #13 unpacking to docker.io/library/tfg-rover-demo-harmonic-deps:20261124 10.1s done
+#13 DONE 70.6s
+3     Uninstalling pyparsing-2.4.7:
+#11 155.4       Successfully uninstalled pyparsing-2.4.7
+#11 155.9   Attempting uninstall: numpy
+#11 155.9     Found existing installation: numpy 1.21.5
+#11 155.9     Uninstalling numpy-1.21.5:
+#11 156.5       Successfully uninstalled numpy-1.21.5
+#11 169.0 Successfully installed MAVProxy-1.8.75 contourpy-1.3.2 cycler-0.12.1 defusedxml-0.7.1 fonttools-4.65.0 kiwisolver-1.5.1 matplotlib-3.10.9 numpy-2.2.6 opencv-python-5.1.0.95 pillow-12.3.0 pynmeagps-1.2.0 pyparsing-3.3.3 quantized-mesh-tile-0.7.0 shapely-2.1.2 vtk-9.7.2
+#11 DONE 169.7s
+
+#12 [stage-0 6/6] RUN --mount=type=bind,from=sdk,target=/root/ardu_ws,readonly     source /opt/ros/humble/setup.bash  && source /root/ardu_ws/install/setup.bash  && /usr/bin/python3 /usr/local/share/verify-demo-runtime.py
+#12 2.467 {
+#12 2.467   "python": "/usr/bin/python3",
+#12 2.467   "packages": {
+#12 2.467     "topic_tools": "/opt/ros/humble",
+#12 2.467     "micro_ros_msgs": "/opt/ros/humble",
+#12 2.467     "actuator_msgs": "/opt/ros/humble"
+#12 2.467   },
+#12 2.467   "loaded_libraries": [
+#12 2.467     "libmicro_ros_msgs__rosidl_typesupport_cpp.so",
+#12 2.467     "libactuator_msgs__rosidl_typesupport_cpp.so",
+#12 2.467     "libgflags.so.2.2"
+#12 2.467   ],
+#12 2.467   "dynamic_checks": {
+#12 2.467     "/root/ardu_ws/install/micro_ros_agent/lib/micro_ros_agent/micro_ros_agent": "resolved",
+#12 2.467     "/root/ardu_ws/install/ros_gz_sim/lib/ros_gz_sim/create": "resolved",
+#12 2.467     "/root/ardu_ws/install/ros_gz_bridge/lib/ros_gz_bridge/parameter_bridge": "resolved",
+#12 2.467     "/root/ardu_ws/src/ardupilot/build/sitl/bin/ardurover": "resolved"
+#12 2.467   },
+#12 2.467   "mavproxy": {
+#12 2.467     "version": "1.8.75",
+#12 2.467     "interpreter": "/usr/bin/python3",
+#12 2.467     "help": "passed"
+#12 2.467   },
+#12 2.467   "gazebo_versions": "8.15.0",
+#12 2.467   "simulation_started": false
+#12 2.467 }
+#12 DONE 2.5s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 75.2s done
+#13 exporting manifest sha256:b319c95eaef31e0b667db6528bcc212e9faeb8428a59cdc6f0f6037ca033efb5 0.0s done
+#13 exporting config sha256:3257f2736f03dd737d6c5fdceeceb1ca9d3e44fe4f54717aa9d3458eb134d6f9 0.0s done
+#13 exporting attestation manifest sha256:30bc7d8437611281e3d185ece43e80899344039b3312fb8372ed2cd3739eed3e
+#13 exporting attestation manifest sha256:30bc7d8437611281e3d185ece43e80899344039b3312fb8372ed2cd3739eed3e 0.0s done
+#13 exporting manifest list sha256:01826bb6390fa763a03b6cc0e16230f8252dc1fa1f16a1e62109b929d27b2e32 0.0s done
+#13 naming to docker.io/library/tfg-rover-demo-harmonic-deps:20261124 0.0s done
+#13 unpacking to docker.io/library/tfg-rover-demo-harmonic-deps:20261124
+#13 unpacking to docker.io/library/tfg-rover-demo-harmonic-deps:20261124 8.8s done
+#13 DONE 84.4s

@@ -1,0 +1,678 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+.......................................................EEEEEEEEEEEEEEEEE [ 31%]
+EE...................................................................... [ 41%]
+........................................................................ [ 52%]
+........................................................................ [ 62%]
+........................................................................ [ 73%]
+........................................................................ [ 83%]
+........................................................................ [ 94%]
+........................................                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_exact_reviewed_disposition_satisfies_only_diagnostic_precheck _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[missing] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[audit_hash] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[audit_scope] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[audit_flag] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[offline] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[owner] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[engine] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[stale] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[guard] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[process] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[target_active] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[monitor] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_diagnostic_disposition_never_hides_changed_context[different_reviewed_scope] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_lifecycle_consumes_under_exclusion_before_any_backend[False-start] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_lifecycle_consumes_under_exclusion_before_any_backend[False-restart] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_lifecycle_consumes_under_exclusion_before_any_backend[True-start] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_lifecycle_consumes_under_exclusion_before_any_backend[True-restart] _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_standalone_precheck_and_lifecycle_use_same_reader_and_audit _
+
+    @pytest.fixture
+    def reviewed_scope():
+        """Replay recorded real scope/audit as a fixture; freshness is simulated only."""
+        from tools.rover_xrce_trace import historical_disposition as d
+        root=Path(__file__).resolve().parents[1]
+        r=root/'simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24'
+>       report=json.loads((r/'disposition_integration_20261024/current_dry_run.json').read_bytes())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rover-stop-v2-implementation-20261120/candidate/simulation/ros2_gazebo/results/rover_xrce_pointer_review_2026_10_24/disposition_integration_20261024/current_dry_run.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+=========================== short test summary info ============================
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_exact_reviewed_disposition_satisfies_only_diagnostic_precheck
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[missing]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[audit_hash]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[audit_scope]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[audit_flag]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[offline]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[owner]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[engine]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[stale]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[guard]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[process]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[target_active]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[monitor]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_diagnostic_disposition_never_hides_changed_context[different_reviewed_scope]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_lifecycle_consumes_under_exclusion_before_any_backend[False-start]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_lifecycle_consumes_under_exclusion_before_any_backend[False-restart]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_lifecycle_consumes_under_exclusion_before_any_backend[True-start]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_lifecycle_consumes_under_exclusion_before_any_backend[True-restart]
+ERROR ../../tmp/rover-stop-v2-implementation-20261120/candidate/tests/test_rover_historical_disposition.py::test_standalone_precheck_and_lifecycle_use_same_reader_and_audit
+669 passed, 19 errors in 218.77s (0:03:38)
