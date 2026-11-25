@@ -55,6 +55,9 @@ class World:
             (self.root/name).touch()
         monkeypatch.setattr(locks, 'LOCK_ROOT', self.root)
         monkeypatch.setattr(lc.locks, 'LOCK_ROOT', self.root)
+        # Offline fixtures must never consult an actual retained passive session.
+        monkeypatch.setattr(lc, 'PASSIVE_SESSION_ROOT', self.root.parent/'passive_rover_sessions')
+        monkeypatch.setattr(lc, 'PASSIVE_SCOPE_CLAIM_ROOT', self.root/'passive_scope_claims')
         self.write_lease(lease())
         self.inventories = []
         self.after = {'boot_id': BOOT, 'owned': [], 'ambiguous': [], 'agents': [], 'state_files': {}, 'files': {}}

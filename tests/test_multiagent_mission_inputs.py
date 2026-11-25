@@ -157,6 +157,9 @@ def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tm
     assert r["status"] == status and r["brief"]["altitude_m"] == expected_altitude
     if status == "NEEDS_CLARIFICATION":
         assert any(f["kind"] == "ALTITUDE_PROFILE_NOT_REPRESENTABLE" for f in r["findings"])
+        blocked = plan(r)
+        assert blocked["status"] == "NEEDS_CLARIFICATION" and not blocked["tasks"]
+        assert blocked["commands_sent"] == 0
     elif expected_altitude == 120.0:
         p = plan(r)
         assert p["status"] == "INFEASIBLE" and any("vertical limit" in x for x in p["reasons"])

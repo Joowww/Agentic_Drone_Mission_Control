@@ -2,6 +2,10 @@
 dependencies and validators -> one proposal PENDING AUTHORIZATION. No ROS, Gazebo, hardware or command.
 
     python -m multiagent.integrated_mission --simulated --out <new dir>
+    python -m multiagent.integrated_mission --simulated --complete-offline --approve-fixture --out <new dir>
+
+The optional completion uses executor test doubles and returns the results to the
+existing supervisor. It never grants operational authorization or contacts a vehicle.
 
 Flow (each step a span in one trace per phase):
  Phase A (mission_orchestrator, drone_swarm_agent): the operator text is interpreted; the aerial objectives are
@@ -236,16 +240,38 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--simulated", action="store_true", help="scripted test doubles for the three agents (required)")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--complete-offline", action="store_true",
+                    help="complete validated tasks using isolated executor test doubles")
+    ap.add_argument("--approve-fixture", action="store_true",
+                    help="approve only the offline fixture; grants no operational authority")
+    ap.add_argument("--attempt-id", help="execution attempt identity; defaults to a fresh UUID")
     a = ap.parse_args(argv)
     if not a.simulated:
         raise SystemExit("only the simulated run is available from the CLI; real agents need a registered experiment")
+    if a.approve_fixture and not a.complete_offline:
+        ap.error("--approve-fixture requires --complete-offline")
+    if a.out.exists():
+        ap.error("--out must name a new directory; existing evidence is never overwritten")
     result = run()
+    if a.complete_offline:
+        from uuid import uuid4
+        from multiagent.offline_execution import OfflineExecution
+        context = load_context(CONTEXT)
+        site, fleet = _site_fleet(context)
+        execution = OfflineExecution(result["final"], context=context, site=site, fleet=fleet, attempt_id=a.attempt_id or f"offline-{uuid4()}")
+        report = execution.run(approval=execution.approval_scope() if a.approve_fixture else None)
+        from multiagent.orchestrator import MissionOrchestrator
+        result["offline_execution"] = report
+        result["supervisor_result"] = MissionOrchestrator.consolidate_offline_execution(result["final"], report)
+        result["planning_status"] = result["status"]
+        result["status"] = result["supervisor_result"]["status"]
     summary = write(result, a.out)
     final = result["final"]
-    print(json.dumps({**summary, "tasks": final["tasks"], "dependencies": (final.get("template") or {}).get("dependencies"),
+    print(json.dumps({**summary, "tasks": result.get("offline_execution", {}).get("tasks", final["tasks"]),
+                      "dependencies": (final.get("template") or {}).get("dependencies"),
                       "observation_gate": result["observation_gate"]["status"],
                       "authorization": final["authorization"], "commands_sent": final["commands_sent"]}, indent=1))
-    return 0
+    return 0 if not a.complete_offline or result["status"] == "COMPLETED_OFFLINE" else 1
 
 
 if __name__ == "__main__":

@@ -90,3 +90,21 @@ def test_import_leaves_the_input_file_unchanged(tmp_path, qgc_plan_path, qgc_con
     before = hashlib.sha256(copy.read_bytes()).hexdigest()
     load_qgroundcontrol_plan(file_path=str(copy), context=qgc_context)
     assert hashlib.sha256(copy.read_bytes()).hexdigest() == before
+
+
+@pytest.mark.parametrize("field,value", [
+    ("frame", None), ("frame", True), ("frame", 3.5), ("frame", "3"),
+    ("AltitudeMode", True), ("AltitudeMode", 1.5), ("AltitudeMode", "1"),
+    ("altitude", True), ("altitude", "40"), ("altitude", float("inf")),
+    ("altitude", float("nan")), ("altitude", [40]),
+    ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
+])
+def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
+    from inputs.qgroundcontrol_adapter import _item_altitude_m
+    item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
+    if field == "altitude":
+        item["params"][6] = value
+    else:
+        item[field] = value
+    with pytest.raises(ValueError):
+        _item_altitude_m(item, 584.0)

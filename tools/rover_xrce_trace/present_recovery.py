@@ -12,6 +12,7 @@ from .session_precheck import recorded_cleanup_archive, POINTER, _recorded
 from tools.reconciliation_environment import active_execution_identity
 
 HOST_WINDOW='HOST_ACQUISITION_MONOTONIC_V1'
+FINAL_HOST_WINDOW='FINAL_COMPLETE_ACQUISITION_MONOTONIC_V2'
 BASIS='CURRENT_RESOURCE_REVIEW_V1'
 SCHEMA='tfg.diagnostic-disposition/3'
 
@@ -55,6 +56,16 @@ def review(records,current,*,now=None,clock=None):
                     'opening_authorized':False,'movement_authorized':False,'source_association_verified':False}
         ctx=value['context']
         window=current['host_acquisition']
+        basis=window.get('basis')
+        if basis not in (HOST_WINDOW,FINAL_HOST_WINDOW):raise ValueError('Unknown acquisition basis')
+        if basis==FINAL_HOST_WINDOW:
+            preparation=current['preparation']
+            if (preparation.get('revalidated') is not True or preparation['finished_monotonic']>window['started_monotonic']
+                    or preparation['clock_context']!=window['clock_context']
+                    or preparation['initial_execution']!=execution
+                    or type(inventory.get('container_init_ticks')) is not int
+                    or inventory['container_init_ticks']!=preparation['initial_generation']['init_ticks']):
+                raise ValueError('Preparation/final acquisition continuity not proved')
         timestamps=[window['started_monotonic'],window['received_monotonic'],value['started_monotonic'],value['finished_monotonic']]
         hashes=reader_hashes()
         if any(type(x) not in (int,float) or not math.isfinite(x) for x in timestamps):raise ValueError('Present review clock invalid')
@@ -82,7 +93,7 @@ def review(records,current,*,now=None,clock=None):
         scope={'protocol':BASIS,'historical':original['historical'],'proof':records['historical_evidence'],
                'historical_limitations':original['limitations'],'environment_execution':execution,
                'host_boot_id':current['host_boot_id'],'host_time_namespace':window['clock_context']['time_namespace'],
-               'freshness_basis':HOST_WINDOW,
+               'freshness_basis':basis,
                'resource_context':{k:ctx[k] for k in ('boot_id','net_namespace','pid_namespace','time_namespace')},
                'resource_scope':value['scope'],'reader_hashes':hashes,
                'reviewed_outcome':{'resources':'FREE','required_conditions':sorted(conditions)},
@@ -95,7 +106,7 @@ def review(records,current,*,now=None,clock=None):
         end_context=host_clock_context()
         end=(clock or time.monotonic)() if now is None else now
         if type(end) not in (int,float) or not math.isfinite(end):raise ValueError('Host evaluation clock invalid')
-        conditions['host_window_complete']=(window.get('basis')==HOST_WINDOW and
+        conditions['host_window_complete']=(window.get('basis') in (HOST_WINDOW,FINAL_HOST_WINDOW) and
             window['clock_context']==end_context and current['host_boot_id']==end_context['process']['boot_id'] and
             window['clock_context']==window.get('received_clock_context') and
             current['observed_monotonic']==window['started_monotonic']<=window['received_monotonic']<=end)
@@ -107,11 +118,13 @@ def review(records,current,*,now=None,clock=None):
                 'scope':scope,'scope_sha256':scope_sha256,
                 'current_execution_fingerprint':scope_sha256,
                 'current_review':{'resources':value,'current_conditions':conditions,
+                    'preparation':current.get('preparation'),
                     'observed_monotonic':window['started_monotonic'],'received_monotonic':window['received_monotonic'],
                     'assessed_monotonic':end,'host_acquisition':window,
                     'host_window_s':end-window['started_monotonic'],
                     'host_state':{k:current.get(k) for k in ('restriction','guards','other_sessions','host_processes','host_boot_id','host_time_namespace','sources')},
-                    'inventory':{k:inventory[k] for k in ('boot_id','owned','ambiguous','agents','state_files')}},
+                    'inventory':{k:inventory[k] for k in ('boot_id','owned','ambiguous','agents','state_files')},
+                    'container_init_ticks':inventory.get('container_init_ticks')},
                 'classification':{'status':'BLOCKED','pointer_classification':'HISTORY_INCOMPLETE_PRESENT_REVIEW',
                     'historical_freshness_reconstructed':False,'diagnostic_capture':'INCOMPLETE'},
                 'opening_authorized':False,'movement_authorized':False,'source_association_verified':False}

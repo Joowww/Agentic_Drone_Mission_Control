@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 from models.mission_definition import (
@@ -244,13 +245,18 @@ def _item_altitude_m(
             "frame: the altitude reference is unknown."
         )
 
-    frame = int(
-        item["frame"]
-    )
+    frame = item["frame"]
+    if type(frame) is not int:
+        raise ValueError("QGroundControl coordinate frame must be a JSON integer.")
+    if type(altitude) not in (int, float) or not math.isfinite(altitude):
+        raise ValueError("QGroundControl altitude must be a finite JSON number.")
 
     stated = item.get(
         "Altitude"
     )
+
+    if stated is not None and (type(stated) not in (int, float) or not math.isfinite(stated)):
+        raise ValueError("QGroundControl Altitude must be a finite JSON number.")
 
     if (
         stated is not None
@@ -270,9 +276,8 @@ def _item_altitude_m(
     )
 
     if mode is not None:
-        mode = int(
-            mode
-        )
+        if type(mode) is not int:
+            raise ValueError("QGroundControl AltitudeMode must be a JSON integer.")
 
         if mode in {
             3,
@@ -443,6 +448,24 @@ def load_qgroundcontrol_plan(
             "QGroundControl mission has no "
             "valid plannedHomePosition."
         )
+
+    # Three finite JSON numbers. float(None) raised TypeError, which
+    # escapes callers that handle structural errors as ValueError;
+    # a bool or a string is not a coordinate either.
+    for index, name in enumerate(
+        ("latitude", "longitude", "altitude")
+    ):
+        value = home[index]
+
+        if type(value) not in (
+            int,
+            float,
+        ) or not math.isfinite(value):
+            raise ValueError(
+                "QGroundControl mission "
+                f"plannedHomePosition {name} is not "
+                f"a finite number: {value!r}."
+            )
 
     home_latitude = float(
         home[0]

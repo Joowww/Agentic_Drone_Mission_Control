@@ -381,12 +381,20 @@ def require_current(evidence, *, lifecycle_id, environment_execution, host_boot_
 
 
 def _execution_fence(expected):
+    if (expected.get('persistent_identity') or {}).get('name')=='/tfg-rover-demo-20261124':
+        from tools import rover_demo_control as demo
+        guard=demo.target.life.locks.infrastructure_restriction()
+        demo.collection_fence(guard.get('owner_id') if isinstance(guard,dict) else None,expected,expected.get('container_boot_id'))
+        return
     from tools.simulation_lifecycle import assert_environment_execution
     assert_environment_execution(expected)
 
 
 def _lifecycle_fence(lifecycle_id, environment_execution, host_boot_id):
     """Read only: a caller's label is not proof that this is still the active start."""
+    if (environment_execution.get('persistent_identity') or {}).get('name')=='/tfg-rover-demo-20261124':
+        from tools.rover_demo_control import collection_fence
+        return collection_fence(lifecycle_id,environment_execution,host_boot_id)
     from tools import vehicle_execution_lock as locks
     if Path('/proc/sys/kernel/random/boot_id').read_text().strip() != host_boot_id:
         raise RoverControlError('Collection host boot changed')

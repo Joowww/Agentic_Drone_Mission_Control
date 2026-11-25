@@ -319,12 +319,17 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
     monkeypatch.setattr(env,'inspect_environment',lambda:pytest.fail('No redundant five-call probe'))
     monkeypatch.setattr(env,'read_container_boot_id',lambda e:pytest.fail('Boot recheck belongs inside the SDK request'))
     inventory=copy.deepcopy(records['inventory']);inventory['resources']=copy.deepcopy(current['resources'])
+    inventory['container_init_ticks']=55
     if change=='sdk_namespace':inventory['query_context_after']['net_namespace']='net:[CHANGED]'
     calls=[]
     def sdk(argv,**kwargs):
         calls.append(argv)
+        if '-i' not in argv:
+            assert argv[:3]==['docker','exec',before['container_id']]
+            return types.SimpleNamespace(returncode=0,stdout=json.dumps({'boot_id':inventory['boot_id'],
+                'init_ticks':55,'pid_namespace':inventory['query_context_before']['pid_namespace']}),stderr='')
         assert argv[:3]==['docker','exec','-i']
-        payload=json.loads(kwargs['input']);assert payload['present'] is True
+        payload=json.loads(kwargs['input']);assert payload['present'] is True and payload['final_acquisition'] is True
         return types.SimpleNamespace(returncode=0,stdout=json.dumps(inventory),stderr='')
     monkeypatch.setattr(subprocess,'run',sdk)
     if change:
@@ -336,7 +341,7 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
         actual['historical_evidence']=records['historical_evidence']  # explicit --evidence, as in the CLI
         report=d.dry_run(actual,observed)
         assert report['status']=='DRY_RUN_ELIGIBLE',report
-    assert len(calls)==1 and snapshots==([False] if change=='sdk_namespace' else [False,True])
+    assert len(calls)==2 and snapshots==([False] if change=='sdk_namespace' else [False,True])
 
 
 def test_sealed_function_result_inventory_v1_remains_readable():

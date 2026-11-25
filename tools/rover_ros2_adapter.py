@@ -52,8 +52,12 @@ class Ros2RoverAdapter:
         self.session, self.binding, self.clock, self.journal = session, binding, clock, journal
         self.capabilities = None
 
+    def _authority(self):
+        from tools.rover_demo_control import session_authority
+        if not session_authority(self.session):assert_execution_authority('v3')
+
     def probe(self, *, timeout_s):
-        assert_execution_authority('v3')
+        self._authority()
         timeout_s = number(timeout_s, 'probe timeout', positive=True)
         started = self.clock.monotonic()
         record = {'operation': 'probe', 'vehicle_id': 'rover_01', 'interface': 'v3',
@@ -88,7 +92,7 @@ class Ros2RoverAdapter:
             self.journal(record)
 
     def observe(self, *, timeout_s):
-        assert_execution_authority('v3')
+        self._authority()
         if self.capabilities is None:
             self.probe(timeout_s=timeout_s)
         raw = self.session.observe(timeout_s=timeout_s)
@@ -96,27 +100,27 @@ class Ros2RoverAdapter:
         return self._observation(raw)
 
     def watch(self,*,timeout_s):
-        assert_execution_authority('v3')
+        self._authority()
         read=getattr(self.session,'watch',self.session.observe)
         raw=read(timeout_s=timeout_s)
         self.journal({'operation':'watch','raw':raw})
         return self._observation(raw)
 
     def require_stop_target(self):
-        assert_execution_authority('v3')
+        self._authority()
         return self.session.require_stop_target()
 
     def current(self):
-        assert_execution_authority('v3')
+        self._authority()
         return self._observation(self.session.current())
 
     def observation_phase(self,phase):
-        assert_execution_authority('v3')
+        self._authority()
         method=getattr(self.session,'observation_phase',None)
         if method is not None:method(phase)
 
     def reserve_observations(self,pairs):
-        assert_execution_authority('v3')
+        self._authority()
         return self.session.reserve_observations(pairs)
 
     def _observation(self,raw):
@@ -160,13 +164,13 @@ class Ros2RoverAdapter:
             observation_provenance_sha256=fingerprint(asdict(self.binding)) if accredited else None)
 
     def exchange(self, command, *, timeout_s):
-        assert_execution_authority('v3')
+        self._authority()
         if self.capabilities is None:
             raise RoverControlError('Probe required before controls')
         _validate_command(command)
         if command.get('endpoint')==DISARM:
-            (_assert_preparation_scope if command['payload']['arm'] else _assert_disarm_scope)()
-        elif command.get('endpoint')==MODE and command['payload']['mode']==15:_assert_preparation_scope()
+            (_assert_preparation_scope if command['payload']['arm'] else _assert_disarm_scope)(demo_session=self.session)
+        elif command.get('endpoint')==MODE and command['payload']['mode']==15:_assert_preparation_scope(demo_session=self.session)
         # Journal intent DURABLY before calling the session. Exceptions may have effects.
         self.journal({'operation': 'control_intent', 'command': command,
                       'timeout_s': timeout_s, 'effects': 'UNCONFIRMED'})
@@ -175,7 +179,9 @@ class Ros2RoverAdapter:
         return reply
 
 
-def _assert_preparation_scope():
+def _assert_preparation_scope(*, demo_session=None):
+    from tools.rover_demo_control import phase_authority
+    if phase_authority('PREPARING',demo_session):return
     assert_execution_authority('v3')
     from tools import rover_ground_executor as ground,vehicle_execution_lock as locks
     owner=locks.restriction('v3')
@@ -192,8 +198,10 @@ def _assert_preparation_scope():
         raise RoverControlError('Mode/arm requires an exact explicit PREPARING pulse or navigation job')
 
 
-def _assert_disarm_scope():
+def _assert_disarm_scope(*, demo_session=None):
     """A v3 lease alone does not authorize finalization of an older job."""
+    from tools.rover_demo_control import phase_authority
+    if phase_authority('FINALIZING',demo_session):return
     assert_execution_authority('v3')
     from tools import rover_ground_executor as ground, vehicle_execution_lock as locks
     guard=locks.restriction('v3')

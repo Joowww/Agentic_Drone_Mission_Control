@@ -55,6 +55,14 @@ HARD_LIMITS = {'max_linear_mps': 1.0, 'max_angular_rad_s': 1.5, 'watchdog_s': 5.
 OP_GRACE_S = 0.5        # an operation (or a reply write) blocked this long past its deadline trips the monitor
 STOP_OBSERVE_S = 2.0    # safe_stop's bounded look at the vehicle after HOLD
 MONITOR_PERIOD_S = 0.1
+# DDS discovery after rclpy.init(): the hello graph is answered only once both publishers are seen, once each,
+# identically in two consecutive polls (or the deadline passes and the host refuses the mismatch). 25/11/2026.
+HELLO_DISCOVERY_S = 8.0
+HELLO_POLL_S = 0.1
+# Operational sessions: service_is_ready() reflects discovery, not request-writer matching; a request written before
+# matching is lost (25/11 639e0df3: GUIDED never reached the agent, the later HOLD did). Require both services ready
+# and stay ready for SERVICE_SETTLE_S before the hello. Bounded by HELLO_DISCOVERY_S + SERVICE_SETTLE_S.
+SERVICE_SETTLE_S = 2.0
 
 
 class ProtocolError(ValueError):
@@ -522,13 +530,17 @@ class RclpyBackend:
     def _call(self, client, request, timeout_s):
         if self.passive or client is None:
             raise RuntimeError('Passive backend has no service client')
+        print('tfg_rover_pipe_worker: service call ' + type(request).__name__ + ' ready=' + str(client.service_is_ready())
+              + ' t=' + repr(time.monotonic()), file=sys.stderr, flush=True)
         future = client.call_async(request)
         deadline = time.monotonic() + timeout_s
         while not future.done() and time.monotonic() < deadline:
             self.rclpy.spin_until_future_complete(self.node, future, timeout_sec=min(0.05, max(0.0, deadline - time.monotonic())))
         if not future.done():
             future.cancel()
+            print('tfg_rover_pipe_worker: service call timeout t=' + repr(time.monotonic()), file=sys.stderr, flush=True)
             raise TimeoutError('Service response absent; request effects unconfirmed')
+        print('tfg_rover_pipe_worker: service reply t=' + repr(time.monotonic()), file=sys.stderr, flush=True)
         return future.result()
 
     def call_mode(self, mode, timeout_s):
@@ -585,6 +597,31 @@ class LineReader:
         return line.decode(errors='replace') + '\n'
 
 
+def wait_for_graph(core, backend, clock, deadline_s=HELLO_DISCOVERY_S, settle_s=None):
+    """Bounded discovery before the hello: never fabricates or selects a GID, only waits for the graph to settle.
+
+    Operational sessions also wait until mode and arm services have been continuously ready for settle_s."""
+    settle_s = SERVICE_SETTLE_S if settle_s is None else settle_s
+    end, previous = clock() + deadline_s, None
+    operational = core.mode == 'OPERATIONAL'
+    ready_since = None
+    while True:
+        graph = core.graph()
+        settled = graph['status_publishers'] == 1 and graph['odometry_publishers'] == 1
+        if operational:
+            ready = backend.service_ready(MODE) and backend.service_ready(ARM)
+            ready_since = (ready_since if ready_since is not None else clock()) if ready else None
+            services_ok = ready_since is not None and clock() - ready_since >= settle_s
+        else:
+            services_ok = True
+        if settled and graph == previous and services_ok:
+            return graph
+        previous = graph if settled else None
+        if clock() >= end + (settle_s if operational else 0.0):
+            return graph
+        backend.spin(HELLO_POLL_S)
+
+
 def main(stdin=sys.stdin, stdout=sys.stdout, backend_factory=RclpyBackend, clock=time.monotonic):
     reader = LineReader(stdin)
 
@@ -601,6 +638,10 @@ def main(stdin=sys.stdin, stdout=sys.stdout, backend_factory=RclpyBackend, clock
     except Exception as exc:
         emit({'protocol': PROTOCOL, 'op': 'hello', 'ok': False, 'error': {'code': 'HELLO_REJECTED', 'message': str(exc)[:240]}})
         return 2
+    # Before the monitor starts and before any request exists: nothing can move yet. The hello then counts as the
+    # first host request, so the watchdog measures host silence from the ack, not from rclpy start-up.
+    graph = wait_for_graph(core, backend, clock)
+    core.last_request = clock()
     done = threading.Event()
 
     def monitor():
@@ -625,7 +666,7 @@ def main(stdin=sys.stdin, stdout=sys.stdout, backend_factory=RclpyBackend, clock
     try:
         with core.busy('emit', 1.0):
             emit({'protocol': PROTOCOL, 'op': 'hello', 'ok': True, 'session_id': core.session_id, 'mode': core.mode,
-                  'boot_id': backend.boot_id(), 'graph': core.graph()})
+                  'boot_id': backend.boot_id(), 'graph': graph})
         while True:
             backend.spin(0.0)
             if not reader.ready(0.05):

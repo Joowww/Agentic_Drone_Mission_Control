@@ -36,7 +36,20 @@ def test_offline_candidate_changes_only_the_exact_reader_version(audit):
     changed_current={k for k,v in recovery.reader_hashes().items() if new['reader_hashes'][k]!=v}
     # The exact PRESENT_RESOURCE_READER_SUCCESSOR_V1 was separately authorized and
     # pins only the reviewed current reader bytes; it is not a generic revisable pin.
-    assert changed_current<=set(d.REVISABLE_PINS)|{d.RESOURCE_READER_PIN}
+    # The candidate introduces one versioned, atomic pair; fixed readers are still
+    # excluded from REVISABLE_PINS. Verify actual old/current bytes independently.
+    fixed = changed_current - set(d.REVISABLE_PINS) - {d.RESOURCE_READER_PIN}
+    proof = d._verified_process_reader_transition()
+    assert fixed == set(d.PROCESS_READER_REVISIONS)
+    assert proof['protocol'] == 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
+    for name in fixed:
+        revision = proof['reader_revisions'][name]
+        assert new['reader_hashes'][name] == revision['from_sha256']
+        assert recovery.reader_hashes()[name] == revision['to_sha256']
+        assert hashlib.sha256((ROOT / revision['archive']).read_bytes()).hexdigest() == revision['from_sha256']
+        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == revision['to_sha256']
+    assert not fixed & set(d.REVISABLE_PINS)
+    assert changed_current - fixed <= set(d.REVISABLE_PINS) | {d.RESOURCE_READER_PIN}
     if d.RESOURCE_READER_PIN in changed_current:
         assert new['reader_hashes'][d.RESOURCE_READER_PIN]==d.RESOURCE_READER_LEGACY_SHA256
         assert recovery.reader_hashes()[d.RESOURCE_READER_PIN]==d.RESOURCE_READER_CURRENT_SHA256

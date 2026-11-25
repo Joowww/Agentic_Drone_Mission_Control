@@ -259,7 +259,8 @@ class LocalPorts:
             if (self.reader_selection.get('max_samples')!=20 or self.reader_selection.get('duration_s')!=120
                     or self.reader_selection.get('max_wire_bytes')!=448*1024):raise ValueError('Unreviewed receiver bounds')
             if not {'tools/rover_identity_probe/observation_receiver.cpp','tools/rover_identity_probe/session_context.hpp',
-                    'tools/rover_identity_probe/parameter_rpc.hpp','tools/rover_observation_stream.py',
+                    'tools/rover_identity_probe/parameter_rpc.hpp','tools/rover_identity_probe/parameter_contract.hpp',
+                    'tools/rover_observation_stream.py',
                     'tools/rover_xrce_trace/passive_trial.py','tools/rover_xrce_trace/selection.py',
                     'tools/rover_identity_probe/CMakeLists.txt','tools/rover_passive_rclcpp/collector_core.hpp',
                     'tools/rover_passive_rclcpp/observer.hpp'}<=self.reader_selection.get('source_hashes',{}).keys():

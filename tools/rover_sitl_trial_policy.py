@@ -58,3 +58,28 @@ def evaluate(scope, authorization, current):
     return {'status': 'BLOCKED' if reasons else 'AUTHORIZED_FOR_THIS_SCOPE', 'reasons': reasons,
             'scope_sha256': fingerprint(scope), 'movement_authorized': not reasons,
             'authorization_basis': 'EXACT_DECLARATION_NOT_AUTHENTICATED_IDENTITY'}
+
+
+# A demo grant is local to the owning protected call, never a global flag flip.
+# evaluate() and the original executor retain their previous behavior.
+from contextvars import ContextVar
+from contextlib import contextmanager
+_DEMO_GRANT = ContextVar('rover_demo_sitl_policy_grant', default=None)
+
+
+def demo_trial_enabled(scope):
+    return _DEMO_GRANT.get() == fingerprint(scope)
+
+
+@contextmanager
+def demo_trial_grant(scope, identity, declarations):
+    from tools import rover_demo_control as demo
+    if _DEMO_GRANT.get() is not None:
+        raise ValueError('Nested demo SITL policy grant forbidden')
+    demo.validate_declarations(scope, declarations)
+    demo.validate_live(scope, identity)
+    token = _DEMO_GRANT.set(fingerprint(scope))
+    try:
+        yield
+    finally:
+        _DEMO_GRANT.reset(token)

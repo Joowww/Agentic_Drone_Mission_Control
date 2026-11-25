@@ -9,6 +9,7 @@ from contextlib import ExitStack
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import time
 
@@ -24,6 +25,10 @@ RESOURCE_READER_LEGACY_SHA256='23550ccfd411ed14aa7b24fe44cf7e2ac80e7a9751c526a6f
 RESOURCE_READER_CURRENT_SHA256='5f73e030885eb8118b516e00bd97a3ac7c690458a536e733391d5b20677b4d07'
 RESOURCE_READER_INTRODUCER='d53f508ea312c4cd63d916a31890299ae35a4090'
 RESOURCE_READER_REASON='Classify TCP states explicitly; retain TIME_WAIT as unavailable cooldown'
+PROCESS_READER_SUCCESSOR_PROTOCOL = 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
+PROCESS_READER_V1_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': '1eefbb427ddd7afd0345f4130c60d1837e29498836681120de7925beb19e9a92', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+PROCESS_READER_V2_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+PROCESS_READER_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'a42670cd5a09a410796dd884122ceccd45c3ab8cdf5c30d08ad3e6de550f757f', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '0fb1aef86496bec75e3adc76a30be2d4bfec330184fe5f192129574b9b7c7c00', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
 # A host reboot necessarily changes these execution facts and nothing else.
 # Persistent container identity, history, proof, effects and flags stay exact.
 BOOT_SUCCESSOR_PROTOCOL='HOST_BOOT_RECOVERY_SUCCESSOR_V1'
@@ -34,11 +39,80 @@ REVISABLE_PINS=('tools/rover_xrce_trace/historical_disposition.py','tools/simula
 SUCCESSOR_PIN='tools/rover_xrce_trace/historical_disposition.py'
 # Reviewed predecessor implementation, not a descriptor/UUID exemption.
 SUCCESSOR_FROM='0b9ba1a91a3c09fa0a6d379051a5872e5eb6079c305263af33e26f3d27afed24'
+FRESHNESS_READER_PIN='tools/rover_xrce_trace/present_recovery.py'
+FRESHNESS_READER_V1='89cf799cf21817103c16f8361b2f4f51ee33b9e841a7f9ca06c1516ee3fdcfd9'
+FRESHNESS_READER_V2='1665856ef68663674861f2c8c1131addc835c5bf75783694eefed5a71824f934'
 
 
 def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',', ':'),
                                      allow_nan=False).encode()).hexdigest()
+
+
+def _dependency_bytes(path):
+    """A byte binding, never permission failure/symlink interpreted as absence."""
+    before=os.lstat(path)
+    if not stat.S_ISREG(before.st_mode):raise ValueError('Unsafe preparation dependency')
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+        raw=f.read();during=os.fstat(f.fileno())
+    after=os.lstat(path);key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+    if key(before)!=key(during) or key(before)!=key(after) or len(raw)!=before.st_size:
+        raise ValueError('Preparation dependency changed during read')
+    return raw
+
+
+def _dependency_directory(path):
+    if not os.path.lexists(path):return None
+    before=os.lstat(path)
+    if not stat.S_ISDIR(before.st_mode):raise ValueError('Unsafe preparation directory')
+    with os.scandir(path) as entries:names=sorted(e.name for e in entries)
+    after=os.lstat(path)
+    if (before.st_dev,before.st_ino,before.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_mtime_ns):
+        raise ValueError('Preparation directory changed while enumerating')
+    return names
+
+
+def _preparation_binding(store,prior,protected,reader_pins):
+    """Retain verified immutable facts, with complete byte/directory dependencies."""
+    from .present_recovery import host_clock_context
+    original={k:v for k,v in prior.items() if k not in ('consumer_successor','consumer_chain')}
+    if prior.get('status') not in ('NOT_ATTEMPTED','DISPOSED_DIAGNOSTICALLY_INCOMPLETE'):
+        raise ValueError('Historical preparation is uncertain')
+    locations=([(store.root,original),*[(store.root/'revisions'/r['scope_sha256'],r) for r in prior.get('consumer_chain',[])]]
+               if prior['status']!='NOT_ATTEMPTED' else [])
+    files={str(path):hashlib.sha256(raw).hexdigest() for path,raw in protected.items()}
+    directories={}
+    for folder,record in locations:
+        directories[str(folder)]=_dependency_directory(folder)
+        for name,expected in [('intent.json',record),('originals.json',record['scope'])]:
+            path=folder/name;raw=_dependency_bytes(path)
+            if json.loads(raw)!=expected:raise ValueError('Validated audit changed before binding')
+            files[str(path)]=hashlib.sha256(raw).hexdigest()
+    directories[str(store.root/'revisions')]=_dependency_directory(store.root/'revisions')
+    if not locations:directories[str(store.root)]=_dependency_directory(store.root)
+    return {'files':files,'directories':directories,'reader_pins':reader_pins,'clock_context':host_clock_context()}
+
+
+def _validate_preparation(binding):
+    from .present_recovery import reader_hashes,host_clock_context
+    if binding['clock_context']!=host_clock_context():raise ValueError('Preparation host/clock identity changed')
+    if binding['reader_pins']!=reader_hashes():raise ValueError('Prepared reader sources changed')
+    for path,sha in binding['files'].items():
+        if hashlib.sha256(_dependency_bytes(path)).hexdigest()!=sha:raise ValueError('Prepared protected/audit bytes changed')
+    for path,names in binding['directories'].items():
+        if _dependency_directory(path)!=names:raise ValueError('Prepared audit directory changed')
+
+
+def _guard_final_commit(current,report,clock):
+    from .present_recovery import FINAL_HOST_WINDOW,host_clock_context
+    window=current.get('host_acquisition',{})
+    if window.get('basis')!=FINAL_HOST_WINDOW:return # historical V1 path retains its original contract
+    _validate_preparation(current['_preparation_binding'])
+    end=clock();age=end-window['started_monotonic']
+    if (host_clock_context()!=window['clock_context'] or not 0<=age<=3
+            or report.get('status')!='DRY_RUN_ELIGIBLE'):
+        raise ValueError('Final acquisition expired/changed before persistence')
+    report['current_review'].update(commit_checked_monotonic=end,commit_window_s=age)
 
 
 def dry_run(records, current=None, *, now=None, clock=None):
@@ -130,6 +204,85 @@ def _verified_resource_reader_transition():
             'compatibility':'Historical schema /1 and wire schema /2 remain explicitly readable'}
 
 
+def _verified_process_reader_transition(root=None, *, before=None, after=None):
+    """Exact ORIGINAL->V1, ORIGINAL->V2 and R1->V2 links; no generic pin waiver."""
+    root = Path(root) if root is not None else Path(__file__).resolve().parents[2]
+    helper = 'simulation/ros2_gazebo/scripts/sim_processes.py'
+    start = 'simulation/ros2_gazebo/scripts/start_sim_backend.sh'
+    original = {name: row['from_sha256'] for name, row in PROCESS_READER_V1_REVISIONS.items()}
+    r1 = {name: row['to_sha256'] for name, row in PROCESS_READER_V1_REVISIONS.items()}
+    v2 = {name: row['to_sha256'] for name, row in PROCESS_READER_V2_REVISIONS.items()}
+    current = {name: row['to_sha256'] for name, row in PROCESS_READER_REVISIONS.items()}
+    before = original if before is None else {name: before.get(name) for name in original}
+    after = current if after is None else {name: after.get(name) for name in original}
+    # Verify preserved originals AND the adopted R1 bytes independently of live V2.
+    for name, row in PROCESS_READER_V1_REVISIONS.items():
+        archive = 'tools/rover_xrce_trace/reader_compat/process_readers_r1/' + Path(name).name
+        try:
+            valid = (hashlib.sha256((root/row['archive']).read_bytes()).hexdigest() == row['from_sha256']
+                     and hashlib.sha256((root/archive).read_bytes()).hexdigest() == row['to_sha256'])
+        except OSError as exc:
+            raise ValueError('Process-reader transition sources unavailable') from exc
+        if not valid:
+            raise ValueError('Process-reader transition source bytes are not the reviewed pair')
+    if before == original and after == r1:
+        revisions = deepcopy(PROCESS_READER_V1_REVISIONS)
+        protocol = 'ROVER_PROCESS_READERS_SUCCESSOR_V1'
+        reason = 'Bind passive START/STOP to owner, exact container execution and process generations; no automatic passive cleanup'
+    elif after == v2 and before in (original,r1):
+        for name,sha in v2.items():
+            archive=root/'tools/rover_xrce_trace/reader_compat/process_readers_v2'/Path(name).name
+            if hashlib.sha256(archive.read_bytes()).hexdigest()!=sha:
+                raise ValueError('Archived V2 process-reader bytes are not the reviewed pair')
+        revisions=deepcopy(PROCESS_READER_V2_REVISIONS)
+        if before==r1:
+            revisions={helper:{'from_sha256':r1[helper],'to_sha256':v2[helper],
+                'archive':'tools/rover_xrce_trace/reader_compat/process_readers_r1/sim_processes.py'}}
+        protocol=PROCESS_READER_SUCCESSOR_PROTOCOL
+        reason='Pure diagnostic classification, captured passive imports and validated STOP contract/AST'
+    elif after == current and before in (original, r1, v2):
+        for name, digest_ in current.items():
+            if hashlib.sha256((root/name).read_bytes()).hexdigest() != digest_:
+                raise ValueError('Process-reader transition source bytes are not the reviewed pair')
+        revisions = deepcopy(PROCESS_READER_REVISIONS)
+        if before in (r1,v2):
+            archive_dir='process_readers_r1' if before==r1 else 'process_readers_v2'
+            revisions={name:{'from_sha256':before[name],'to_sha256':current[name],
+                'archive':'tools/rover_xrce_trace/reader_compat/'+archive_dir+'/'+Path(name).name}
+                for name in current if before[name]!=current[name]}
+            for row in revisions.values():
+                if hashlib.sha256((root/row['archive']).read_bytes()).hexdigest()!=row['from_sha256']:
+                    raise ValueError('Process-reader predecessor bytes are not the reviewed pair')
+        protocol = PROCESS_READER_SUCCESSOR_PROTOCOL
+        reason = 'Private session deployment of captured helpers and launch; unchanged ownership and STOP wire contract'
+    else:
+        raise ValueError('Process-reader transition hashes differ or pair is incomplete')
+    proof = {'protocol': protocol, 'reason': reason, 'reader_revisions': revisions,
+             'authorization': 'Existing exact AUTHORIZE_DIAGNOSTIC_DISPOSITION owner scope-sha256 required',
+             'opening_authorized': False, 'movement_authorized': False}
+    if before == r1 and after == v2:
+        proof['unchanged_readers'] = {start: r1[start]}
+    return proof
+
+
+def _verified_freshness_transition(old,base):
+    from .present_recovery import HOST_WINDOW,FINAL_HOST_WINDOW
+    root=Path(__file__).resolve().parents[2]
+    archived=root/'tools/rover_xrce_trace/reader_compat/present_recovery_window_v1.py'
+    if (hashlib.sha256(archived.read_bytes()).hexdigest()!=FRESHNESS_READER_V1 or
+            hashlib.sha256((root/FRESHNESS_READER_PIN).read_bytes()).hexdigest()!=FRESHNESS_READER_V2):
+        raise ValueError('Freshness reader bytes differ from reviewed revisions')
+    before=old['reader_hashes'].get(FRESHNESS_READER_PIN);after=base['reader_hashes'].get(FRESHNESS_READER_PIN)
+    pair=(old.get('freshness_basis'),base.get('freshness_basis'))
+    if (after!=FRESHNESS_READER_V2 or before not in (FRESHNESS_READER_V1,FRESHNESS_READER_V2)
+            or pair not in ((HOST_WINDOW,HOST_WINDOW),(HOST_WINDOW,FINAL_HOST_WINDOW))
+            or pair==(HOST_WINDOW,HOST_WINDOW) and before==after):
+        raise ValueError('Unreviewed freshness reader/protocol transition')
+    return {'protocol':'FINAL_COMPLETE_ACQUISITION_UPGRADE_V1','pin':FRESHNESS_READER_PIN,
+            'from_sha256':before,'to_sha256':after,'from_basis':pair[0],'to_basis':pair[1],
+            'limit_s':3,'opening_authorized':False,'movement_authorized':False}
+
+
 def _successor_link(parent, candidate):
     """Exact transition from the original audit or from the current chain tip.
 
@@ -159,8 +312,19 @@ def _successor_link(parent, candidate):
     before=old['reader_hashes'];after=base['reader_hashes']
     pins={k for k,v in before.items() if after.get(k)!=v} if isinstance(after,dict) else None
     permitted_pins=set(REVISABLE_PINS)
+    timing_transition=None
+    if isinstance(pins,set) and (FRESHNESS_READER_PIN in pins or 'freshness_basis' in changed):
+        timing_transition=_verified_freshness_transition(old,base)
+        permitted_pins.add(FRESHNESS_READER_PIN)
     if isinstance(pins,set) and RESOURCE_READER_PIN in pins:
         permitted_pins.add(RESOURCE_READER_PIN)
+    process_transition = None
+    if isinstance(pins, set) and pins & set(PROCESS_READER_REVISIONS):
+        process_transition = _verified_process_reader_transition(before=before, after=after)
+        for name, revision in process_transition['reader_revisions'].items():
+            if (before.get(name) != revision['from_sha256'] or after.get(name) != revision['to_sha256']):
+                raise ValueError('Process-reader transition hashes differ or pair is incomplete')
+        permitted_pins.update(process_transition['reader_revisions'])
     if (not isinstance(before,dict) or not isinstance(after,dict) or set(before)!=set(after) or
             not isinstance(pins,set) or not pins<=permitted_pins or
             root and before.get(SUCCESSOR_PIN)!=SUCCESSOR_FROM or
@@ -172,7 +336,7 @@ def _successor_link(parent, candidate):
         if (before.get(RESOURCE_READER_PIN)!=resource_transition['from_sha256'] or
                 after.get(RESOURCE_READER_PIN)!=resource_transition['to_sha256']):
             raise ValueError('Present-resource reader transition hashes differ')
-    link={'protocol':(RESOURCE_READER_SUCCESSOR_PROTOCOL if resource_transition else SUCCESSOR_PROTOCOL),
+    link={'protocol':(RESOURCE_READER_SUCCESSOR_PROTOCOL if resource_transition else process_transition['protocol'] if process_transition else SUCCESSOR_PROTOCOL),
           'owner_id':owner,
           'predecessor_scope_sha256':audit['scope_sha256'],
           'predecessor_authorization':audit['authorization'],
@@ -180,13 +344,19 @@ def _successor_link(parent, candidate):
           'before_sha256':before[SUCCESSOR_PIN],'after_sha256':after[SUCCESSOR_PIN]}
     if resource_transition:
         link['reader_transition']=resource_transition
+    if process_transition:
+        link['process_reader_transition']=process_transition
+    if timing_transition:link['freshness_transition']=timing_transition
     if pins-{SUCCESSOR_PIN}:
         link['reader_revision']={k:{'before_sha256':before[k],'after_sha256':after[k]} for k in sorted(pins)}
     if 'host_boot_id' not in changed:
-        if changed!={'reader_hashes'} or not pins:
+        permitted_changes={'reader_hashes'}|({'freshness_basis'} if timing_transition else set())
+        if not changed<=permitted_changes or not pins and not timing_transition:
             raise ValueError('Successor changes scope beyond the permitted reader pin')
     else:
-        if not changed<=set(BOOT_FIELDS):
+        # Compose only the byte-verified freshness upgrade already checked above.
+        permitted_changes=set(BOOT_FIELDS)|({'freshness_basis'} if timing_transition else set())
+        if not changed<=permitted_changes:
             raise ValueError('Boot successor changes scope beyond execution context')
         boot=base['host_boot_id'];old_env=old['environment_execution'];env=base['environment_execution']
         old_ctx=old['resource_context'];ctx=base['resource_context']
@@ -197,7 +367,7 @@ def _successor_link(parent, candidate):
                 set(ctx)!=set(old_ctx) or ctx.get('boot_id')!=boot or
                 any(not isinstance(v,str) or not v for v in ctx.values())):
             raise ValueError('Boot successor identity/execution/context not bound to the new boot')
-        if not resource_transition:
+        if not resource_transition and not process_transition:
             link['protocol']=BOOT_SUCCESSOR_PROTOCOL
         link['boot_transition']={
             'from_host_boot_id':old['host_boot_id'],'to_host_boot_id':boot,
@@ -324,7 +494,7 @@ class OfflineDisposition:
                 observations=successor.get('application_observations')
                 if not isinstance(observations,list) or len(observations)!=2:
                     raise ValueError('Successor lacks two original revalidations')
-                for observation in observations:
+                for observation_index,observation in enumerate(observations):
                     if not isinstance(observation,dict):raise ValueError('Malformed successor observation')
                     duration=observation.get('host_window_s')
                     conditions=observation.get('current_conditions',{})
@@ -334,6 +504,19 @@ class OfflineDisposition:
                             not all(v is True for v in conditions.values()) or
                             observation['resources'].get('reader_hashes')!=successor['scope']['reader_hashes']):
                         raise ValueError('Successor revalidation changed/incomplete')
+                    from .present_recovery import FINAL_HOST_WINDOW
+                    if successor['scope'].get('freshness_basis')==FINAL_HOST_WINDOW:
+                        prep=observation['preparation'];window=observation['host_acquisition']
+                        if (window.get('basis')!=FINAL_HOST_WINDOW or prep.get('revalidated') is not True
+                                or prep['initial_execution']!=successor['scope']['environment_execution']
+                                or prep['clock_context']!=window['clock_context'] or window['clock_context']!=window['received_clock_context']
+                                or prep['finished_monotonic']>window['started_monotonic']
+                                or type(observation.get('container_init_ticks')) is not int
+                                or observation['container_init_ticks']!=prep['initial_generation']['init_ticks']):
+                            raise ValueError('Final-acquisition preparation/continuity receipt invalid')
+                        if observation_index==1 and (not 0<=observation['commit_window_s']<=3
+                                or observation['commit_checked_monotonic']<observation['assessed_monotonic']):
+                            raise ValueError('Final acquisition not fresh at persistence')
                 if 'consumer_revision' not in successor['scope']:raise ValueError('Missing predecessor link')
                 parent_sha=successor['scope']['consumer_revision'].get('predecessor_scope_sha256')
                 if parent_sha in by_parent:raise ValueError('Ambiguous successor fork')
@@ -377,6 +560,9 @@ class OfflineDisposition:
                     raise ValueError('Successor scope changed or current observation invalid')
                 reports.append(report)
             if reports[0]['scope']!=reports[1]['scope']:raise ValueError('Successor changed during inspection')
+            if (current.get('preparation') and reports[0]['current_review']['preparation']['initial_generation']
+                    !=reports[1]['current_review']['preparation']['initial_generation']):
+                raise ValueError('Container generation changed between final validations')
             intent={'schema':SUCCESSOR_SCHEMA,'status':'APPLYING','owner_id':self.owner,
                     'scope_sha256':scope_sha256,'scope':reports[0]['scope'],'authorization':authorization,
                     'movement_authorized':False,'source_association_verified':False,'opening_authorized':False,
@@ -385,6 +571,7 @@ class OfflineDisposition:
             revisions=self.root/'revisions'
             # Exclusive for the first successor; later ones extend the verified chain.
             # The per-scope directory is always exclusive: an interrupted one blocks replay.
+            _guard_final_commit(current,reports[-1],self.clock)
             if not chain:revisions.mkdir(mode=0o700)
             path=revisions/scope_sha256;path.mkdir(mode=0o700)
             for directory in (self.root,revisions):
@@ -414,11 +601,11 @@ class OfflineDisposition:
                 if (prior['status']=='DISPOSED_DIAGNOSTICALLY_INCOMPLETE'
                         and prior.get('scope_sha256')==scope_sha256):return prior
                 raise ValueError('Prior incompatible or interrupted intent; inspect, never replay')
-            first=dry_run(records,reader(),clock=self.clock)
+            current=reader();first=dry_run(records,current,clock=self.clock)
             if (first['status']!='DRY_RUN_ELIGIBLE' or first['scope_sha256']!=scope_sha256
                     or records['target']['descriptor']['lifecycle_id']!=self.owner):
                 raise ValueError('Scope changed or observation unknown')
-            second=dry_run(records,reader(),clock=self.clock)
+            current=reader();second=dry_run(records,current,clock=self.clock)
             if (second['status']!='DRY_RUN_ELIGIBLE' or second['scope_sha256']!=scope_sha256 or
                     first['scope'].get('protocol') in {'CLOSURE_DISPOSITION_V2','CURRENT_RESOURCE_REVIEW_V1'} and first['current_execution_fingerprint']!=second['current_execution_fingerprint']):
                 raise ValueError('Changed during inspection')
@@ -429,6 +616,7 @@ class OfflineDisposition:
                     'opening_authorized':False,'offline_only':getattr(self,'offline_only',True)}
             if intent['schema']=='tfg.diagnostic-disposition/3':
                 intent['application_observations']=[first['current_review'],second['current_review']]
+                _guard_final_commit(current,second,self.clock)
             self._persist(self.root,intent)
             return self.query()
 
@@ -498,6 +686,53 @@ def historical_dry_run(directory):
 EVIDENCE = locks.PROJECT_ROOT/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/b9ee5ec5-049d-47cc-b22f-26535b972b5f'
 
 
+def _local_engine_identity():
+    """Same Docker GET /info ID, without CLI startup; local default context only."""
+    import http.client
+    import socket
+    if any(os.environ.get(k) for k in ('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH')):
+        raise ValueError('Final engine API requires the local default Docker context')
+    config=Path(os.environ.get('DOCKER_CONFIG',str(Path.home()/'.docker')))/'config.json'
+    def config_bytes():
+        try:return config.read_bytes()
+        except FileNotFoundError:return b'{}'
+    before=config_bytes()
+    if json.loads(before).get('currentContext','default') not in ('','default'):
+        raise ValueError('Final engine API refuses a non-default Docker context')
+    class LocalDocker(http.client.HTTPConnection):
+        def connect(self):
+            self.sock=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+            self.sock.settimeout(3)
+            self.sock.connect('/var/run/docker.sock')
+    client=LocalDocker('localhost',timeout=3)
+    try:
+        client.request('GET','/info')
+        response=client.getresponse();data=response.read(4194305)
+        if response.status!=200 or len(data)>4194304:
+            raise ValueError('Final Docker engine response invalid')
+        identifier=json.loads(data).get('ID')
+        if not isinstance(identifier,str) or not identifier.strip():
+            raise ValueError('Final Docker engine identity missing')
+        if config_bytes()!=before:raise ValueError('Docker context changed during final identity read')
+        return identifier
+    finally:
+        client.close()
+
+
+def _final_environment_metadata(boot_id):
+    """Fresh selected metadata plus the same engine ID; both stay inside 3 s window."""
+    import subprocess
+    from tools.reconciliation_environment import INSPECT_FORMAT,CONTAINER,active_execution_identity
+    reply=subprocess.run(['docker','inspect','--type','container','--format',INSPECT_FORMAT,CONTAINER],
+                         capture_output=True,text=True,timeout=3,check=False)
+    if reply.returncode:raise ValueError('Final Docker container metadata unavailable')
+    value=json.loads(reply.stdout)
+    value.update(engine_id=_local_engine_identity(),status='ACTIVE')
+    if value.get('name')!='/'+CONTAINER:raise ValueError('Final container name differs')
+    active_execution_identity(value,boot_id)
+    return value
+
+
 def current_records(context=None, *, present=False):
     """Bounded current metadata using lifecycle environment/ownership implementations.
 
@@ -507,7 +742,7 @@ def current_records(context=None, *, present=False):
     """
     import subprocess
     from tools.reconciliation_environment import inspect_environment,inspect_review_environment
-    from .present_recovery import host_clock_context,HOST_WINDOW
+    from .present_recovery import host_clock_context,HOST_WINDOW,FINAL_HOST_WINDOW,reader_hashes
     host_domain=host_clock_context()
     started=time.monotonic();sources=[]
     if context is None:context={}
@@ -516,14 +751,16 @@ def current_records(context=None, *, present=False):
         item={'source':name,'read_at_utc':locks.utc_now()}
         if present:item['read_monotonic']=time.monotonic()
         sources.append(item)
+    protected_bytes={}
     def read(path):
-        source(str(path));return json.loads(path.read_bytes())
+        source(str(path));raw=_dependency_bytes(path);protected_bytes[path]=raw
+        return json.loads(raw)
     target=read(locks.LOCK_ROOT.parent/'diagnostic_agent_session.json')
     owner=target['descriptor']['lifecycle_id'];closing=target['closed_by']
     from uuid import UUID
     if str(UUID(owner))!=owner or str(UUID(closing))!=closing:raise ValueError('Unknown lifecycle/closing owner')
     reference=read(locks.LOCK_ROOT.parent/'simulation_lifecycle'/owner/'rover_environment_reference.json')
-    prior=ProjectDisposition(owner).query()
+    store=ProjectDisposition(owner);prior=store.query()
     proof=prior.get('scope',{}).get('proof') if prior.get('schema') in {'tfg.diagnostic-disposition/2','tfg.diagnostic-disposition/3'} and prior.get('status')=='DISPOSED_DIAGNOSTICALLY_INCOMPLETE' else None
     records={'target':target,'start_operation':read(locks.LOCK_ROOT.parent/'simulation_lifecycle'/owner/'operation.json'),
         'stop_operation':read(locks.LOCK_ROOT.parent/'simulation_lifecycle'/closing/'operation.json'),
@@ -557,6 +794,7 @@ def query_context():
     return {'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
             **{k+'_namespace':os.readlink('/proc/self/ns/'+k) for k in ('net','pid','time')}}
 before=query_context() if v.get('present') else None
+init_before=int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19]) if v.get('final_acquisition') else None
 result=m.readonly_inventory(v['files'])
 if v.get('present'):
     sys.path.insert(0,'/workspace/tfg')
@@ -568,6 +806,10 @@ if v.get('present'):
     result['resources']['reader_hashes']=recovery.reader_hashes()
     if result['resources']['reader_hashes']!=v['reader_hashes']:raise ValueError('Recovery reader changed during query')
     result['query_context_before']=before;result['query_context_after']=query_context()
+    if v.get('final_acquisition'):
+        init_after=int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19])
+        if init_before!=init_after:raise ValueError('PID1 generation changed during final acquisition')
+        result['container_init_ticks']=init_after
     if (before!=result['query_context_after'] or result['boot_id']!=before['boot_id'] or
             (result['resources'].get('context') is not None and {k:result['resources']['context'][k] for k in before}!=before)):
         raise ValueError('SDK query process/namespace/boot context changed')
@@ -577,8 +819,40 @@ print(json.dumps(result))
     profiles=locks.PROJECT_ROOT/'tools/simulation_profiles.py'
     payload={'profiles':profiles.read_text(),'supervisor':supervisor.read_text(),'files':files}
     if present:
-        from .present_recovery import reader_hashes
         payload.update(present=True,reader_hashes=reader_hashes(),host_launch=(locks.PROJECT_ROOT/'simulation/ros2_gazebo/launch/tfg_demo.launch.py').read_text())
+        # Preparation contains no live inventory used to authorize a write.
+        # Every immutable byte dependency is rebound inside the final window.
+        launch_path=locks.PROJECT_ROOT/'simulation/ros2_gazebo/launch/tfg_demo.launch.py'
+        protected_bytes[launch_path]=payload['host_launch'].encode()
+        for name,key in [('simulation/ros2_gazebo/scripts/sim_processes.py','supervisor'),('tools/simulation_profiles.py','profiles')]:
+            if hashlib.sha256(payload[key].encode()).hexdigest()!=payload['reader_hashes'][name]:
+                raise ValueError('Captured reader differs from verified preparation')
+        binding=_preparation_binding(store,prior,protected_bytes,payload['reader_hashes'])
+        generation_code="import json,os;from pathlib import Path;print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'init_ticks':int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19]),'pid_namespace':os.readlink('/proc/self/ns/pid')}))"
+        generation_read=subprocess.run(['docker','exec',environment['container_id'],'python3','-B','-c',generation_code],
+            capture_output=True,text=True,timeout=3,check=False)
+        if generation_read.returncode:raise ValueError('Initial generation observation uncertain')
+        generation=json.loads(generation_read.stdout)
+        from tools.reconciliation_environment import active_execution_identity
+        initial_execution=active_execution_identity(environment,generation['boot_id'])
+        if type(generation.get('init_ticks')) is not int or generation['init_ticks']<0 or not generation.get('pid_namespace'):
+            raise ValueError('Initial PID1 generation incomplete')
+        tip,tip_parent=store.chain_bindings(prior) if prior['status']!='NOT_ATTEMPTED' else (None,None)
+        _validate_preparation(binding)
+        preparation={'clock_context':binding['clock_context'],'initial_execution':initial_execution,
+            'initial_generation':generation,'finished_monotonic':time.monotonic(),'revalidated':False,
+            'dependency_sha256':digest(binding)}
+        context['preparation']={'started_monotonic':started,'finished_monotonic':preparation['finished_monotonic'],
+            'sources':sources,'initial_environment':environment,'dependency_sha256':digest(binding)}
+        # The clock precedes NEW reads of all records and the entire SDK process/
+        # socket inventory. No old samples or timestamps are substituted here.
+        host_domain=host_clock_context();started=time.monotonic();sources=[]
+        context['sources']=sources;current['sources']=sources;current['observed_monotonic']=started
+        _validate_preparation(binding)
+        for path,raw in protected_bytes.items():
+            if _dependency_bytes(path)!=raw:raise ValueError('Protected preparation record changed')
+            source(str(path))
+        payload['final_acquisition']=True
     context['inventory_source_sha256']=digest(payload)
     result=subprocess.run(['docker','exec','-i',environment['container_id'],'python3','-B','-c',code],
         input=json.dumps(payload),capture_output=True,text=True,timeout=8,check=False)
@@ -595,8 +869,11 @@ print(json.dumps(result))
         before=inventory.get('query_context_before');after_context=inventory.get('query_context_after')
         if not isinstance(before,dict) or before!=after_context or before.get('boot_id')!=inventory.get('boot_id'):
             raise ValueError('SDK boot/namespace recheck absent or changed')
+        if (type(inventory.get('container_init_ticks')) is not int or inventory['container_init_ticks']!=generation['init_ticks']
+                or before.get('pid_namespace')!=generation['pid_namespace']):
+            raise ValueError('PID1 generation changed between preparation and final inventory')
         rechecked_boot=after_context['boot_id']
-        after=inspect_review_environment(final=True)
+        after=_final_environment_metadata(rechecked_boot)
     else:
         rechecked_boot=read_container_boot_id(environment)
         after=inspect_environment()
@@ -604,6 +881,10 @@ print(json.dumps(result))
     source('reconciliation_environment metadata/boot recheck after inventory')
     if active_execution_identity(after,rechecked_boot)!=execution:
         raise ValueError('Current container execution changed during inventory')
+    if present:
+        # Authorization uses the final metadata, not the earlier reference snapshot.
+        records['environment']={k:after[k] for k in ('status','engine_id','container_id','image_id','name','created_at','state')}
+        current['environment_observation']=after
     context['current_environment_execution']=execution
     for field,name in [('selection','selection.json'),('launch','launch.json'),('monitor','capture/monitor.json')]:
         records[field]=json.loads(inventory['files'][prefix+'/'+name])
@@ -629,13 +910,16 @@ print(json.dumps(result))
             disposition_state=prior.get('status'),disposition_schema=prior.get('schema'))
     if present:
         received_domain=host_clock_context()
-        current['host_acquisition']={'basis':HOST_WINDOW,'started_monotonic':started,
+        _validate_preparation(binding);preparation['revalidated']=True
+        current['preparation']=preparation;current['_preparation_binding']=binding
+        current['_prepared_audit']=prior;current['_prepared_tip']=tip
+        current['host_acquisition']={'basis':FINAL_HOST_WINDOW,'started_monotonic':started,
             'received_monotonic':time.monotonic(),'clock_context':host_domain,
             'received_clock_context':received_domain}
         context['host_acquisition']=current['host_acquisition']
     if prior.get('consumer_successor') is not None:
         # The precheck re-derives the tip's own link, so it needs the tip's predecessor.
-        current['consumer_predecessor']=ProjectDisposition(owner).chain_bindings(prior)[1]
+        current['consumer_predecessor']=tip_parent if present else store.chain_bindings(prior)[1]
     return records,current
 
 
@@ -654,10 +938,10 @@ def _real_dry_run_locked(evidence=None, *, present=False, successor_owner=None):
             if successor_owner is not None:
                 if records['target']['descriptor']['lifecycle_id']!=successor_owner:
                     raise ValueError('Successor target/owner changed')
-                store=ProjectDisposition(successor_owner);prior=store.query()
+                store=ProjectDisposition(successor_owner);prior=current.get('_prepared_audit') or store.query()
                 if prior.get('status')!='DISPOSED_DIAGNOSTICALLY_INCOMPLETE':
                     raise ValueError('Predecessor is uncertain; query only')
-                current['consumer_predecessor']=store.chain_bindings(prior)[0]  # review the next link on the tip
+                current['consumer_predecessor']=current.get('_prepared_tip') or store.chain_bindings(prior)[0]
             result=dry_run(records,current)
             result['current_sources']=current.get('sources',[])
             if present:result['observation_context']=context
@@ -756,6 +1040,10 @@ def _assess_disposition_report(records,current,audit,report,*,now=None):
                 ('movement_authorized','source_association_verified','opening_authorized'))}
     if has_successor:checks['successor_link_valid']=successor_valid
     if report.get('status')=='DRY_RUN_ELIGIBLE':
+        if current.get('_preparation_binding'):
+            try:_validate_preparation(current['_preparation_binding'])
+            except (OSError,ValueError,KeyError,TypeError):
+                report.update(status='BLOCKED',reason='Preparation dependencies changed before consumption')
         end=time.monotonic() if now is None else now
         import math
         finite=type(end) in (int,float) and math.isfinite(end)
@@ -836,7 +1124,7 @@ def diagnostic_precheck_locked(*, expected_target=None, evidence=None):
             raise ValueError('Diagnostic target changed during admission')
         owner=records.get('target',{}).get('descriptor',{}).get('lifecycle_id')
         if not isinstance(owner,str):return diagnostic_precheck(records,current,{},now=time.monotonic())
-        audit=ProjectDisposition(owner).query()
+        audit=current.get('_prepared_audit') or ProjectDisposition(owner).query()
         result=diagnostic_precheck(records,current,audit)
         result['sources']=current.get('sources',[])
         result['audit_state']=audit.get('status','UNKNOWN')

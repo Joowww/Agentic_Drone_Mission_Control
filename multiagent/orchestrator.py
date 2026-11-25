@@ -398,6 +398,47 @@ class MissionOrchestrator:
                                     "authority_granted": False},
                 "final_status": status, "final_reason": reasons[0] if reasons else None}
 
+    @staticmethod
+    def consolidate_offline_execution(proposal: dict, report: dict) -> dict:
+        """Receive fixture task results and consolidate a labelled supervisor result.
+
+        This accepts no operational telemetry or authority. The original planning
+        proposal remains pending human authorization for any vehicle execution.
+        """
+        tasks = {t["task_id"]: t for t in proposal.get("tasks", [])}
+        states, results = report.get("tasks", {}), report.get("results", {})
+        errors = []
+        if (report.get("kind") != "OFFLINE_EXECUTOR_TEST_DOUBLE"
+                or report.get("mission_id") != proposal.get("mission_id")
+                or not report.get("attempt_id") or report.get("plan_sha256") != fingerprint(proposal)):
+            errors.append("EXECUTION_SCOPE_MISMATCH")
+        if report.get("commands_sent") != 0 or report.get("vehicles_contacted") != 0 or report.get("movement_authorized") is not False:
+            errors.append("EXECUTION_NOT_OFFLINE")
+        if report.get("status") not in {"COMPLETED_OFFLINE", "PENDING_AUTHORIZATION", "FAILED", "CANCELLED", "REJECTED"}:
+            errors.append("UNKNOWN_EXECUTION_STATUS")
+        if report.get("status") == "COMPLETED_OFFLINE":
+            if not tasks or set(states) != set(tasks) or set(results) != set(tasks) or set(states.values()) != {"COMPLETED"}:
+                errors.append("INCOMPLETE_TASK_RESULTS")
+            executions = report.get("fixture_executions", [])
+            if len(executions) != len(tasks) or set(executions) != set(tasks):
+                errors.append("DUPLICATE_OR_MISSING_EXECUTION")
+            if report.get("error"):
+                errors.append("COMPLETION_WITH_ERROR")
+        for tid, result in results.items():
+            if (tid not in tasks or result.get("task_id") != tid or result.get("vehicle_id") != tasks[tid]["vehicle_id"]
+                    or result.get("mission_id") != report.get("mission_id")
+                    or result.get("attempt_id") != report.get("attempt_id")
+                    or result.get("source") != "OFFLINE_EXECUTOR_TEST_DOUBLE"
+                    or result.get("physical_effect") is not False or result.get("stopped") is not True):
+                errors.append(f"INVALID_TASK_EVIDENCE:{tid}")
+        return {"schema": "tfg.multiagent.mission-result/1", "supervisor": AGENT,
+                "mission_id": proposal.get("mission_id"), "attempt_id": report.get("attempt_id"),
+                "data_kind": "OFFLINE_EXECUTOR_TEST_DOUBLE", "status": "REJECTED" if errors else report.get("status"),
+                "task_states": dict(states), "completed_tasks": sorted(results),
+                "errors": errors or ([report["error"]] if report.get("error") else []),
+                "execution_evidence_sha256": fingerprint(report), "commands_sent": 0,
+                "movement_authorized": False}
+
     # ------------------------------------------------------------------ entry --
     def run(self, text: str) -> dict:
         mission_id = "M-" + fingerprint({"text": text, "context": self.context.context_id})[:16]

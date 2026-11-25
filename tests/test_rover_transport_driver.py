@@ -13,7 +13,7 @@ from tools import rover_observation_stream as stream
 OWNER='12345678-1234-4234-8234-123456789abc'
 REQUIRED=['tools/rover_identity_probe/observation_receiver.cpp',
           'tools/rover_identity_probe/session_context.hpp',
-          'tools/rover_identity_probe/parameter_rpc.hpp',
+          'tools/rover_identity_probe/parameter_rpc.hpp','tools/rover_identity_probe/parameter_contract.hpp',
           'tools/rover_observation_stream.py','tools/rover_xrce_trace/passive_trial.py','tools/rover_xrce_trace/selection.py',
           'tools/rover_identity_probe/CMakeLists.txt','tools/rover_passive_rclcpp/collector_core.hpp',
           'tools/rover_passive_rclcpp/observer.hpp']

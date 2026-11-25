@@ -2,6 +2,7 @@
 // Opt-in fixed GetParameters client using PUBLIC Fast DDS + generated ROS CDR.
 // No RMW private handle, replacement library, mode/arm service or controller.
 #include "../rover_xrce_trace/identity_trace.hpp"
+#include "parameter_contract.hpp"
 #include <rcl_interfaces/srv/get_parameters.hpp>
 #include <rcl_interfaces/srv/detail/get_parameters__rosidl_typesupport_fastrtps_cpp.hpp>
 #include <fastdds/dds/domain/DomainParticipantFactory.hpp>
@@ -57,13 +58,15 @@ class ParameterRpc {
  dd::DomainParticipant*participant_=nullptr;dd::DataWriter*writer_=nullptr;dd::DataReader*reader_=nullptr;
  dd::TypeSupport request_type_{new ParameterType<Request>("rcl_interfaces::srv::dds_::GetParameters_Request_")};
  dd::TypeSupport response_type_{new ParameterType<Response>("rcl_interfaces::srv::dds_::GetParameters_Response_")};
- rt::SampleIdentity request_identity_;bool sent_=false,done_=false;double deadline_=0;unsigned rejected_=0;
+ bool failsafe_;rt::SampleIdentity request_identity_;bool sent_=false,done_=false;double deadline_=0;unsigned rejected_=0;
  std::function<void(const std::string&,const std::string&)>emit_;
  static std::string id(const rt::SampleIdentity&v){return tfg_identity_trace::sample(v);}
  static void check(bool value){if(!value)throw std::runtime_error("Native RPC construction failed");}
 public:
- ParameterRpc(unsigned domain,std::function<void(const std::string&,const std::string&)>emit):emit_(std::move(emit)){
-  try{auto qos=dd::PARTICIPANT_QOS_DEFAULT;qos.name("tfg_v3_parameter_metadata");
+ ParameterRpc(unsigned domain,std::function<void(const std::string&,const std::string&)>emit):failsafe_(parameter_domain(domain)==87),emit_(std::move(emit)){
+  try{auto*factory=dd::DomainParticipantFactory::get_instance();
+   check(factory->load_profiles()==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK);
+   auto qos=factory->get_default_participant_qos();qos.name("tfg_v3_parameter_metadata");
    participant_=dd::DomainParticipantFactory::get_instance()->create_participant(domain,qos);check(participant_);
    check(request_type_.register_type(participant_)==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK);check(response_type_.register_type(participant_)==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK);
    auto*pub=participant_->create_publisher(dd::PUBLISHER_QOS_DEFAULT);auto*sub=participant_->create_subscriber(dd::SUBSCRIBER_QOS_DEFAULT);check(pub&&sub);
@@ -77,7 +80,7 @@ public:
   if(done_)return;
   if(!sent_){
    dd::PublicationMatchedStatus match;if(writer_->get_publication_matched_status(match)!=eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK||match.current_count<1)return;
-   Request request;request.names={"MAV_SYSID","DDS_USE_NS"};rt::WriteParams params;
+   Request request;request.names=parameter_names(failsafe_);rt::WriteParams params;
    // Same public Fast DDS request convention as the installed RMW: a related
    // reader GUID is a return endpoint, NOT the request writer identity.
    params.related_sample_identity().writer_guid(reader_->guid());
@@ -96,15 +99,14 @@ public:
     if(++rejected_>8)throw std::runtime_error("Native RPC unrelated response budget");
     return;}
    done_=true;
-   std::string values="{\"MAV_SYSID\":null,\"DDS_USE_NS\":null}";
-   if(response.values.size()==2&&response.values[0].type==2&&response.values[1].type==2)
-    values="{\"MAV_SYSID\":"+std::to_string(response.values[0].integer_value)+",\"DDS_USE_NS\":"+std::to_string(response.values[1].integer_value)+"}";
+   const std::string values=parameter_values_json(response.values,failsafe_);
    const auto received=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
    emit_("rpc_reply","\"metadata_source\":\"FASTDDS_SAMPLE_INFO\",\"received_steady_ns\":"+std::to_string(received)+",\"request_identity\":"+id(request_identity_)+
     ",\"sample_identity\":"+id(info.sample_identity)+",\"related_identity\":"+id(info.related_sample_identity)+
-    ",\"values\":"+values+",\"value_attribution\":\"UNVERIFIED_UNTIL_NATIVE_XRCE_JOIN\"");
+    ",\"parameter_names\":"+parameter_names_json(failsafe_)+",\"values\":"+values+",\"value_attribution\":\"UNVERIFIED_UNTIL_NATIVE_XRCE_JOIN\"");
   }else if(now>=deadline_){done_=true;emit_("rpc_timeout","\"reason\":\"RESPONSE_DEADLINE\"");}
  }
+ bool finished() const noexcept {return done_;}
  void close(){if(participant_){auto*p=participant_;participant_=nullptr;
    check(p->delete_contained_entities()==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK);
    check(dd::DomainParticipantFactory::get_instance()->delete_participant(p)==eprosima::fastrtps::types::ReturnCode_t::RETCODE_OK);}}

@@ -347,6 +347,16 @@ class GoalController:
                 'phase':phase,'progress_age_s':self.progress_age_s,'progress_quantum_m':quantum}
 
 
+POST_DISARM_FLYING_LAG_SAMPLES = 4
+
+
+def unexpected_flying(obs):
+    """ArduRover publishes Status.flying = armed: Rover.cpp set_likely_flying(arming.is_armed_and_safety_off()).
+    For APM_ROVER (vehicle_type 1) flying while ARMED is the normal armed state, not airborne/driving evidence;
+    flying while disarmed stays an inconsistency. Other vehicle types keep flying as forbidden. 25/11 2df9d3b1."""
+    return bool(obs.flying) and not (obs.vehicle_type == 1 and obs.armed is True)
+
+
 class RoverControlCore:
     """No production backend: construction alone never grants movement authority."""
     def __init__(self, limits: RoverLimits, *, vehicle_id='rover_01', interface='v3',
@@ -545,7 +555,7 @@ class RoverControlCore:
             samples = [self._observe(remaining(2)), self._observe(remaining())]
             self._progress(*samples, motion=True)
             for obs in samples:
-                if obs.mode != int(RoverMode.HOLD) or obs.flying or obs.failsafe or obs.received_monotonic_s < after_command:
+                if obs.mode != int(RoverMode.HOLD) or unexpected_flying(obs) or obs.failsafe or obs.received_monotonic_s < after_command:
                     raise RoverControlError('No consistent post-command HOLD/non-driving evidence')
                 self._validate_motion(obs)
                 if obs.motion_received_monotonic_s < after_command:
@@ -584,7 +594,7 @@ class RoverControlCore:
             else:
                 before=self._observe(remaining());self._progress(anchor,before,motion=True)
             self._validate_motion(before)
-            if (identity(before)!=identity(anchor) or before.mode!=int(RoverMode.HOLD) or before.flying or before.failsafe):
+            if (identity(before)!=identity(anchor) or before.mode!=int(RoverMode.HOLD) or unexpected_flying(before) or before.failsafe):
                 raise RoverControlError('Finalization source/HOLD/stop inconsistent')
             if before.armed:
                 command={'kind':'service','endpoint':'/ap/v3/arm_motors',
@@ -599,14 +609,22 @@ class RoverControlCore:
                 record['effects']='ACKNOWLEDGED_NOT_OBSERVED'
             self._observation_phase('D')
             after_command=self.clock.monotonic()
-            samples=[self._observe(remaining()),self._observe(remaining())]
-            self._progress(before,samples[0],motion=True);self._progress(*samples,motion=True)
-            for obs in samples:
+            def settled(obs):
                 self._validate_motion(obs)
-                if (identity(obs)!=identity(anchor) or obs.armed or obs.flying or obs.failsafe or
+                if (identity(obs)!=identity(anchor) or obs.armed or obs.failsafe or
                     obs.mode!=int(RoverMode.HOLD) or obs.received_monotonic_s<after_command or
                     obs.motion_received_monotonic_s<after_command):
                     raise RoverControlError('Post-disarm state/source not confirmed')
+                # ArduRover updates likely_flying (Status.flying) after the armed flag: a DISARMED sample may still
+                # say flying for one or two status periods (25/11 929e12f7). Only that lag is waited out.
+                return not unexpected_flying(obs)
+            samples=[self._observe(remaining())];self._progress(before,samples[0],motion=True)
+            for _ in range(POST_DISARM_FLYING_LAG_SAMPLES+1):
+                samples.append(self._observe(remaining()));self._progress(samples[-2],samples[-1],motion=True)
+                if settled(samples[-2]) and settled(samples[-1]):break
+            else:
+                raise RoverControlError('Post-disarm state/source not confirmed (flying persisted)')
+            samples=samples[-2:]
             evidence.update(status='DISARMED_STATIONARY_OBSERVED',stationary_observed=True,
                             disarmed_observed=True,observations=[asdict(o) for o in samples])
         except Exception as exc:evidence['error_evidence']=error_evidence(exc)
@@ -635,7 +653,10 @@ class RoverControlCore:
         yaw=projected_ground_heading(obs.orientation_xyzw)['heading_rad']
         return obs.position_m[0],obs.position_m[1],yaw
 
-    def navigate(self, goal, *, cancelled=lambda:False):
+    def navigate(self, goal, *, cancelled=lambda:False, trial_envelope=None, hold_at_goal=True):
+        """hold_at_goal=False (intermediate waypoint of a route, 25/11/2026): on GOAL_REACHED the vehicle is already
+        inside tolerance and stationary for goal.dwell_s under zero commands (GoalController DWELL), so it stays in
+        GUIDED for the next leg instead of HOLD. Any failure still runs the full stop() exactly as before."""
         if not isinstance(goal,NavigationGoal):raise RoverControlError('Typed navigation goal required')
         if goal.timeout_s>self.limits.max_duration_s:raise RoverControlError('Navigation exceeds bounded trial duration')
         self._require_adapter()
@@ -654,6 +675,7 @@ class RoverControlCore:
                 if previous is not None:self._progress(previous,obs,motion=True)
                 if obs.mode!=int(RoverMode.GUIDED) or not obs.armed or not obs.external_control or obs.failsafe:
                     raise RoverControlError('Navigation requires already armed GUIDED/external-control status')
+                if trial_envelope is not None:trial_envelope.check(obs)
                 samples.append(asdict(obs));previous=obs
                 # Two independently progressing observations before the first possible effect.
                 if len(samples)<2:
@@ -675,7 +697,7 @@ class RoverControlCore:
         except Exception as exc:
             error=error_evidence(exc);outcome='GOAL_FAILED' if attempted else 'NOT_ATTEMPTED'
         finally:
-            if attempted:
+            if attempted and not (outcome=='GOAL_REACHED' and not hold_at_goal):
                 stop_result=self.stop()
                 if stop_result.get('stationary_observed'):
                     try:
@@ -690,7 +712,8 @@ class RoverControlCore:
                         stop_result={**stop_result,'status':'UNCONFIRMED','stationary_observed':False,
                                      'identity_error':error_evidence(exc)}
         confirmed=bool(stop_result and stop_result.get('status')=='STATIONARY_OBSERVED')
-        return {'status':'STOP_OBSERVED' if outcome=='GOAL_REACHED' and confirmed else
+        arrived=outcome=='GOAL_REACHED' and not hold_at_goal and stop_result is None
+        return {'status':'ARRIVED_STATIONARY_GUIDED' if arrived else 'STOP_OBSERVED' if outcome=='GOAL_REACHED' and confirmed else
                          'UNCONFIRMED' if attempted else 'NOT_ATTEMPTED',
                 'goal_outcome':outcome,'goal':asdict(goal),'motion_command_attempted':attempted,
                 'commands_sent':commands_sent,'motion_application_confirmed':False,
@@ -724,12 +747,16 @@ class RoverControlCore:
         def pair(mode=None,armed=None,after=None):
             # The already verified probe pair may serve as the first initial
             # sample. Post-command pairs always require two new observations.
-            values=([self.adapter.current(),self._observe(remaining())] if not evidence['observations'] and after is None else
+            # fresh_initial_pair (demo one-metre core only): the cached probe/anchor sample became older than
+            # observation_max_age_s by the time it was validated (status ~1.3 Hz at RTF 0.66; 25/11 a646a571),
+            # so the first pair is also two NEW observations there. Other callers keep their exact quotas.
+            reuse=not evidence['observations'] and after is None and not getattr(self,'fresh_initial_pair',False)
+            values=([self.adapter.current(),self._observe(remaining())] if reuse else
                     [self._observe(remaining()),self._observe(remaining())])
             self._progress(*values,motion=True)
             for obs in values:
                 self._pulse_base(obs,safety);self._validate_motion(obs)
-                if obs.flying or obs.failsafe or identity(obs)!=identity(values[0]):raise RoverControlError('Preparation state/source inconsistent')
+                if unexpected_flying(obs) or obs.failsafe or identity(obs)!=identity(values[0]):raise RoverControlError('Preparation state/source inconsistent')
                 if mode is not None and (obs.mode!=mode or not obs.external_control):raise RoverControlError('GUIDED state not observed')
                 if armed is not None and obs.armed is not armed:raise RoverControlError('Arm state not observed')
                 if after is not None and min(obs.received_monotonic_s,obs.motion_received_monotonic_s)<after:raise RoverControlError('Preparation observation predates command')

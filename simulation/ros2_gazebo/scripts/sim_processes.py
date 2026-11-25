@@ -7,6 +7,7 @@ trust in a PID file without a process identity. Imported by offline tests.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -15,6 +16,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import time
 from uuid import UUID, uuid4
 
@@ -35,7 +37,8 @@ ROVER_IDENTITY_ROOT = Path('/tmp/tfg_rover_identity')
 INSTALLED_ROVER_LAUNCH = Path('/root/ardu_ws/install/ardupilot_gz_bringup/share/ardupilot_gz_bringup/launch/tfg_demo.launch.py')
 DIAGNOSTIC_STATE = Path("/tmp/tfg_demo.diagnostic.json")
 
-LAUNCHES = {"tfg_demo.launch.py", "tfg_demo_2drones.launch.py"}
+LAUNCHES = {"tfg_demo.launch.py", "tfg_demo_2drones.launch.py", "tfg_rover_only.launch.py"}
+PASSIVE_DEPLOYMENT_BASE = Path('/tmp')
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,9 @@ class Process:
     tagged: bool = False
     zombie: bool = False
     diagnostic_selection_sha256: str | None = None
+    passive_session_id: str | None = None
+    passive_boot_id: str | None = None
+    profile_tag: str | None = None
 
     @property
     def identity(self):
@@ -64,22 +70,41 @@ def read_process(pid: int, proc_root=Path("/proc")) -> Process | None:
         selection = None
         for item in environment:
             if item.startswith(b'TFG_DIAGNOSTIC_AGENT='):
-                try:selection = diagnostic_api().digest(json.loads(item.split(b'=',1)[1]))
-                except (ValueError,TypeError):pass
-        return Process(pid, int(fields[1]), int(fields[19]), argv, tagged, fields[0] == "Z", selection)
+                # The digest is a pure wire-format operation. Never resolve a
+                # project API while inventorying processes (including empty marks).
+                try:
+                    descriptor = json.loads(item.split(b'=', 1)[1])
+                    selection = hashlib.sha256(json.dumps(
+                        descriptor, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+                except (ValueError, TypeError):
+                    pass
+        env = dict(item.split(b'=', 1) for item in environment if b'=' in item)
+        text = lambda key: env.get(key.encode(), b'').decode(errors='strict') or None
+        return Process(pid, int(fields[1]), int(fields[19]), argv, tagged, fields[0] == "Z", selection,
+                       text('TFG_PASSIVE_SESSION_ID'), text('TFG_PASSIVE_SESSION_BOOT_ID'), text('TFG_SIM_PROFILE'))
     except (FileNotFoundError, ProcessLookupError):
         return None
 
 
 def snapshot() -> dict[int, Process]:
-    return {p.pid: p for entry in Path("/proc").iterdir() if entry.name.isdigit()
-            if (p := read_process(int(entry.name))) is not None}
+    table = {p.pid: p for entry in Path("/proc").iterdir() if entry.name.isdigit()
+             if (p := read_process(int(entry.name))) is not None}
+    if 1 not in table or os.getpid() not in table:
+        raise ValueError('Process inventory lacks namespace init or observer identity')
+    return table
 
 
 def is_project_launch(process: Process) -> bool:
     args = process.argv
     # Exact argv tokens; a bash -c string or a different launch is never a root.
     offset = 1 if args and Path(args[0]).name.startswith("python") else 0
+    if (len(args)>=offset+3 and Path(args[offset]).name=='ros2' and args[offset+1]=='launch'
+            and process.tagged and process.profile_tag=='rover_only' and process.passive_session_id):
+        try:
+            owner=str(UUID(process.passive_session_id))
+            private=PASSIVE_DEPLOYMENT_BASE/('tfg-passive-'+owner)/get_profile('rover_only').launch_file
+            if owner==process.passive_session_id and args[offset+2]==str(private):return True
+        except ValueError:pass
     return (len(args) >= offset + 4 and Path(args[offset]).name == "ros2"
             and args[offset + 1] == "launch" and args[offset + 2] == "ardupilot_gz_bringup"
             and args[offset + 3] in LAUNCHES)
@@ -168,9 +193,13 @@ def protected_pids(table: dict[int, Process]) -> set[int]:
     return protected
 
 
-def save_state(identities: set[tuple[int, int]]) -> None:
+def save_state(identities: set[tuple[int, int]], *, passive=None, deployment=None) -> None:
     temporary = STATE.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"project": PROJECT, "identities": sorted(identities)}))
+    value = {"project": PROJECT, "identities": sorted(identities)}
+    if passive is not None:
+        value['passive_session'] = passive
+    if deployment is not None:value['deployment']=deployment
+    temporary.write_text(json.dumps(value))
     temporary.replace(STATE)
 
 
@@ -183,9 +212,390 @@ def remembered_identities() -> set[tuple[int, int]]:
     return {tuple(identity) for identity in data["identities"]}
 
 
+def container_init_ticks():
+    """Namespace generation uses /proc/1/stat only; init environment is not needed."""
+    fields = Path('/proc/1/stat').read_text().rpartition(')')[2].split()
+    ticks = int(fields[19])
+    if fields[0] == 'Z' or ticks < 0:
+        raise ValueError('Container init generation invalid')
+    return ticks
+
+
+def passive_context():
+    """Existing lifecycle session/boot plus its exact container execution, never a guessed owner."""
+    owner = os.environ.get('TFG_PASSIVE_SESSION_ID')
+    boot = os.environ.get('TFG_PASSIVE_SESSION_BOOT_ID')
+    raw = os.environ.get('TFG_PASSIVE_SESSION_EXECUTION')
+    if not any((owner, boot, raw)):
+        return None
+    if (not owner or str(UUID(owner)) != owner or not boot or not raw
+            or os.environ.get('TFG_SIM_PROFILE') != 'rover_only'
+            or os.environ.get('TFG_DIAGNOSTIC_CLOSE_TARGET')
+            or os.environ.get('TFG_DIAGNOSTIC_CLOSE_BOOT_ID') or os.environ.get('TFG_DIAGNOSTIC_AGENT')):
+        raise ValueError('Passive session identity/profile/mode invalid')
+    execution = json.loads(raw)
+    identity = execution.get('persistent_identity', {})
+    cid = identity.get('container_id')
+    if (not isinstance(cid, str) or len(cid) != 64 or any(c not in '0123456789abcdef' for c in cid)
+            or execution.get('container_boot_id') != boot
+            or not execution.get('container_started_at')
+            or Path('/proc/sys/kernel/random/boot_id').read_text().strip() != boot):
+        raise ValueError('Passive container execution/boot changed or unknown')
+    init_ticks = container_init_ticks()
+    expected_init = os.environ.get('TFG_PASSIVE_SESSION_INIT_TICKS')
+    if expected_init is not None and (not expected_init.isdigit() or int(expected_init) != init_ticks):
+        raise ValueError('Container init generation changed after preflight')
+    return {'session_id': owner, 'boot_id': boot, 'profile': 'rover_only',
+            'environment_execution': execution, 'container_init_ticks': init_ticks}
+
+
+def select_passive_owned(table, context, remembered=()):
+    """Select exact inherited owner+boot+profile; incomplete or conflicting descendants block."""
+    def matches(p):
+        return (p.passive_session_id == context['session_id'] and p.passive_boot_id == context['boot_id']
+                and p.profile_tag == context['profile'] and p.tagged)
+    owned = {pid: p for pid, p in table.items() if matches(p)}
+    for p in table.values():
+        if p.identity in remembered and not matches(p):
+            raise ValueError('Remembered process changed passive ownership')
+    while True:
+        children = {pid: p for pid, p in table.items() if p.ppid in owned}
+        if any(not matches(p) for p in children.values()):
+            raise ValueError('Passive descendant ownership incomplete or conflicting')
+        added = children.keys() - owned.keys()
+        owned.update(children)
+        if not added:
+            return owned
+
+
+def passive_stop_inventory(context, *, scan=snapshot):
+    if context is None or STATE.is_symlink() or not STATE.is_file():
+        raise ValueError('Passive recorded launch state unavailable')
+    value = json.loads(STATE.read_text())
+    if value.get('project') != PROJECT or value.get('passive_session') != context:
+        raise ValueError('Passive recorded session differs from requested STOP')
+    if 'deployment' in value:
+        root=verify_private_deployment(context)
+        if value['deployment']!={'root':str(root),'manifest_sha256':hashlib.sha256((root/'deployment.json').read_bytes()).hexdigest()}:
+            raise ValueError('Recorded private deployment differs before STOP')
+    remembered = remembered_identities()
+    table = scan()  # raises on unreadable/incomplete /proc; nothing has been signalled
+    owned = select_passive_owned(table, context, remembered)
+    all_owned = select_owned(table, remembered)
+    if any(pid not in owned and not p.zombie for pid, p in all_owned.items()):
+        raise ValueError('Another project session present; no passive cleanup')
+    if unattributed_auxiliaries(table, owned):
+        raise ValueError('Unattributed auxiliary processes present')
+    return table, owned, remembered
+
+
+def check_passive_start():
+    context = passive_context()
+    if context is None:
+        raise ValueError('Passive START requires session identity')
+    launch = json.loads(os.environ.get('TFG_SIM_START_CONTEXT', '{}'))
+    if (launch.get('lifecycle_id') != context['session_id'] or launch.get('profile') != context['profile']
+            or launch.get('environment') != context['environment_execution']['persistent_identity']):
+        raise ValueError('Passive START lifecycle/environment identity differs')
+    table = snapshot()
+    owned = select_owned(table, remembered_identities())
+    if STATE.exists() or PID_FILE.exists() or owned or unattributed_auxiliaries(table, owned):
+        raise ValueError('Passive START inventory not clear; cleanup is never automatic')
+    return {'success': True, 'session_id': context['session_id'], 'container_init_ticks': context['container_init_ticks'], 'scope': 'READ_ONLY_CLEAR_INVENTORY'}
+
+
+def readonly_probe_source(probe, *, source=None, profiles=None):
+    """Bundle trusted source into a read-only stdio probe, without copying files into the container."""
+    if probe not in ('check_passive_start', 'verify_passive_stop'):
+        raise ValueError('Unknown read-only probe')
+    if profiles is None:
+        profiles = Path(sys.modules[get_profile.__module__].__file__).read_text()
+    if source is None:
+        source = Path(__file__).read_text()
+    return ("import sys,types,json,builtins\n"
+            "p=types.ModuleType('tfg_simulation_profiles');sys.modules[p.__name__]=p\n"
+            f"profile_code={profiles!r}\nexec(profile_code,p.__dict__)\n"
+            "m=types.ModuleType('tfg_readonly_processes');sys.modules[m.__name__]=m\n"
+            "m.__file__='/tmp/tfg_sim_processes.py'\n"
+            "original_import=builtins.__import__\n"
+            "def verified_import(name,globals=None,locals=None,fromlist=(),level=0):\n"
+            " if level==0 and name in ('tools.simulation_profiles','tfg_simulation_profiles'):return p\n"
+            " if level or name.split('.')[0] not in {'__future__','argparse','ast','hashlib','dataclasses','datetime','json','os','pathlib','signal','stat','subprocess','sys','time','uuid','re'}:raise ImportError('Unverified import in passive reader: '+name)\n"
+            " return original_import(name,globals,locals,fromlist,level)\n"
+            "m.__dict__['__builtins__']=dict(vars(builtins),__import__=verified_import)\n"
+            f"source_code={source!r}\nexec(source_code,m.__dict__)\n"
+            f"print(json.dumps(m.{probe}()))\n")
+
+
+PASSIVE_START_SOURCES = (
+    'simulation/ros2_gazebo/scripts/sim_processes.py',
+    'simulation/ros2_gazebo/scripts/start_sim_backend.sh',
+    'tools/simulation_profiles.py',
+    'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py',
+)
+
+
+def stage_passive_start(directory):
+    """Capture the lifecycle-bound inputs once; no Docker calls or container writes."""
+    root = Path(__file__).resolve().parents[3]
+    context = json.loads(os.environ['TFG_SIM_START_CONTEXT'])
+    expected = context.get('passive_source_hashes')
+    if not isinstance(expected, dict) or set(expected) != set(PASSIVE_START_SOURCES):
+        raise ValueError('Exact lifecycle passive source hashes required')
+    directory = Path(directory)
+    if directory.is_symlink() or not directory.is_dir() or any(directory.iterdir()):
+        raise ValueError('Fresh private staging directory required')
+    captured = {}
+    for name in PASSIVE_START_SOURCES:
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Passive source unavailable')
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected[name]:
+            raise ValueError('Passive source differs from lifecycle reference')
+        captured[name] = raw
+    for name, raw in captured.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        path.chmod(0o400)
+    package_init = directory/'tools/__init__.py'
+    package_init.write_bytes(b''); package_init.chmod(0o400)
+    manifest = {'project_root': str(root), 'source_hashes': expected}
+    (directory / 'sources.json').write_text(json.dumps(manifest))
+    (directory / 'sources.json').chmod(0o400)
+    verify_passive_sources(directory)
+
+
+def verify_passive_sources(directory):
+    directory = Path(directory)
+    if directory.is_symlink():
+        raise ValueError('Passive staging directory replaced')
+    package_init = directory/'tools/__init__.py'
+    if package_init.is_symlink() or package_init.read_bytes() != b'':
+        raise ValueError('Captured package initializer changed')
+    manifest = json.loads((directory / 'sources.json').read_text())
+    expected = json.loads(os.environ['TFG_SIM_START_CONTEXT']).get('passive_source_hashes')
+    if not isinstance(expected, dict) or set(expected) != set(PASSIVE_START_SOURCES) or manifest['source_hashes'] != expected:
+        raise ValueError('Passive source reference changed')
+    captured = {}
+    for name, digest in expected.items():
+        for path in (Path(manifest['project_root']) / name, directory / name):
+            if path.is_symlink() or not path.is_file():
+                raise ValueError('Passive source unavailable or replaced')
+            raw = path.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise ValueError('Passive source changed after capture')
+        captured[name] = raw
+    return captured
+
+
+def guard_passive_start(directory):
+    """Full metadata bracket. A new PID1 generation cannot legitimize a new execution."""
+    verify_passive_sources(directory)
+    expected = json.loads(os.environ['TFG_PASSIVE_SESSION_EXECUTION'])
+    identity = expected['persistent_identity']
+    def read(args):
+        result = subprocess.run(['docker', *args], capture_output=True, text=True, timeout=3, check=True)
+        return json.loads(result.stdout)
+    engine = read(['info', '--format', '{{json .ID}}'])
+    fmt = ('{"container_id":{{json .Id}},"name":{{json .Name}},'
+           '"created_at":{{json .Created}},"image_id":{{json .Image}},"state":{{json .State}}}')
+    observed = read(['inspect', '--type', 'container', '--format', fmt, identity['container_id']])
+    current = {key: observed.get(key) for key in ('container_id', 'name', 'created_at', 'image_id')}
+    current['engine_id'] = engine
+    state = observed['state']
+    if (current != identity or not isinstance(engine, str) or not engine
+            or read(['info', '--format', '{{json .ID}}']) != engine
+            or state.get('Status') != 'running' or state.get('Running') is not True
+            or type(state.get('Pid')) is not int or state['Pid'] <= 0
+            or any(state.get(key) is not False for key in ('Paused', 'Restarting', 'Dead'))
+            or state.get('StartedAt') != expected['container_started_at']):
+        raise ValueError('Passive execution changed or UNKNOWN')
+    verify_passive_sources(directory)
+
+
+def _private_directory(context, *, create=False):
+    import stat
+    base=PASSIVE_DEPLOYMENT_BASE
+    before=base.lstat()
+    if not stat.S_ISDIR(before.st_mode):raise ValueError('Unsafe private deployment base')
+    parent=os.open(base,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    name='tfg-passive-'+str(UUID(context['session_id']))
+    try:
+        if create:os.mkdir(name,0o700,dir_fd=parent) # no reuse, even after partial failure
+        fd=os.open(name,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)
+        current=os.fstat(fd);linked=os.stat(name,dir_fd=parent,follow_symlinks=False)
+        if (current.st_uid!=os.geteuid() or current.st_mode&0o077
+                or (current.st_dev,current.st_ino)!=(linked.st_dev,linked.st_ino)
+                or (before.st_dev,before.st_ino)!=(os.fstat(parent).st_dev,os.fstat(parent).st_ino)):
+            os.close(fd);raise ValueError('Private deployment directory changed/foreign')
+        return base/name,fd
+    finally:os.close(parent)
+
+
+def _private_read(fd,name):
+    import stat
+    descriptor=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=fd)
+    with os.fdopen(descriptor,'rb') as handle:
+        before=os.fstat(handle.fileno())
+        if (not stat.S_ISREG(before.st_mode) or before.st_uid!=os.geteuid() or before.st_nlink!=1
+                or before.st_mode&0o222 or before.st_size>2*1024*1024):raise ValueError('Unsafe private input')
+        raw=handle.read(2*1024*1024+1);after=os.fstat(handle.fileno())
+    linked=os.stat(name,dir_fd=fd,follow_symlinks=False)
+    key=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode)
+    if key(before)!=key(after) or key(before)!=key(linked) or len(raw)!=before.st_size:
+        raise ValueError('Private input changed during read')
+    return raw
+
+
+def verify_private_deployment(context):
+    root,fd=_private_directory(context)
+    try:
+        value=json.loads(_private_read(fd,'deployment.json'),object_pairs_hook=_unique_json_object)
+        hashes=json.loads(os.environ['TFG_SIM_START_CONTEXT'])['passive_source_hashes']
+        expected={'tfg_sim_processes.py':hashes[PASSIVE_START_SOURCES[0]],
+                  'tfg_simulation_profiles.py':hashes['tools/simulation_profiles.py'],
+                  get_profile('rover_only').launch_file:hashes['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']}
+        if value!={'schema':'tfg.private-passive-deployment/1','context':context,'files':expected}:
+            raise ValueError('Private deployment identity/source revision differs')
+        if set(os.listdir(fd))-set(expected)-{'deployment.json','tfg_demo.log'}:
+            raise ValueError('Unexpected private deployment input')
+        if 'tfg_demo.log' in os.listdir(fd):
+            import stat
+            log=os.stat('tfg_demo.log',dir_fd=fd,follow_symlinks=False)
+            if not stat.S_ISREG(log.st_mode) or log.st_uid!=os.geteuid() or log.st_nlink!=1:
+                raise ValueError('Unsafe private runtime log')
+        for name,sha in expected.items():
+            if hashlib.sha256(_private_read(fd,name)).hexdigest()!=sha:raise ValueError('Private deployed source differs')
+        return root
+    finally:os.close(fd)
+
+
+def deploy_private_passive(source,profiles,launch):
+    context=passive_context()
+    if context is None:raise ValueError('Protected passive context required')
+    hashes=json.loads(os.environ['TFG_SIM_START_CONTEXT'])['passive_source_hashes']
+    files={'tfg_sim_processes.py':source,'tfg_simulation_profiles.py':profiles,get_profile('rover_only').launch_file:launch}
+    expected={'tfg_sim_processes.py':hashes[PASSIVE_START_SOURCES[0]],
+              'tfg_simulation_profiles.py':hashes['tools/simulation_profiles.py'],
+              get_profile('rover_only').launch_file:hashes['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']}
+    if {n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()}!=expected:
+        raise ValueError('Captured deployment hashes differ before any write')
+    root,fd=_private_directory(context,create=True)
+    try:
+        manifest={'schema':'tfg.private-passive-deployment/1','context':context,'files':expected}
+        for name,raw in {**files,'deployment.json':json.dumps(manifest).encode()}.items():
+            descriptor=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o400,dir_fd=fd)
+            with os.fdopen(descriptor,'wb') as handle:handle.write(raw);handle.flush();os.fsync(handle.fileno())
+        os.fsync(fd)
+    finally:os.close(fd)
+    if verify_private_deployment(context)!=root or passive_context()!=context:
+        raise ValueError('Deployment execution changed')
+    return root
+
+
+def passive_start_payload(directory, kind):
+    """Probe and launch use the SAME captured bytes; no later read of host source."""
+    captured = verify_passive_sources(directory)
+    source = captured[PASSIVE_START_SOURCES[0]].decode()
+    profiles = captured['tools/simulation_profiles.py'].decode()
+    probe = readonly_probe_source('check_passive_start', source=source, profiles=profiles)
+    if kind == 'probe':
+        return probe
+    if kind not in ('launch','verify'):
+        raise ValueError('Unknown passive payload')
+    tree=ast.parse(probe)
+    terminal=ast.parse('print(json.dumps(m.check_passive_start()))').body[0]
+    if ast.dump(tree.body[-1])!=ast.dump(terminal):raise ValueError('Unexpected captured START probe structure')
+    prefix=ast.unparse(ast.fix_missing_locations(ast.Module(body=tree.body[:-1],type_ignores=[])))+'\n'
+    if kind=='verify':
+        return (prefix+'context=m.passive_context()\nroot=m.verify_private_deployment(context)\n'
+                'm.LOG_FILE=root/"tfg_demo.log"\nprint(json.dumps(m.verify_start_log()))\n')
+    launch = captured['simulation/ros2_gazebo/launch/tfg_rover_only.launch.py']
+    # One exec: namespace generation check precedes ALL writes and the launch.
+    # A restart kills this runner; it cannot continue in the next namespace.
+    return (prefix + 'm.check_passive_start()\n' + f'launch={launch!r}\n'
+            + 'root=m.deploy_private_passive(source_code.encode(),profile_code.encode(),launch)\n'
+            + 'm.__file__=str(root/"tfg_sim_processes.py")\np.__file__=str(root/"tfg_simulation_profiles.py")\n'
+            + 'result=m.start("rover_only");print(json.dumps(result));sys.exit(0 if result["success"] else 1)\n')
+
+
+def validate_stop_probe_result(value, session_id, generation=None):
+    """One exact positive wire contract, shared by host and in-container revalidation."""
+    if (type(value) is not dict or set(value) != {'success', 'session_id', 'container_init_ticks', 'processes'}
+            or value['success'] is not True or value['session_id'] != session_id
+            or type(value['session_id']) is not str
+            or type(value['container_init_ticks']) is not int or value['container_init_ticks'] < 0
+            or type(value['processes']) is not list):
+        raise ValueError('Invalid or non-positive passive STOP probe')
+    if generation is not None and value['container_init_ticks'] != generation:
+        raise ValueError('Passive STOP generation differs from positive probe')
+    seen = set()
+    for identity in value['processes']:
+        if (type(identity) is not list or len(identity) != 2
+                or type(identity[0]) is not int or identity[0] <= 0
+                or type(identity[1]) is not int or identity[1] < 0 or identity[0] in seen):
+            raise ValueError('Invalid or duplicate passive process identity')
+        seen.add(identity[0])
+    return value['container_init_ticks']
+
+
+def _unique_json_object(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError('Duplicate STOP probe field')
+        value[key] = item
+    return value
+
+
+def passive_stop_probe(directory):
+    """Generate from explicit captured bytes, independent of ambient host imports."""
+    captured = verify_passive_sources(directory)
+    return readonly_probe_source('verify_passive_stop',
+        source=captured[PASSIVE_START_SOURCES[0]].decode(),
+        profiles=captured['tools/simulation_profiles.py'].decode())
+
+
+def passive_stop_runner(directory, probe=None):
+    """Transform the exact captured producer AST, preserving its preflight call."""
+    canonical = passive_stop_probe(directory)
+    tree = ast.parse(canonical if probe is None else probe)
+    expected = ast.parse(canonical)
+    terminal = ast.parse('print(json.dumps(m.verify_passive_stop()))').body[0]
+    if (not tree.body or ast.dump(tree, include_attributes=False) != ast.dump(expected, include_attributes=False)
+            or ast.dump(tree.body[-1], include_attributes=False) != ast.dump(terminal, include_attributes=False)):
+        raise ValueError('Unexpected passive probe structure or captured code')
+    tree.body[-1:] = ast.parse(
+        '_stop_check = m.verify_passive_stop()\n'
+        'm.validate_stop_probe_result(_stop_check, m.os.environ["TFG_PASSIVE_SESSION_ID"], '
+        'int(m.os.environ["TFG_PASSIVE_SESSION_INIT_TICKS"]))\n'
+        'result = m.shutdown()\n'
+        'print(json.dumps(result))\n'
+        'sys.exit(0 if type(result) is dict and result.get("success") is True else 1)\n').body
+    return ast.unparse(ast.fix_missing_locations(tree))
+
+
+def verify_passive_stop():
+    context = passive_context()
+    _, owned, _ = passive_stop_inventory(context)
+    return {'success': True, 'session_id': context['session_id'], 'container_init_ticks': context['container_init_ticks'], 'processes': [list(p.identity) for p in owned.values()]}
+
+
 def shutdown(*, scan=snapshot, send=os.kill, read=read_process,
              monotonic=time.monotonic, sleep=time.sleep) -> dict:
-    remembered = remembered_identities()
+    passive = passive_context()
+    raw_descriptor = os.environ.get('TFG_DIAGNOSTIC_CLOSE_TARGET')
+    boot_fence = os.environ.get('TFG_DIAGNOSTIC_CLOSE_BOOT_ID')
+    if bool(raw_descriptor) != bool(boot_fence):
+        raise ValueError('Diagnostic STOP requires descriptor and boot together')
+    if passive:
+        _, _, remembered = passive_stop_inventory(passive, scan=scan)
+    else:
+        if STATE.exists() and json.loads(STATE.read_text()).get('passive_session'):
+            raise ValueError('Passive state requires exact session STOP; no general fallback')
+        remembered = remembered_identities()
     boot_fence = os.environ.get('TFG_DIAGNOSTIC_CLOSE_BOOT_ID')
     selection_fence = None
     if boot_fence:
@@ -203,7 +613,11 @@ def shutdown(*, scan=snapshot, send=os.kill, read=read_process,
 
     def discover():
         table = scan()
-        if selection_fence:
+        if passive:
+            if passive_context() != passive:
+                raise ValueError('Passive execution changed during shutdown')
+            _, owned, _ = passive_stop_inventory(passive, scan=lambda: table)
+        elif selection_fence:
             # Exact inherited session descriptor, or descendants/identities first
             # established in THIS cleanup. Generic project tags are insufficient.
             owned = select_session_owned(table,selection_fence,scoped_remembered)
@@ -212,7 +626,7 @@ def shutdown(*, scan=snapshot, send=os.kill, read=read_process,
         observed.update({p.identity:asdict(p) for p in owned.values()})
         remembered.update(p.identity for p in owned.values())
         # Retain ownership across parent exit, reparenting, or interrupted cleanup.
-        save_state(remembered)
+        save_state(remembered, passive=passive)
         return table, {pid: p for pid, p in owned.items() if not p.zombie}
 
     def signal_one(process, sig, protected):
@@ -222,6 +636,12 @@ def shutdown(*, scan=snapshot, send=os.kill, read=read_process,
         current = read(process.pid)
         if current is None or current.identity != process.identity:
             return  # PID exited or was reused; never signal its replacement.
+        if passive and (passive_context() != passive or current.argv != process.argv
+                or current.ppid != process.ppid or current.passive_session_id != passive['session_id']
+                or current.passive_boot_id != passive['boot_id'] or current.profile_tag != 'rover_only'
+                or not current.tagged):
+            errors.append('Passive process identity/ownership changed; no signal')
+            return
         if selection_fence and (Path('/proc/sys/kernel/random/boot_id').read_text().strip()!=boot_fence
                 or current.argv!=process.argv or current.diagnostic_selection_sha256!=process.diagnostic_selection_sha256):
             errors.append('Close process/session context changed; no signal')
@@ -269,7 +689,7 @@ def shutdown(*, scan=snapshot, send=os.kill, read=read_process,
         # Other project sessions must never be signaled or cleared incidentally.
         ambiguous = list({p.pid:p for p in [*ambiguous,*select_owned(final_table,remembered).values()]
                           if p.pid not in remaining and not p.zombie}.values())
-    if not remaining and not ambiguous:
+    if not remaining and not ambiguous and not errors:
         STATE.unlink(missing_ok=True)
         PID_FILE.unlink(missing_ok=True)
     return {"success": not remaining and not ambiguous and not errors, "signals": sent, "errors": errors,
@@ -414,15 +834,27 @@ def verify_acquisition():
 
 
 def start(profile="two_drones") -> dict:
+    global LOG_FILE
     selected = get_profile(profile)
+    passive = passive_context()
+    if selected.name == 'rover_only':
+        check_passive_start()
+        if not os.environ.get('TFG_PASSIVE_SESSION_INIT_TICKS'):
+            raise ValueError('Passive launch requires the preflight init generation')
+        private=verify_private_deployment(passive)
+        LOG_FILE=private/'tfg_demo.log'
+    elif passive is not None:
+        raise ValueError('Passive identity with non-passive profile')
     table = snapshot()
     owned = select_owned(table, remembered_identities())
     if owned or unattributed_auxiliaries(table, owned):
         raise RuntimeError("Project processes remain; refusing a second launch")
     if LOG_FILE.exists():
+        if passive:raise ValueError('Private launch log already exists; no replay')
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         LOG_FILE.rename(LOG_FILE.with_name(f"tfg_demo.{timestamp}.{uuid4().hex[:8]}.log"))
     environment = {**os.environ, MARKER: PROJECT}
+    if passive:environment['PYTHONDONTWRITEBYTECODE']='1'
     diagnostic = None
     if environment.get('TFG_DIAGNOSTIC_AGENT'):
         if selected.name != 'two_drones_rover':raise ValueError('Diagnostic selection/profile mismatch')
@@ -444,7 +876,7 @@ def start(profile="two_drones") -> dict:
             if observed_watcher is None:raise RuntimeError('Diagnostic monitor disappeared before launch')
             save_state({observed_watcher.identity})
         child = subprocess.Popen(
-            ["ros2", "launch", selected.launch_package, selected.launch_file,
+            ["ros2", "launch", *([str(private/selected.launch_file)] if passive else [selected.launch_package,selected.launch_file]),
              *selected.fixed_launch_arguments, "gui:=" + ("false" if os.environ.get("TFG_SIM_GUI") == "false" else "true")],
             env=environment, cwd="/", start_new_session=True, stdin=subprocess.DEVNULL,
             stdout=log, stderr=subprocess.STDOUT,
@@ -452,11 +884,17 @@ def start(profile="two_drones") -> dict:
     process = read_process(child.pid)
     if process is None:
         raise RuntimeError("Launch exited before its identity could be saved; inspect /tmp/tfg_demo.log")
+    if passive and (passive_context() != passive or not process.tagged
+            or process.passive_session_id != passive['session_id'] or process.passive_boot_id != passive['boot_id']
+            or process.profile_tag != 'rover_only' or not is_project_launch(process)):
+        raise ValueError('Launched process ownership/generation not confirmed; retain restrictions')
     if diagnostic:
         diagnostic_api().atomic_record(Path(diagnostic['prefix'])/'launch.json',
             {'process':{'pid':process.pid,'start_ticks':process.start_ticks,
                         'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip()}})
-    save_state({process.identity} | ({observed_watcher.identity} if watcher else set()))
+    deployment=({'root':str(private),'manifest_sha256':hashlib.sha256((private/'deployment.json').read_bytes()).hexdigest()}
+                if passive else None)
+    save_state({process.identity} | ({observed_watcher.identity} if watcher else set()), passive=passive,deployment=deployment)
     PID_FILE.write_text(str(child.pid))  # compatibility only; never used to select a victim
     rover_identity = start_rover_identity(process, environment) if selected.name == "two_drones_rover" else None
     if diagnostic:
@@ -514,9 +952,25 @@ def start_rover_identity(launch_process, environment):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("start", "stop", "verify-start", "verify-acquisition"))
+    parser.add_argument("action", choices=("start", "stop", "verify-start", "verify-acquisition", "probe-source", "stage-passive-start", "guard-passive-start", "passive-start-payload", "passive-stop-runner", "passive-stop-probe", "validate-stop-response"))
+    parser.add_argument("--probe", choices=("check_passive_start", "verify_passive_stop"))
     parser.add_argument("--profile", default=os.environ.get("TFG_SIM_PROFILE", "two_drones"))
+    parser.add_argument("--directory")
+    parser.add_argument("--kind", choices=("probe", "launch", "verify"))
     args = parser.parse_args()
+    if args.action in {"stage-passive-start", "guard-passive-start", "passive-start-payload", "passive-stop-runner", "passive-stop-probe", "validate-stop-response"}:
+        if args.action == "stage-passive-start":stage_passive_start(args.directory)
+        elif args.action == "guard-passive-start":guard_passive_start(args.directory)
+        elif args.action == "passive-stop-probe":print(passive_stop_probe(args.directory))
+        elif args.action == "passive-stop-runner":print(passive_stop_runner(args.directory))
+        elif args.action == "validate-stop-response":
+            value = json.load(sys.stdin, object_pairs_hook=_unique_json_object)
+            print(validate_stop_probe_result(value, os.environ['TFG_PASSIVE_SESSION_ID']))
+        else:print(passive_start_payload(args.directory, args.kind))
+        return 0
+    if args.action == 'probe-source':
+        print(readonly_probe_source(args.probe))
+        return 0
     try:
         selected = get_profile(args.profile)
         result = verify_acquisition() if args.action=="verify-acquisition" else verify_start_log() if args.action=="verify-start" else start(selected.name) if args.action == "start" else shutdown()

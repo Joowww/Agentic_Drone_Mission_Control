@@ -260,6 +260,14 @@ def _active_profile(lifecycle_id, vehicle_id, reader):
         record = reader(lifecycle_id)
     except (OSError, ValueError, TypeError) as exc:
         raise RuntimeError('Lifecycle record unreadable; the active profile is unknown: ' + type(exc).__name__) from None
+    if isinstance(record,dict) and record.get('target')=='tfg-rover-demo-20261124':
+        if vehicle_id!='rover_01':raise RuntimeError('Demo metrics permit only rover_01')
+        from tools.rover_demo_control import read_execution
+        read_execution(lifecycle_id) # must be the actual live lease, never a reader-supplied label
+        from tools import vehicle_execution_lock as locks
+        if record!=locks.infrastructure_restriction():
+            raise RuntimeError('Demo metrics record differs from the current lease')
+        return 'rover_only'
     if (not isinstance(record, dict) or record.get('owner_id') != lifecycle_id or record.get('action') != 'start'
             or record.get('state') != 'FINISHED' or not isinstance(record.get('profile'), str)):
         raise RuntimeError('Lifecycle is not a confirmed START; the active profile is unknown')
@@ -283,7 +291,12 @@ def collect(container_id, *, lifecycle_id, window_s=20.0, run=subprocess.run, ve
     vehicle = vehicle_identity(vehicle_id)
     profile = _active_profile(lifecycle_id, vehicle_id, lifecycle_reader)
     if inspect_execution is None:
-        from tools.reconciliation_environment import inspect_active_execution as inspect_execution
+        record=lifecycle_reader(lifecycle_id)
+        if record.get('target')=='tfg-rover-demo-20261124':
+            from tools.rover_demo_control import read_execution
+            inspect_execution=lambda:read_execution(lifecycle_id)
+        else:
+            from tools.reconciliation_environment import inspect_active_execution as inspect_execution
     before = inspect_execution()
     if not isinstance(before, dict) or (before.get('persistent_identity') or {}).get('container_id') != container_id:
         raise RuntimeError('Sampled container is not the active container execution')

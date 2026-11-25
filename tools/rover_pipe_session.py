@@ -31,6 +31,8 @@ from uuid import uuid4
 
 from planning.artifact_store import fingerprint
 from tools.rover_control import Reply, RoverControlError, number
+
+HELLO_DISCOVERY_ALLOWANCE_S = 12.0   # >= rover_pipe_worker.HELLO_DISCOVERY_S + SERVICE_SETTLE_S + rclpy start
 from tools.rover_motion_binding import require_current
 from tools.rover_pipe_worker import HARD_LIMITS, MAX_LINE_BYTES, OPERATIONAL_LIMITS, PROTOCOL, is_stop, validate_command
 from tools.rover_ros2_adapter import Ros2RoverAdapter, _validate_command
@@ -201,13 +203,24 @@ class PipeRos2Session:
         fence(environment_execution)
         transport.send({'protocol': PROTOCOL, 'op': 'hello', 'session_id': lifecycle_id, 'mode': mode,
                         'expected_gids': self.expected, 'limits': self.limits})
-        ack = self._receive(self.limits['watchdog_s'])
+        # The worker answers the hello only after bounded DDS discovery (rover_pipe_worker.HELLO_DISCOVERY_S);
+        # no command can precede this ack, so a longer wait here never extends any motion watchdog.
+        ack = self._receive(self.limits['watchdog_s'] + HELLO_DISCOVERY_ALLOWANCE_S)
         graph = ack.get('graph') or {} if isinstance(ack, dict) else {}
-        if (not isinstance(ack, dict) or ack.get('protocol') != PROTOCOL or ack.get('op') != 'hello' or ack.get('ok') is not True
-                or ack.get('session_id') != lifecycle_id or ack.get('mode') != mode or ack.get('boot_id') != host_boot_id
-                or graph.get('status') != self.expected['status'] or graph.get('odometry') != self.expected['odometry']):
+        checks = {'ack': isinstance(ack, dict) and ack.get('protocol') == PROTOCOL and ack.get('op') == 'hello',
+                  'ok': isinstance(ack, dict) and ack.get('ok') is True,
+                  'session': isinstance(ack, dict) and ack.get('session_id') == lifecycle_id,
+                  'mode': isinstance(ack, dict) and ack.get('mode') == mode,
+                  'boot': isinstance(ack, dict) and ack.get('boot_id') == host_boot_id,
+                  'status_gid': graph.get('status') == self.expected['status'],
+                  'odometry_gid': graph.get('odometry') == self.expected['odometry']}
+        if not all(checks.values()):
             self._break('HELLO_IDENTITY_MISMATCH')
-            raise RoverControlError('Worker identity/boot/publishers differ from the accredited session')
+            detail = {'failed': [k for k, v in checks.items() if not v],
+                      'publishers': {k: graph.get(k + '_publishers') for k in ('status', 'odometry')},
+                      'worker_error': ((ack or {}).get('error') or {}).get('code') if isinstance(ack, dict) else None}
+            raise RoverControlError('Worker identity/boot/publishers differ from the accredited session: '
+                                    + json.dumps(detail, sort_keys=True))
 
     @property
     def mode(self):
@@ -475,4 +488,41 @@ def pipe_adapter_factory(container_id, *, lifecycle_id, environment_execution, h
             process.kill()
             raise
         return Ros2RoverAdapter(session, binding=session.binding, journal=journal)
+    return build
+
+
+def demo_adapter_factory(scope, identity, evidence, environment, limits, *, popen=subprocess.Popen, stderr_path=None):
+    """Same private worker/core, exclusively under the current demo lifecycle grant."""
+    from tools import rover_demo_control as demo
+    def authority():
+        if not demo.active_authority():raise RoverControlError('No live demo authority')
+    def fence(expected):
+        if expected != environment:raise RoverControlError('Demo execution substitution')
+        authority()
+    def demo_popen(args,**kwargs):
+        # Same env as every other demo docker exec (tools.rover_demo_inputs.PROFILE_ENV): loopback Fast DDS profile
+        # and a writable ROS_LOG_DIR (/evidence is host-owned; container root has no DAC override). 25/11/2026.
+        from tools.rover_demo_inputs import PROFILE_ENV
+        args=list(args)
+        if args[:2]==['docker','exec']:args=args[:2]+PROFILE_ENV+args[2:]
+        return popen(args,**kwargs)
+    def build(journal):
+        authority()
+        if not demo.motion_allowed():raise RoverControlError('Demo SITL policy disabled')
+        stderr=stderr_path
+        if stderr is None:   # keep the worker's stderr as host-owned demo evidence (was /dev/null)
+            from tools import rover_demo_target as target
+            folder=target.EVIDENCE/'host-transcripts'/scope['owner_id']
+            stderr=folder/'pipe-worker.stderr' if folder.is_dir() else None
+        process=_spawn(identity['container_id'],demo_popen,stderr)
+        try:
+            session=PipeRos2Session(JsonLineTransport(process), lifecycle_id=scope['owner_id'],
+                environment_execution=environment, host_boot_id=scope['host_boot_id'], binding_evidence=evidence,
+                limits=worker_limits(limits,watchdog_s=3.,max_session_s=120.),mode='OPERATIONAL',
+                authority=authority,fence=fence,motion_allowed=demo.motion_allowed)
+        except BaseException:
+            process.kill()
+            raise
+        demo._ACTIVE.get()['session']=session
+        return Ros2RoverAdapter(session,binding=session.binding,journal=journal)
     return build

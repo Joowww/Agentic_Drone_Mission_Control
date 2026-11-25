@@ -302,12 +302,23 @@ def test_historical_stores_remain_exact_and_new_reader_link_is_versioned(world):
     assert world.engine.chain_bindings() == (parent, None)
     scope = {k: v for k, v in world.review()['scope'].items() if k != 'consumer_revision'}
     link = d._successor_link(parent, scope)
-    assert set(link) - {'reader_revision', 'reader_transition'} == {'protocol', 'owner_id',
+    assert set(link) - {'reader_revision', 'reader_transition', 'process_reader_transition', 'freshness_transition'} == {'protocol', 'owner_id',
         'predecessor_scope_sha256', 'predecessor_authorization', 'audit_file_hashes',
         'pin', 'before_sha256', 'after_sha256'}
     assert link['protocol'] == d.RESOURCE_READER_SUCCESSOR_PROTOCOL
     assert link['reader_transition'] == d._verified_resource_reader_transition()
-    assert set(link.get('reader_revision', {})) <= set(d.REVISABLE_PINS) | {d.RESOURCE_READER_PIN}
+    process = d._verified_process_reader_transition()
+    assert link['process_reader_transition'] == process
+    assert process['protocol'] == 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
+    assert process['opening_authorized'] is process['movement_authorized'] is False
+    assert link['freshness_transition'] == d._verified_freshness_transition(parent['audit']['scope'], scope)
+    revisions = link['reader_revision']
+    assert set(revisions) - set(d.REVISABLE_PINS) - {d.RESOURCE_READER_PIN, d.FRESHNESS_READER_PIN} == set(d.PROCESS_READER_REVISIONS)
+    assert not set(d.PROCESS_READER_REVISIONS) & set(d.REVISABLE_PINS)
+    for name, pair in process['reader_revisions'].items():
+        assert revisions[name] == {'before_sha256': pair['from_sha256'], 'after_sha256': pair['to_sha256']}
+        assert parent['audit']['scope']['reader_hashes'][name] == pair['from_sha256']
+        assert scope['reader_hashes'][name] == pair['to_sha256']
 
 
 @pytest.mark.parametrize('bad', ['unknown_protocol', 'missing_transition', 'altered_transition',
@@ -331,3 +342,40 @@ def test_versioned_present_reader_successor_is_exact_and_fail_closed(boot_candid
     candidate['consumer_revision'] = link
     with pytest.raises(ValueError):
         d._successor_link(parent, candidate)
+
+
+def test_reboot_combines_verified_freshness_upgrade(boot_candidate):
+    parent, scope = boot_candidate
+    scope = copy.deepcopy(scope)
+    scope['freshness_basis'] = recovery.FINAL_HOST_WINDOW
+    link = d._successor_link(parent, scope)
+    assert link['freshness_transition'] == d._verified_freshness_transition(parent['audit']['scope'], scope)
+    assert link['boot_transition']['to_host_boot_id'] == BOOT_1
+    assert scope['historical'] == parent['audit']['scope']['historical']
+    assert scope['effects'] == parent['audit']['scope']['effects']
+    assert not scope['opening_authorized'] and not scope['movement_authorized']
+    assert d._successor_link(parent, {**scope, 'consumer_revision': link}) == link
+
+
+@pytest.mark.parametrize('bad', ['historical', 'effects', 'container', 'boot', 'started_at',
+                                 'namespace', 'unknown_basis', 'downgrade', 'freshness_pin'])
+def test_combined_reboot_freshness_still_rejects_scope_and_identity_changes(boot_candidate, bad):
+    parent, scope = copy.deepcopy(boot_candidate)
+    scope['freshness_basis'] = recovery.FINAL_HOST_WINDOW
+    if bad == 'historical': scope['historical']['monitor']['capture_complete'] = True
+    elif bad == 'effects': scope['effects'] = ['START']
+    elif bad == 'container': scope['environment_execution']['persistent_identity']['container_id'] = 'a'*64
+    elif bad == 'boot': scope['environment_execution']['container_boot_id'] = BOOT_2
+    elif bad == 'started_at':
+        scope['environment_execution']['container_started_at'] = parent['audit']['scope']['environment_execution']['container_started_at']
+    elif bad == 'namespace': scope['resource_context']['pid_namespace'] = ''
+    elif bad == 'unknown_basis': scope['freshness_basis'] = 'ARBITRARY_FRESHNESS'
+    elif bad == 'freshness_pin': scope['reader_hashes'][d.FRESHNESS_READER_PIN] = 'f'*64
+    else:
+        parent['audit']['scope']['freshness_basis'] = recovery.FINAL_HOST_WINDOW
+        parent['audit']['scope']['reader_hashes'][d.FRESHNESS_READER_PIN] = d.FRESHNESS_READER_V2
+        parent['audit']['scope_sha256'] = d.digest(parent['audit']['scope'])
+        parent['audit']['authorization'] = auth(type('Owner', (), {'owner':parent['audit']['owner_id']})(), parent['audit']['scope_sha256'])
+        scope['freshness_basis'] = recovery.HOST_WINDOW
+    with pytest.raises(ValueError):
+        d._successor_link(parent, scope)
