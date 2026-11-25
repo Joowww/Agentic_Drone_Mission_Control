@@ -32,12 +32,55 @@ CONTAINER_SOURCE_LAUNCH="/root/ardu_ws/src/ardupilot_gz/$LAUNCH_PACKAGE/launch/$
 CONTAINER_INSTALL_LAUNCH="/root/ardu_ws/install/$LAUNCH_PACKAGE/share/$LAUNCH_PACKAGE/launch/$LAUNCH_FILE"
 
 ROVER_CONTEXT_ENV=()
-if [[ "$PROFILE" == "two_drones_rover" && -z "${TFG_SIM_START_CONTEXT:-}" ]]; then
+if [[ ( "$PROFILE" == "two_drones_rover" || "$PROFILE" == "rover_only" ) && -z "${TFG_SIM_START_CONTEXT:-}" ]]; then
     echo "[ERROR] Missing protected rover environment reference."
     exit 1
 fi
-if [[ "$PROFILE" == "two_drones_rover" ]]; then
+if [[ "$PROFILE" == "two_drones_rover" || "$PROFILE" == "rover_only" ]]; then
     ROVER_CONTEXT_ENV=(-e "TFG_SIM_START_CONTEXT=$TFG_SIM_START_CONTEXT")
+fi
+
+PASSIVE_ENV=()
+if [[ "$PROFILE" == "rover_only" ]]; then
+    if [[ -n "${TFG_DIAGNOSTIC_AGENT:-}" || -n "${TFG_DIAGNOSTIC_CLOSE_TARGET:-}" || -n "${TFG_DIAGNOSTIC_CLOSE_BOOT_ID:-}" ]]; then
+        echo "[BLOCKED] Passive and diagnostic modes are exclusive." >&2
+        exit 3
+    fi
+    PASSIVE_EXECUTION="$("$PROJECT_DIR/.venv/bin/python" -c '
+import json,os
+from uuid import UUID
+owner=os.environ.get("TFG_PASSIVE_SESSION_ID", "")
+boot=os.environ.get("TFG_PASSIVE_SESSION_BOOT_ID", "")
+execution=json.loads(os.environ.get("TFG_PASSIVE_SESSION_EXECUTION", "{}"))
+cid=execution.get("persistent_identity",{}).get("container_id", "")
+if str(UUID(owner))!=owner or not boot or execution.get("container_boot_id")!=boot or len(cid)!=64 or any(c not in "0123456789abcdef" for c in cid) or not execution.get("container_started_at"):
+    raise ValueError("Incomplete passive owner/container execution")
+print(cid)
+print(execution["container_started_at"])
+')" || { echo "[BLOCKED] PASSIVE_STOP_OWNERSHIP_UNVERIFIABLE: invalid session execution." >&2; exit 3; }
+    CONTAINER="${PASSIVE_EXECUTION%%$'\n'*}"
+    EXPECTED_STARTED_AT="${PASSIVE_EXECUTION#*$'\n'}"
+    [[ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" == "true" ]] || exit 1
+    [[ "$(docker inspect --format '{{.State.StartedAt}}' "$CONTAINER")" == "$EXPECTED_STARTED_AT" ]] || exit 1
+    PASSIVE_ENV=(-e "TFG_PASSIVE_SESSION_ID=$TFG_PASSIVE_SESSION_ID"
+                 -e "TFG_PASSIVE_SESSION_BOOT_ID=$TFG_PASSIVE_SESSION_BOOT_ID"
+                 -e "TFG_PASSIVE_SESSION_EXECUTION=$TFG_PASSIVE_SESSION_EXECUTION")
+    PASSIVE_SOURCE_DIR="$(mktemp -d /tmp/tfg-passive-source.XXXXXXXX)"
+    trap 'rm -rf -- "$PASSIVE_SOURCE_DIR"' EXIT
+    "$PROJECT_DIR/.venv/bin/python" "$SCRIPT_DIR/sim_processes.py" stage-passive-start --directory "$PASSIVE_SOURCE_DIR"
+    passive_source_command() {
+        (cd "$PASSIVE_SOURCE_DIR" && PYTHONPATH="$PASSIVE_SOURCE_DIR" "$PROJECT_DIR/.venv/bin/python" -B \
+            "$PASSIVE_SOURCE_DIR/simulation/ros2_gazebo/scripts/sim_processes.py" "$@" --directory "$PASSIVE_SOURCE_DIR")
+    }
+    passive_source_command guard-passive-start
+    READONLY_PROBE="$(passive_source_command passive-start-payload --kind probe)"
+    PROBE_RESULT="$(docker exec "${PASSIVE_ENV[@]}" -e "TFG_SIM_PROFILE=$PROFILE" -e "TFG_SIM_START_CONTEXT=$TFG_SIM_START_CONTEXT" \
+        "$CONTAINER" python3 -c "$READONLY_PROBE")"
+    PASSIVE_INIT_TICKS="$("$PROJECT_DIR/.venv/bin/python" -c 'import json,sys; value=json.loads(sys.argv[1])["container_init_ticks"]; assert type(value) is int and value>=0; print(value)' "$PROBE_RESULT")"
+    # Reject a restart between the successful inspection and the PID1 probe.
+    # Do not accept the new generation as evidence for the old StartedAt.
+    passive_source_command guard-passive-start
+    PASSIVE_ENV+=(-e "TFG_PASSIVE_SESSION_INIT_TICKS=$PASSIVE_INIT_TICKS")
 fi
 
 echo "========================================"
@@ -70,20 +113,24 @@ if [[ -n "${TFG_DIAGNOSTIC_AGENT:-}" ]]; then
     DIAGNOSTIC_ENTRY="$("$PROJECT_DIR/.venv/bin/python" -c 'from tools.rover_xrce_trace.selection import HELPERS; print(HELPERS["selection.py"])')"
     DIAGNOSTIC_ENV=(-e "TFG_DIAGNOSTIC_AGENT=$TFG_DIAGNOSTIC_AGENT" -e TFG_XRCE_TRACE=)
     docker exec "${DIAGNOSTIC_ENV[@]}" "$CONTAINER" python3 "$DIAGNOSTIC_ENTRY" prepare
-else
+elif [[ "$PROFILE" != "rover_only" ]]; then
     echo "[1/6] Starting Docker container..."
     docker start "$CONTAINER" >/dev/null
 fi
 
 echo "[2/6] Stopping previous simulation processes..."
 
-docker cp "$PROJECT_DIR/tools/simulation_profiles.py" "$CONTAINER:/tmp/tfg_simulation_profiles.py" >/dev/null
-docker cp "$SCRIPT_DIR/sim_processes.py" "$CONTAINER:/tmp/tfg_sim_processes.py" >/dev/null
+if [[ "$PROFILE" != "rover_only" ]]; then
+    docker cp "$PROJECT_DIR/tools/simulation_profiles.py" "$CONTAINER:/tmp/tfg_simulation_profiles.py" >/dev/null
+    docker cp "$SCRIPT_DIR/sim_processes.py" "$CONTAINER:/tmp/tfg_sim_processes.py" >/dev/null
+fi
 if [[ "$PROFILE" == "two_drones_rover" ]]; then
     docker cp "$PROJECT_DIR/tools/rover_environment_identity.py" "$CONTAINER:/tmp/tfg_rover_environment_identity.py" >/dev/null
     docker cp "$PROJECT_DIR/tools/rover_identity_worker.py" "$CONTAINER:/tmp/tfg_rover_identity_worker.py" >/dev/null
 fi
-docker exec -e TFG_SIM_PROFILE="${TFG_SIM_PROFILE-two_drones}" "$CONTAINER" python3 /tmp/tfg_sim_processes.py stop
+if [[ "$PROFILE" != "rover_only" ]]; then
+    docker exec -e TFG_SIM_PROFILE="${TFG_SIM_PROFILE-two_drones}" "$CONTAINER" python3 /tmp/tfg_sim_processes.py stop
+fi
 
 echo "      Waiting for expected SITL ports $PORTS_JSON to be released..."
 
@@ -129,6 +176,7 @@ echo "[3/6] Preparing scoped Gazebo resource lookup (no model rewriting)..."
 
 echo "[4/6] Updating launch file inside Docker..."
 
+if [[ "$PROFILE" != "rover_only" ]]; then
 docker exec "$CONTAINER" mkdir -p "${CONTAINER_SOURCE_LAUNCH%/*}" "${CONTAINER_INSTALL_LAUNCH%/*}"
 
 docker cp \
@@ -141,9 +189,19 @@ docker cp \
 "$CONTAINER:$CONTAINER_INSTALL_LAUNCH" \
 >/dev/null
 
+fi
+
+PASSIVE_RUNNER_ENV=()
+if [[ "$PROFILE" == "rover_only" ]]; then
+    PASSIVE_RUNNER="$(passive_source_command passive-start-payload --kind launch)"
+    # Final host source and complete execution fence before any container writes.
+    passive_source_command guard-passive-start
+    PASSIVE_RUNNER_ENV=(-e "TFG_PASSIVE_VERIFIED_RUNNER=$PASSIVE_RUNNER")
+fi
+
 echo "[5/6] Starting Gazebo + ArduPilot..."
 
-docker exec -e TFG_SIM_GUI="${TFG_SIM_GUI:-true}" -e TFG_SIM_PROFILE="$PROFILE" "${ROVER_CONTEXT_ENV[@]}" "${DIAGNOSTIC_ENV[@]}" "$CONTAINER" bash -lc '
+docker exec -e TFG_SIM_GUI="${TFG_SIM_GUI:-true}" -e TFG_SIM_PROFILE="$PROFILE" "${ROVER_CONTEXT_ENV[@]}" "${DIAGNOSTIC_ENV[@]}" "${PASSIVE_ENV[@]}" "${PASSIVE_RUNNER_ENV[@]}" "$CONTAINER" bash -lc '
 source /opt/ros/humble/setup.bash
 source /root/ardu_ws/install/setup.bash
 
@@ -160,6 +218,9 @@ case ":${GZ_SIM_RESOURCE_PATH-}:" in
     *":$PACKAGE_SHARE_PARENT:"*) ;;
     *) export GZ_SIM_RESOURCE_PATH="$PACKAGE_SHARE_PARENT${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}" ;;
 esac
+if [[ "$TFG_SIM_PROFILE" == "rover_only" ]]; then
+    exec python3 -B -c "$TFG_PASSIVE_VERIFIED_RUNNER"
+fi
 exec python3 /tmp/tfg_sim_processes.py start
 '
 
@@ -181,7 +242,14 @@ for i in $(seq 1 60); do
     done
     # A foreign process may acquire a port after the recovery observation.
     # Inspect only this launch log; failures propagate to lifecycle UNCONFIRMED.
-    docker exec "$CONTAINER" python3 /tmp/tfg_sim_processes.py verify-start
+    if [[ "$PROFILE" == "rover_only" ]]; then
+        passive_source_command guard-passive-start
+        PRIVATE_VERIFY="$(passive_source_command passive-start-payload --kind verify)"
+        docker exec "${PASSIVE_ENV[@]}" -e "TFG_SIM_PROFILE=$PROFILE" -e "TFG_SIM_START_CONTEXT=$TFG_SIM_START_CONTEXT" \
+            "$CONTAINER" python3 -B -c "$PRIVATE_VERIFY"
+    else
+        docker exec "$CONTAINER" python3 /tmp/tfg_sim_processes.py verify-start
+    fi
 
     if [[ "$READY" -eq 1 ]]; then
         if [[ "$PROFILE" == "two_drones_rover" ]]; then
@@ -225,7 +293,10 @@ echo
 echo "Last log lines:"
 echo
 
-docker exec "$CONTAINER" \
-tail -n 80 /tmp/tfg_demo.log || true
+if [[ "$PROFILE" == "rover_only" ]]; then
+    docker exec "$CONTAINER" tail -n 80 "/tmp/tfg-passive-$TFG_PASSIVE_SESSION_ID/tfg_demo.log" || true
+else
+    docker exec "$CONTAINER" tail -n 80 /tmp/tfg_demo.log || true
+fi
 
 exit 1
