@@ -69,3 +69,27 @@ def test_api_is_read_only_and_rejects_traversal(base):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + bad, timeout=10)
         assert e.value.code == 404
+
+
+DONE = "29cb7a93-093b-4c44-b1ad-ac99e76d379c"
+need_done = pytest.mark.skipif(not (data.EVIDENCE / "runtime" / DONE / "trace.jsonl").exists(), reason="completed route absent")
+
+
+@need_done
+def test_completed_route_is_listed_replayed_and_its_report_opens_from_the_viewer(base):
+    import hashlib
+    trace = data.EVIDENCE / "runtime" / DONE / "trace.jsonl"
+    before = hashlib.sha256(trace.read_bytes()).hexdigest()
+    rows = {r["id"]: r for r in json.loads(get(base, "/api/missions")[1])}
+    assert rows[DONE]["state"] == "COMPLETED" and rows[DONE]["android_status"] == "COMPLETED"
+    d = json.loads(get(base, f"/api/missions/{DONE}")[1])
+    assert len(d["planned_routes"][0]["points"]) == 4                      # start + three waypoints
+    m = d["report"]["vehicles"][0]["execution"]["metrics"]
+    assert m["waypoints_reached"] == 3 and len(m["arrival_errors_m"]) == 3 and max(m["arrival_errors_m"]) < 0.15
+    r = json.loads(get(base, f"/api/replay/{DONE}")[1])
+    assert r["source"].endswith(f"{DONE}/trace.jsonl") and r["recorded_samples"] > 1000
+    assert [e["label"].split()[0] for e in r["events"]] == ["WP1", "WP2", "WP3"]
+    code, md = get(base, f"/api/missions/{DONE}/report.md")
+    assert code == 200 and "3/3" in md.decode() and "completado correctamente" in md.decode()
+    assert json.loads(get(base, f"/api/missions/{DONE}/report.json")[1])["global"] == d["report"]["global"]
+    assert hashlib.sha256(trace.read_bytes()).hexdigest() == before          # telemetry never modified

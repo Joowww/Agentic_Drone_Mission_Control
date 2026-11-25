@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from multiagent.supervisor import mission_report
 from webapp import data
 
 STATIC = Path(__file__).with_name("static")
@@ -40,6 +41,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(data.mission_detail(parts[2]))
             if len(parts) == 5 and parts[:2] == ["api", "missions"] and parts[3] == "plan":
                 return self._send(200, data.plan_bytes(parts[2], parts[4]), "application/json")
+            if len(parts) == 4 and parts[:2] == ["api", "missions"] and parts[3] in ("report.md", "report.json"):
+                rep = data.mission_detail(parts[2])["report"]       # same report object the page shows
+                if parts[3] == "report.json":
+                    return self._json(rep)
+                return self._send(200, mission_report.markdown(rep).encode(), "text/markdown; charset=utf-8")
             if len(parts) == 3 and parts[:2] == ["api", "replay"]:
                 return self._json(data.replay(parts[2]))
             name = "index.html" if not parts else parts[-1]

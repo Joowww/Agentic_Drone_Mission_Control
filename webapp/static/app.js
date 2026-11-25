@@ -60,14 +60,18 @@ function render() {
   if (t >= replay.duration_s) { playing = false; $('play').textContent = '▶ Play'; $('final').hidden = false; }
 }
 
-function tick(now) {
+// 50 ms timer on performance.now() (not requestAnimationFrame): same behaviour in a browser, and it also runs in
+// headless verification where animation frames are never produced.
+const TICK_MS = 50;
+function tick() {
   if (!playing) return;
+  const now = performance.now();
   if (last !== null) t = Math.min(replay.duration_s, t + (now - last) / 1000 * Number($('rate').value));
-  last = now; render(); frame = requestAnimationFrame(tick);
+  last = now; render(); frame = setTimeout(tick, TICK_MS);
 }
 
 async function openMission(id) {
-  playing = false; cancelAnimationFrame(frame);
+  playing = false; clearTimeout(frame);
   const d = await getJSON('/api/missions/' + id), rep = d.report;
   $('list').hidden = true; $('detail').hidden = false; $('final').hidden = true;
   $('title').innerHTML = `<a href="#" id="back">← volver</a> · ${rep.mission_id}`;
@@ -75,6 +79,8 @@ async function openMission(id) {
   $('summary').textContent = rep.summary_es;
   $('vehicles').innerHTML = '<tr><th>Vehículo</th><th>Clase</th><th>Validación</th><th>Estado</th></tr>' + rep.vehicles.map(v =>
     `<tr><td>${v.vehicle_id}</td><td>${v.vehicle_class || '—'}</td><td>${v.validation}</td><td>${(v.execution || {}).state || v.state}</td></tr>`).join('');
+  $('reportlinks').innerHTML = `<a href="/api/missions/${id}/report.md" target="_blank">informe (Markdown)</a> · ` +
+    `<a href="/api/missions/${id}/report.json" target="_blank">informe (JSON)</a>`;
   $('plans').innerHTML = d.planned_routes.map(r => r.plan_file ?
     `<li><a href="/api/missions/${id}/plan/${r.plan_file}">${r.plan_file}</a> <span class="muted">${r.plan_sha256.slice(0, 12)}…</span></li>` :
     `<li>${r.vehicle_id}: plan ${String(r.plan_sha256).slice(0, 12)}…</li>`).join('');
@@ -88,6 +94,8 @@ async function openMission(id) {
     const ex = rep.vehicles[0].execution || {}, m = ex.metrics || {};
     $('final').innerHTML = `<h3>Resultado: ${rep.global}</h3><p>${rep.summary_es}</p><p>Puntos ${m.waypoints_reached}/${m.waypoints_planned} ·
       distancia ${m.distance_m ? m.distance_m.toFixed(3) : '—'} m · v máx ${m.max_speed_mps ? m.max_speed_mps.toFixed(3) : '—'} m/s ·
+      desviación lateral máx ${m.max_lateral_m ? m.max_lateral_m.toFixed(3) : '—'} m ·
+      errores de llegada ${(m.arrival_errors_m || []).map(e => e.toFixed(3)).join(' / ') || '—'} m ·
       duración del movimiento ${m.motion_duration_s ?? '—'} s · incidencias: ${(ex.safety_events || []).join(', ') || 'ninguna'}</p>
       <p class="muted">Fuente: ${replay.recorded_samples} muestras de odometría grabadas (${replay.source}).</p>`;
     render();
@@ -95,7 +103,7 @@ async function openMission(id) {
 }
 
 $('play').onclick = () => { if (!replay) return; if (t >= replay.duration_s) t = 0; playing = !playing;
-  $('play').textContent = playing ? '❚❚ Pausa' : '▶ Play'; last = null; if (playing) frame = requestAnimationFrame(tick); };
+  $('play').textContent = playing ? '❚❚ Pausa' : '▶ Play'; last = null; if (playing) { clearTimeout(frame); frame = setTimeout(tick, 0); } };
 $('scrub').oninput = (e) => { if (!replay) return; t = replay.duration_s * Number(e.target.value) / 1000; render(); };
 // Deep link (shareable instant, also used for headless verification): ?mission=<id>&t=<s>&rate=<x>&play=1
 async function boot() {
