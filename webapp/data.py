@@ -1,0 +1,144 @@
+"""Read-only data layer of the mission web viewer. Reuses the supervisor readers; never executes anything.
+
+Sources (configurable): supervisor missions (TFG_SUPERVISOR_OUT, default ~/tfg-supervisor-runs/out), rover
+lifecycle records (controller checkout) and recorded rover telemetry (rover_demo_evidence runtime/host files).
+The replay uses ONLY recorded odometry (observer trace.jsonl) and the controller's own leg records.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+from pathlib import Path
+
+from multiagent.supervisor import mission_report as mr
+from multiagent.supervisor import plan_dispatch as pd
+
+OUT = Path(os.environ.get("TFG_SUPERVISOR_OUT", Path.home() / "tfg-supervisor-runs/out"))
+CONTROLLER = Path(os.environ.get("TFG_ROVER_CONTROLLER_ROOT", "/home/joelm/TFG/Agentic_Drone_Mission_Control"))
+EVIDENCE = Path(os.environ.get("TFG_ROVER_EVIDENCE", "/home/joelm/TFG/rover_demo_evidence/20261124"))
+MISSION_ID = re.compile(r"^SUP-\d{8}T\d{6}Z-[0-9a-f]{10}$")
+SESSION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+# Our states -> SafeFlight Android MissionStatus (PENDING, APPROVED, RUNNING, COMPLETED, FAILED, CANCELLED)
+ANDROID_STATUS = {"PLANNED": "PENDING", "APPROVED": "APPROVED", "EXECUTING": "RUNNING", "COMPLETED": "COMPLETED",
+                  "FAILED": "FAILED", "ABORTED": "CANCELLED", "INCOMPLETE": "FAILED"}
+
+
+def _json(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def rover_sessions() -> list[str]:
+    root = CONTROLLER / "missions/generated/simulation_lifecycle"
+    out = []
+    for p in sorted(root.glob("*/operation.json")) if root.is_dir() else []:
+        try:
+            op = _json(p)
+        except ValueError:
+            continue
+        if "control_contract" in (op.get("scope") or {}) and SESSION_ID.fullmatch(p.parent.name):
+            host = EVIDENCE / "host-transcripts" / p.parent.name
+            if (p.parent / "trial-result.json").exists() or (host / "control-report.json").exists():
+                out.append(p.parent.name)
+    return out
+
+
+def rover_sources(sid: str) -> dict:
+    life = CONTROLLER / "missions/generated/simulation_lifecycle" / sid
+    host = EVIDENCE / "host-transcripts" / sid
+    return {"rover_01": {"operation": life / "operation.json",
+                         "trial": life / "trial-result.json" if (life / "trial-result.json").exists() else None,
+                         "control": host / "control-report.json" if (host / "control-report.json").exists() else None,
+                         "guid": host / "guid-timeout-result.json" if (host / "guid-timeout-result.json").exists() else None}}
+
+
+def list_missions() -> list[dict]:
+    rows = []
+    for d in sorted(OUT.glob("SUP-*"), reverse=True) if OUT.is_dir() else []:
+        if not (MISSION_ID.fullmatch(d.name) and (d / "manifest.json").exists()):
+            continue
+        man = _json(d / "manifest.json"); glob = _json(d / "results/global_result.json") if (d / "results/global_result.json").exists() else {}
+        req = _json(d / "request.json") if (d / "request.json").exists() else {}
+        state = "PLANNED" if glob.get("status", "").startswith("PLANNED") else glob.get("status", "PLANNED")
+        rows.append({"id": d.name, "kind": "SUPERVISOR_MISSION", "created_at": man.get("created_at"),
+                     "vehicles": [v["vehicle_id"] for v in man["vehicles"]], "state": state,
+                     "android_status": ANDROID_STATUS.get(state, "PENDING"), "data_kind": man.get("data_kind"),
+                     "provider": (req.get("intent_provenance") or {}).get("provider"), "result": glob.get("status")})
+    for sid in rover_sessions():
+        rep = mr.build_report(vehicle_sources=rover_sources(sid), mission_id=f"ROVER-{sid}", scenario="ROVER_SESSION")
+        op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / sid / "operation.json")
+        rows.append({"id": sid, "kind": "ROVER_SESSION", "created_at": op.get("finished_at") or op.get("started_at"),
+                     "vehicles": ["rover_01"], "state": rep["global"], "android_status": ANDROID_STATUS.get(rep["global"]),
+                     "data_kind": "REAL_SITL_SESSION", "provider": None,
+                     "result": rep["vehicles"][0]["execution"].get("kind")})
+    return rows
+
+
+def mission_detail(mid: str) -> dict:
+    if MISSION_ID.fullmatch(mid):
+        d = OUT / mid
+        rep = mr.build_report(d)
+        dispatch = pd.dispatch_mission(d)
+        routes = [{"vehicle_id": v["vehicle_id"], "vehicle_class": v.get("vehicle_class"),
+                   "points": [w["gazebo_xy"] for w in (v.get("validation") or {}).get("waypoints") or []],
+                   "plan_file": Path(v["plan_path"]).name, "plan_sha256": v["plan_sha256"]} for v in dispatch["vehicles"]]
+        return {"id": mid, "report": rep, "planned_routes": routes, "replay": None}
+    if SESSION_ID.fullmatch(mid):
+        rep = mr.build_report(vehicle_sources=rover_sources(mid), mission_id=f"ROVER-{mid}", scenario="ROVER_SESSION")
+        op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / mid / "operation.json")
+        route = ((op.get("scope") or {}).get("route_contract") or {}).get("route")
+        start = route["start_xy"] if route else None
+        points = [start] + [[w["x_m"], w["y_m"]] for w in route["waypoints"]] if route else []
+        return {"id": mid, "report": rep, "replay": f"/api/replay/{mid}",
+                "planned_routes": [{"vehicle_id": "rover_01", "vehicle_class": "ArduRover", "points": points,
+                                    "plan_sha256": route and route["plan_sha256"]}] if route else []}
+    raise KeyError(mid)
+
+
+def plan_bytes(mid: str, name: str) -> bytes:
+    if not (MISSION_ID.fullmatch(mid) and re.fullmatch(r"[A-Za-z0-9_.-]+\.plan", name)):
+        raise KeyError(name)
+    p = OUT / mid / "plans" / name
+    if not p.is_file():
+        raise KeyError(name)
+    return p.read_bytes()
+
+
+def replay(sid: str, *, max_points: int = 1500) -> dict:
+    """Recorded odometry (observer) as a timeline + the controller's leg arrivals as events. Times are seconds
+    from the first recorded odometry sample (host/container monotonic clock, same kernel)."""
+    if not SESSION_ID.fullmatch(sid):
+        raise KeyError(sid)
+    trace = EVIDENCE / "runtime" / sid / "trace.jsonl"
+    rows = []
+    for line in trace.read_text().splitlines() if trace.exists() else []:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("kind") == "odometry" and all(isinstance(r.get(k), (int, float)) for k in ("monotonic", "x", "y")):
+            rows.append(r)
+    if not rows:
+        return {"session": sid, "source": str(trace), "samples": [], "events": [], "duration_s": 0.0}
+    t0 = rows[0]["monotonic"]
+    step = max(1, math.ceil(len(rows) / max_points))
+    samples = [{"t": round(r["monotonic"] - t0, 3), "x": r["x"], "y": r["y"], "yaw": r.get("yaw"),
+                "speed": r.get("speed")} for r in rows[::step]]
+    if samples[-1]["t"] != round(rows[-1]["monotonic"] - t0, 3):
+        r = rows[-1]; samples.append({"t": round(r["monotonic"] - t0, 3), "x": r["x"], "y": r["y"], "yaw": r.get("yaw"), "speed": r.get("speed")})
+    events = []
+    host = EVIDENCE / "host-transcripts" / sid
+    life = CONTROLLER / "missions/generated/simulation_lifecycle" / sid
+    report = _json(life / "trial-result.json") if (life / "trial-result.json").exists() else (
+        _json(host / "control-report.json") if (host / "control-report.json").exists() else None)
+    for leg in (report or {}).get("legs") or []:
+        s = leg.get("samples") or []
+        if s and "received_monotonic_s" in s[-1]:
+            events.append({"t": round(s[-1]["received_monotonic_s"] - t0, 3), "type": "WAYPOINT",
+                           "label": f"WP{leg['leg']} {leg['status']} (error {leg.get('arrival_error_m', 0):.3f} m)"})
+    single = (report or {}).get("samples") or []
+    if single and not events and "received_monotonic_s" in single[-1]:
+        events.append({"t": round(single[-1]["received_monotonic_s"] - t0, 3), "type": "GOAL", "label": "Objetivo (1 m) alcanzado"})
+    return {"session": sid, "source": str(trace), "samples": samples, "events": sorted(events, key=lambda e: e["t"]),
+            "duration_s": samples[-1]["t"], "downsample_step": step, "recorded_samples": len(rows)}
