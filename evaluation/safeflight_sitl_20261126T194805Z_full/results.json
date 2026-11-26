@@ -1,0 +1,541 @@
+{
+  "schema": "tfg.safeflight-sitl-harness/1",
+  "simulation_only": true,
+  "steps": [
+    {
+      "step": "C1 MAVLink connection (udpin) and filter installed",
+      "ok": true,
+      "t": 1.7
+    },
+    {
+      "step": "C2 autopilot is ArduCopter SITL",
+      "ok": true,
+      "t": 2.7,
+      "SIM_SPEEDUP": 1.0,
+      "version": "APM:Copter-4.8.0-dev0"
+    },
+    {
+      "step": "C2b isolation: link proves ArduPilot SITL, local senders only, one autopilot",
+      "ok": true,
+      "t": 2.7,
+      "verdict": "SITL_VERIFIED",
+      "reasons": [],
+      "senders": [
+        "('127.0.0.1', 51163)"
+      ],
+      "autopilots": [
+        [
+          1,
+          1
+        ]
+      ],
+      "board": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sim_speedup": 1.0,
+      "master": "mavudpin_multi"
+    },
+    {
+      "step": "C3 telemetry: heartbeat, identity, GPS",
+      "ok": true,
+      "t": 7.7,
+      "sysid": 1,
+      "mode": "STABILIZE",
+      "gps_fix": 6,
+      "sats": 10,
+      "hb_age": 0.046999999991385266
+    },
+    {
+      "step": "C4 simulated autopilot pre-arm healthy (SYS_STATUS)",
+      "ok": true,
+      "t": 10.7,
+      "prearm_ok": true
+    },
+    {
+      "step": "R1 starts in MONITOR",
+      "ok": true,
+      "t": 10.7,
+      "state": "MONITOR"
+    },
+    {
+      "step": "R2 take-off without session refused by the application",
+      "ok": true,
+      "t": 10.7,
+      "error": "Sesi\u00f3n de control no autorizada (solo monitorizaci\u00f3n)"
+    },
+    {
+      "step": "R3 raw ARM without session dropped at the transport",
+      "ok": true,
+      "t": 13.7,
+      "blocked": {
+        "COMMAND_LONG:400": 1
+      },
+      "armed": false
+    },
+    {
+      "step": "R4 SITL session with wrong SYSID denied",
+      "ok": true,
+      "t": 13.7,
+      "reason": "El SYSID escrito no coincide con el veh\u00edculo conectado"
+    },
+    {
+      "step": "R5 SITL session with a missing confirmation denied",
+      "ok": true,
+      "t": 13.7,
+      "reason": "Faltan confirmaciones de la lista SITL"
+    },
+    {
+      "step": "R6 SITL session authorised (provenance verified, confirmations, typed SYSID)",
+      "ok": true,
+      "t": 13.7,
+      "sysid": 1,
+      "reason": "Sesi\u00f3n de control SITL autorizada (simulaci\u00f3n verificada)",
+      "simulation": true
+    },
+    {
+      "step": "R7 take-off altitude 15 m denied (range 1-10 m)",
+      "ok": true,
+      "t": 13.7,
+      "reason": "Altura fuera de rango (1-10 m)"
+    },
+    {
+      "step": "F0 isolation: link proves ArduPilot SITL, local senders only, one autopilot",
+      "ok": true,
+      "t": 13.7,
+      "verdict": "SITL_VERIFIED",
+      "reasons": [],
+      "senders": [
+        "('127.0.0.1', 51163)"
+      ],
+      "autopilots": [
+        [
+          1,
+          1
+        ]
+      ],
+      "board": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sim_speedup": 1.0,
+      "master": "mavudpin_multi"
+    },
+    {
+      "step": "F1 GUIDED, ARM and TAKEOFF 5 m confirmed",
+      "ok": true,
+      "t": 45.73,
+      "error": "",
+      "alt": 4.796,
+      "mode": "GUIDED",
+      "armed": true
+    },
+    {
+      "step": "F2 drawn 3-point trajectory followed to the end",
+      "ok": true,
+      "t": 59.09,
+      "arrivals": [
+        {
+          "waypoint": 1,
+          "lat": -35.3631386,
+          "lon": 149.1652374,
+          "alt": 4.977,
+          "t": 50.05
+        },
+        {
+          "waypoint": 2,
+          "lat": -35.3631256,
+          "lon": 149.1653871,
+          "alt": 4.994,
+          "t": 54.57
+        },
+        {
+          "waypoint": 3,
+          "lat": -35.3632491,
+          "lon": 149.1654048,
+          "alt": 5.001,
+          "t": 59.09
+        }
+      ],
+      "closest_m": [
+        0.21,
+        0.11,
+        1.45
+      ]
+    },
+    {
+      "step": "F3 after the last waypoint the vehicle stays armed in GUIDED (hold 8 s)",
+      "ok": true,
+      "t": 67.09,
+      "mode": "GUIDED",
+      "armed": true,
+      "link_connected": true
+    },
+    {
+      "step": "F4 UI page close during the flight keeps the link; session SUSPENDED",
+      "ok": true,
+      "t": 67.09,
+      "state": "SUSPENDED",
+      "hb_age": 0.46899999998277053
+    },
+    {
+      "step": "F5 LAND requested and mode confirmed",
+      "ok": true,
+      "t": 67.34,
+      "error": ""
+    },
+    {
+      "step": "F5 landed and disarmed (autopilot)",
+      "ok": true,
+      "t": 80.85,
+      "alt": -0.168,
+      "mode": "LAND"
+    },
+    {
+      "step": "T0 isolation: link proves ArduPilot SITL, local senders only, one autopilot",
+      "ok": true,
+      "t": 80.85,
+      "verdict": "SITL_VERIFIED",
+      "reasons": [],
+      "senders": [
+        "('127.0.0.1', 51163)"
+      ],
+      "autopilots": [
+        [
+          1,
+          1
+        ]
+      ],
+      "board": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sim_speedup": 1.0,
+      "master": "mavudpin_multi"
+    },
+    {
+      "step": "T1 new SITL session after the suspended one",
+      "ok": true,
+      "t": 80.85,
+      "reason": "Sesi\u00f3n de control SITL autorizada (simulaci\u00f3n verificada)"
+    },
+    {
+      "step": "T2 TAKEOFF 5 m",
+      "ok": true,
+      "t": 88.36,
+      "error": ""
+    },
+    {
+      "step": "T3 one waypoint away from home",
+      "ok": true,
+      "t": 92.58
+    },
+    {
+      "step": "T4 RTL requested and mode confirmed",
+      "ok": true,
+      "t": 92.83,
+      "error": ""
+    },
+    {
+      "step": "T5 RTL lands at home and the autopilot disarms",
+      "ok": true,
+      "t": 138.86,
+      "home_distance_m": 0.05,
+      "mode": "RTL"
+    },
+    {
+      "step": "L0 isolation: link proves ArduPilot SITL, local senders only, one autopilot",
+      "ok": true,
+      "t": 138.86,
+      "verdict": "SITL_VERIFIED",
+      "reasons": [],
+      "senders": [
+        "('127.0.0.1', 51163)"
+      ],
+      "autopilots": [
+        [
+          1,
+          1
+        ]
+      ],
+      "board": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sim_speedup": 1.0,
+      "master": "mavudpin_multi"
+    },
+    {
+      "step": "L1 second take-off for the link-loss test",
+      "ok": true,
+      "t": 146.36,
+      "error": ""
+    },
+    {
+      "step": "L2 session SUSPENDED when telemetry stops",
+      "ok": true,
+      "t": 147.77,
+      "state": "SUSPENDED",
+      "reason": "P\u00e9rdida o retraso de heartbeat"
+    },
+    {
+      "step": "L3 no application command sent while the link was lost",
+      "ok": true,
+      "t": 171.78,
+      "sent_during": 0
+    },
+    {
+      "step": "L4 telemetry back; autopilot state after its own failsafe",
+      "ok": true,
+      "t": 171.78,
+      "mode": "GUIDED",
+      "armed": true,
+      "alt": 4.977
+    },
+    {
+      "step": "L5 normal commands still refused while suspended",
+      "ok": true,
+      "t": 171.78,
+      "reason": "Sesi\u00f3n suspendida (P\u00e9rdida o retraso de heartbeat); solo LAND/RTL"
+    },
+    {
+      "step": "L6 LAND requested and mode confirmed",
+      "ok": true,
+      "t": 173.54,
+      "error": ""
+    },
+    {
+      "step": "L6 landed and disarmed (autopilot)",
+      "ok": true,
+      "t": 173.54,
+      "alt": 0.003,
+      "mode": "LAND"
+    },
+    {
+      "step": "M1 SITL session (disarmed) before the foreign sender",
+      "ok": true,
+      "t": 173.54,
+      "reason": "Sesi\u00f3n de control SITL autorizada (simulaci\u00f3n verificada)"
+    },
+    {
+      "step": "M2 non-local sender on the link: SITL session revoked, back to MONITOR",
+      "ok": true,
+      "t": 174.05,
+      "verdict": "NOT_SIMULATION",
+      "senders": [
+        "127.0.0.1",
+        "172.19.196.5"
+      ]
+    },
+    {
+      "step": "M3 a new SITL session is refused while the foreign sender is known",
+      "ok": true,
+      "t": 174.05,
+      "reason": "No es un simulador verificado: paquetes desde direcciones no locales ['172.19.196.5']"
+    }
+  ],
+  "started_at": 1795722493.758005,
+  "repo": "C:\\Users\\joelm\\SafeFlightDesktop-sitl-auth",
+  "connect": "udpin:0.0.0.0:14561",
+  "phase": "full",
+  "safeflight_commit": "2b469c37c5a78ad59c0331dd82777fb28015c6f2",
+  "safeflight_models_dirty": false,
+  "flight_metrics": {
+    "max_alt_m": 5.05,
+    "takeoff_target_m": 5.0,
+    "waypoint_closest_m": [
+      0.21,
+      0.11,
+      1.45
+    ],
+    "path_m": 46.1,
+    "trajectory_s": 13.4,
+    "total_s": 67.1,
+    "max_ground_speed_mps": 5.54,
+    "final_armed": false,
+    "final_mode": "LAND"
+  },
+  "guard_audit": [
+    "AuditEntry(at=214859.421, event='FILTRO INSTALADO', detail='Comandos de control bloqueados salvo permiso expl\u00edcito')",
+    "AuditEntry(at=214860.39, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214862.406, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214864.406, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214866.421, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214868.437, event='BLOQUEADO', detail='COMMAND_LONG:400 (total 1)')",
+    "AuditEntry(at=214868.437, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214870.437, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214871.437, event='RECHAZADO', detail='SESSION: El SYSID escrito no coincide con el veh\u00edculo conectado')",
+    "AuditEntry(at=214871.437, event='RECHAZADO', detail='SESSION: Faltan confirmaciones de la lista SITL')",
+    "AuditEntry(at=214871.437, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+    "AuditEntry(at=214871.437, event='RECHAZADO', detail='TAKEOFF: Altura fuera de rango (1-10 m)')",
+    "AuditEntry(at=214871.437, event='AUTORIZADO', detail='MODE:GUIDED')",
+    "AuditEntry(at=214871.437, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+    "AuditEntry(at=214871.437, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=214872.453, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=214896.203, event='AUTORIZADO', detail='ARM')",
+    "AuditEntry(at=214896.203, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+    "AuditEntry(at=214896.203, event='ACK', detail='comando 400: ACEPTADO')",
+    "AuditEntry(at=214896.453, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+    "AuditEntry(at=214896.453, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+    "AuditEntry(at=214896.453, event='ACK', detail='comando 22: ACEPTADO')",
+    "AuditEntry(at=214924.828, event='SESI\u00d3N SUSPENDIDA', detail='Interfaz cerrada o recargada (close) durante el vuelo')",
+    "AuditEntry(at=214924.828, event='AUTORIZADO', detail='LAND')",
+    "AuditEntry(at=214924.828, event='ENVIADO', detail='LAND (COMMAND_LONG)')",
+    "AuditEntry(at=214924.828, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=214938.578, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+    "AuditEntry(at=214938.578, event='AUTORIZADO', detail='MODE:GUIDED')",
+    "AuditEntry(at=214938.578, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+    "AuditEntry(at=214938.593, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=214938.828, event='AUTORIZADO', detail='ARM')",
+    "AuditEntry(at=214938.828, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+    "AuditEntry(at=214938.843, event='ACK', detail='comando 400: ACEPTADO')",
+    "AuditEntry(at=214939.578, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+    "AuditEntry(at=214939.578, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+    "AuditEntry(at=214939.593, event='ACK', detail='comando 22: ACEPTADO')",
+    "AuditEntry(at=214950.312, event='AUTORIZADO', detail='RTL')",
+    "AuditEntry(at=214950.312, event='ENVIADO', detail='RTL (COMMAND_LONG)')",
+    "AuditEntry(at=214950.312, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=214996.593, event='AUTORIZADO', detail='MODE:GUIDED')",
+    "AuditEntry(at=214996.593, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+    "AuditEntry(at=214996.593, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=214996.843, event='AUTORIZADO', detail='ARM')",
+    "AuditEntry(at=214996.843, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+    "AuditEntry(at=214996.843, event='ACK', detail='comando 400: ACEPTADO')",
+    "AuditEntry(at=214997.593, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+    "AuditEntry(at=214997.593, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+    "AuditEntry(at=214997.593, event='ACK', detail='comando 22: ACEPTADO')",
+    "AuditEntry(at=215005.5, event='SESI\u00d3N SUSPENDIDA', detail='P\u00e9rdida o retraso de heartbeat')",
+    "AuditEntry(at=215029.515, event='RECHAZADO', detail='TAKEOFF: Sesi\u00f3n suspendida (P\u00e9rdida o retraso de heartbeat); solo LAND/RTL')",
+    "AuditEntry(at=215029.515, event='AUTORIZADO', detail='LAND')",
+    "AuditEntry(at=215029.515, event='ENVIADO', detail='LAND (COMMAND_LONG)')",
+    "AuditEntry(at=215031.171, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=215031.265, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+    "AuditEntry(at=215031.781, event='SESI\u00d3N FINALIZADA', detail=\"Procedencia de simulaci\u00f3n perdida: paquetes desde direcciones no locales ['172.19.196.5']\")",
+    "AuditEntry(at=215031.781, event='RECHAZADO', detail=\"SESSION: No es un simulador verificado: paquetes desde direcciones no locales ['172.19.196.5']\")"
+  ],
+  "blocked_counts": {
+    "COMMAND_LONG:400": 1
+  },
+  "sent_control": [
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG"
+  ],
+  "command_latency": [
+    {
+      "command": "MODE:GUIDED",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "ARM",
+      "ack": "comando 400: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "TAKEOFF",
+      "ack": "comando 22: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "LAND",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "MODE:GUIDED",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 0.015
+    },
+    {
+      "command": "ARM",
+      "ack": "comando 400: ACEPTADO",
+      "latency_s": 0.015
+    },
+    {
+      "command": "TAKEOFF",
+      "ack": "comando 22: ACEPTADO",
+      "latency_s": 0.015
+    },
+    {
+      "command": "RTL",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "MODE:GUIDED",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "ARM",
+      "ack": "comando 400: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "TAKEOFF",
+      "ack": "comando 22: ACEPTADO",
+      "latency_s": 0.0
+    },
+    {
+      "command": "LAND",
+      "ack": "comando 176: ACEPTADO",
+      "latency_s": 1.656
+    }
+  ],
+  "finished_at": 1795722667.8105412,
+  "all_passed": true
+}
