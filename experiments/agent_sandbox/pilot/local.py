@@ -1,5 +1,6 @@
 """Controlled local executor with immutable staging, wait4 metrics and per-job cleanup."""
 import os
+import base64
 from pathlib import Path
 import shutil
 import signal
@@ -48,7 +49,7 @@ class LocalExecutor:
             result['status']='REJECTED';result['errors']=['TIME_LIMIT'];return result
         payload=canonical(request)
         if len(payload)>MAX_BYTES*2: result['status']='REJECTED';result['errors']=['REQUEST_TOO_LARGE'];return result
-        proc=None; usage=None
+        proc=None; usage=None; root=None
         try:
             with tempfile.TemporaryDirectory(prefix='tfg-analysis-',dir=self.run_root) as tmp:
                 root=Path(tmp)
@@ -81,12 +82,14 @@ class LocalExecutor:
                         try:
                             output=strict_json((root/'result.json').read_bytes())
                             if _test_mode=='probe': result['probe']=output
-                            elif (output.get('plan_hash')!=request.get('plan_hash') and output.get('plan_hash') is not None):
+                            elif (output.get('plan_hash') is not None and output.get('plan_hash')!=digest(base64.b64decode(request.get('input_b64','')))):
                                 result['errors']=['OUTPUT_INPUT_HASH_MISMATCH']
-                            elif output.get('status') not in ('VALIDATED','REJECTED') or output.get('authorized_for_execution') is not False:
+                            elif output.get('status') not in ('VALIDATED','REJECTED') or output.get('authorized_for_execution') is not False or (output.get('status')=='VALIDATED' and output.get('plan_hash')!=request.get('plan_hash')):
                                 result['errors']=['OUTPUT_SCHEMA']
                             else:
                                 result['status']=output['status'];result['analysis']=output;result['errors']=output['errors']
+                                result['metrics']['initialization_s']=output['worker_ready_monotonic_s']-init
+                                result['metrics']['validation_s']=output['worker_validation_s']
                         except (ValueError,UnicodeError,AttributeError): result['errors']=['PARTIAL_OR_INVALID_OUTPUT']
         except BaseException:
             if proc and proc.returncode is None:
@@ -95,7 +98,7 @@ class LocalExecutor:
             raise
         finally:
             result['duration_s']=time.perf_counter()-started
-            result['cleanup_confirmed']=not any(self.run_root.glob('tfg-analysis-*'))
+            result['cleanup_confirmed']=root is None or not root.exists()
             if usage:
                 result['metrics'].update(cpu_s=usage.ru_utime+usage.ru_stime,peak_rss_kib=usage.ru_maxrss)
         result['output_hash']=digest(canonical(result))

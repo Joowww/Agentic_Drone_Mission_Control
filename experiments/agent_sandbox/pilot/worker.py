@@ -17,6 +17,7 @@ try:
 except Exception as error:
     print(json.dumps({"setup_error":type(error).__name__+":"+str(error)}),file=sys.stderr)
     sys.exit(78)
+ready=time.perf_counter()
 mode=sys.argv[2] if len(sys.argv)>2 else "validate"
 if mode=="sleep": time.sleep(20)
 if mode=="cpu":
@@ -51,6 +52,7 @@ started=time.perf_counter()
 result=module.analyze(request)
 if mode=="hash_mismatch": result['plan_hash']='0'*64
 result['isolation']=policy
+result['worker_ready_monotonic_s']=ready
 result['worker_validation_s']=time.perf_counter()-started
 result['worker_peak_rss_kib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 (root/'result.json').write_bytes(module.canonical(result))

@@ -109,6 +109,7 @@ def analyze(request):
         home=m["plannedHomePosition"]
         if not isinstance(home,list) or len(home)!=3 or not all(map(number,home)) or not -90<=home[0]<=90 or not -180<=home[1]<=180:
             return reject("HOME_INVALID")
+        if not (box[0]<=home[0]<=box[2] and box[1]<=home[1]<=box[3]): return reject("OUTSIDE_BOUNDS")
         items=m["items"]
         if not isinstance(items,list) or not 1<=len(items)<=c.get("max_items",100): return reject("ITEM_COUNT")
         ids=set()
@@ -116,7 +117,7 @@ def analyze(request):
             if not isinstance(item,dict) or set(item)-{"type","command","frame","params","autoContinue","doJumpId","Altitude","AltitudeMode","AMSLAltAboveTerrain"}:
                 return reject("ITEM_SCHEMA")
             if not {"type","command","frame","params","autoContinue","doJumpId"}<=set(item): return reject("ITEM_REQUIRED_FIELDS")
-            if item["type"]!="SimpleItem" or type(item["command"]) is not int or item["command"] not in (16,20,21,22,178):
+            if item["type"]!="SimpleItem" or type(item["command"]) is not int or item["command"] not in (16,21,22,178):
                 return reject("COMMAND_NOT_ALLOWED")
             if type(item["frame"]) is not int or item["frame"] not in (0,2,3): return reject("FRAME_UNSUPPORTED")
             if type(item["doJumpId"]) is not int or item["doJumpId"]<=0 or item["doJumpId"] in ids or type(item["autoContinue"]) is not bool:
