@@ -15,7 +15,12 @@ from tests.test_rover_model_selection import model
 @pytest.mark.parametrize('case',['late_server','late_agent','persistent','cleanup_denied','early_agent_exit','lost_observation','lost_parent'])
 def test_cleanup_keeps_real_monitor_until_server_outcome(model,tmp_path,monkeypatch,case):
     prefix=Path(model['prefix']);boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-    def p(pid,parent,argv):return sup.Process(pid,parent,pid*10,tuple(argv),True)
+    # Production contract (simulation_lifecycle STOP): a diagnostic close carries the frozen descriptor AND its boot
+    # fence; every process of that session inherits the descriptor (TFG_DIAGNOSTIC_AGENT -> selection digest):
+    # start_sim_backend.sh starts the diagnostic helpers, including the monitor observers, with
+    # `docker exec -e TFG_DIAGNOSTIC_AGENT=...`. Observers are owned but excluded from signals (begin_diagnostic_closure).
+    digest=sup.diagnostic_api().digest(model)
+    def p(pid,parent,argv):return sup.Process(pid,parent,pid*10,tuple(argv),True,False,digest)
     launch=p(9,1,['ros2','launch','ardupilot_gz_bringup','tfg_demo.launch.py'])
     agent=p(10,9,[str(prefix/'lib/micro_ros_agent/micro_ros_agent'),'udp4','--middleware','dds','--port','2019','--ros-args','-r','__ns:=/drone1'])
     bridge=p(12,9,[str(prefix/'lib/ros_gz_bridge/parameter_bridge'),'--ros-args','-r','__ns:=/rover1'])
@@ -23,7 +28,7 @@ def test_cleanup_keeps_real_monitor_until_server_outcome(model,tmp_path,monkeypa
     parent=p(78,1,['python3',str(prefix/'monitor.py'),'--supervise',str(prefix)])
     table={x.pid:x for x in (launch,agent,bridge,server,child,parent)};clock=[100.];sent=[];ready=threading.Event();failed=threading.Event();rc=[]
     monkeypatch.setattr(sup,'STATE',tmp_path/'state');monkeypatch.setattr(sup,'PID_FILE',tmp_path/'pid');monkeypatch.setattr(sup,'DIAGNOSTIC_STATE',tmp_path/'pointer')
-    s.atomic_record(sup.DIAGNOSTIC_STATE,model);monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_TARGET',json.dumps(model));monkeypatch.setenv('TFG_SIM_PROJECT',sup.PROJECT)
+    s.atomic_record(sup.DIAGNOSTIC_STATE,model);monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_TARGET',json.dumps(model));monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_BOOT_ID',boot);monkeypatch.setenv('TFG_SIM_PROJECT',sup.PROJECT)
     def identity(value):
         return dict(pid=value.pid,ppid=value.ppid,start_ticks=value.start_ticks,boot_id=boot,argv=list(value.argv),
             executable=agent.argv[0] if value.pid==10 else bridge.argv[0] if value.pid==12 else '/usr/bin/ruby' if value.pid==11 else '/usr/bin/python3')
@@ -121,3 +126,27 @@ def test_cleanup_owner_loss_is_not_completion_or_resume(model,monkeypatch):
     monkeypatch.setattr(m,'root_alive',lambda identity:False)
     with pytest.raises(ValueError,match='owner lost'):m.managed_closure(prefix,model,None)
     assert not (prefix/'capture/cleanup-finished.json').exists()
+
+
+def test_descriptor_without_boot_fence_is_refused_before_any_signal(model,tmp_path,monkeypatch):
+    # The degraded path (descriptor alone -> generic project selection) was closed on 25/11; it must stay closed.
+    monkeypatch.setattr(sup,'STATE',tmp_path/'state');monkeypatch.setattr(sup,'PID_FILE',tmp_path/'pid')
+    monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_TARGET',json.dumps(model));monkeypatch.delenv('TFG_DIAGNOSTIC_CLOSE_BOOT_ID',raising=False)
+    sent=[]
+    with pytest.raises(ValueError,match='descriptor and boot together'):
+        sup.shutdown(scan=lambda:{},send=lambda pid,sig:sent.append(pid),read=lambda pid:None,monotonic=lambda:0.,sleep=lambda dt:None)
+    assert sent==[]
+
+
+def test_processes_of_another_session_are_never_signaled(model,tmp_path,monkeypatch):
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    monkeypatch.setattr(sup,'STATE',tmp_path/'state');monkeypatch.setattr(sup,'PID_FILE',tmp_path/'pid');monkeypatch.setattr(sup,'DIAGNOSTIC_STATE',tmp_path/'pointer')
+    monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_TARGET',json.dumps(model));monkeypatch.setenv('TFG_DIAGNOSTIC_CLOSE_BOOT_ID',boot)
+    monkeypatch.setattr(sup,'begin_diagnostic_closure',lambda **kw:None)   # observer coordination: covered above
+    other=sup.Process(9,1,90,('ros2','launch','ardupilot_gz_bringup','tfg_demo.launch.py'),True,False,'0'*64)
+    table={9:other};sent=[];clock=[0.]
+    def sleep(dt):clock[0]+=dt
+    result=sup.shutdown(scan=lambda:dict(table),send=lambda pid,sig:sent.append(pid),read=lambda pid:table.get(pid),
+                        monotonic=lambda:clock[0],sleep=sleep)
+    assert sent==[] and 9 not in [p['pid'] for p in result['remaining']]
+    assert not result['success'] and [p['pid'] for p in result['unattributed_auxiliaries']]==[9]   # reported, not touched
