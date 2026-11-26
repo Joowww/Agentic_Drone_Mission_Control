@@ -98,6 +98,7 @@ def list_missions() -> list[dict]:
                      "android_status": ANDROID_STATUS.get(state, "PENDING"), "data_kind": man.get("data_kind"),
                      "provider": (req.get("intent_provenance") or {}).get("provider"), "result": glob.get("status"),
                      "executed_by": sessions or None})
+    rows.extend(multi_vehicle_runs())
     for sid in rover_sessions():
         rep = mr.build_report(vehicle_sources=rover_sources(sid), mission_id=f"ROVER-{sid}", scenario="ROVER_SESSION")
         op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / sid / "operation.json")
@@ -108,7 +109,47 @@ def list_missions() -> list[dict]:
     return rows
 
 
+RUN_ID = re.compile(r"^(SUP-\d{8}T\d{6}Z-[0-9a-f]{10})__(EXE-[0-9a-f]{12})$")
+RUNS = OUT / "multi_vehicle_runs"
+
+
+def multi_vehicle_runs() -> list[dict]:
+    rows = []
+    for d in sorted(RUNS.glob("SUP-*__EXE-*"), reverse=True) if RUNS.is_dir() else []:
+        if RUN_ID.fullmatch(d.name) and (d / "run.json").exists():
+            run = _json(d / "run.json")
+            rows.append({"id": d.name, "kind": "MULTI_VEHICLE_RUN", "created_at": run["decisions"][0]["at"] if run["decisions"] else None,
+                         "vehicles": sorted(run["vehicles"]), "state": run["global"],
+                         "android_status": ANDROID_STATUS.get(run["global"], "PENDING"), "data_kind": run["data_kind"],
+                         "provider": None, "result": f"{run['execution_id']} (mission {run['mission_id']})"})
+    return rows
+
+
+def run_detail(rid: str) -> dict:
+    m = RUN_ID.fullmatch(rid)
+    if not m:
+        raise KeyError(rid)
+    run = _json(RUNS / rid / "run.json")
+    mission = OUT / m.group(1)
+    dispatch = pd.dispatch_mission(mission)
+    routes = [{"vehicle_id": v["vehicle_id"], "vehicle_class": v.get("vehicle_class"),
+               "points": [w["gazebo_xy"] for w in (v.get("validation") or {}).get("waypoints") or []],
+               "plan_file": Path(v["plan_path"]).name, "plan_sha256": v["plan_sha256"]} for v in dispatch["vehicles"]]
+    states = {k: v["status"] for k, v in run["vehicles"].items()}
+    summary = (f"Ejecución {run['execution_id']} de la misión {run['mission_id']}: {run['global']} "
+               f"({run['data_kind']}). " + ", ".join(f"{k}: {v}" for k, v in states.items()) + ". "
+               + ("Adaptadores simulados deterministas: no es una ejecución en SITL." if run["data_kind"] == "SIMULATED_ADAPTER" else ""))
+    report = {"mission_id": f"RUN {run['mission_id']} · {run['execution_id']}", "global": run["global"], "summary_es": summary,
+              "vehicles": [{"vehicle_id": k, "vehicle_class": (v.get("binding") or {}).get("vehicle_class"),
+                            "validation": "VALIDATED" if v["status"] != "REFUSED" else "REFUSED", "state": v["status"],
+                            "execution": {"state": v["status"]}} for k, v in run["vehicles"].items()],
+              "decisions": run["decisions"]}
+    return {"id": rid, "report": report, "planned_routes": routes, "replay": None, "executed_by": None, "run": run}
+
+
 def mission_detail(mid: str) -> dict:
+    if RUN_ID.fullmatch(mid):
+        return run_detail(mid)
     if MISSION_ID.fullmatch(mid):
         d = OUT / mid
         sources, sessions = _mission_sources(d, plan_executions())
@@ -139,6 +180,9 @@ def mission_detail(mid: str) -> dict:
 
 
 def plan_bytes(mid: str, name: str) -> bytes:
+    run = RUN_ID.fullmatch(mid)
+    if run:   # a multi-vehicle run serves the plans of its own mission
+        mid = run.group(1)
     if not (MISSION_ID.fullmatch(mid) and re.fullmatch(r"[A-Za-z0-9_.-]+\.plan", name)):
         raise KeyError(name)
     p = OUT / mid / "plans" / name
