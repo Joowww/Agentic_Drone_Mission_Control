@@ -120,11 +120,11 @@ def main(argv=None) -> int:
         from multiagent.supervisor import multi_vehicle as mv
         mission = Path(args.mission)
         man = json.loads((mission / "manifest.json").read_bytes())
-        ex = mv.new_execution_id()
-        approvals = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], ex,
+        execution_id = mv.new_execution_id()
+        approvals = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], execution_id,
                                                  args.operator) for v in man["vehicles"]}
         failures = {f.split(":")[0]: (int(f.split(":")[1]), f.split(":", 2)[2]) for f in args.fail}
-        out = mv.run_mission(mission, mv.DeterministicSimAdapter(failures=failures), approvals, execution_id=ex,
+        out = mv.run_mission(mission, mv.DeterministicSimAdapter(failures=failures), approvals, execution_id=execution_id,
                              out_root=mission.parent / "multi_vehicle_runs")
         print(json.dumps({k: out[k] for k in ("execution_id", "mission_id", "global", "data_kind", "run_dir")} |
                          {"vehicles": {k: v["status"] for k, v in out["vehicles"].items()}}, indent=2))
