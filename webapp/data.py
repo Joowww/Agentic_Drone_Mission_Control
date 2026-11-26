@@ -53,7 +53,36 @@ def rover_sources(sid: str) -> dict:
                          "guid": host / "guid-timeout-result.json" if (host / "guid-timeout-result.json").exists() else None}}
 
 
+def plan_executions() -> dict[str, str]:
+    """rover.plan SHA-256 -> the latest protected rover session whose START scope bound EXACTLY those bytes.
+
+    The binding is the plan hash inside the operator-authorized scope (route_contract), never a name or a date: a
+    supervisor mission is shown as executed only by a real session of its own plan."""
+    out = {}
+    for sid in rover_sessions():
+        op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / sid / "operation.json")
+        rc = (op.get("scope") or {}).get("route_contract") or {}
+        sha = rc.get("plan_sha256") or (rc.get("route") or {}).get("plan_sha256")
+        if sha and op.get("state") == "FINISHED":
+            prev = out.get(sha)
+            if prev is None or (op.get("finished_at") or "") > prev[1]:
+                out[sha] = (sid, op.get("finished_at") or "")
+    return {k: v[0] for k, v in out.items()}
+
+
+def _mission_sources(d: Path, executions: dict) -> tuple[dict, dict]:
+    """(vehicle_sources, {vehicle_id: session}) for the vehicles of a supervisor mission that were executed."""
+    sources, sessions = {}, {}
+    for v in _json(d / "manifest.json")["vehicles"]:
+        sid = executions.get((v.get("plan") or {}).get("sha256"))
+        if sid and v["vehicle_id"].startswith("rover_"):
+            sources[v["vehicle_id"]] = rover_sources(sid)["rover_01"]
+            sessions[v["vehicle_id"]] = sid
+    return sources, sessions
+
+
 def list_missions() -> list[dict]:
+    executions = plan_executions()
     rows = []
     for d in sorted(OUT.glob("SUP-*"), reverse=True) if OUT.is_dir() else []:
         if not (MISSION_ID.fullmatch(d.name) and (d / "manifest.json").exists()):
@@ -61,10 +90,14 @@ def list_missions() -> list[dict]:
         man = _json(d / "manifest.json"); glob = _json(d / "results/global_result.json") if (d / "results/global_result.json").exists() else {}
         req = _json(d / "request.json") if (d / "request.json").exists() else {}
         state = "PLANNED" if glob.get("status", "").startswith("PLANNED") else glob.get("status", "PLANNED")
+        sources, sessions = _mission_sources(d, executions)
+        if sources:   # executed: the state comes from the real session evidence, never from the plan
+            state = mr.build_report(d, vehicle_sources=sources)["global"]
         rows.append({"id": d.name, "kind": "SUPERVISOR_MISSION", "created_at": man.get("created_at"),
                      "vehicles": [v["vehicle_id"] for v in man["vehicles"]], "state": state,
                      "android_status": ANDROID_STATUS.get(state, "PENDING"), "data_kind": man.get("data_kind"),
-                     "provider": (req.get("intent_provenance") or {}).get("provider"), "result": glob.get("status")})
+                     "provider": (req.get("intent_provenance") or {}).get("provider"), "result": glob.get("status"),
+                     "executed_by": sessions or None})
     for sid in rover_sessions():
         rep = mr.build_report(vehicle_sources=rover_sources(sid), mission_id=f"ROVER-{sid}", scenario="ROVER_SESSION")
         op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / sid / "operation.json")
@@ -78,12 +111,21 @@ def list_missions() -> list[dict]:
 def mission_detail(mid: str) -> dict:
     if MISSION_ID.fullmatch(mid):
         d = OUT / mid
-        rep = mr.build_report(d)
+        sources, sessions = _mission_sources(d, plan_executions())
+        rep = mr.build_report(d, vehicle_sources=sources)
         dispatch = pd.dispatch_mission(d)
         routes = [{"vehicle_id": v["vehicle_id"], "vehicle_class": v.get("vehicle_class"),
                    "points": [w["gazebo_xy"] for w in (v.get("validation") or {}).get("waypoints") or []],
                    "plan_file": Path(v["plan_path"]).name, "plan_sha256": v["plan_sha256"]} for v in dispatch["vehicles"]]
-        return {"id": mid, "report": rep, "planned_routes": routes, "replay": None}
+        rover = sessions.get("rover_01")
+        if rover:   # the planned route starts at the accredited start the session drove from
+            op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / rover / "operation.json")
+            start = ((op["scope"].get("route_contract") or {}).get("route") or {}).get("start_xy")
+            for r in routes:
+                if r["vehicle_id"] == "rover_01" and start:
+                    r["points"] = [start] + r["points"]
+        return {"id": mid, "report": rep, "planned_routes": routes, "executed_by": sessions or None,
+                "replay": f"/api/replay/{rover}" if rover else None}
     if SESSION_ID.fullmatch(mid):
         rep = mr.build_report(vehicle_sources=rover_sources(mid), mission_id=f"ROVER-{mid}", scenario="ROVER_SESSION")
         op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / mid / "operation.json")
