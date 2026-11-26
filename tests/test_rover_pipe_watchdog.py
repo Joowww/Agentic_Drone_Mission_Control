@@ -298,7 +298,11 @@ def test_worker_alive_with_a_silent_host_trips_its_watchdog(spawn):
     started = time.monotonic()
     assert wait_exit(proc) == 3  # host silent > watchdog_s (3 s): the pipes stay open, nothing more arrives
     assert 3.0 <= time.monotonic() - started < 6.0
-    assert [a['linear'] for a in events(actions, 'velocity')] == [0.2, 0.0] and events(actions, 'service_applied')
+    # Two stop paths may both fire under load: the monitor's emergency zero and the main loop's stop sequence.
+    # The guarantee is the order, not the count: after the commanded 0.2 only zeros (at least one), then HOLD.
+    linear = [a['linear'] for a in events(actions, 'velocity')]
+    assert linear[0] == 0.2 and len(linear) >= 2 and all(v == 0.0 for v in linear[1:])
+    assert events(actions, 'service_applied')
 
 
 def test_lost_host_pipe_while_replying_still_stops(spawn):

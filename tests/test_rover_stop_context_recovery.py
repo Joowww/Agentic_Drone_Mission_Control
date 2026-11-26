@@ -134,8 +134,13 @@ def test_missing_context_is_not_silently_replaced_for_private_reader(tmp_path,mo
     reference=json.loads((ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/originals/simulation_lifecycle'/OWNER/'rover_environment_reference.json').read_text())
     inv=json.loads((ROOT/'evaluation/rover_stop_context_recovery_2026_11_22/current-inventory.json').read_text())
     execution=json.loads(inv['state_files']['/tmp/tfg_demo.processes.json'])['passive_session']['environment_execution']
+    # Isolated session identity: passive_context() fences the archived container boot against THIS host's boot id,
+    # which changes on every reboot. The subject here is the start-context check, so the archived execution is
+    # rebound (in memory only; the evidence files are not touched) to the current boot.
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    execution={**execution,'container_boot_id':boot}
     for name,value in {'TFG_SIM_PROFILE':'rover_only','TFG_PASSIVE_SESSION_ID':OWNER,
-          'TFG_PASSIVE_SESSION_BOOT_ID':inv['boot_id'],'TFG_PASSIVE_SESSION_EXECUTION':json.dumps(execution),
+          'TFG_PASSIVE_SESSION_BOOT_ID':boot,'TFG_PASSIVE_SESSION_EXECUTION':json.dumps(execution),
           'TFG_PASSIVE_SESSION_INIT_TICKS':str(inv['container_init_ticks']),'TFG_SIM_START_CONTEXT':json.dumps(reference)}.items():
         monkeypatch.setenv(name,value)
     monkeypatch.setattr(reader,'container_init_ticks',lambda:inv['container_init_ticks'])

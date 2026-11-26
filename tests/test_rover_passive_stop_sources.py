@@ -79,11 +79,16 @@ def test_start_cli_uses_paths_from_captured_catalog(staged,monkeypatch):
         namespace={};exec(compile(prefix,'<captured-profile-check>','exec'),namespace)
         profile=namespace['p'].get_profile('rover_only')
         assert namespace['m'].get_profile is namespace['p'].get_profile
-        node=next(n for n in ast.parse(run.stdout).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='files' for t in n.targets))
-        files=ast.literal_eval(node.value)
-        assert set(files)=={f'/root/ardu_ws/src/ardupilot_gz/{profile.launch_package}/launch/{profile.launch_file}',
-            f'/root/ardu_ws/install/{profile.launch_package}/share/{profile.launch_package}/launch/{profile.launch_file}'}
-        assert set(files.values())=={(capture/'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py').read_bytes()}
+        # Contract since 25/11 (private passive deployment): the payload carries the CAPTURED launch bytes and deploys
+        # them with deploy_private_passive (hash-checked, private directory); it no longer writes the shared
+        # /root/ardu_ws launch paths. The guarantee is unchanged: the launch comes from the captured catalog only.
+        body=ast.parse(run.stdout).body
+        node=next(n for n in body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='launch' for t in n.targets))
+        assert ast.literal_eval(node.value)==(capture/'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py').read_bytes()
+        assert 'm.deploy_private_passive(source_code.encode(), profile_code.encode(), launch)' in ast.unparse(ast.Module(body=body,type_ignores=[]))
+        assert profile.launch_file=='tfg_rover_only.launch.py'
+        # no top-level write catalog to the shared launch paths any more (the embedded source text may name them)
+        assert not any(isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='files' for t in n.targets) for n in body)
     finally:
         for key,value in previous.items():
             if value is None:sys.modules.pop(key,None)

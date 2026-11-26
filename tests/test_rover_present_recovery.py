@@ -322,8 +322,16 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
     inventory['container_init_ticks']=55
     if change=='sdk_namespace':inventory['query_context_after']['net_namespace']='net:[CHANGED]'
     calls=[]
+    # Since 25/11 the FINAL snapshot is read by _final_environment_metadata: `docker inspect` of the exact container
+    # plus the engine id from the local Docker socket (no CLI context), instead of inspect_review_environment(final).
+    final_sample=[]
+    monkeypatch.setattr(d,'_local_engine_identity',lambda:final_sample[0]['engine_id'])
     def sdk(argv,**kwargs):
         calls.append(argv)
+        if argv[:3]==['docker','inspect','--type']:
+            final=next(samples);final_sample.append(final);snapshots.append(True)
+            return types.SimpleNamespace(returncode=0,stdout=json.dumps({k:final[k] for k in
+                ('container_id','name','created_at','image_id','state')}),stderr='')
         if '-i' not in argv:
             assert argv[:3]==['docker','exec',before['container_id']]
             return types.SimpleNamespace(returncode=0,stdout=json.dumps({'boot_id':inventory['boot_id'],
@@ -341,7 +349,7 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
         actual['historical_evidence']=records['historical_evidence']  # explicit --evidence, as in the CLI
         report=d.dry_run(actual,observed)
         assert report['status']=='DRY_RUN_ELIGIBLE',report
-    assert len(calls)==2 and snapshots==([False] if change=='sdk_namespace' else [False,True])
+    assert len(calls)==(2 if change=='sdk_namespace' else 3) and snapshots==([False] if change=='sdk_namespace' else [False,True])
 
 
 def test_sealed_function_result_inventory_v1_remains_readable():

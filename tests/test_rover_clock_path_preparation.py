@@ -22,14 +22,21 @@ def test_exact_pairs_remain_distinct_and_prior_manifest_is_accepted():
 def test_prior_file_selection_requires_explicit_closure_reader_derivation():
     result=selection_dry_run(ROOT,PREP/'agent.prepared.json',PREP/'reader.prepared.json',socket_helper_review=PREP/'socket-helper-review.json')
     assert not result['selection_files_valid'] and result['status']=='BLOCKED' and not result['executed']
-    assert 'source differs' in result['reason']
+    # Since 25/11 a receiver review must also cover parameter_contract.hpp; this historical review predates it and is
+    # refused as incomplete before the hash comparison. Either refusal keeps the stale review unusable.
+    historical=json.loads((PREP/'reader.prepared.json').read_text())['source_hashes']
+    assert 'tools/rover_identity_probe/parameter_contract.hpp' not in historical
+    assert result['reason'] in ('Incomplete receiver/source review','Receiver/helper source differs from reviewed preparation')
 
 
 def test_stale_closure_reader_review_cannot_select_changed_receiver_sources(tmp_path):
     import hashlib
     reader=json.loads((PREP/'reader.prepared.json').read_text())
     before=copy.deepcopy(reader)
-    for name in ('tools/rover_xrce_trace/session_precheck.py','tools/rover_xrce_trace/historical_disposition.py'):
+    # the review must name every receiver source required today (parameter_contract.hpp since 25/11), so the stale
+    # hashes, not an incomplete list, are what blocks this selection
+    for name in ('tools/rover_xrce_trace/session_precheck.py','tools/rover_xrce_trace/historical_disposition.py',
+                 'tools/rover_identity_probe/parameter_contract.hpp'):
         reader['source_hashes'][name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
     path=tmp_path/'reader.json';path.write_text(json.dumps(reader))
     result=selection_dry_run(ROOT,PREP/'agent.prepared.json',path,socket_helper_review=PREP/'socket-helper-review.json')
