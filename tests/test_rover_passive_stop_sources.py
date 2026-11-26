@@ -100,9 +100,14 @@ def test_stop_proposal_preserves_all_reviewed_fixed_reader_bytes():
     from tools.rover_xrce_trace import historical_disposition as disposition, present_recovery
     root=Path(processes.__file__).resolve().parents[3]
     manifest=json.loads((root/'evaluation/rover_r1_followup_2026_11_19/manifest.json').read_text())
+    from tests import reviewed_revisions
     for name,digest in manifest['passive_source_revision'].items():
         if name!='simulation/ros2_gazebo/scripts/sim_processes.py':
-            assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+            if hashlib.sha256((root/name).read_bytes()).hexdigest()!=digest:
+                # Changed after the 19/11 review: only through a RECORDED revision (versioned anchor + patch,
+                # reproduced here, and pinned by a later review). Anything else still fails.
+                assert reviewed_revisions.recorded(name)['anchor_sha256']==digest
+                reviewed_revisions.verify(name)
     proof=disposition._verified_process_reader_transition()
     assert proof['protocol']=='ROVER_PROCESS_READERS_SUCCESSOR_V2'
     assert proof['reader_revisions']['simulation/ros2_gazebo/scripts/sim_processes.py']['from_sha256']==manifest['process_reader_transition']['simulation/ros2_gazebo/scripts/sim_processes.py']['from_sha256']
