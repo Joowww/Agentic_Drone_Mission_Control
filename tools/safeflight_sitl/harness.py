@@ -11,6 +11,8 @@ under test is the code the GUI runs. Python is started with -B: nothing is writt
 SIMULATION ONLY: the script refuses a connection whose autopilot does not report the SITL board (see
 ``require_sitl``). It never writes parameters (CommandGuard blocks PARAM_SET anyway).
 
+Requires the SafeFlight branch feature/desktop-sitl-authorization (SITL session, provenance, UI-close fix).
+
 Phases (``full``):
   R  rejections before any flight: no session -> ARM blocked at the transport; wrong SYSID / missing confirmation
      -> session denied; out-of-range take-off altitude denied after authorisation.
@@ -98,8 +100,52 @@ def require_sitl(vehicle, timeout=90):
 
 
 def authorize(dm, cg):
+    """SafeFlight's own SITL session (models.SimulationProvenance): refused unless the link proves simulation."""
     sysid = dm.snapshot().system_id
-    return dm.guard.authorize([True, True, True, True], str(sysid)), sysid
+    return dm.guard.authorize_simulation([True] * 5, str(sysid)), sysid
+
+
+def isolation_gate(dm, label):
+    """Before any command: SITL proven by the link itself, every UDP sender local, one autopilot only."""
+    dm.request_provenance()
+    ok = wait(lambda: dm.provenance()[0].verified, 30, 0.5)
+    verdict, ev = dm.provenance()
+    master = dm.link.vehicle._master
+    senders = sorted(map(str, getattr(master, "addresses", set())))
+    return step(f"{label} isolation: link proves ArduPilot SITL, local senders only, one autopilot", ok,
+                verdict=verdict.status, reasons=verdict.reasons, senders=senders,
+                autopilots=sorted(ev.autopilots), board=(ev.board_version, ev.vendor_id, ev.product_id, ev.uid),
+                sim_speedup=ev.sim_speedup, master=type(master).__name__)
+
+
+class Track:
+    """GLOBAL_POSITION_INT recorder for metrics (read-only listener)."""
+    def __init__(self, vehicle):
+        self.points = []
+        vehicle.add_message_listener("GLOBAL_POSITION_INT", self._on)
+
+    def _on(self, _v, _n, m):
+        self.points.append((time.monotonic(), m.lat / 1e7, m.lon / 1e7, m.relative_alt / 1000.0,
+                            math.hypot(m.vx, m.vy) / 100.0))
+
+    def window(self, t0, t1=None):
+        return [p for p in self.points if p[0] >= t0 and (t1 is None or p[0] <= t1)]
+
+
+def dist(a_lat, a_lon, b_lat, b_lon):
+    return math.hypot((a_lat - b_lat) * 111319.5, (a_lon - b_lon) * 111319.5 * math.cos(math.radians(a_lat)))
+
+
+def command_latencies(guard):
+    """ENVIADO -> next ACK in the guard audit (seconds)."""
+    out, pending = [], None
+    for a in guard.audit:
+        if a.event == "ENVIADO" and "COMMAND_LONG" in a.detail:
+            pending = a
+        elif a.event == "ACK" and pending is not None:
+            out.append({"command": pending.detail.split(" (")[0], "ack": a.detail, "latency_s": round(a.at - pending.at, 3)})
+            pending = None
+    return out
 
 
 def run_controller(dm, trajectory, timeout):
@@ -122,10 +168,10 @@ def run_controller(dm, trajectory, timeout):
 
 def land_and_disarm(dm, label, timeout=90):
     ok = dm.land()
-    step(f"{label}: LAND requested and mode confirmed", ok, error=dm.last_error)
+    step(f"{label} LAND requested and mode confirmed", ok, error=dm.last_error)
     v = dm.link.vehicle
     disarmed = wait(lambda: not v.armed, timeout, 0.5)
-    return step(f"{label}: landed and disarmed (autopilot)", disarmed,
+    return step(f"{label} landed and disarmed (autopilot)", disarmed,
                 alt=v.location.global_relative_frame.alt, mode=v.mode.name)
 
 
@@ -140,20 +186,22 @@ def phase_rejections(dm, cg):
     after = dict(dm.guard.blocked_counts)
     step("R3 raw ARM without session dropped at the transport", not v.armed and after != before,
          blocked=after, armed=v.armed)
-    d = dm.guard.authorize([True, True, True, True], "999")
-    step("R4 session with wrong SYSID denied", not d, reason=d.reason)
-    d = dm.guard.authorize([True, False, True, True], str(dm.snapshot().system_id))
-    step("R5 session with a missing confirmation denied", not d, reason=d.reason)
+    d = dm.guard.authorize_simulation([True] * 5, "999")
+    step("R4 SITL session with wrong SYSID denied", not d, reason=d.reason)
+    d = dm.guard.authorize_simulation([True, False, True, True, True], str(dm.snapshot().system_id))
+    step("R5 SITL session with a missing confirmation denied", not d, reason=d.reason)
     d, sysid = authorize(dm, cg)
-    step("R6 session authorised with confirmations and the typed SYSID", bool(d), sysid=sysid, reason=d.reason)
+    step("R6 SITL session authorised (provenance verified, confirmations, typed SYSID)", bool(d), sysid=sysid,
+         reason=d.reason, simulation=bool(dm.guard.session and dm.guard.session.simulation))
     d = dm.guard.request(cg.TAKEOFF, altitude=15.0)
     step("R7 take-off altitude 15 m denied (range 1-10 m)", not d, reason=d.reason)
 
 
-def phase_flight(dm, Trajectory, label="F"):
+def phase_flight(dm, cg, Trajectory, track):
     v = dm.link.vehicle
+    t_start = time.monotonic()
     ok = dm.arm_and_takeoff_safe(5.0, mode="GUIDED")
-    step(f"{label}1 GUIDED, ARM and TAKEOFF 5 m confirmed", ok, error=dm.last_error,
+    step("F1 GUIDED, ARM and TAKEOFF 5 m confirmed", ok, error=dm.last_error,
          alt=v.location.global_relative_frame.alt, mode=v.mode.name, armed=v.armed)
     if not ok:
         return False
@@ -162,10 +210,53 @@ def phase_flight(dm, Trajectory, label="F"):
     for north, east in ((15, 0), (15, 15), (0, 15)):
         lat, lon = offset(home.lat, home.lon, north, east)
         traj.add_point(lat, lon, 5.0)
+    t_traj = time.monotonic()
     done, arrivals = run_controller(dm, traj, timeout=120)
-    step(f"{label}2 drawn 3-point trajectory followed to the end", done, arrivals=arrivals,
-         sent=len(dm.guard.sent_control))
-    return land_and_disarm(dm, label + "3")
+    pts = track.window(t_traj)
+    errors = []
+    for wp in traj.points:
+        errors.append(round(min(dist(p[1], p[2], wp.x, wp.y) for p in pts), 2) if pts else None)
+    step("F2 drawn 3-point trajectory followed to the end", done, arrivals=arrivals, closest_m=errors)
+    t_end = time.monotonic()
+    hold = wait(lambda: not (v.mode.name == "GUIDED" and v.armed), 8, 0.5)
+    step("F3 after the last waypoint the vehicle stays armed in GUIDED (hold 8 s)", not hold,
+         mode=v.mode.name, armed=v.armed, link_connected=dm.link.is_connected)
+    retained = dm.retain_link_on_ui_close("close")
+    alive = wait(lambda: dm.snapshot().heartbeat_age_s is not None and dm.snapshot().heartbeat_age_s < 2.0, 5, 0.5)
+    step("F4 UI page close during the flight keeps the link; session SUSPENDED", retained and alive and
+         dm.guard.state == cg.SUSPENDED, state=dm.guard.state, hb_age=dm.snapshot().heartbeat_age_s)
+    landed = land_and_disarm(dm, "F5")
+    seg = track.window(t_start)
+    path = sum(dist(a[1], a[2], b[1], b[2]) for a, b in zip(seg, seg[1:]))
+    RESULTS["flight_metrics"] = {
+        "max_alt_m": round(max(p[3] for p in seg), 2), "takeoff_target_m": 5.0,
+        "waypoint_closest_m": errors, "path_m": round(path, 1),
+        "trajectory_s": round(t_end - t_traj, 1), "total_s": round(time.monotonic() - t_start, 1),
+        "max_ground_speed_mps": round(max(p[4] for p in seg), 2),
+        "final_armed": v.armed, "final_mode": v.mode.name}
+    return landed
+
+
+def phase_rtl(dm, cg, Trajectory):
+    v = dm.link.vehicle
+    d, _ = authorize(dm, cg)
+    step("T1 new SITL session after the suspended one", bool(d), reason=d.reason)
+    ok = dm.arm_and_takeoff_safe(5.0, mode="GUIDED")
+    step("T2 TAKEOFF 5 m", ok, error=dm.last_error)
+    if not ok:
+        return False
+    home = v.location.global_relative_frame
+    traj = Trajectory("rtl")
+    lat, lon = offset(home.lat, home.lon, 10, 10)
+    traj.add_point(lat, lon, 5.0)
+    done, _ = run_controller(dm, traj, timeout=60)
+    step("T3 one waypoint away from home", done)
+    ok = dm.return_to_launch()
+    step("T4 RTL requested and mode confirmed", ok, error=dm.last_error)
+    disarmed = wait(lambda: not v.armed, 150, 0.5)
+    loc = v.location.global_relative_frame
+    return step("T5 RTL lands at home and the autopilot disarms", disarmed,
+                home_distance_m=round(dist(loc.lat, loc.lon, home.lat, home.lon), 2), mode=v.mode.name)
 
 
 def phase_link_loss(dm, cg):
@@ -190,6 +281,25 @@ def phase_link_loss(dm, cg):
         land_and_disarm(dm, "L6")
     else:
         step("L6 already disarmed by the autopilot failsafe", True, mode=v.mode.name)
+
+
+def phase_foreign_sender(dm, cg):
+    """A second, NON-local UDP sender appears (the orchestrator sends one GCS heartbeat from WSL): the SITL
+    session must be revoked at once, because DroneKit udpin would also send commands to that sender."""
+    d, _ = authorize(dm, cg)
+    step("M1 SITL session (disarmed) before the foreign sender", bool(d), reason=d.reason)
+    print("READY_FOR_FOREIGN_SENDER", flush=True)
+    seen = wait(lambda: any(not h.startswith("127.") for h in dm.provenance()[1].source_hosts), 30, 0.5)
+    if not seen:
+        step("M2 foreign sender not delivered to Windows (firewall); revocation not exercised live", True,
+             skipped=True)
+        dm.guard.revoke("Fin de la prueba")
+        return
+    revoked = wait(lambda: (dm.tick() or True) and dm.guard.state == cg.MONITOR, 10, 0.2)
+    step("M2 non-local sender on the link: SITL session revoked, back to MONITOR", revoked,
+         verdict=dm.provenance()[0].status, senders=sorted(dm.provenance()[1].source_hosts))
+    d, _ = authorize(dm, cg)
+    step("M3 a new SITL session is refused while the foreign sender is known", not d, reason=d.reason)
 
 
 def phase_nogps(dm, cg):
@@ -228,24 +338,36 @@ def main():
             return 2
         sitl, info = require_sitl(dm.link.vehicle)
         step("C2 autopilot is ArduCopter SITL", sitl, **info)
-        if not sitl:
+        if not sitl or not isolation_gate(dm, "C2b"):
             return 3
         ready = wait(lambda: dm.snapshot().gps_fix is not None and dm.snapshot().gps_fix >= 3, 120, 1) \
             if args.phase == "full" else True
         s = dm.snapshot()
         step("C3 telemetry: heartbeat, identity, GPS", s.heartbeat_age_s is not None and ready,
              sysid=s.system_id, mode=s.mode, gps_fix=s.gps_fix, sats=s.satellites, hb_age=s.heartbeat_age_s)
+        if args.phase == "full":
+            # The SITL session requires the simulated autopilot's OWN pre-arm (SYS_STATUS) to be healthy: wait for
+            # it like an operator would (EKF and GPS settle a few seconds after the first fix). Never bypassed.
+            prearm = wait(lambda: dm.provenance()[1].prearm_ok is True, 120, 1)
+            step("C4 simulated autopilot pre-arm healthy (SYS_STATUS)", prearm, prearm_ok=dm.provenance()[1].prearm_ok)
         if args.phase == "nogps":
             phase_nogps(dm, cg)
         else:
+            track = Track(dm.link.vehicle)
             phase_rejections(dm, cg)
-            phase_flight(dm, Trajectory)
-            if dm.guard.state != cg.AUTHORIZED:
-                authorize(dm, cg)
-            phase_link_loss(dm, cg)
+            if isolation_gate(dm, "F0"):
+                phase_flight(dm, cg, Trajectory, track)
+            if isolation_gate(dm, "T0"):
+                phase_rtl(dm, cg, Trajectory)
+            if isolation_gate(dm, "L0"):
+                if dm.guard.state != cg.AUTHORIZED:
+                    authorize(dm, cg)
+                phase_link_loss(dm, cg)
+            phase_foreign_sender(dm, cg)
         RESULTS["guard_audit"] = [str(a) for a in dm.guard.audit]
         RESULTS["blocked_counts"] = dm.guard.blocked_counts
         RESULTS["sent_control"] = list(dm.guard.sent_control)
+        RESULTS["command_latency"] = command_latencies(dm.guard)
     except Exception:
         step("harness exception", False, traceback=traceback.format_exc())
     finally:

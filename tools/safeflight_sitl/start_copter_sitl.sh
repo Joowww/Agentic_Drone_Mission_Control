@@ -38,7 +38,7 @@ wait -n
 echo "a SITL process exited" >> launch.txt
 '
 # SITL and MAVProxy are children of the container's main shell (--init reaps); they live as long as the container.
-docker run -d --rm --init --name "$NAME" -v "$WS:/root/ardu_ws:ro" -e NOGPS="$NOGPS" -e HOME_LOC="$HOME_LOC" \
+docker run -d --rm --init --cpus 2 --memory 2g --name "$NAME" -v "$WS:/root/ardu_ws:ro" -e NOGPS="$NOGPS" -e HOME_LOC="$HOME_LOC" \
   --entrypoint bash "$IMAGE" -c "$LAUNCH" >/dev/null
 trap '[[ $? -ne 0 ]] && docker stop "$NAME" >/dev/null 2>&1' EXIT
 for _ in $(seq 1 30); do
