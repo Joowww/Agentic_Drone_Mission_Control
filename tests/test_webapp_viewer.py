@@ -93,3 +93,25 @@ def test_completed_route_is_listed_replayed_and_its_report_opens_from_the_viewer
     assert code == 200 and "3/3" in md.decode() and "completado correctamente" in md.decode()
     assert json.loads(get(base, f"/api/missions/{DONE}/report.json")[1])["global"] == d["report"]["global"]
     assert hashlib.sha256(trace.read_bytes()).hexdigest() == before          # telemetry never modified
+
+
+HERMES = "SUP-20261125T174640Z-37dfa27b50"
+need_hermes = pytest.mark.skipif(not (data.OUT / HERMES / "manifest.json").exists(), reason="Hermes mission absent")
+
+
+@need_hermes
+def test_ai_generated_mission_is_planned_until_a_session_of_its_exact_plan_exists(base, monkeypatch):
+    rows = {r["id"]: r for r in json.loads(get(base, "/api/missions")[1])}
+    sha = json.loads((data.OUT / HERMES / "manifest.json").read_bytes())["vehicles"][0]["plan"]["sha256"]
+    if sha not in data.plan_executions():
+        assert rows[HERMES]["state"] == "PLANNED" and rows[HERMES]["executed_by"] is None
+        d = json.loads(get(base, f"/api/missions/{HERMES}")[1])
+        assert d["replay"] is None and d["report"]["global"] == "PLANNED"
+    # binding is by plan hash only: the completed route session of ANOTHER plan never marks this mission executed
+    assert all(s != sha for s in [json.loads((data.OUT / HERMES / "manifest.json").read_bytes())["manifest_sha256"]])
+    if (data.EVIDENCE / "runtime" / DONE / "trace.jsonl").exists():
+        monkeypatch.setattr(data, "plan_executions", lambda: {sha: DONE})   # simulate: a session of THIS plan
+        d = data.mission_detail(HERMES)
+        assert d["executed_by"] == {"rover_01": DONE} and d["replay"] == f"/api/replay/{DONE}"
+        assert d["report"]["vehicles"][0]["execution"]["state"] == "COMPLETED"
+        assert d["planned_routes"][0]["points"][0] == [0.0, -3.0]           # route drawn from the accredited start

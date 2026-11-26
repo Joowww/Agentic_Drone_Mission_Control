@@ -16,6 +16,24 @@ Variables opcionales: `TFG_SUPERVISOR_OUT`, `TFG_ROVER_CONTROLLER_ROOT`, `TFG_RO
 API: `/api/missions`, `/api/missions/<id>`, `/api/missions/<id>/plan/<file>.plan`, `/api/replay/<session>`.
 Pruebas: `tests/test_webapp_viewer.py` (API real, orden temporal, solo lectura, rutas inválidas).
 
+### Reiniciar el servidor del puerto 8765 (para ver la versión más reciente)
+
+```bash
+ss -ltnp | grep 8765                     # ¿hay uno en marcha? anota el pid=NNNN
+kill NNNN                                # para el servidor antiguo (solo ese pid)
+cd /home/joelm/TFG/Agentic_Drone_Mission_Control_supervisor && PYTHONPATH=$PWD /home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python -m webapp.server --port 8765
+```
+Después recarga la página con Ctrl+F5 (el navegador puede guardar `app.js` en caché). Para usar el código de la
+rama unificada, cambia la ruta por `/home/joelm/TFG/Agentic_Drone_Mission_Control_unified`.
+
+### Misiones del supervisor y ejecución
+
+Una misión del supervisor (p. ej. la generada por Hermes, `SUP-20261125T174640Z-37dfa27b50`) aparece como
+`PLANNED` mientras ninguna sesión protegida del rover haya usado **exactamente** su `rover.plan` (mismo SHA-256 en
+el `route_contract` del START autorizado). Cuando exista esa sesión, la misión muestra su estado real, la ruta
+prevista desde el inicio acreditado, la trayectoria grabada y el informe con la ejecución. El nombre o la fecha
+nunca bastan para enlazarlas.
+
 Enlace directo a un instante: `/?mission=<id>&t=<s>&rate=<1|4|10|30>&play=1`.
 
 Verificación visual (25/11): capturas con Chrome sin interfaz en `docs/reviews/webapp_visual_2026-11-25/`

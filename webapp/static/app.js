@@ -79,8 +79,11 @@ async function openMission(id) {
   $('summary').textContent = rep.summary_es;
   $('vehicles').innerHTML = '<tr><th>Vehículo</th><th>Clase</th><th>Validación</th><th>Estado</th></tr>' + rep.vehicles.map(v =>
     `<tr><td>${v.vehicle_id}</td><td>${v.vehicle_class || '—'}</td><td>${v.validation}</td><td>${(v.execution || {}).state || v.state}</td></tr>`).join('');
+  const runs = Object.entries(d.executed_by || {});
   $('reportlinks').innerHTML = `<a href="/api/missions/${id}/report.md" target="_blank">informe (Markdown)</a> · ` +
-    `<a href="/api/missions/${id}/report.json" target="_blank">informe (JSON)</a>`;
+    `<a href="/api/missions/${id}/report.json" target="_blank">informe (JSON)</a>` +
+    (runs.length ? '<br>' + runs.map(([v, s]) => `${v} ejecutado en la sesión protegida <a href="?mission=${s}">${s.slice(0, 8)}</a>`).join('<br>')
+                 : (id.startsWith('SUP-') ? '<br><span class="muted">Sin ejecución: ninguna sesión protegida ha usado este .plan.</span>' : ''));
   $('plans').innerHTML = d.planned_routes.map(r => r.plan_file ?
     `<li><a href="/api/missions/${id}/plan/${r.plan_file}">${r.plan_file}</a> <span class="muted">${r.plan_sha256.slice(0, 12)}…</span></li>` :
     `<li>${r.vehicle_id}: plan ${String(r.plan_sha256).slice(0, 12)}…</li>`).join('');
