@@ -13,18 +13,31 @@ ENVIRONMENT=life._prelaunch_environment
 HOST_WORKERS=life._prelaunch_host_workers
 
 
+# Pre-close bytes of each session, preserved in VERSIONED evidence (scope snapshots taken by the protected close).
+# The live records under missions/generated are gitignored and change after the close, so tests never read them.
+PRECLOSE_ARCHIVES={'c9cfaef4-ed04-4b20-abda-6d218e5598b4':'evaluation/rover_prelaunch_close_2026_11_21/scope.json',
+                   'f58126f9-779f-45ff-bed1-542a8b59dcd6':'evaluation/rover_private_deployment_2026_11_22/close-scope.json'}
+
+
+def preclose_originals(owner):
+    """{repo-relative path: original bytes} from the versioned close scope of ``owner`` (checkout independent)."""
+    archive=json.loads((life.locks.PROJECT_ROOT/PRECLOSE_ARCHIVES[owner]).read_text())
+    out={}
+    for key,raw in archive['snapshot']['originals'].items():
+        rel=key[key.index('missions/generated/'):]
+        out[rel]=bytes.fromhex(raw)
+    return out
+
+
 @pytest.fixture
 def case(tmp_path,monkeypatch):
-    real=life.locks.PROJECT_ROOT/'missions/generated'
-    lease=json.loads((real/'simulation_lifecycle'/OWNER/'operation.json').read_text())
-    session=json.loads((real/'passive_rover_sessions'/(OWNER+'.json')).read_text())
-    if session['state']!='UNCONFIRMED':
-        # The actual session may already have been closed. Replay its preserved
-        # pre-close bytes instead of reading a changing operational state.
-        archive=json.loads((life.locks.PROJECT_ROOT/'evaluation/rover_prelaunch_close_2026_11_21/scope.json').read_text())
-        session=json.loads(bytes.fromhex(archive['snapshot']['originals'][str(real/'passive_rover_sessions'/(OWNER+'.json'))]))
-    reference=json.loads((real/'simulation_lifecycle'/OWNER/'rover_environment_reference.json').read_text())
-    claim=json.loads((real/'vehicle_locks/passive_scope_claims'/(lease['passive_scope_sha256']+'.json')).read_text())
+    original=preclose_originals(OWNER)
+    def record(rel):return json.loads(original['missions/generated/'+rel])
+    lease=record(f'simulation_lifecycle/{OWNER}/operation.json')
+    session=record(f'passive_rover_sessions/{OWNER}.json')
+    assert session['state']=='UNCONFIRMED'   # the archived state is the pre-close one the tests reason about
+    reference=record(f'simulation_lifecycle/{OWNER}/rover_environment_reference.json')
+    claim=record(f"vehicle_locks/passive_scope_claims/{lease['passive_scope_sha256']}.json")
     monkeypatch.setattr(life,'PASSIVE_SESSION_ROOT',tmp_path/'sessions')
     monkeypatch.setattr(life,'PASSIVE_SCOPE_CLAIM_ROOT',life.locks.LOCK_ROOT/'passive_scope_claims')
     root=life.locks.LOCK_ROOT.parent/'simulation_lifecycle'/OWNER;root.mkdir(parents=True)
@@ -32,9 +45,9 @@ def case(tmp_path,monkeypatch):
     paths={life.locks.LOCK_ROOT/'lifecycle.json':lease,root/'operation.json':lease,
            root/'rover_environment_reference.json':reference,life.PASSIVE_SESSION_ROOT/(OWNER+'.json'):session,
            life.PASSIVE_SCOPE_CLAIM_ROOT/(lease['passive_scope_sha256']+'.json'):claim,
-           life.locks.LOCK_ROOT.parent/'diagnostic_agent_session.json':json.loads((real/'diagnostic_agent_session.json').read_text())}
+           life.locks.LOCK_ROOT.parent/'diagnostic_agent_session.json':record('diagnostic_agent_session.json')}
     for path,value in paths.items():path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value))
-    (root/'backend.log').write_bytes((real/'simulation_lifecycle'/OWNER/'backend.log').read_bytes())
+    (root/'backend.log').write_bytes(original[f'missions/generated/simulation_lifecycle/{OWNER}/backend.log'])
     boot=lease['process']['boot_id']
     monkeypatch.setattr(life.locks,'process_identity',lambda pid=None:None if pid is not None else {'pid':123,'start_ticks':44,'boot_id':boot})
     monkeypatch.setattr(life,'_prelaunch_host_workers',lambda owner:[])
