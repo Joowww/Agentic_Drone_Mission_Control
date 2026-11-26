@@ -1,52 +1,48 @@
-# Estado de las pruebas de la rama unificada y bloqueos del merge (26/11/2026)
+# Estado de las pruebas de la rama unificada y bloqueos del merge (26/11/2026, segunda revisión)
 
-Rama `integration/tfg-2026-11-25` (worktree limpio `/home/joelm/TFG/Agentic_Drone_Mission_Control_unified`,
-sin archivos ignorados). Conjunto ejecutado: `tests/test_supervisor_*`, `test_webapp_viewer`, `test_multiagent_*`,
-`test_qgroundcontrol_*`, `test_rover_*` (≈ 4400 pruebas).
+Rama `integration/tfg-2026-11-25`, worktree limpio `/home/joelm/TFG/Agentic_Drone_Mission_Control_unified`
+(sin los artefactos ignorados por Git). Conjunto: `tests/test_supervisor_*`, `test_webapp_viewer`,
+`test_multiagent_*`, `test_qgroundcontrol_*`, `test_rover_*`.
 
 ## Resultado
 
-| | Antes (25/11) | Ahora |
-|---|---|---|
-| Pasan | 3544 | 3566 (+22 por los stubs corregidos) |
-| Omitidas con motivo explícito | 12 | 808 (796 por artefactos locales ausentes) |
-| Fallan / error | 212 + 634 = 846 | 28 |
-
-Supervisor, multiagente, QGC, visor web y controlador nuevo del rover: **todo pasa**.
-
-## Clasificación de los 846 fallos iniciales
-
-Método: los 846 ID se repitieron en el checkout principal (que tiene los artefactos ignorados) y, los que seguían
-fallando, en dos checkouts limpios: antes (`583637915`) y después (`c4e2622de`) del commit del controlador
-(`99a9ece10`, 25/11, que consolidó el trabajo del 19–25/11 hasta entonces sin commit).
-
-| Grupo | Nº | Causa comprobada | Tratamiento |
+| | 25/11 | 26/11 (1ª revisión) | 26/11 (ahora) |
 |---|---|---|---|
-| Necesitan artefactos locales ignorados | 796 | Leen `simulation/ros2_gazebo/results/…` (218 MB), `evaluation/operations/…` (7,5 GB) y `missions/generated/…` de las sesiones de oct–nov. Pasan en el checkout principal. | `tests/local_artifact_tests.txt` + `tests/conftest.py`: se omiten con el motivo cuando faltan; se ejecutan donde existen. No se versionan (tamaño y naturaleza de evidencia local). |
-| Stubs de compilación desfasados | 22 | `observation_receiver.cpp` usa desde `99a9ece10` `parameter_domain`, `ParameterRpc::finished` y `Node::get_service_names_and_types`; el stub de prueba no los tenía. | Corregido (`tests/fixtures/rover_receiver_protocol_native.py`); 59/59 pasan. |
-| Ya fallaban antes de `99a9ece10` | 8 | `clock_path_preparation` (2), `disposition_version_review` (1), `present_recovery` (4), `xrce_pin_revision` (1): revisiones históricas que fijan fuentes o el orden de comandos `docker` de octubre. | Sin cambio. Antiguos. |
-| Empezaron a fallar con `99a9ece10` | 7 | `coordinated_cleanup`: el cierre diagnóstico de `sim_processes.py` exige ahora descriptor **y** fence de arranque juntos; con el fence la prueba falla más adelante, en el protocolo del monitor. | **Sin resolver**: no se ha demostrado si la prueba está obsoleta o es una regresión. Ruta del lanzamiento multi-vehículo antiguo; la demo aislada del rover no la usa (cierra con `docker stop` desde `rover_demo_target`). |
-| Pruebas nuevas que dependen de estado de ejecución pasado | 13 | `partial_deployment_close` (10), `passive_stop_sources` (2), `stop_context_recovery` (1), añadidas en `99a9ece10`: leen sesiones pasivas y el arranque del contenedor de días anteriores; fallan también en el checkout principal. | **Sin resolver**: necesitan fixtures congelados en lugar del estado vivo. |
+| Pasan | 3544 | 3566 | 3607 (+1 tras corregir la prueba del watchdog) |
+| Omitidas con motivo | 12 | 808 | 796 (783 artefactos locales ignorados; 13 por entorno: Hermes real, credenciales remotas, identidad del rover, snapshot revisado) |
+| Fallan / error | 846 | 28 | 1 (revisión de fuentes; ver bloqueos) |
 
-(796 = 792 que pasan en el checkout principal + 4 que allí se omiten por diseño y aquí fallaban en el fixture.)
+## Qué se corrigió (sin rebajar garantías)
 
-## Bloqueos reales antes del merge a `main`
+| Grupo | Nº | Causa comprobada | Corrección |
+|---|---|---|---|
+| `coordinated_cleanup` | 7 | **Cambio de contrato de cierre**, no regresión: el cierre diagnóstico exige ahora descriptor **y** fence de arranque juntos; con solo el descriptor caía antes en la selección genérica de procesos del proyecto (hueco de seguridad cerrado el 25/11, también rechazado por `simulation_lifecycle`). La prueba ejercía ese camino degradado. | El fixture da a todos los procesos de la sesión el descriptor heredado, como en producción (`start_sim_backend.sh` lanza los ayudantes con `docker exec -e TFG_DIAGNOSTIC_AGENT=…`), y el fence. Las 7 aserciones originales intactas: éxito, servidor/agente tardío, proceso persistente, señal denegada, salida temprana del agente, observación perdida, padre perdido, presupuesto de 20 s, observadores nunca señalizados. 3 repeticiones sin intermitencias. +2 pruebas nuevas: sin fence no se señaliza nada; procesos de otra sesión se informan y no se tocan. |
+| Lectura de sesiones antiguas | 12 de 13 | El fixture común reconstruía registros desde `missions/generated` (ignorado, cambia al cerrar la sesión); la comprobación de arranque dependía del boot del host; el payload de START cambió de diseño (despliegue privado). | Los registros previos al cierre se leen de la evidencia **versionada** (`evaluation/rover_prelaunch_close_2026_11_21/scope.json`, `evaluation/rover_private_deployment_2026_11_22/close-scope.json`), sin crear datos nuevos; la prueba de importación se evalúa contra el checkout que produjo el log; identidad de sesión aislada en memoria para el boot; prueba del payload actualizada al contrato de despliegue privado conservando la garantía (bytes capturados). +20 pruebas de `prelaunch_close` ahora reproducibles. |
+| Stubs C++ | 22 | Ya corregido el 26/11 (1ª revisión). | — |
+| Anteriores | 7 de 8 | `present_recovery` (4): nueva relectura final del contenedor con `docker inspect` y motor Docker por socket; `clock_path_preparation` (2) y `xrce_pin_revision` (1): el conjunto de fuentes que debe cubrir una revisión incluye desde el 25/11 `parameter_contract.hpp`; las revisiones antiguas se rechazan antes, como incompletas. | Pruebas adaptadas manteniendo los rechazos y los casos de cambio. Pasan en el checkout principal; en uno limpio leen evidencia ignorada de `evaluation/operations` y `results` y se omiten con motivo. |
 
-1. **7 pruebas de `coordinated_cleanup`**: decidir si el cambio de contrato de `sim_processes.shutdown` (descriptor +
-   arranque) es intencionado y actualizar la prueba, o corregir el código. Afecta al cierre diagnóstico del
-   lanzamiento multi-vehículo (necesario para la futura simulación conjunta 2 drones + rover).
-2. **13 pruebas ligadas a estado vivo**: convertirlas en fixtures versionados pequeños o marcarlas como evidencia
-   histórica no reproducible.
-3. **8 pruebas antiguas**: revisar si siguen teniendo valor; hoy fallan en cualquier checkout.
-4. **Instalación limpia de dependencias no probada**: `requirements*.txt` + `constraints-verified.txt` cubren lo que
-   importa el código (comprobación estática; `numpy`/`cv2` solo en un benchmark opcional), pero no se ha creado un
-   entorno virtual nuevo descargando de PyPI. Hace falta tu permiso para esa descarga.
-5. **Binarios de la demo**: los ELF nativos del rover están excluidos de Git; un clon limpio debe reconstruirlos
-   (`simulation/ros2_gazebo/demo_20261124/image`) para repetir sesiones protegidas. Las pruebas no los necesitan.
+| Sincronización | 1 | `test_rover_pipe_watchdog::test_worker_alive_with_a_silent_host_trips_its_watchdog` falló una vez con la batería completa (6/6 aislada): bajo carga, el monitor del worker y el bucle principal publican ambos velocidad cero. Inocuo (dos órdenes de parada; `publish_lock` impide que un cero quede detrás de un valor no nulo). | La prueba exige el orden (0,2 y después solo ceros, al menos uno) y el HOLD, no un único cero. |
 
-## Cómo reproducirlo
+Commits (rama `integration/rover-isolated-demo`, fusionados en la unificada): `d77b6aac9`, `e2d282c3e`,
+`17c7b3ae1`, `48e0660d3`, `340161070`, `825e15a6a`, `3fe32ae74`, `c1d0fe7ee`, `fb3255448`.
+
+## Bloqueos reales del merge
+
+| Prueba | Causa | ¿Afecta al comportamiento actual? | ¿Bloquea? | Propuesta |
+|---|---|---|---|---|
+| `test_rover_passive_stop_sources.py::test_stop_proposal_preserves_all_reviewed_fixed_reader_bytes` | `simulation/ros2_gazebo/scripts/start_sim_backend.sh` cambió el 25/11 (soporte `rover_only`, exclusión pasivo/diagnóstico, ejecución pasiva) respecto a los bytes revisados el 19/11; esos bytes nunca se versionaron. | No en la demo aislada del rover (no usa este script). Sí en el lanzamiento multi-vehículo. | **Sí**: un archivo revisado cambió sin nueva revisión. | Revisión humana del diff y nuevo registro de revisión; no actualizar el hash sin ella. |
+| `test_rover_disposition_version_review.py::test_offline_candidate_changes_only_the_exact_reader_version` (solo en el checkout principal) | `tools/rover_xrce_trace/present_recovery.py` cambió el 25/11 fuera del conjunto de cambios que permite la revisión de versión. | Herramienta de recuperación antigua; no la usa la demo. | **Sí**, por el mismo motivo. | Igual: revisión y nuevo registro. |
+| Instalación limpia | No ejecutada: necesita descargar de PyPI. | — | **Sí** hasta probarla. | `deploy/clean_install/clean_install_check.sh` (clon local + venv nuevo + batería); requiere tu permiso de red. |
+
+Las pruebas que necesitan los artefactos históricos (≈ 7,7 GB, ignorados) se ejecutan en el checkout principal
+y se omiten con su motivo en uno limpio (`tests/local_artifact_tests.txt`). No se han copiado al repositorio.
+
+## Cómo repetirlo
 
 ```bash
-cd /home/joelm/TFG/Agentic_Drone_Mission_Control_unified && /home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_supervisor_*.py tests/test_webapp_viewer.py tests/test_multiagent_*.py tests/test_qgroundcontrol_*.py tests/test_rover_*.py
+cd /home/joelm/TFG/Agentic_Drone_Mission_Control_unified && /home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_supervisor_*.py tests/test_webapp_viewer.py tests/test_multiagent_*.py tests/test_qgroundcontrol_*.py tests/test_rover_*.py -rfEs
 ```
-≈ 11 min. En el checkout principal las 796 pruebas de artefactos locales se ejecutan de verdad.
+Instalación limpia (con red, entorno nuevo, no toca el `.venv` principal):
+```bash
+bash /home/joelm/TFG/Agentic_Drone_Mission_Control/deploy/clean_install/clean_install_check.sh /home/joelm/TFG/Agentic_Drone_Mission_Control integration/tfg-2026-11-25 /tmp/tfg-clean-check
+```
