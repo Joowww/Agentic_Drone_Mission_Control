@@ -115,3 +115,31 @@ def test_ai_generated_mission_is_planned_until_a_session_of_its_exact_plan_exist
         assert d["executed_by"] == {"rover_01": DONE} and d["replay"] == f"/api/replay/{DONE}"
         assert d["report"]["vehicles"][0]["execution"]["state"] == "COMPLETED"
         assert d["planned_routes"][0]["points"][0] == [0.0, -3.0]           # route drawn from the accredited start
+
+
+def test_multi_vehicle_runs_are_listed_with_their_true_state(base, tmp_path, monkeypatch):
+    from multiagent.supervisor import multi_vehicle as mv
+    from multiagent.supervisor.graph import Supervisor
+    from pathlib import Path as P
+    scenario = P(__file__).resolve().parents[1] / "multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json"
+    out = Supervisor(scenario, out_root=tmp_path).plan(
+        "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover "
+        "visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.")
+    mission = P(out["mission_dir"])
+    man = json.loads((mission / "manifest.json").read_bytes())
+    monkeypatch.setattr(data, "OUT", tmp_path)
+    monkeypatch.setattr(data, "RUNS", tmp_path / "multi_vehicle_runs")
+    for failures in ({}, {"drone_01": (1, "LINK_LOST")}):
+        ex = mv.new_execution_id()
+        ap = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], ex, "op")
+              for v in man["vehicles"]}
+        mv.run_mission(mission, mv.DeterministicSimAdapter(failures=failures), ap, execution_id=ex,
+                       out_root=tmp_path / "multi_vehicle_runs")
+    rows = [r for r in data.list_missions() if r["kind"] == "MULTI_VEHICLE_RUN"]
+    assert sorted(r["state"] for r in rows) == ["COMPLETED_SIMULATED_ADAPTERS", "FAILED"]
+    assert all(r["data_kind"] == "SIMULATED_ADAPTER" for r in rows)
+    failed = next(r for r in rows if r["state"] == "FAILED")
+    d = data.mission_detail(failed["id"])
+    assert {v["vehicle_id"]: v["state"] for v in d["report"]["vehicles"]}["rover_01"] == "BLOCKED_DEPENDENCY"
+    assert len(d["planned_routes"]) == 3 and "no es una ejecución en SITL" in d["report"]["summary_es"]
+    assert data.plan_bytes(failed["id"], "rover.plan")

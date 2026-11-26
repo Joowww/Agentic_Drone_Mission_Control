@@ -8,6 +8,7 @@
                                             [--mode ...] [--outcome V=FAILED ...] [--receipt-key FILE]
   python -m multiagent.supervisor ingest    --mission M --vehicle V --report PREFLIGHT_REPORT [--receipt-key FILE]
   python -m multiagent.supervisor status    --mission M
+  python -m multiagent.supervisor run-sim   --mission M --operator ID [--fail VEHICLE:STEP:REASON]
 
 ``execute --executor real`` never moves anything: drones get the exact protected H2 request (READY_TO_REQUEST_EXECUTION)
 for the operator to run; the rover stays BLOCKED until a .plan mission executor exists. ``ingest`` brings a real
@@ -59,6 +60,9 @@ def main(argv=None) -> int:
         i.add_argument(k, required=True)
     i.add_argument("--receipt-key")
     s = sub.add_parser("status"); s.add_argument("--mission", required=True)  # noqa: E702
+    rs = sub.add_parser("run-sim", help="all vehicles through the DETERMINISTIC simulated adapter (no simulator)")
+    rs.add_argument("--mission", required=True); rs.add_argument("--operator", required=True)  # noqa: E702
+    rs.add_argument("--fail", action="append", default=[], metavar="VEHICLE:STEP:REASON")
     args = p.parse_args(argv)
 
     if args.cmd == "registry":
@@ -112,6 +116,19 @@ def main(argv=None) -> int:
                                                receipt_key=key)
         print(json.dumps(glob, indent=2))
         return 0
+    if args.cmd == "run-sim":
+        from multiagent.supervisor import multi_vehicle as mv
+        mission = Path(args.mission)
+        man = json.loads((mission / "manifest.json").read_bytes())
+        ex = mv.new_execution_id()
+        approvals = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], ex,
+                                                 args.operator) for v in man["vehicles"]}
+        failures = {f.split(":")[0]: (int(f.split(":")[1]), f.split(":", 2)[2]) for f in args.fail}
+        out = mv.run_mission(mission, mv.DeterministicSimAdapter(failures=failures), approvals, execution_id=ex,
+                             out_root=mission.parent / "multi_vehicle_runs")
+        print(json.dumps({k: out[k] for k in ("execution_id", "mission_id", "global", "data_kind", "run_dir")} |
+                         {"vehicles": {k: v["status"] for k, v in out["vehicles"].items()}}, indent=2))
+        return 0 if out["global"] == "COMPLETED_SIMULATED_ADAPTERS" else 1
     if args.cmd == "status":
         print((mission / "results" / "global_result.json").read_text())
         return 0
