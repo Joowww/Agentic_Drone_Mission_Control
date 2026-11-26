@@ -65,6 +65,34 @@ Espera: GUIDED/ARM rechazados y el vehículo sigue desarmado.
     sesión sin enviar nada; el autopiloto hace RTL por su failsafe.
 11. Parar: `docker stop tfg-safeflight-sitl`.
 
+## Autorización SITL desde la interfaz (rama `feature/desktop-sitl-authorization`, `270841e`)
+
+El checklist normal exige comprobaciones físicas (mando RC, hélices) que no existen en SITL. La rama
+`feature/desktop-sitl-authorization` del repositorio SafeFlight (worktree `C:\Users\joelm\SafeFlightDesktop-sitl-auth`)
+añade una sesión SITL que solo se ofrece cuando el propio enlace prueba que es un simulador:
+
+- `AUTOPILOT_VERSION` con board/vendor/product/uid = 0 (un Cube Orange da su id de placa, CubePilot y su serie);
+- parámetro `SIM_SPEEDUP` (solo existe en firmware SITL);
+- **todos** los emisores UDP del puerto son locales (DroneKit en `udpin` envía los comandos a todos los emisores
+  que ha visto y no los olvida: si la Raspberry también enviara al puerto, recibiría los comandos);
+- un solo autopiloto en el enlace;
+- y el autopiloto simulado desarmado, con su pre-arm correcto (SYS_STATUS) y `FS_GCS_ENABLE` activo.
+
+Solo cambian los dos ítems físicos por ítems explícitos de simulación; la sesión queda marcada «SIMULACIÓN SITL»
+y se revoca en cuanto la procedencia deja de cumplirse (p. ej. aparece un emisor no local). El checklist y los
+bloqueos de hardware no cambian. Comprobado en vivo contra este SITL: `SITL_VERIFIED`, sin enviar ningún comando.
+Pruebas: 28 nuevas (rechazos con identidad de Cube, origen de red, emisores mixtos, dos autopilotos, sin
+SIM_SPEEDUP, armado, pre-arm, failsafe, SYSID, revocación) + las 298 existentes = 326 en verde.
+
+Abrir esa versión (con SITL arrancado):
+```powershell
+cd C:\Users\joelm\SafeFlightDesktop-sitl-auth
+C:\Users\joelm\SafeFlightDesktop-GitHub\.venv\Scripts\python.exe App_flet.py
+```
+
+Hallazgo del repositorio SafeFlight: `.gitignore` excluye `*.log`, así que `tests/desktop/fixtures/sitl/**/evidence/executor.log`
+no está versionado y 19 pruebas fallan en cualquier clon limpio de `bdaec12`.
+
 ## Hallazgo que hay que comprobar antes del dron físico
 
 Con MAVProxy en medio, MAVProxy envía sus propios HEARTBEAT al autopiloto. Si se corta solo el tramo

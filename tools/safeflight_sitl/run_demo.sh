@@ -5,8 +5,9 @@
 set -euo pipefail
 PHASE=${1:-full}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-SF=/mnt/c/Users/joelm/SafeFlightDesktop-GitHub
-PY=$SF/.venv/Scripts/python.exe
+SF=${SF:-/mnt/c/Users/joelm/SafeFlightDesktop-sitl-auth}      # branch feature/desktop-sitl-authorization
+PY=/mnt/c/Users/joelm/SafeFlightDesktop-GitHub/.venv/Scripts/python.exe   # SafeFlight venv (DroneKit)
+LIMIT_S=${LIMIT_S:-900}                                        # whole harness, then it is stopped
 OUT=$ROOT/evaluation/safeflight_sitl_$(date -u +%Y%m%dT%H%M%SZ)_$PHASE
 mkdir -p "$OUT"
 [[ "$PHASE" == nogps ]] && export NOGPS=1
@@ -15,7 +16,7 @@ trap 'docker exec tfg-safeflight-sitl bash -lc "cat /tmp/sf/sitl.log" > "$OUT/si
       docker stop tfg-safeflight-sitl >/dev/null 2>&1 || true' EXIT
 set -o pipefail
 bash "$ROOT/tools/safeflight_sitl/start_copter_sitl.sh" | tee "$OUT/sitl-start.txt"
-"$PY" -B -u "$(wslpath -w "$ROOT/tools/safeflight_sitl/harness.py")" --repo "$(wslpath -w "$SF")" \
+timeout --kill-after=10 "$LIMIT_S" "$PY" -B -u "$(wslpath -w "$ROOT/tools/safeflight_sitl/harness.py")" --repo "$(wslpath -w "$SF")" \
     --connect udpin:0.0.0.0:14561 --out "$(wslpath -w "$OUT/results.json")" --phase "$PHASE" 2>&1 | tee "$OUT/harness.log" |
 while IFS= read -r line; do
   echo "$line"
@@ -26,5 +27,11 @@ while IFS= read -r line; do
     docker exec tfg-safeflight-sitl pkill -CONT -f mavproxy.py
     echo "[orchestrator] MAVProxy resumed"
   fi
+  if [[ "$line" == READY_FOR_FOREIGN_SENDER* ]]; then
+    WIN=$(ip route | awk '/^default/{print $3; exit}')
+    echo "[orchestrator] one GCS heartbeat from WSL to $WIN:14561 (non-local sender)"
+    python3 "$ROOT/tools/safeflight_sitl/foreign_heartbeat.py" "$WIN" 14561 || true
+  fi
 done
 echo "evidence: $OUT"
+echo "stop at any time: Ctrl+C here, or: docker stop tfg-safeflight-sitl"
