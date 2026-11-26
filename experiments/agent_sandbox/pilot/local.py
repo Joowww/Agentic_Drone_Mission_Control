@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 import uuid
+from .janitor import identity,reap
 from .validator import MAX_BYTES, canonical, digest, strict_json
 
 ROOT=Path(__file__).parent
@@ -41,18 +42,25 @@ class LocalExecutor:
         self.run_root=Path(run_root).resolve();self.run_root.mkdir(parents=True,exist_ok=True,mode=0o700)
 
     def run(self,request,*,cancel=None,_test_mode="validate"):
+        if not isinstance(request,dict): request={}
         started=time.perf_counter(); identifier='local-'+uuid.uuid4().hex
         result=dict(schema="tfg.sandbox.response/1",status="TOOL_ERROR",sandbox_id=identifier,
                     authorized_for_execution=False,metrics={},errors=[],evidences=[],plan_hash=request.get('plan_hash'))
+        def finish_early(code):
+            result.update(status='REJECTED',errors=[code],duration_s=time.perf_counter()-started,cleanup_confirmed=True)
+            result['output_hash']=digest(canonical(result));return result
         timeout=request.get('timeout_s',2)
         if type(timeout) not in (int,float) or not .05<=timeout<=10:
-            result['status']='REJECTED';result['errors']=['TIME_LIMIT'];return result
-        payload=canonical(request)
-        if len(payload)>MAX_BYTES*2: result['status']='REJECTED';result['errors']=['REQUEST_TOO_LARGE'];return result
+            return finish_early('TIME_LIMIT')
+        try: payload=canonical(request)
+        except (ValueError,TypeError,RecursionError): return finish_early('REQUEST_ENCODING')
+        if len(payload)>MAX_BYTES*2: return finish_early('REQUEST_TOO_LARGE')
+        reap(self.run_root)
         proc=None; usage=None; root=None
         try:
             with tempfile.TemporaryDirectory(prefix='tfg-analysis-',dir=self.run_root) as tmp:
                 root=Path(tmp)
+                (root/'owner.json').write_bytes(canonical(dict(pid=os.getpid(),uid=os.getuid(),created=time.time(),start_ticks=identity(os.getpid()))))
                 (root/'request.json').write_bytes(payload);(root/'request.json').chmod(0o400)
                 shutil.copyfile(ROOT/'validator.py',root/'validator.py');(root/'validator.py').chmod(0o400)
                 (root/'result.json').touch(mode=0o600)

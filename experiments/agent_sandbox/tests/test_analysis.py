@@ -57,3 +57,14 @@ def test_hash_and_operations():
     r=request_for(RAW);r['operation']='EXECUTE_PHYSICAL_MISSION'
     assert analyze(r)['errors']==['OPERATION_NOT_ALLOWED']
     with pytest.raises(ValueError):request_for(b'x'*(MAX_BYTES+1))
+
+
+@pytest.mark.parametrize('edit',[
+ lambda p:p['mission']['items'][1].update(Altitude=99),
+ lambda p:p['mission']['items'][1].update(AltitudeMode='shell'),
+ lambda p:p['mission']['items'][1].update(command=22),
+ lambda p:p['mission']['items'][0]['params'].__setitem__(0,0),
+ lambda p:p['mission'].update(firmwareType=3.0)])
+def test_conflicting_display_metadata_and_rover_commands(edit):
+    p=json.loads(RAW);edit(p)
+    assert analyze(request_for(canonical(p)))['status']=='REJECTED'

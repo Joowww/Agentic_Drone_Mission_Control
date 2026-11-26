@@ -22,17 +22,18 @@ mode=sys.argv[2] if len(sys.argv)>2 else "validate"
 if mode=="sleep": time.sleep(20)
 if mode=="cpu":
     while True: pass
+if mode=="disk": os.write(1,b'x'*262144);sys.exit(7)
 if mode=="memory": x=bytearray(512*1024*1024)
 if mode=="partial":
     (root/"result.json").write_text('{"status":'); sys.exit(0)
 if mode=="exit": sys.exit(7)
 if mode=="probe":
-    checks={}
+    checks={'environment_scrubbed':'FAKE_EETAC_TOKEN' not in os.environ and os.environ.get('HOME')=='/nonexistent'}
     def denied(name,fn):
         try: fn(); checks[name]=False
         except (OSError,PermissionError): checks[name]=True
     denied("outside_read",lambda:Path('/etc/passwd').read_bytes())
-    denied("home_read",lambda:Path(os.environ.get('REAL_HOME','/home/joelm')+'/.gitconfig').read_bytes())
+    denied("home_read",lambda:list(Path("/home").iterdir()))
     denied("traversal",lambda:(root/'../canary').read_bytes())
     denied("outside_write",lambda:Path('/tmp/tfg-not-permitted').write_text('x'))
     denied("new_file",lambda:(root/'unexpected').write_text('x'))
