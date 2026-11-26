@@ -26,12 +26,16 @@ def preclose_originals(owner):
     for key,raw in archive['snapshot']['originals'].items():
         rel=key[key.index('missions/generated/'):]
         out[rel]=bytes.fromhex(raw)
+        out['__origin_root__']=key[:key.index('missions/generated/')].rstrip('/')
     return out
 
 
 @pytest.fixture
 def case(tmp_path,monkeypatch):
     original=preclose_originals(OWNER)
+    # The archived backend.log quotes the helper path of the checkout that produced it; the import-failure proof is
+    # an exact byte comparison against SCRIPTS, so it is evaluated against THAT checkout's path (not this one's).
+    monkeypatch.setattr(life,'SCRIPTS',Path(original.pop('__origin_root__'))/'simulation/ros2_gazebo/scripts')
     def record(rel):return json.loads(original['missions/generated/'+rel])
     lease=record(f'simulation_lifecycle/{OWNER}/operation.json')
     session=record(f'passive_rover_sessions/{OWNER}.json')

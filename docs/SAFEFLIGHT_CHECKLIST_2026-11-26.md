@@ -1,5 +1,7 @@
 # SafeFlight Desktop (Windows) y Android — checklist para las pruebas del 26/11/2026
 
+> Ampliado el 26/11 por `docs/SAFEFLIGHT_DESKTOP_FLIGHT_AUDIT_2026-11-26.md` (enlace Pi → MAVProxy → Desktop, flujo real y prueba en tierra detallada). Corrección: el ejecutable `dist_v0_2_rc` contiene exactamente la copia sin commit de `SafeFlightDesktop`.
+
 Revisión **de solo lectura** del código (26/11, 07:xx). No se ha ejecutado ninguna aplicación ni se ha modificado
 ningún repositorio de SafeFlight. «Compila / arranca» **no** significa «validada para controlar hardware real».
 
