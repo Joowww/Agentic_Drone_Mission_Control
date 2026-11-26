@@ -1,0 +1,115 @@
+{
+  "schema": "tfg.rover.plan-route-record/1",
+  "lifecycle_id": "f47a70d4-4dba-4522-aba0-9549ac826958",
+  "verdict": "PLAN_MISSION_COMPLETED",
+  "mission_id": "SUP-20261125T174640Z-37dfa27b50",
+  "origin": "Hermes (Qwen3-4B, Ollama) -> MCP supervisor_plan_mission -> EETAC intent (raonador.upc.edu, HTTP 200, run mcp-c8b671cff942) -> LangGraph supervisor + RoverAgent -> rover.plan",
+  "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+  "executed_as": "SEQUENTIAL_GUIDED_GOALS_NOT_AUTO_MISSION (no mission uploaded to ArduPilot)",
+  "legs": [
+    {
+      "leg": 1,
+      "status": "ARRIVED_STATIONARY_GUIDED",
+      "goal_outcome": "GOAL_REACHED",
+      "start_xy": [
+        -5.76954662629047e-16,
+        -3.0
+      ],
+      "arrival_xy": [
+        0.010549972253499655,
+        -2.3084339280607233
+      ],
+      "arrival_error_m": 0.11171839460528205,
+      "max_speed_mps": 0.09331663082603626,
+      "max_lateral_m": 0.01054997225349973
+    },
+    {
+      "leg": 2,
+      "status": "ARRIVED_STATIONARY_GUIDED",
+      "goal_outcome": "GOAL_REACHED",
+      "start_xy": [
+        0.010779828883058354,
+        -2.308410620006636
+      ],
+      "arrival_xy": [
+        0.6892357033578956,
+        -2.1993119085344235
+      ],
+      "arrival_error_m": 0.10967060037806298,
+      "max_speed_mps": 0.09451303258311357,
+      "max_lateral_m": 0.013242575732371337
+    },
+    {
+      "leg": 3,
+      "status": "STOP_OBSERVED",
+      "goal_outcome": "GOAL_REACHED",
+      "start_xy": [
+        0.6892472559723134,
+        -2.1989897544519157
+      ],
+      "arrival_xy": [
+        0.7918876953883964,
+        -1.4522141131032587
+      ],
+      "arrival_error_m": 0.053836832922103395,
+      "max_speed_mps": 0.09493040335552716,
+      "max_lateral_m": 0.0029787016377801068
+    }
+  ],
+  "final_error_m": 0.04521391715064584,
+  "path_distance_m": 2.144035641097182,
+  "path_distance_source": "supervisor read_route_execution metrics.path_m",
+  "path_note": "shorter than the planned 2.40 m because each intermediate goal is accepted within the 0.15 m arrival tolerance (WP1 0.112 m, WP2 0.110 m short)",
+  "max_speed_mps": 0.09493040335552716,
+  "stopped_dwell_s": 3.126641508002649,
+  "finalization": "DISARMED_STATIONARY_OBSERVED",
+  "independent_observer_closest_m": {
+    "WP1": 0.109,
+    "WP2": 0.111,
+    "WP3": 0.04
+  },
+  "ardupilot_log": [
+    "GUIDED",
+    "ARMED",
+    "HOLD",
+    "Throttle disarmed",
+    "DISARMED"
+  ],
+  "safety_events": [],
+  "socket_admission": "SAME_PROCESS_XRCE_AND_FDM_CANDIDATE",
+  "guid_timeout": {
+    "initial": 3.0,
+    "held": 2.0,
+    "final": 3.0,
+    "restoration_owed": false
+  },
+  "policies_restored": [
+    true,
+    false,
+    false
+  ],
+  "container": "stopped (exit 143), StartedAt 2026-11-26T06:54:26Z FinishedAt 2026-11-26T06:57:02Z",
+  "reservation": "none",
+  "supervisor_readiness": "PLAN_MISSION_COMPLETED",
+  "web": "mission SUP-20261125T174640Z-37dfa27b50 COMPLETED, executed_by f47a70d4 via plan SHA-256; replay = recorded trace.jsonl (4697 samples)",
+  "evidence_sha256": {
+    "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/control-report.json": "10e18e95ae9767b43e8b5a37438802ef8752a3552c7c57a7d8efe31d57eda049",
+    "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/guid-timeout-result.json": "ce4e2a6dff135bead290092351abe38053a9d13e0e2a1c334c331ada601afe35",
+    "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/guid-timeout-transcript.json": "b3b0eae1e5b6e6155214b540bacc2448f716d29e78b84bba5a2a43b34fc8fd70",
+    "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/pipe-worker.stderr": "7a20770d61003a410365c8863b82cf0308a79fb813c2554a136f549e57d65810",
+    "missions/generated/simulation_lifecycle/f47a70d4-4dba-4522-aba0-9549ac826958/operation.json": "9569229df017816f4e670a955a6ddeede126d9baa413663d4a3e0604900b425b",
+    "missions/generated/simulation_lifecycle/f47a70d4-4dba-4522-aba0-9549ac826958/trial-result.json": "d5454fb1f5d1c516bdf72ae3160354ab517012d78b6df888ff37f42cdefbb9f3",
+    "missions/generated/simulation_lifecycle/f47a70d4-4dba-4522-aba0-9549ac826958/motion-intent.json": "54ab0d0b28566d12ecff4f58eb996a3ee67e3ff9cfc62790c9533bfb57cf8970",
+    "/home/joelm/TFG/rover_demo_evidence/20261124/runtime/f47a70d4-4dba-4522-aba0-9549ac826958/trace.jsonl": "f15f63311360c92163f1daaedfa52f3d309c277bb3a091de97723e39fe4abe7d",
+    "/home/joelm/TFG/rover_demo_evidence/20261124/runtime/f47a70d4-4dba-4522-aba0-9549ac826958/launch.log": "1682ac0f59bf6289c7a2b2d870b64802981cddc75d3c3eb16ce96113e32ac393",
+    "evaluation/rover_plan_route_start_20261126T065054Z/result.json": "c73fc541225b5a6318c4740939dee3b372d4c53911e13ba439f2b926394f62c4",
+    "evaluation/rover_plan_route_start_20261126T065054Z/request.json": "88092e4253f775a27dea43b18e3f6b4646f994a30179ec95f926a2e9da8303c9",
+    "evaluation/rover_plan_route_start_20261126T065054Z/route.plan": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/rover.plan": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/manifest.json": "98e24a7a2046b347c7a8ac94a0420f87162d21f910d660c57de606fb437640c2",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/request.json": "1b31cdbee9d26d321ec117407a33a63750b2bb9bd16017a942c02e3f812d942c",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/report.md": "c8454da5e875faa6ae656c07c4ab43e9b815b8cbb0f19408bea218594fcaaf28",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/report.json": "e0b5e903bbaa3d4e7f12fb74c1a4ba64a8d4f4a7c9f07a4c390419cdabab9867",
+    "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/viewer-mission-end.png": "6323e788593c9921c59274d6f591c34320424eecb201106afc8b8e686d03c7c5"
+  }
+}
