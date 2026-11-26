@@ -10,6 +10,7 @@ SRC=${1:?source repository}; BRANCH=${2:?branch}; WORK=${3:?new work directory}
 [[ -e "$WORK" ]] && { echo "refusing: $WORK already exists" >&2; exit 2; }
 mkdir -p "$WORK"
 git clone --quiet --no-hardlinks --branch "$BRANCH" "$SRC" "$WORK/repo"        # local clone, no network
+git -C "$WORK/repo" show-ref --verify --quiet refs/heads/main || git -C "$WORK/repo" branch --quiet main origin/main  # as a default clone
 python3 -m venv "$WORK/repo/.venv"           # project convention: tests and backend scripts use <repo>/.venv
 "$WORK/repo/.venv/bin/python" -m pip install --quiet --upgrade pip
 "$WORK/repo/.venv/bin/python" -m pip install --quiet -r "$WORK/repo/requirements-dev.txt" -c "$WORK/repo/constraints-verified.txt"
