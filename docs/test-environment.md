@@ -46,3 +46,19 @@ Instalación limpia (con red, entorno nuevo, no toca el `.venv` principal):
 ```bash
 bash /home/joelm/TFG/Agentic_Drone_Mission_Control/deploy/clean_install/clean_install_check.sh /home/joelm/TFG/Agentic_Drone_Mission_Control integration/tfg-2026-11-25 /tmp/tfg-clean-check
 ```
+
+## Resultado definitivo (26/11, tarde) — instalación limpia
+
+Clon local de `integration/tfg-2026-11-25` (`231391bd4`), venv nuevo desde PyPI (`requirements-dev.txt` +
+`constraints-verified.txt`): **3609 pasan, 0 fallan, 796 omitidas**. Los dos bloqueos de revisión
+(`start_sim_backend.sh`, `present_recovery.py`) quedan cerrados con la cadena de revisión registrada
+(`docs/reviews/source-revisions-2026-11-26.md`).
+
+| Omitidas | Motivo | Dónde se ejecutan |
+|---|---|---|
+| 784 | Necesitan artefactos históricos ignorados por Git (`simulation/ros2_gazebo/results/…`, `evaluation/operations/…`, `missions/generated/…`, ≈ 7,7 GB) — lista `tests/local_artifact_tests.txt` | Checkout principal |
+| 5 | `test_rover_identity_facts.py`: la prueba de identidad del rover del 26/10 no está en el repositorio | Checkout principal |
+| 3 | `test_supervisor_providers.py`: inferencia remota real (EETAC/AIDA) solo con credenciales y `TFG_REMOTE_PROVIDER_TESTS=1` | Con autorización explícita |
+| 2 | `test_multiagent_rover_integration_v2.py`: el ledger existe solo en el snapshot revisado | Snapshot revisado |
+| 1 | `test_supervisor_hermes.py`: sesión real de Hermes con `TFG_RUN_HERMES_SESSION=1` y el modelo local | Con Ollama en marcha |
+| 1 | `test_rover_passive_odometry_fields.py`: conjunto de parámetros vacío (no hay journal local) | Checkout principal |
