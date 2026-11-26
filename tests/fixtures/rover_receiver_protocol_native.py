@@ -45,8 +45,10 @@ public:
   if(const char*d=std::getenv("TFG_SYNTHETIC_RPC_DELAY_MS"))std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(d)));
   emit_("rpc_reply","\"fixture\":\"SYNTHETIC_NO_DDS\"");
  }
+ bool finished() const noexcept {return done_;}
  void close(){}
 };
+inline unsigned parameter_domain(unsigned domain){return domain;}   // real rule: tools/rover_identity_probe/parameter_contract.hpp
 }
 '''
 EXTRA_STUB = r'''
@@ -105,7 +107,7 @@ def build(root, *, source_root, session_stub=SESSION_STUB):
     for name,data in [('session_context.hpp',session_stub),('parameter_rpc.hpp',RPC_STUB)]:
         (snapshot/'tools/rover_identity_probe'/name).write_text(data)
     stub=STUB.replace('bool armed=false;', 'bool armed=false; bool flying=false,external_control=false; int mode=0; std::vector<unsigned char> failsafe;')
-    stub=stub.replace('struct Node {','struct NodeOptions;\nstruct Node {\n Node(const char*, const NodeOptions&) {}\n struct Base {struct Context{unsigned get_domain_id()const{return 0;}};std::shared_ptr<Context> get_context(){return std::make_shared<Context>();}};\n std::shared_ptr<Base>get_node_base_interface(){return std::make_shared<Base>();}')
+    stub=stub.replace('struct Node {','struct NodeOptions;\nstruct Node {\n Node(const char*, const NodeOptions&) {}\n struct Base {struct Context{unsigned get_domain_id()const{return 0;}};std::shared_ptr<Context> get_context(){return std::make_shared<Context>();}};\n std::shared_ptr<Base>get_node_base_interface(){return std::make_shared<Base>();}\n std::map<std::string,std::vector<std::string>> get_service_names_and_types(){return {};}')
     stub='#include <fstream>\n#include <map>\n#include <atomic>\n#include <chrono>\n#include <thread>\n#include <cstdlib>\n#include <poll.h>\n#include <unistd.h>\n'+stub+EXTRA_STUB
     includes=root/'include';includes.mkdir()
     (includes/'synthetic.hpp').write_text(stub)
