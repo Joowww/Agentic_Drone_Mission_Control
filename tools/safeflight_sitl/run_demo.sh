@@ -10,10 +10,11 @@ PY=$SF/.venv/Scripts/python.exe
 OUT=$ROOT/evaluation/safeflight_sitl_$(date -u +%Y%m%dT%H%M%SZ)_$PHASE
 mkdir -p "$OUT"
 [[ "$PHASE" == nogps ]] && export NOGPS=1
-bash "$ROOT/tools/safeflight_sitl/start_copter_sitl.sh" | tee "$OUT/sitl-start.txt"
 trap 'docker exec tfg-safeflight-sitl bash -lc "cat /tmp/sf/sitl.log" > "$OUT/sitl.log" 2>/dev/null || true;
       docker exec tfg-safeflight-sitl bash -lc "cat /tmp/sf/mavproxy.log" > "$OUT/mavproxy.log" 2>/dev/null || true;
       docker stop tfg-safeflight-sitl >/dev/null 2>&1 || true' EXIT
+set -o pipefail
+bash "$ROOT/tools/safeflight_sitl/start_copter_sitl.sh" | tee "$OUT/sitl-start.txt"
 "$PY" -B -u "$(wslpath -w "$ROOT/tools/safeflight_sitl/harness.py")" --repo "$(wslpath -w "$SF")" \
     --connect udpin:0.0.0.0:14561 --out "$(wslpath -w "$OUT/results.json")" --phase "$PHASE" 2>&1 | tee "$OUT/harness.log" |
 while IFS= read -r line; do

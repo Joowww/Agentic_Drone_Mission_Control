@@ -85,6 +85,11 @@ Bloqueos de comunicación posibles:
 No existe en disco ninguna evidencia (log, captura, tlog) de un vuelo ni de un despegue en SITL hecho con
 SafeFlight Desktop. La única referencia es que «se usaba antes».
 
+> **Actualización 26/11 19:08 UTC:** la versión B se ha ejercitado contra ArduCopter SITL (sin interfaz, mismo
+> código de vuelo): conexión, rechazos, GUIDED/ARM/TAKEOFF, trayectoria dibujada, LAND, pérdida de enlace y
+> rechazo sin GPS, todo PASS (`docs/SAFEFLIGHT_SITL_DEMO.md`). La columna «Validada en SITL» de la tabla anterior
+> pasa a **Sí (B, sin interfaz)** para esas filas; A/C siguen sin probar en SITL; nada validado físicamente.
+
 ## 5. Respuesta directa
 
 **¿Con los comandos de la Pi y MAVProxy, abriendo SafeFlight Desktop, debería poder dibujar una trayectoria y
