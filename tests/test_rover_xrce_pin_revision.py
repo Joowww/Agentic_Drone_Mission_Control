@@ -63,6 +63,10 @@ def test_revised_reader_still_blocks_selection_and_executes_nothing():
                                socket_helper_review=PREP / 'socket-helper-review.json')
     assert result['selection_files_valid'] is False and result['executed'] is False
     expected = 'Host lifecycle helper review' if _prepared_reader_sources_match() else 'source differs'
+    # A review written before 25/11 lacks parameter_contract.hpp and is refused as incomplete first (stricter).
+    revised = json.loads((REV / 'preparation/reader.prepared.json').read_text())['source_hashes']
+    if 'tools/rover_identity_probe/parameter_contract.hpp' not in revised:
+        expected = 'Incomplete receiver/source review'
     assert expected in result['reason']
 
 
