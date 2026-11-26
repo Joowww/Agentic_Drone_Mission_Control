@@ -102,8 +102,9 @@ def analyze(request):
             return reject("MISSION_SCHEMA")
         if not {"version","items","plannedHomePosition","vehicleType","firmwareType","cruiseSpeed","hoverSpeed"} <= set(m):
             return reject("MISSION_REQUIRED_FIELDS")
-        if type(m["version"]) is not int or m["version"]!=2 or type(m["vehicleType"]) is not int or m["vehicleType"] not in (2,10) or m["firmwareType"]!=3:
+        if type(m["version"]) is not int or m["version"]!=2 or type(m["vehicleType"]) is not int or m["vehicleType"] not in (2,10) or type(m["firmwareType"]) is not int or m["firmwareType"]!=3:
             return reject("MISSION_PROFILE_UNSUPPORTED")
+        if "globalPlanAltitudeMode" in m and m["globalPlanAltitudeMode"]!=1: return reject("ALTITUDE_MODE_UNSUPPORTED")
         for speed in (m["cruiseSpeed"],m["hoverSpeed"]):
             if not number(speed) or not 0<speed<=c.get("max_speed_mps",2): return reject("SPEED_EXCESSIVE_OR_INVALID")
         home=m["plannedHomePosition"]
@@ -128,7 +129,10 @@ def analyze(request):
                 return reject("PARAMETERS_INVALID")
             for key in ("Altitude","AMSLAltAboveTerrain"):
                 if item.get(key) is not None and not number(item[key]): return reject("ALTITUDE_INVALID")
+            if "AltitudeMode" in item and (type(item["AltitudeMode"]) is not int or item["AltitudeMode"]!=1): return reject("ALTITUDE_MODE_UNSUPPORTED")
+            if m["vehicleType"]==10 and item["command"] in (21,22): return reject("ROVER_COMMAND_UNSUPPORTED")
             if item["command"]==178:
+                if params[0] not in (0,1) or (m["vehicleType"]==10 and params[0]!=1): return reject("SPEED_TYPE_UNSUPPORTED")
                 if item["frame"]!=2 or not 0<params[1]<=c.get("max_speed_mps",2): return reject("SPEED_EXCESSIVE_OR_INVALID")
             elif item["command"] in (16,21,22):
                 if item["frame"]!=3: return reject("RELATIVE_ALTITUDE_REQUIRED")
@@ -136,6 +140,7 @@ def analyze(request):
                 if not (-90<=lat<=90 and -180<=lon<=180): return reject("COORDINATES_INVALID")
                 if not (box[0]<=lat<=box[2] and box[1]<=lon<=box[3]): return reject("OUTSIDE_BOUNDS")
                 if not 0<=alt<=c.get("max_altitude_m",120): return reject("ALTITUDE_LIMIT")
+                if "Altitude" in item and item["Altitude"]!=alt: return reject("ALTITUDE_REPRESENTATION_MISMATCH")
                 if m["vehicleType"]==10 and alt!=0: return reject("ROVER_ALTITUDE")
                 result["waypoints"].append({"lat":lat,"lon":lon,"alt_m":alt,"item_id":item["doJumpId"]})
         # Conservative segment AABB intersection: may over-reject, never certifies an exclusion crossing safe.

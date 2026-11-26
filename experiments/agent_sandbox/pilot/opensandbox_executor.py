@@ -4,6 +4,7 @@ Offline tests exercise SDK models and protocol doubles, NOT runtime isolation or
 No fallback to local execution under an OpenSandbox label.
 """
 import asyncio
+import base64
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -59,7 +60,7 @@ class OpenSandboxExecutor:
                     metadata={'experiment':'tfg-agent-sandbox','physical_execution':'forbidden'},
                     network_policy=NetworkPolicy(default_action='deny',egress=[]),secure_access=True,
                     connection_config=ConnectionConfig(domain=urlsplit(self.deployment.endpoint).netloc,protocol='http',
-                        api_key=self.api_key,disable_metrics=True,enable_tracing=False,request_timeout=timedelta(seconds=10)))
+                        api_key=self.api_key,disable_metrics=True,enable_tracing=False,use_server_proxy=True,request_timeout=timedelta(seconds=10)))
                 result['sandbox_id']=sandbox.id
                 result['metrics']['initialization_s']=time.perf_counter()-t
                 root=Path(__file__).parent; target='/tmp/tfg-analysis/'
@@ -74,16 +75,19 @@ class OpenSandboxExecutor:
                     opts=RunCommandOpts(timeout=timedelta(seconds=timeout),uid=65534,gid=65534,working_directory=target,
                                         envs={'HOME':'/nonexistent','LANG':'C.UTF-8'}))
                 result['runtime_executed']=self.factory is None
-                result['metrics']['validation_s']=time.perf_counter()-t
+                result['metrics']['command_rpc_s']=time.perf_counter()-t
                 if execution.error or execution.exit_code!=0:
                     result.update(status='TOOL_ERROR',errors=['REMOTE_WORKER_FAILED']);return result
                 from .validator import strict_json
                 # Worker file size is bounded by RLIMIT_FSIZE; request still limits transfer to <=128 KiB.
                 raw=await sandbox.files.read_bytes(target+'result.json',limit=131072)
                 output=strict_json(raw)
-                if output.get('plan_hash')!=request['plan_hash'] or output.get('status') not in ('VALIDATED','REJECTED') or output.get('authorized_for_execution') is not False:
+                if (output.get('plan_hash') is not None and output.get('plan_hash')!=digest(base64.b64decode(request['input_b64']))) or output.get('status') not in ('VALIDATED','REJECTED') or output.get('authorized_for_execution') is not False or (output.get('status')=='VALIDATED' and output.get('plan_hash')!=request['plan_hash']):
                     result.update(status='TOOL_ERROR',errors=['REMOTE_OUTPUT_HASH_OR_SCHEMA']);return result
                 result.update(status=output['status'],errors=output['errors'],analysis=output)
+                result['metrics']['validation_s']=output.get('worker_validation_s')
+                result['metrics']['initialization_scope']='remote sandbox readiness; not local worker startup'
+                result['evidences']=[{'kind':'ANALYSIS_JSON','sha256':digest(canonical(output))},{'kind':'DEPLOYMENT_REFERENCE_NOT_ATTESTATION','sha256':self.deployment.isolation_evidence_sha256}]
                 try:
                     result['metrics']['runtime_metrics']= (await sandbox.get_metrics()).model_dump(mode='json')
                 except Exception: result['metrics']['runtime_metrics']=None
@@ -105,7 +109,7 @@ class OpenSandboxExecutor:
                     result.update(status='TOOL_ERROR',cleanup_confirmed=False)
                     result['errors'].append('CLEANUP_NOT_CONFIRMED_TTL_REQUIRED')
                 finally:
-                    try: await sandbox.close()
+                    try: await asyncio.wait_for(sandbox.close(),timeout=5)
                     except Exception: pass
             result['duration_s']=time.perf_counter()-start
             result['output_hash']=digest(canonical(result))
