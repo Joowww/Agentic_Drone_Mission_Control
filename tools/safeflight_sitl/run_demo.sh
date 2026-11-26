@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Automated SafeFlight Desktop 0.3.0 run against ArduCopter SITL (SIMULATION ONLY). Close the SafeFlight GUI first
+# or keep it: the harness uses UDP 14561, the GUI 14560.
+#   tools/safeflight_sitl/run_demo.sh [full|nogps]
+set -euo pipefail
+PHASE=${1:-full}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+SF=/mnt/c/Users/joelm/SafeFlightDesktop-GitHub
+PY=$SF/.venv/Scripts/python.exe
+OUT=$ROOT/evaluation/safeflight_sitl_$(date -u +%Y%m%dT%H%M%SZ)_$PHASE
+mkdir -p "$OUT"
+[[ "$PHASE" == nogps ]] && export NOGPS=1
+bash "$ROOT/tools/safeflight_sitl/start_copter_sitl.sh" | tee "$OUT/sitl-start.txt"
+trap 'docker exec tfg-safeflight-sitl bash -lc "cat /tmp/sf/sitl.log" > "$OUT/sitl.log" 2>/dev/null || true;
+      docker exec tfg-safeflight-sitl bash -lc "cat /tmp/sf/mavproxy.log" > "$OUT/mavproxy.log" 2>/dev/null || true;
+      docker stop tfg-safeflight-sitl >/dev/null 2>&1 || true' EXIT
+"$PY" -B -u "$(wslpath -w "$ROOT/tools/safeflight_sitl/harness.py")" --repo "$(wslpath -w "$SF")" \
+    --connect udpin:0.0.0.0:14561 --out "$(wslpath -w "$OUT/results.json")" --phase "$PHASE" 2>&1 | tee "$OUT/harness.log" |
+while IFS= read -r line; do
+  echo "$line"
+  if [[ "$line" == READY_FOR_LINK_LOSS* ]]; then
+    echo "[orchestrator] pausing MAVProxy 25 s (link loss in both directions)"
+    docker exec tfg-safeflight-sitl pkill -STOP -f mavproxy.py
+    sleep 25
+    docker exec tfg-safeflight-sitl pkill -CONT -f mavproxy.py
+    echo "[orchestrator] MAVProxy resumed"
+  fi
+done
+echo "evidence: $OUT"
