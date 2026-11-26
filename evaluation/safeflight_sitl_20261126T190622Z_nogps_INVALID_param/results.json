@@ -1,0 +1,82 @@
+{
+  "schema": "tfg.safeflight-sitl-harness/1",
+  "simulation_only": true,
+  "steps": [
+    {
+      "step": "C1 MAVLink connection (udpin) and filter installed",
+      "ok": true,
+      "t": 1.7
+    },
+    {
+      "step": "C2 autopilot is ArduCopter SITL",
+      "ok": true,
+      "t": 2.7,
+      "SIM_SPEEDUP": 1.0,
+      "version": "APM:Copter-4.8.0-dev0"
+    },
+    {
+      "step": "C3 telemetry: heartbeat, identity, GPS",
+      "ok": true,
+      "t": 2.7,
+      "sysid": 1,
+      "mode": "STABILIZE",
+      "gps_fix": 0,
+      "sats": 0,
+      "hb_age": 0.10999999998603016
+    },
+    {
+      "step": "N1 session authorised (no GPS SITL)",
+      "ok": true,
+      "t": 2.7,
+      "reason": "Sesi\u00f3n de control autorizada"
+    },
+    {
+      "step": "N2 GUIDED/ARM/TAKEOFF refused without GPS",
+      "ok": false,
+      "t": 47.73,
+      "error": ""
+    },
+    {
+      "step": "N3 vehicle stayed disarmed",
+      "ok": false,
+      "t": 50.73,
+      "armed": true,
+      "mode": "GUIDED"
+    }
+  ],
+  "started_at": 1795719988.5670989,
+  "repo": "C:\\Users\\joelm\\SafeFlightDesktop-GitHub",
+  "connect": "udpin:0.0.0.0:14561",
+  "phase": "nogps",
+  "safeflight_commit": "bdaec12d76740024aa1132e21fea17d3c25e8025",
+  "safeflight_models_dirty": false,
+  "guard_audit": [
+    "AuditEntry(at=212354.265, event='FILTRO INSTALADO', detail='Comandos de control bloqueados salvo permiso expl\u00edcito')",
+    "AuditEntry(at=212355.187, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212355.265, event='SESI\u00d3N AUTORIZADA', detail='SYSID 1 COMPID 1 tipo 2 durante 20 min')",
+    "AuditEntry(at=212355.265, event='AUTORIZADO', detail='MODE:GUIDED')",
+    "AuditEntry(at=212355.265, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+    "AuditEntry(at=212355.265, event='ACK', detail='comando 176: ACEPTADO')",
+    "AuditEntry(at=212357.218, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212359.234, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212361.234, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212363.25, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212365.265, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212367.265, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212369.25, event='ACK', detail='comando 410: FALLIDO')",
+    "AuditEntry(at=212393.031, event='AUTORIZADO', detail='ARM')",
+    "AuditEntry(at=212393.031, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+    "AuditEntry(at=212393.046, event='ACK', detail='comando 400: ACEPTADO')",
+    "AuditEntry(at=212393.281, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+    "AuditEntry(at=212393.281, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+    "AuditEntry(at=212393.296, event='ACK', detail='comando 22: ACEPTADO')"
+  ],
+  "blocked_counts": {},
+  "sent_control": [
+    "COMMAND_LONG",
+    "COMMAND_LONG",
+    "COMMAND_LONG"
+  ],
+  "finished_at": 1795720039.3015513,
+  "all_passed": false
+}

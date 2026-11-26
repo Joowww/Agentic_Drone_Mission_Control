@@ -73,8 +73,24 @@ estación de tierra **no salta**. La prueba L de arriba congela MAVProxy entero 
 caso real hay que decidir y probar: MAVProxy sin heartbeat propio (`set heartbeat 0` en su consola) o confiar en
 el failsafe de RC del piloto.
 
-## Estado
+## Resultado (26/11/2026, 19:04–19:08 UTC) — SOLO SIMULACIÓN
 
-Preparado y comprobado sin conexión: el harness carga el código real de SafeFlight 0.3.0 (`bdaec12`) con sus
-parches, arranca en MONITOR y rechaza sesiones sin vehículo, sin escribir nada en ese repositorio. **No ejecutado
-contra SITL** todavía: Docker Desktop no estaba en marcha.
+SafeFlight Desktop GitHub `bdaec12` (código de vuelo real, sin interfaz) contra ArduCopter SITL 4.8.0-dev por
+MAVProxy y UDP 14561:
+
+| Prueba | Resultado |
+|---|---|
+| C1–C3 conexión, SITL verificado, telemetría (GPS fix 6, 10 satélites) | PASS |
+| R1–R7 rechazos (sin sesión; ARM directo descartado en el transporte; SYSID incorrecto; confirmación ausente; despegue 15 m) | PASS (7/7) |
+| F1 GUIDED → ARM → TAKEOFF 5 m | PASS (4,88 m) |
+| F2 trayectoria dibujada de 3 puntos | PASS: llegadas a 52,2 s, 56,7 s y 61,4 s; 31 órdenes de posición autorizadas |
+| F3 LAND y desarmado por el autopiloto | PASS |
+| L1–L6 pérdida de enlace (MAVProxy congelado 25 s) | PASS: sesión SUSPENDED, 0 órdenes de la app durante el corte, el autopiloto pasó solo a RTL (failsafe GCS), órdenes normales bloqueadas, LAND del piloto y desarmado |
+| N1–N3 sin GPS (`SIM_GPS1_ENABLE=0`) | PASS: espera de 60 s, rechazo «no está listo para armar», sigue desarmado |
+
+Evidencia: `evaluation/safeflight_sitl_20261126T190416Z_full/` y `evaluation/safeflight_sitl_20261126T190749Z_nogps/`
+(`results.json` con la auditoría del guard, `harness.log`, `sitl.log`, `mavproxy.log`). El intento
+`…190622Z_nogps_INVALID_param` usó un parámetro inexistente y queda marcado como inválido.
+
+Limitaciones: la interfaz gráfica no se ha ejercitado (la parte B del procedimiento es manual); la física es la
+interna de SITL, no Gazebo; nada de esto valida el Cube Orange ni el vuelo físico.

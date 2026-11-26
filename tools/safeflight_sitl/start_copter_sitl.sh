@@ -21,27 +21,31 @@ if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then echo "$NAME alrea
 WS=${ARDU_WS:-$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/root/ardu_ws"}}{{.Source}}{{end}}{{end}}' tfg-ardupilot-gazebo)}
 [[ -d "$WS" ]] || { echo "ArduPilot workspace not found ($WS)" >&2; exit 2; }
 # The ArduPilot build is the host workspace bound into tfg-ardupilot-gazebo; it is mounted READ-ONLY here.
-docker run -d --rm --name "$NAME" --add-host host.docker.internal:host-gateway -v "$WS:/root/ardu_ws:ro" \
-  --entrypoint sleep "$IMAGE" infinity >/dev/null
-trap '[[ $? -ne 0 ]] && docker stop "$NAME" >/dev/null 2>&1' EXIT
-docker exec -e NOGPS="$NOGPS" -e HOME_LOC="$HOME_LOC" "$NAME" bash -lc '
+LAUNCH='
 set -e
-BIN=/root/ardu_ws/src/ardupilot/build/sitl/bin/arducopter; [ -x "$BIN" ] || BIN=$(find / -xdev -type f -name arducopter -perm -u+x 2>/dev/null | head -1)
-PARM=/root/ardu_ws/src/ardupilot/Tools/autotest/default_params/copter.parm; [ -f "$PARM" ] || PARM=$(find / -xdev -type f -path "*autotest/default_params/copter.parm" 2>/dev/null | head -1)
-MAVPROXY=$(command -v mavproxy.py || find / -xdev -type f -name mavproxy.py 2>/dev/null | head -1)
-[ -n "$BIN" ] && [ -n "$PARM" ] && [ -n "$MAVPROXY" ] || { echo "missing: arducopter=$BIN copter.parm=$PARM mavproxy=$MAVPROXY" >&2; exit 3; }
+BIN=/root/ardu_ws/src/ardupilot/build/sitl/bin/arducopter
+PARM=/root/ardu_ws/src/ardupilot/Tools/autotest/default_params/copter.parm
+MAVPROXY=$(command -v mavproxy.py || echo /usr/local/bin/mavproxy.py)
+[ -x "$BIN" ] && [ -f "$PARM" ] && [ -x "$MAVPROXY" ] || { echo "missing: arducopter=$BIN copter.parm=$PARM mavproxy=$MAVPROXY"; exit 3; }
 mkdir -p /tmp/sf && cd /tmp/sf
-cat > sf.parm <<P
-FS_GCS_ENABLE 1
-WPNAV_SPEED 300
-SIM_GPS_DISABLE $NOGPS
-P
-nohup "$BIN" -w --model + --speedup 1 --defaults "$PARM",/tmp/sf/sf.parm --home "$HOME_LOC" -I0 > sitl.log 2>&1 &
+printf "FS_GCS_ENABLE 1\nWPNAV_SPEED 300\nSIM_GPS1_ENABLE %s\n" "$((1 - NOGPS))" > sf.parm   # ArduPilot 4.8: SIM_GPS1_ENABLE
+echo "arducopter=$BIN params=$PARM+sf.parm (FS_GCS_ENABLE=1 RTL, WPNAV_SPEED=3 m/s, SIM_GPS1_ENABLE=$((1 - NOGPS))) mavproxy=$MAVPROXY" > launch.txt
+"$BIN" -w --model + --speedup 1 --defaults "$PARM",/tmp/sf/sf.parm --home "$HOME_LOC" -I0 > sitl.log 2>&1 &
 sleep 3
-nohup "$MAVPROXY" --master tcp:127.0.0.1:5760 --out udpout:host.docker.internal:14560 --out udpout:host.docker.internal:14561 \
+"$MAVPROXY" --master tcp:127.0.0.1:5760 --out udpout:host.docker.internal:14560 --out udpout:host.docker.internal:14561 \
   --daemon --non-interactive --state-basedir /tmp/sf > mavproxy.log 2>&1 &
-sleep 2
-echo "arducopter=$BIN"; echo "params=$PARM + /tmp/sf/sf.parm (FS_GCS_ENABLE=1 RTL, WPNAV_SPEED=3 m/s, SIM_GPS_DISABLE=$NOGPS)"; echo "mavproxy=$MAVPROXY"
-pgrep -af "arducopter|mavproxy" | head -4
+wait -n
+echo "a SITL process exited" >> launch.txt
 '
+# SITL and MAVProxy are children of the container's main shell (--init reaps); they live as long as the container.
+docker run -d --rm --init --name "$NAME" -v "$WS:/root/ardu_ws:ro" -e NOGPS="$NOGPS" -e HOME_LOC="$HOME_LOC" \
+  --entrypoint bash "$IMAGE" -c "$LAUNCH" >/dev/null
+trap '[[ $? -ne 0 ]] && docker stop "$NAME" >/dev/null 2>&1' EXIT
+for _ in $(seq 1 30); do
+  docker exec "$NAME" bash -c 'grep -q "Detected vehicle" /tmp/sf/mavproxy.log 2>/dev/null' && break
+  docker ps --format '{{.Names}}' | grep -qx "$NAME" || { echo "SITL container exited" >&2; exit 3; }
+  sleep 2
+done
+docker exec "$NAME" bash -c 'cat /tmp/sf/launch.txt; grep -m1 "Detected vehicle" /tmp/sf/mavproxy.log && pgrep -ax arducopter >/dev/null && echo "arducopter running"' \
+  || { echo "SITL/MAVProxy not ready" >&2; exit 3; }
 echo "SITL up in $NAME (image $IMAGE). MAVLink -> Windows UDP 14560 (SafeFlight GUI) and 14561 (harness)."
