@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tfg:experimental:plan-analysis-response:1",
+  "type": "object",
+  "required": [
+    "schema",
+    "status",
+    "sandbox_id",
+    "authorized_for_execution",
+    "plan_hash",
+    "metrics",
+    "errors",
+    "evidences",
+    "duration_s",
+    "output_hash",
+    "cleanup_confirmed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tfg.sandbox.response/1"
+    },
+    "status": {
+      "enum": [
+        "VALIDATED",
+        "REJECTED",
+        "TOOL_ERROR",
+        "TIMEOUT",
+        "SANDBOX_UNAVAILABLE"
+      ]
+    },
+    "authorized_for_execution": {
+      "const": false
+    },
+    "sandbox_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "plan_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidences": {
+      "type": "array"
+    },
+    "duration_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "output_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cleanup_confirmed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  }
+}

@@ -96,6 +96,7 @@ class LocalExecutor:
                                 result['errors']=['OUTPUT_SCHEMA']
                             else:
                                 result['status']=output['status'];result['analysis']=output;result['errors']=output['errors']
+                                result['evidences']=[{'kind':'ANALYSIS_JSON','sha256':digest(canonical(output))}, {'kind':'KERNEL_POLICY','sha256':digest(canonical(output['isolation']))}]
                                 result['metrics']['initialization_s']=output['worker_ready_monotonic_s']-init
                                 result['metrics']['validation_s']=output['worker_validation_s']
                         except (ValueError,UnicodeError,AttributeError): result['errors']=['PARTIAL_OR_INVALID_OUTPUT']

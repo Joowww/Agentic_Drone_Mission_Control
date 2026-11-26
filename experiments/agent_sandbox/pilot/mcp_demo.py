@@ -18,8 +18,8 @@ def call(arguments,run_root):
 
 def serve(run_root):
     # Optional existing MCP dependency; never imports or modifies the production supervisor.
-    from mcp.server.fastmcp import FastMCP
-    server=FastMCP('experimental-plan-analysis')
+    from mcp.server.mcpserver import MCPServer
+    server=MCPServer('experimental-plan-analysis')
     @server.tool(name=TOOL['name'])
     def analyze_qgc_plan(mission_id:str,plan_hash:str,operation:str,constraints:dict,timeout_s:float,input_b64:str)->dict:
         return call(dict(mission_id=mission_id,plan_hash=plan_hash,operation=operation,constraints=constraints,

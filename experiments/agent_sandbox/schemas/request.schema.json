@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": [
+    "mission_id",
+    "plan_hash",
+    "operation",
+    "constraints",
+    "timeout_s",
+    "input_b64"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "mission_id": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "plan_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operation": {
+      "const": "ANALYZE_QGC_PLAN"
+    },
+    "constraints": {
+      "type": "object"
+    },
+    "timeout_s": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 10
+    },
+    "input_b64": {
+      "type": "string",
+      "maxLength": 349528
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tfg:experimental:plan-analysis-request:1"
+}

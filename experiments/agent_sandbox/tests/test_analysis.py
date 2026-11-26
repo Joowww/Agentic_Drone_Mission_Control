@@ -68,3 +68,12 @@ def test_hash_and_operations():
 def test_conflicting_display_metadata_and_rover_commands(edit):
     p=json.loads(RAW);edit(p)
     assert analyze(request_for(canonical(p)))['status']=='REJECTED'
+
+
+def test_machine_readable_contract_and_actual_response(tmp_path):
+    import jsonschema
+    from experiments.agent_sandbox.pilot.local import LocalExecutor
+    request=request_for(RAW)
+    jsonschema.validate(request,json.loads((BASE/'schemas/request.schema.json').read_text()))
+    response=LocalExecutor(tmp_path/'runs').run(request)
+    jsonschema.validate(response,json.loads((BASE/'schemas/response.schema.json').read_text()))

@@ -137,10 +137,10 @@ def analyze(request):
             elif item["command"] in (16,21,22):
                 if item["frame"]!=3: return reject("RELATIVE_ALTITUDE_REQUIRED")
                 lat,lon,alt=params[4:7]
-                if "Altitude" in item and item["Altitude"]!=alt: return reject("ALTITUDE_REPRESENTATION_MISMATCH")
                 if not (-90<=lat<=90 and -180<=lon<=180): return reject("COORDINATES_INVALID")
                 if not (box[0]<=lat<=box[2] and box[1]<=lon<=box[3]): return reject("OUTSIDE_BOUNDS")
                 if not 0<=alt<=c.get("max_altitude_m",120): return reject("ALTITUDE_LIMIT")
+                if "Altitude" in item and item["Altitude"]!=alt: return reject("ALTITUDE_REPRESENTATION_MISMATCH")
                 if m["vehicleType"]==10 and alt!=0: return reject("ROVER_ALTITUDE")
                 result["waypoints"].append({"lat":lat,"lon":lon,"alt_m":alt,"item_id":item["doJumpId"]})
         # Conservative segment AABB intersection: may over-reject, never certifies an exclusion crossing safe.
