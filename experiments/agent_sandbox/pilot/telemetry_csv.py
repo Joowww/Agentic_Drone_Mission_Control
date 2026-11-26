@@ -39,11 +39,30 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
                 for key in ['x','y']: put('position_'+key+'_m',t,row.get(key),'m')
         elif row.get('kind')=='mavlink':
             m=row.get('message',{});typ=m.get('mavpackettype')
-            if typ not in ('HEARTBEAT','SYS_STATUS','BATTERY_STATUS','STATUSTEXT'):
+            if typ not in ('HEARTBEAT','SYS_STATUS','BATTERY_STATUS','STATUSTEXT','GLOBAL_POSITION_INT','LOCAL_POSITION_NED'):
                 unsupported_mavlink[typ]=unsupported_mavlink.get(typ,0)+1
             if typ=='HEARTBEAT':
                 if type(m.get('base_mode')) is int: put('armed',t,int(bool(m['base_mode']&128)),'bool')
                 put('custom_mode',t,m.get('custom_mode'),'enum_MAVLink')
+            if typ=='GLOBAL_POSITION_INT':
+                for field,name,scale,unit in [('alt','height_amsl_m',1000,'m_AMSL'),('relative_alt','relative_height_m',1000,'m'),
+                                              ('vz','vertical_speed_up_mps',-100,'m/s')]:
+                    v=m.get(field)
+                    if type(v) in (int,float): put(name,t,v/scale,unit)
+                vx,vy=m.get('vx'),m.get('vy')
+                if type(vx) in (int,float) and type(vy) in (int,float): put('global_horizontal_speed_mps',t,math.hypot(vx,vy)/100,'m/s')
+                hdg=m.get('hdg')
+                if type(hdg) in (int,float) and 0<=hdg<36000: put('heading_deg',t,hdg/100,'deg')
+                if include_positions:
+                    for field,label in [('lat','latitude'),('lon','longitude')]:
+                        v=m.get(field)
+                        if type(v) in (int,float): put(label,t,v/1e7,'deg')
+            if typ=='LOCAL_POSITION_NED':
+                for field in ('vx','vy','vz'):
+                    put('ned_'+field+'_mps',t,m.get(field),'m/s_NED')
+                put('ned_z_down_m',t,m.get('z'),'m_NED')
+                if include_positions:
+                    for field in ('x','y'): put('ned_'+field+'_m',t,m.get(field),'m_NED')
             if typ in ('SYS_STATUS','BATTERY_STATUS'):
                 pct=m.get('battery_remaining')
                 if type(pct) in (int,float) and 0<=pct<=100: put('battery_percent',t,pct,'%')
@@ -73,6 +92,7 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
         unsupported_mavlink_types=unsupported_mavlink,
         absent_signals_not_fabricated=['distance_to_target','waypoint_error']+[s for s in ['battery_percent','voltage_v','current_a'] if s not in signals],
         coordinate_policy='EXPLICIT_LOCAL_OPT_IN' if include_positions else 'OMITTED_BY_DEFAULT',
+        derived_signals={'global_horizontal_speed_mps':'hypot(observed vx, observed vy) / 100', 'vertical_speed_up_mps':'-observed GLOBAL_POSITION_INT.vz / 100'},
         cross_run_alignment='relative first observation only; NOT a shared absolute clock')
     (out/'metadata.json').write_text(json.dumps(metadata,sort_keys=True,indent=2)+'\n')
     return metadata

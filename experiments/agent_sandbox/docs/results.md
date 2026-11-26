@@ -19,7 +19,7 @@ este trabajo. La ausencia de un runtime independiente auditado determina el alca
 
 | Prueba | Resultado |
 | --- | --- |
-| Suite privada pytest | **59 passed**, ninguna omitida; 1 warning de deprecación del SDK OpenSandbox |
+| Suite privada pytest | **60 passed**, ninguna omitida; 1 warning de deprecación del SDK OpenSandbox |
 | Validación de copia del plan registrado | VALIDATED solo para análisis; 3 waypoints; SHA-256 preservado |
 | Pruebas negativas del kernel | 13 comprobaciones verdaderas, incluyendo dispositivo existente, TCP/UDP/UNIX, archivos externos y fork/exec |
 | Muerte abrupta y cancelación | Hijo termina; limpieza normal y recuperación por journal comprobadas |
@@ -109,7 +109,7 @@ ni se buscaron credenciales para Opik, EETAC o AIDA.
 CSV completamente reproducibles desde Git: observador histórico con namespaces
 ap_v1/ap_v2, 3 muestras por señal de armado, modo y altura AMSL.
 Exportación adicional del registro f47a70d4, validado por hash: 4.697 muestras de
-velocidad y altura local, 97 de armado/modo y 69 STATUSTEXT. No se inventa batería ni
+velocidad y altura local, 97 de armado/modo, 347 por señal global/NED y 69 STATUSTEXT. No se inventa batería ni
 se remuestrean señales de frecuencia distinta. Las limitaciones y apertura en
 PlotJuggler figuran en [plotjuggler.md](plotjuggler.md).
 

@@ -90,6 +90,7 @@ falta de medición queda explícita. Estos umbrales no reemplazan políticas de 
 ## Resultados y siguientes pasos
 
 - [Informe de ensayos, evidencia real y límites](docs/results.md).
+- [Inventario de archivos modificados con SHA-256](results/delivery-manifest.json).
 - [Amenazas y método para la memoria](docs/method.md).
 - [Despliegue OpenSandbox pendiente y smoke preparado](docs/deployment.md).
 - [Comparación de seis repositorios y decisión de TypeFly](docs/repositories.md).

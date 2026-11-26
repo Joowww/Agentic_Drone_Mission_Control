@@ -17,12 +17,16 @@ arbitrario en una falsa magnitud numérica.
    huella está anclada en `evaluation/rover_plan_route_start_20261126T065054Z/route-record.json`.
    El JSONL externo no estaba versionado en este checkout; sí lo están su referencia,
    hash y resumen. Se verifica ese hash antes de exportar. Hay 4.697 muestras de
-   velocidad y altura local, 97 de armado y modo y 69 eventos STATUSTEXT.
+   velocidad y altura local, 97 de armado y modo, 347 por señal GLOBAL_POSITION_INT
+   y LOCAL_POSITION_NED, y 69 eventos STATUSTEXT.
 
 La altura `height_local_m` del odómetro no se renombra como AMSL o altura relativa
 al terreno. El modo se conserva como código ArduPilot; su interpretación depende de
 la clase y versión del vehículo. La batería no está registrada en este replay y no
-se genera una curva con ceros. Las clases MAVLink no soportadas se enumeran en metadata,
+se genera una curva con ceros. Las alturas AMSL y relativa al home se conservan separadas; el eje z NED mantiene
+su signo positivo hacia abajo. La velocidad horizontal global se deriva de la norma
+de vx/vy observados, y el ascenso positivo de -vz, conservando fórmulas en metadata.
+Las clases MAVLink no soportadas se enumeran en metadata,
 no se presentan como señales procesadas. Posiciones/latitud/longitud requieren una
 opción explícita del exportador; se omiten por defecto.
 
@@ -46,4 +50,5 @@ opción explícita del exportador; se omiten por defecto.
 No se instaló ni ejecutó la GUI de PlotJuggler. La compatibilidad demostrada es el
 formato CSV numérico con columna temporal; la apertura interactiva queda pendiente.
 
-Referencia primaria: [PlotJuggler](https://github.com/PlotJuggler/PlotJuggler).
+Referencias primarias: [MAVLink](https://mavlink.io/en/messages/common.html#GLOBAL_POSITION_INT),
+[PlotJuggler](https://github.com/PlotJuggler/PlotJuggler).

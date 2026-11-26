@@ -9,6 +9,10 @@
   "clock": "RECORDED_HOST_MONOTONIC_SECONDS",
   "coordinate_policy": "OMITTED_BY_DEFAULT",
   "cross_run_alignment": "relative first observation only; NOT a shared absolute clock",
+  "derived_signals": {
+    "global_horizontal_speed_mps": "hypot(observed vx, observed vy) / 100",
+    "vertical_speed_up_mps": "-observed GLOBAL_POSITION_INT.vz / 100"
+  },
   "event_rows": 69,
   "interpolation": false,
   "mission_id": "SUP-20261125T174640Z-37dfa27b50",
@@ -43,14 +47,74 @@
       "rows": 97,
       "sha256": "a78d48c0f1c85d392d946007fd575a0c55ae96709f23abbc60843872d5dd1a80",
       "unit": "enum_MAVLink"
+    },
+    {
+      "file": "rover_01__height_amsl_m.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "74b2b026dc949ae9a27b276fe188d962de461386279c8bb900ee92a75958ff95",
+      "unit": "m_AMSL"
+    },
+    {
+      "file": "rover_01__relative_height_m.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "15871ca1765ef3c16f2685bf625d9ed80cd80e5f5a01304af1b4e102cf5ec3b4",
+      "unit": "m"
+    },
+    {
+      "file": "rover_01__vertical_speed_up_mps.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "c3294db3c84f2e36ae1035ba0986bda1d1485173085308cb6dc2d9b45c9043a1",
+      "unit": "m/s"
+    },
+    {
+      "file": "rover_01__global_horizontal_speed_mps.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "1c94ec0536798247263efe3084a563513b5c9f24f90114f7934caff937433871",
+      "unit": "m/s"
+    },
+    {
+      "file": "rover_01__heading_deg.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "309896dd8d4c3d2da5ddbf56cf5004405fd691443452dd2a3acb49eed1ba5947",
+      "unit": "deg"
+    },
+    {
+      "file": "rover_01__ned_vx_mps.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "e530f52e87b2b6bbeb9aada904fa056865cf0d3bbe821cf4846ef3a13d601c35",
+      "unit": "m/s_NED"
+    },
+    {
+      "file": "rover_01__ned_vy_mps.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "8656b60655460aeea09ee40ecff3e4e6253bc00d45aaf3e8b5e8f558b7110900",
+      "unit": "m/s_NED"
+    },
+    {
+      "file": "rover_01__ned_vz_mps.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "43735c575d2d62018347c1c3be60aa34e8deeb3cebd241aa5f0360e66db984ca",
+      "unit": "m/s_NED"
+    },
+    {
+      "file": "rover_01__ned_z_down_m.csv",
+      "out_of_order": 0,
+      "rows": 347,
+      "sha256": "1c0945aef2808c657515bcb235f5da8b706f525b48f583a9f690703b43a5b1e6",
+      "unit": "m_NED"
     }
   ],
   "skipped_records": 10,
   "source_records": 5567,
   "source_sha256": "f15f63311360c92163f1daaedfa52f3d309c277bb3a091de97723e39fe4abe7d",
-  "unsupported_mavlink_types": {
-    "GLOBAL_POSITION_INT": 347,
-    "LOCAL_POSITION_NED": 347
-  },
+  "unsupported_mavlink_types": {},
   "vehicle_id": "rover_01"
 }

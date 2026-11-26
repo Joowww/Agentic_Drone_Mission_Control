@@ -72,3 +72,20 @@ def test_actual_local_decision_span(tmp_path):
     assert payload['events'][0]['output']['errors']==['BATTERY_INSUFFICIENT']
     assert payload['events'][0]['duration_s']>0
     assert payload['events'][0]['measured_tokens'] is None
+
+
+def test_mavlink_units_frames_and_position_opt_in(tmp_path):
+    rows=[{'monotonic':10.,'kind':'mavlink','message':{'mavpackettype':'GLOBAL_POSITION_INT',
+        'alt':584000,'relative_alt':1200,'vx':300,'vy':400,'vz':-50,'hdg':65535,'lat':-353000000,'lon':1490000000}},
+        {'monotonic':11.,'kind':'mavlink','message':{'mavpackettype':'LOCAL_POSITION_NED','vx':1.,'vy':2.,'vz':-.5,'x':10.,'y':20.,'z':-1.}}]
+    p=tmp_path/'trace.jsonl';p.write_text('\n'.join(map(json.dumps,rows)))
+    export_jsonl(p,tmp_path/'safe',mission_id='m',vehicle_id='r')
+    def value(name):
+        with (tmp_path/'safe'/('r__'+name+'.csv')).open() as f:return float(list(csv.reader(f))[1][1])
+    assert value('height_amsl_m')==584 and value('relative_height_m')==1.2
+    assert value('global_horizontal_speed_mps')==5 and value('vertical_speed_up_mps')==.5
+    assert value('ned_z_down_m')==-1
+    assert not (tmp_path/'safe/r__latitude.csv').exists()
+    assert not (tmp_path/'safe/r__heading_deg.csv').exists()
+    export_jsonl(p,tmp_path/'position',mission_id='m',vehicle_id='r',include_positions=True)
+    assert (tmp_path/'position/r__latitude.csv').exists()
