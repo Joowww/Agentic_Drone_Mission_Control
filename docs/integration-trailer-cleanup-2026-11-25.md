@@ -57,3 +57,10 @@ los repositorios de SafeFlight no se han tocado.
 | `1192fe49866424a9676f538d653bed25aaa62fe4` | `4f2bd3936bdf1e076d9d16b487aa949eba48d7c3` | merge: multi-agent supervisor, providers, plan dispatch, reports and mission viewer |
 | `530fe48b2d63086466cf348b9646de8be4f7f3d8` | `47dfe04e67d6eaf10031d5ed4ba00ec2f3affc35` | merge: isolated ArduRover demo controller, .plan route execution and evidence |
 | `08f71b8c22239e5df9b57d42c0520a3e104e0c3f` | `878c42d424f973050c6df1320d85312cfa190ec5` | merge: rover branch updates (AI-generated plan evidence, stop observation test) |
+
+## Consecuencia para nuevas integraciones
+
+Tras la reescritura, los commits del supervisor tienen otro SHA en esta rama: volver a fusionar
+`integration/multiagent-supervisor` genera conflictos add/add. Los commits nuevos del supervisor se traen con
+`git cherry-pick` (como `39c0aba4b` → `731801b8b`). La rama del rover no se reescribió en su parte propia
+posterior al 25/11 por la tarde y se sigue fusionando sin conflictos.
