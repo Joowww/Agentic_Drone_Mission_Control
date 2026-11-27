@@ -36,6 +36,7 @@ class Handler(BaseHTTPRequestHandler):
         parts = [p for p in path.split("/") if p]
         try:
             if parts==['api','experiments']:return self._json(data.pipelines())
+            if len(parts)==4 and parts[:2]==['api','experiments']and parts[3]=='view':return self._json(data.pipeline_view(parts[2]))
             if len(parts)==3 and parts[:2]==['api','experiments']:return self._json(data.pipeline_detail(parts[2]))
             if len(parts)>=5 and parts[:2]==['api','experiments']and parts[3]=='artifact':
                 raw=data.pipeline_artifact(parts[2],'/'.join(parts[4:]))

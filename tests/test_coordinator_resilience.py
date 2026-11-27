@@ -7,7 +7,7 @@ import pytest
 from multiagent.supervisor import multi_vehicle as mv,approval
 
 ROOT=Path(__file__).resolve().parents[1]
-MISSION=ROOT/'evaluation/functional_integration_20261127/mcp/mission'
+MISSION=ROOT/'multiagent/fixtures/fleet/three_vehicle_pipeline/mission'
 
 
 def approvals(ex):

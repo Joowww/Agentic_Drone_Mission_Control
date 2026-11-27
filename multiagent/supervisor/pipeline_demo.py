@@ -14,6 +14,7 @@ import sys
 import subprocess
 import tempfile
 import time
+import uuid
 
 from . import multi_vehicle as mv,approval,plans
 from .fleet_exchange import FleetReader,envelope
@@ -90,7 +91,8 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
         interpretation='DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE',backend=backend,
         data_kind='SIMULATED_ADAPTER',stages=[],physical_commands_sent=0,opik_remote_sent=False,errors=[])
     source_files=[Path(__file__),Path(mv.__file__),ROOT/'multiagent/supervisor/fleet_exchange.py',
-        ROOT/'multiagent/supervisor/completion.py',ROOT/'experiments/agent_sandbox/pilot/validator.py',
+        ROOT/'multiagent/supervisor/completion.py',ROOT/'multiagent/supervisor/fleet_replay.py',
+        ROOT/'multiagent/supervisor/evidence_bundle.py',ROOT/'experiments/agent_sandbox/pilot/validator.py',
         ROOT/'experiments/agent_sandbox/pilot/worker.py']
     result['source']=dict(files_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()for p in source_files})
     try:
@@ -207,12 +209,91 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
     return result
 
 
+def refresh_artifacts(out):
+    files={str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest()for p in sorted(out.rglob('*'))
+           if p.is_file()and p!=out/'artifacts.json'and not any(part.startswith('.')for part in p.relative_to(out).parts)}
+    save(out/'artifacts.json',dict(schema='tfg.pipeline-artifacts/1',files=files))
+
+
+def replay_bundle(source,out):
+    """A new replay report around unchanged recorded bytes. No planning or execution is invoked."""
+    from .evidence_bundle import VerifiedBundle
+    from .fleet_replay import from_pipeline
+    if out.exists():raise FileExistsError('output directory must be new')
+    try:
+        bundle=VerifiedBundle(source);bundle.verify();recorded=bundle.json('pipeline.json')
+        session=from_pipeline(source,out/'fleet-v2')
+        for name in bundle.files:
+            target=out/'source'/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(bundle.read(name))
+        save(out/'source/artifacts.json',bundle.index)
+        result=dict(schema='tfg.pipeline-demo/1',mission_id=recorded['mission_id'],run_id=session['replay_id'],
+            status='REPLAY_FINISHED',data_kind='OFFLINE_REPLAY',source_data_kind=recorded['data_kind'],
+            interpretation='RECORDED_REQUEST_AND_PLANNING_NO_NEW_INFERENCE',physical_commands_sent=0,opik_remote_sent=False,
+            stages=[dict(stage='source_evidence_integrity',status='PASS'),dict(stage='offline_replay',status='REPLAY_FINISHED')],
+            recorded_stages=recorded['stages'],recorded_execution=recorded['execution'],recorded_result=recorded['status'],
+            correlation=dict(mission_id=recorded['mission_id'],run_id=session['replay_id'],source_execution_id=session['source_run_id'],
+                             source_correlation=recorded.get('correlation')),errors=[],
+            limitations=session['limits']+['Source decisions and authorizations are recorded history only'])
+    except(Exception)as error:
+        from multiagent.tracing import redact
+        out.mkdir(parents=True,exist_ok=True)
+        result=dict(schema='tfg.pipeline-demo/1',mission_id=None,run_id='REPLAY-'+uuid.uuid4().hex[:12],
+            status='BLOCKED',data_kind='OFFLINE_REPLAY',interpretation='NO_NEW_INFERENCE',physical_commands_sent=0,opik_remote_sent=False,
+            stages=[dict(stage='source_evidence_integrity',status='FAILED')],
+            errors=[dict(stage='source_evidence_integrity',reason=redact(str(error)),error_type=type(error).__name__)],
+            limitations=['No new execution attempted'])
+    save(out/'pipeline.json',result);refresh_artifacts(out);return result
+
+
+def replay_telemetry(source,out,*,sysid,link_id,vehicle_class):
+    from .fleet_replay import from_telemetry
+    if out.exists():raise FileExistsError('output directory must be new')
+    try:
+        session=from_telemetry(source,out/'fleet-v2',sysid=sysid,link_id=link_id,vehicle_class=vehicle_class)
+        metrics=json.loads((out/'fleet-v2/source/metrics.json').read_bytes())
+        result=dict(schema='tfg.pipeline-demo/1',mission_id=session['mission_id'],run_id=session['replay_id'],status='REPLAY_FINISHED',
+            data_kind='OFFLINE_REPLAY',source_data_kind=next(iter(session['bindings'].values()))['source_data_kind'],
+            interpretation='RECORDED_TELEMETRY_EXPORT_NO_NEW_PLANNING_OR_EXECUTION',physical_commands_sent=0,opik_remote_sent=False,
+            stages=[dict(stage='telemetry_source_validation',status='PASS'),dict(stage='offline_replay',status='REPLAY_FINISHED')],
+            recorded_result=metrics.get('state',metrics.get('mission_completion','NOT_RECORDED')),telemetry_source='fleet-v2/source',
+            correlation=dict(mission_id=session['mission_id'],run_id=session['replay_id'],source_execution_id=session['source_run_id'],
+                             source_identity_origin=session['identity_origin']),errors=[],
+            limitations=session['limits']+['A telemetry export alone does not confirm a complete mission','No .plan is fabricated for a recording without one'])
+    except Exception as error:
+        from multiagent.tracing import redact
+        out.mkdir(parents=True,exist_ok=True)
+        result=dict(schema='tfg.pipeline-demo/1',mission_id=None,run_id='REPLAY-'+uuid.uuid4().hex[:12],status='BLOCKED',
+            data_kind='OFFLINE_REPLAY',interpretation='NO_NEW_INFERENCE',physical_commands_sent=0,opik_remote_sent=False,
+            stages=[dict(stage='telemetry_source_validation',status='FAILED')],errors=[dict(stage='telemetry_source_validation',reason=redact(str(error)))],
+            limitations=['No new execution attempted'])
+    save(out/'pipeline.json',result);refresh_artifacts(out);return result
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--text',default=TEXT)
     p.add_argument('--operator',default='offline-demo-fixture');p.add_argument('--backend',choices=['deterministic','real-sitl'],default='deterministic')
     p.add_argument('--fault',choices=['tool-error','tampered-plan','expired-approval','reused-approval','link-drone_01','link-drone_02','link-rover_01','timeout-open','partial-cancel','close-leak'])
+    replay=p.add_mutually_exclusive_group()
+    replay.add_argument('--telemetry-export',type=Path,help='replay an existing metrics/trajectory export without inventing a plan')
+    p.add_argument('--sysid',type=int);p.add_argument('--link-id');p.add_argument('--vehicle-class',choices=['ArduCopter','ArduRover'])
+    replay.add_argument('--replay-bundle',type=Path,help='read-only replay of a previously recorded bundle; no new planning or execution')
     p.add_argument('--evaluate',action='store_true',help='append the independent layered evaluation')
-    a=p.parse_args();r=asyncio.run(run(a.out,text=a.text,operator=a.operator,backend=a.backend,fault=a.fault))
+    a=p.parse_args()
+    is_replay=bool(a.replay_bundle or a.telemetry_export)
+    if a.telemetry_export and(not a.sysid or not a.link_id or not a.vehicle_class):p.error('telemetry export needs explicit identity and class')
+    if is_replay and(a.fault or a.backend!='deterministic'or a.evaluate):p.error('replay cannot be combined with new execution or evaluation flags')
+    if a.telemetry_export:r=replay_telemetry(a.telemetry_export,a.out,sysid=a.sysid,link_id=a.link_id,vehicle_class=a.vehicle_class)
+    else:r=replay_bundle(a.replay_bundle,a.out)if a.replay_bundle else asyncio.run(run(a.out,text=a.text,operator=a.operator,backend=a.backend,fault=a.fault))
+    if not is_replay and'execution'in r:
+        from .fleet_replay import from_pipeline
+        try:
+            mirror=from_pipeline(a.out,a.out/'fleet-v2');r['fleet_v2_replay_id']=mirror['replay_id']
+            r['stages'].append(dict(stage='fleet_v2_export',status='PASS'))
+        except Exception as error:
+            from multiagent.tracing import redact
+            r['status']='REPORT_INCOMPLETE';r['errors'].append(dict(stage='fleet_v2_export',reason=redact(str(error)),error_type=type(error).__name__))
+            r['stages'].append(dict(stage='fleet_v2_export',status='FAILED'))
+        save(a.out/'pipeline.json',r);refresh_artifacts(a.out)
     if a.evaluate and r['status']=='COMPLETED_SIMULATED_ADAPTERS':
         from experiments.fleet_evaluation.evaluate import evaluate
         evaluated=evaluate(a.out/'evaluation')
@@ -220,7 +301,7 @@ def main():
         files={str(p.relative_to(a.out)):hashlib.sha256(p.read_bytes()).hexdigest()for p in sorted(a.out.rglob('*'))if p.is_file()and p.name!='artifacts.json'and not any(part.startswith('.')for part in p.relative_to(a.out).parts)}
         save(a.out/'artifacts.json',dict(schema='tfg.pipeline-artifacts/1',files=files))
     print(json.dumps({k:r.get(k)for k in ('mission_id','run_id','status','errors','physical_commands_sent')},indent=2))
-    return 0 if r['status']=='COMPLETED_SIMULATED_ADAPTERS'else 2
+    return 0 if r['status']in{'COMPLETED_SIMULATED_ADAPTERS','REPLAY_FINISHED'}else 2
 
 
 if __name__=='__main__':raise SystemExit(main())
