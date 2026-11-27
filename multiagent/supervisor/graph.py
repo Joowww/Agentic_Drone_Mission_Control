@@ -621,7 +621,14 @@ class Supervisor:
                 from multiagent.tracing import redact
                 analysis = [{"status": "TOOL_ERROR", "errors": [redact(str(exc))],
                              "authorized_for_execution": False, "advisory": True}]
-            pl.write_json(self.mission_dir / "analysis" / "summary.json", analysis)
+            try:
+                pl.write_json(self.mission_dir / "analysis" / "summary.json", analysis)
+            except OSError as exc:
+                from multiagent.tracing import redact
+                error = redact(f"{type(exc).__name__}: {exc}")
+                self.tracer.validation(SUPERVISOR, 'analysis_evidence_write', 'TOOL_ERROR', {'error': error})
+                analysis.append({'status': 'TOOL_ERROR', 'errors': ['ANALYSIS_EVIDENCE_NOT_WRITTEN', error],
+                                 'authorized_for_execution': False, 'advisory': True})
         self._write_trace(self.mission_dir)
         global_path = self.mission_dir / 'results' / 'global_result.json'
         if global_path.exists():

@@ -26,14 +26,16 @@ class AnalysisConfig:
 
     @classmethod
     def from_env(cls, environ):
-        return cls(enabled=environ.get('TFG_PLAN_ANALYSIS') == '1',
+        if environ.get('TFG_PLAN_ANALYSIS') != '1':
+            return cls()
+        return cls(enabled=True,
                    backend=environ.get('TFG_PLAN_ANALYSIS_BACKEND', 'local'),
                    timeout_s=float(environ.get('TFG_PLAN_ANALYSIS_TIMEOUT_S', '2')))
 
 
 def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
                  mission_id: str, vehicle_id: str, run_id: str, constraints=None, tracer=None) -> dict:
-    """Preserve the executor's signed-by-hash response, with a separate correlation envelope.
+    """Preserve the executor response and its integrity hash, with a separate correlation envelope.
 
     Disabled calls never launch a worker or create evidence. A remote backend without an independently
     accredited deployment reports unavailable; it never falls back silently to the local executor.

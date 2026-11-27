@@ -182,3 +182,22 @@ def test_equal_timestamp_order_and_tail_anchor():
         ('parent','agent.start'),('child','tool.start'),('child','tool.end'),('parent','agent.end')]
     assert verify(events,expected_head=events[-1]['event_hash'],expected_count=4)
     assert not verify(events[:-1],expected_head=events[-1]['event_hash'],expected_count=4)
+
+
+def test_disabled_flag_ignores_unrelated_experimental_configuration():
+    assert AnalysisConfig.from_env({'TFG_PLAN_ANALYSIS_BACKEND':'invalid',
+                                    'TFG_PLAN_ANALYSIS_TIMEOUT_S':'not-a-number'})==AnalysisConfig()
+
+
+def test_optional_evidence_write_failure_preserves_main_planning(tmp_path,monkeypatch):
+    from multiagent.supervisor import plans
+    original=plans.write_json
+    def write(path,value):
+        if Path(path).parent.name=='analysis':raise OSError('synthetic unavailable evidence destination')
+        return original(path,value)
+    monkeypatch.setattr(plans,'write_json',write)
+    r=Supervisor(SCENARIO,out_root=tmp_path,analysis_config=AnalysisConfig(True,'opensandbox')).plan(TEXT)
+    assert r['status']=='PLANNED'
+    assert r['experimental_analysis'][-1]['status']=='TOOL_ERROR'
+    assert r['experimental_analysis'][-1]['authorized_for_execution']is False
+    assert 'ANALYSIS_EVIDENCE_NOT_WRITTEN'in r['experimental_analysis'][-1]['errors']
