@@ -1,4 +1,4 @@
-"""Operator entry for the demo GUID_TIMEOUT START (prepare / run). Added 25/11/2026 (handover from Codex).
+"""Operator entry for the demo GUID_TIMEOUT START (prepare / run). Added 25/11/2026.
 
 prepare-parameter  read-only: rover_demo_target.prepare('start', diagnostic=True, parameter_trial=True), writes
                    <out>/request.json and prints the THREE independent declarations the operator must grant.

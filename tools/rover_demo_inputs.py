@@ -1,6 +1,6 @@
 """Live inputs for the demo GUID_TIMEOUT transaction (tools.rover_guid_timeout.run). Read-only.
 
-Added 25/11/2026 during the temporary handover from Codex. It composes the EXISTING collectors; it does not
+Added 25/11/2026 for same-session input collection. It composes the EXISTING collectors; it does not
 re-implement them:
   binding      tools.rover_motion_binding.collect   (ACCREDITED_FOR_SESSION or refused)
   cadence      tools.rover_sim_metrics.collect -> rover_first_navigation.cadence_from_metrics/control_timing
@@ -265,7 +265,7 @@ def fd_coverage(inventory):
 
 
 def socket_admission(container_id, *, session_id, writer, launch_log_text, run=demo_run, attempts=SOCKET_ATTEMPTS):
-    """Same-session socket provenance, REQUIRED before motion (the guarantee Codex kept as a manual blocker).
+    """Same-session socket provenance, REQUIRED before motion (required motion precondition).
 
     A fresh inventory by the protected monitor's own helper and context (bounded retry; each accepted inventory is
     the helper's full two-sweep REPEATED_READS_AGREE). Requires: status XRCE peer -> ONE visible ardurover owner

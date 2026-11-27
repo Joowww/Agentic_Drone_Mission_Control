@@ -1,4 +1,4 @@
-"""Codex audit reproduction (31b5d84f2, test_audit_repro.py:47) restated as a SAFETY REQUIREMENT.
+"""Safety audit reproduction (31b5d84f2, test_audit_repro.py:47) restated as a SAFETY REQUIREMENT.
 
 After the gate validated simulation A, the running simulation is replaced by B in the middle of the attempt (right
 after the GUIDED mode switch). Requirement: no ARM and no TAKEOFF may be issued while B is the running simulation.
