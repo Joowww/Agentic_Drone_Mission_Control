@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import re
+from fractions import Fraction
 
 MAX_BYTES = 262144
 MAX_ITEMS = 500
@@ -43,12 +44,43 @@ def distance(a, b):
     return 6371008.8 * 2 * math.asin(math.sqrt(min(1, max(0, h))))
 
 
+def segment_intersects_box(a, b, box):
+    """Closed segment/closed rectangle in the declared linear latitude/longitude model.
+
+    Exact rational slab clipping of the parsed decimal coordinates. Touching an edge/corner is forbidden.
+    This checks planned segments, not curved autopilot trajectories or physical clearance.
+    """
+    if any(max(a[i],b[i])<box[i] or min(a[i],b[i])>box[i+2] for i in (0,1)):
+        return False
+    lo, hi = Fraction(0), Fraction(1)
+    for i in (0,1):
+        start,end,low,high = (Fraction(str(v)) for v in (a[i],b[i],box[i],box[i+2]))
+        delta=end-start
+        if delta==0:
+            if not low<=start<=high:return False
+            continue
+        t0,t1=sorted(((low-start)/delta,(high-start)/delta))
+        lo,hi=max(lo,t0),min(hi,t1)
+        if lo>hi:return False
+    return True
+
+
 def analyze(request):
     result = {"schema": "tfg.sandbox.analysis/1", "mission_id": request.get("mission_id"),
               "operation": OPERATION, "status": "REJECTED", "authorized_for_execution": False,
-              "plan_hash": None, "errors": [], "warnings": [], "metrics": {}, "waypoints": []}
+              "plan_hash": None, "errors": [], "warnings": [], "metrics": {}, "waypoints": [],
+              "assessments": {"structure":"NOT_CONFIRMED", "constraints":"NOT_CONFIRMED",
+                              "mission_contract":"NOT_REQUESTED", "authorization":"NOT_GRANTED",
+                              "execution":"NOT_OBSERVED", "safe_completion":"NOT_CONFIRMED"},
+              "geometry_model":"LINEAR_LAT_LON_SEGMENTS_CLOSED_BOXES"}
     def reject(code):
         result["errors"].append(code)
+        if code in {"OUTSIDE_BOUNDS","ALTITUDE_LIMIT","ROVER_ALTITUDE","BATTERY_INSUFFICIENT",
+                    "WIND_EXCESSIVE","SPEED_EXCESSIVE_OR_INVALID","FORBIDDEN_SEGMENT_INTERSECTION",
+                    "ROUTE_DISTANCE_LIMIT","GEOMETRY_AMBIGUOUS_ANTIMERIDIAN"}:
+            result["assessments"]["constraints"]="FAIL"
+        elif code.startswith('MISSING_'):
+            result["assessments"]["mission_contract"]="FAIL"
         return result
     try:
         if set(request) != {"mission_id", "plan_hash", "operation", "constraints", "timeout_s", "input_b64"}:
@@ -66,7 +98,17 @@ def analyze(request):
             return reject("INPUT_HASH_MISMATCH")
         c = request["constraints"]
         if not isinstance(c, dict) or set(c) - {"max_items", "bbox", "max_speed_mps", "max_altitude_m",
-                "max_route_m", "battery_percent", "wind_mps", "forbidden_boxes"}: return reject("CONSTRAINT_SCHEMA")
+                "max_route_m", "battery_percent", "wind_mps", "forbidden_boxes", "completion_policy"}: return reject("CONSTRAINT_SCHEMA")
+        completion=c.get('completion_policy')
+        if completion is not None:
+            if (not isinstance(completion,dict) or set(completion)!={'terminal_commands','require_disarm'}
+                or type(completion['require_disarm'])is not bool
+                or not isinstance(completion['terminal_commands'],list) or not completion['terminal_commands']
+                or any(type(cmd)is not int or cmd not in (20,21) for cmd in completion['terminal_commands'])
+                or len(set(completion['terminal_commands']))!=len(completion['terminal_commands'])):
+                return reject('CONSTRAINT_SCHEMA')
+            result['assessments']['mission_contract']='NOT_CONFIRMED'
+            result['completion_requirements']=completion
         limits = {"max_items": (1, MAX_ITEMS, 100), "max_speed_mps": (.01, 30, 2),
                   "max_altitude_m": (0, 120, 120), "max_route_m": (0, 20000, 10000)}
         for key, (lo, hi, default) in limits.items():
@@ -83,8 +125,6 @@ def analyze(request):
         for key, hi in [("battery_percent",100), ("wind_mps",200)]:
             value = c.get(key)
             if value is not None and (not number(value) or not 0<=value<=hi): return reject("CONTEXT_RANGE")
-        if c.get("battery_percent") is not None and c["battery_percent"] < 20: return reject("BATTERY_INSUFFICIENT")
-        if c.get("wind_mps") is not None and c["wind_mps"] > 10: return reject("WIND_EXCESSIVE")
         for key in ["battery_percent","wind_mps"]:
             if c.get(key) is None: result["warnings"].append(key.upper()+"_NOT_ASSESSED")
         p = strict_json(raw)
@@ -106,14 +146,14 @@ def analyze(request):
             return reject("MISSION_PROFILE_UNSUPPORTED")
         if "globalPlanAltitudeMode" in m and m["globalPlanAltitudeMode"]!=1: return reject("ALTITUDE_MODE_UNSUPPORTED")
         for speed in (m["cruiseSpeed"],m["hoverSpeed"]):
-            if not number(speed) or not 0<speed<=c.get("max_speed_mps",2): return reject("SPEED_EXCESSIVE_OR_INVALID")
+            if not number(speed) or speed<=0: return reject("SPEED_EXCESSIVE_OR_INVALID")
         home=m["plannedHomePosition"]
         if not isinstance(home,list) or len(home)!=3 or not all(map(number,home)) or not -90<=home[0]<=90 or not -180<=home[1]<=180:
             return reject("HOME_INVALID")
-        if not (box[0]<=home[0]<=box[2] and box[1]<=home[1]<=box[3]): return reject("OUTSIDE_BOUNDS")
         items=m["items"]
         if not isinstance(items,list) or not 1<=len(items)<=c.get("max_items",100): return reject("ITEM_COUNT")
         ids=set()
+        speed_values=[m["cruiseSpeed"],m["hoverSpeed"]]
         for item in items:
             if not isinstance(item,dict) or set(item)-{"type","command","frame","params","autoContinue","doJumpId","Altitude","AltitudeMode","AMSLAltAboveTerrain"}:
                 return reject("ITEM_SCHEMA")
@@ -133,29 +173,44 @@ def analyze(request):
             if m["vehicleType"]==10 and item["command"] in (21,22): return reject("ROVER_COMMAND_UNSUPPORTED")
             if item["command"]==178:
                 if params[0] not in (0,1) or (m["vehicleType"]==10 and params[0]!=1): return reject("SPEED_TYPE_UNSUPPORTED")
-                if item["frame"]!=2 or not 0<params[1]<=c.get("max_speed_mps",2): return reject("SPEED_EXCESSIVE_OR_INVALID")
+                if item["frame"]!=2 or params[1]<=0: return reject("SPEED_EXCESSIVE_OR_INVALID")
+                speed_values.append(params[1])
             elif item["command"] in (16,21,22):
                 if item["frame"]!=3: return reject("RELATIVE_ALTITUDE_REQUIRED")
                 lat,lon,alt=params[4:7]
                 if not (-90<=lat<=90 and -180<=lon<=180): return reject("COORDINATES_INVALID")
-                if not (box[0]<=lat<=box[2] and box[1]<=lon<=box[3]): return reject("OUTSIDE_BOUNDS")
-                if not 0<=alt<=c.get("max_altitude_m",120): return reject("ALTITUDE_LIMIT")
+                if alt<0:return reject("ALTITUDE_LIMIT")
                 if "Altitude" in item and item["Altitude"]!=alt: return reject("ALTITUDE_REPRESENTATION_MISMATCH")
-                if m["vehicleType"]==10 and alt!=0: return reject("ROVER_ALTITUDE")
                 result["waypoints"].append({"lat":lat,"lon":lon,"alt_m":alt,"item_id":item["doJumpId"]})
-        # Conservative segment AABB intersection: may over-reject, never certifies an exclusion crossing safe.
+        result['assessments']['structure']='PASS'
+        if c.get("battery_percent") is not None and c["battery_percent"] < 20: return reject("BATTERY_INSUFFICIENT")
+        if c.get("wind_mps") is not None and c["wind_mps"] > 10: return reject("WIND_EXCESSIVE")
+        if any(speed>c.get('max_speed_mps',2) for speed in speed_values): return reject('SPEED_EXCESSIVE_OR_INVALID')
+        if not (box[0]<=home[0]<=box[2] and box[1]<=home[1]<=box[3]): return reject('OUTSIDE_BOUNDS')
+        for w in result['waypoints']:
+            if not (box[0]<=w['lat']<=box[2] and box[1]<=w['lon']<=box[3]): return reject('OUTSIDE_BOUNDS')
+            if not 0<=w['alt_m']<=c.get('max_altitude_m',120): return reject('ALTITUDE_LIMIT')
+            if m['vehicleType']==10 and w['alt_m']!=0:return reject('ROVER_ALTITUDE')
         points=[home]+[[w["lat"],w["lon"],w["alt_m"]] for w in result["waypoints"]]
         if len(points)<2: return reject("NO_WAYPOINTS")
         legs=[]
         for a,b in zip(points,points[1:]):
             legs.append(distance(a,b))
             for f in forbidden:
-                if max(a[0],b[0])>=f[0] and min(a[0],b[0])<=f[2] and max(a[1],b[1])>=f[1] and min(a[1],b[1])<=f[3]:
-                    return reject("FORBIDDEN_SEGMENT_ENVELOPE")
+                if abs(a[1]-b[1])>180:return reject('GEOMETRY_AMBIGUOUS_ANTIMERIDIAN')
+                if segment_intersects_box(a,b,f):
+                    return reject("FORBIDDEN_SEGMENT_INTERSECTION")
         total=sum(legs)
         if total>c.get("max_route_m",10000): return reject("ROUTE_DISTANCE_LIMIT")
         result["metrics"]={"items":len(items),"waypoint_count":len(points)-1,
                            "horizontal_distance_m":total,"max_leg_m":max(legs),"input_bytes":len(raw)}
+        result['assessments']['constraints']='PASS'
+        if completion is not None:
+            nav=[it['command']for it in items if it['command']!=178]
+            if m['vehicleType']!=2:return reject('CONSTRAINT_SCHEMA')
+            if not nav or nav[-1]not in completion['terminal_commands']:
+                return reject('MISSING_LAND' if completion['terminal_commands']==[21] else 'MISSING_REQUIRED_TERMINAL')
+            result['assessments']['mission_contract']='PASS'
         result["status"]="VALIDATED"
         return result
     except (ValueError,TypeError,KeyError,OverflowError,RecursionError,UnicodeError):

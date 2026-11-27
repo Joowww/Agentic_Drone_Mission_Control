@@ -67,9 +67,9 @@ def test_independent_geometric_counterexample():
 def test_real_reference_worker_results_and_causes(tmp_path):
     r=ref.evaluate(tmp_path/'evaluation',repetitions=1)
     assert r['summary']['classification_n']==20
-    assert r['summary']['fp']==1 and r['summary']['fn']==1
+    assert r['summary']['fp']==1 and r['summary']['fn']==0
     assert r['restricted_pilot_contract']['fp']==r['restricted_pilot_contract']['fn']==0
-    assert r['summary']['cause_matches']==22
+    assert r['summary']['cause_matches']==23
     assert all(not row['authorized_for_execution']and row['cleanup_confirmed']for row in r['rows'])
     statuses={r['case']:r['status']for r in r['rows']}
     assert statuses['tool_wall_timeout']=='TIMEOUT'

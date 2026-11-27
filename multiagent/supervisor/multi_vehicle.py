@@ -264,13 +264,22 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             except Exception as exc:
                 closed = {"released": False}
                 run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
+        if result['status']=='COMPLETED' and bindings[vid]['vehicle_class']=='ArduCopter':
+            from .completion import assess_copter_execution
+            verdict=assess_copter_execution(plan_bytes,result,mission_id=run.mission_id,vehicle_id=vid,
+                execution_id=execution_id,data_kind=adapter.data_kind,evidence_root=getattr(adapter,'evidence_root',None))
+            result['completion']=verdict
+            if verdict['status']not in ('CONFIRMED_SIMULATED','CONFIRMED_OBSERVATIONS'):
+                result['observed_adapter_status']=result['status']
+                result['status']='INCOMPLETE'
+                run.decide('COMPLETION_UNCONFIRMED',vehicle_id=vid,errors=verdict['errors'])
         rec['wall_duration_s'] = time.perf_counter() - wall_started
         rec.update(status=result["status"], data_kind=adapter.data_kind, result={k: v for k, v in result.items()
                    if k != "trace"}, released=closed["released"], samples=len(result.get("trace", [])))
         rec["_trace"] = result.get("trace", [])
         run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"])
     statuses = [r["status"] for r in run.vehicles.values()]
-    released = all(r.get("released", True) for r in run.vehicles.values() if r["status"] in ("COMPLETED", "FAILED", "CANCELLED"))
+    released = all(r.get("released", True) for r in run.vehicles.values())
     if not released:
         overall = "CLOSE_UNVERIFIED"
     elif all(s == "COMPLETED" for s in statuses):

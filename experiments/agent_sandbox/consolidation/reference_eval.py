@@ -83,7 +83,7 @@ def score(rows,cases):
         interval_limit='Descriptive binomial intervals over unique specimens only. Purposive synthetic fixtures are not random independent mission samples; no population confidence claim. Repeats measure variability, not sample size.')
 
 
-def evaluate(out,repetitions=5,reference=REFERENCE):
+def evaluate(out,repetitions=5,reference=REFERENCE,*,mission_policy=False):
     from experiments.agent_sandbox.pilot.local import LocalExecutor
     if out.exists():raise FileExistsError('new output required')
     out.mkdir(parents=True);manifest=load_reference(reference);rows=[]
@@ -94,6 +94,11 @@ def evaluate(out,repetitions=5,reference=REFERENCE):
             request=dict(mission_id='reference-'+case['id'],plan_hash=sha(raw),operation='ANALYZE_QGC_PLAN',
                          constraints=case['constraints'],timeout_s=.15 if case.get('mode')=='sleep'else 2,
                          input_b64=base64.b64encode(raw).decode('ascii'))
+            if mission_policy:
+                try:vehicle_type=json.loads(raw).get('mission',{}).get('vehicleType')
+                except (ValueError,AttributeError,UnicodeError):vehicle_type=None
+                if vehicle_type==2 and manifest['policy']['require_terminal_land_for_copter']:
+                    request['constraints']=dict(request['constraints'],completion_policy=dict(terminal_commands=[21],require_disarm=True))
             request.update(case.get('request_override',{}));cancel=Event()
             if case.get('mode')=='cancel':cancel.set()
             r=executor.run(request,cancel=cancel,_test_mode=case.get('mode','validate')if case.get('mode')!='cancel'else'validate')
@@ -104,6 +109,8 @@ def evaluate(out,repetitions=5,reference=REFERENCE):
             observed=witness(case,raw)
             row=dict(case=case['id'],repeat=repeat,expected=case['expected'],status=r['status'],
                 expected_cause=case['cause'],cause=cause,cause_match=cause==case['cause'],
+                structural_status=(r.get('analysis')or{}).get('assessments',{}).get('structure'),
+                mission_contract_status=(r.get('analysis')or{}).get('assessments',{}).get('mission_contract'),
                 duration_s=r['duration_s'],cpu_s=r['metrics'].get('cpu_s'),peak_rss_kib=r['metrics'].get('peak_rss_kib'),
                 cleanup_confirmed=r.get('cleanup_confirmed'),authorized_for_execution=r['authorized_for_execution'],
                 input_sha256=sha(raw),request_sha256=sha((d/'request.json').read_bytes()),
@@ -113,7 +120,7 @@ def evaluate(out,repetitions=5,reference=REFERENCE):
     narrow_cases=[c for c in manifest['cases']if not c.get('scope')]
     narrow=score([r for r in rows if r['case']in {c['id']for c in narrow_cases}],narrow_cases)
     result=dict(schema='tfg.independent-evaluation/1',reference_sha256=sha((reference/'manifest.json').read_bytes()),
-        repetitions=repetitions,independence=manifest['authority'],summary=full,
+        repetitions=repetitions,mission_policy_applied=mission_policy,independence=manifest['authority'],summary=full,
         restricted_pilot_contract=narrow,rows=rows,
         repeats_consistent=all(len({(r['status'],r['cause'])for r in rows if r['case']==c['id']})==1 for c in manifest['cases']),
         findings=[dict(case=c['id'],expected=c['expected'],rationale=c['rationale'],observed=next(r['status']for r in rows if r['case']==c['id']))

@@ -409,7 +409,8 @@ def test_real_h2_report_is_bound_to_its_mission_and_maps_to_an_unverified_result
 def test_global_status_rules():
     def v(state, kind, crit="pass"):
         return {"vehicle_id": "x", "mandatory": True, "approval": {"status": "APPROVED"},
-                "criteria": [{"id": "c", "result": crit}],
+                "criteria": [{"id": "all_waypoints_reached", "result": crit},
+                             {"id": "mission_end_reached", "result": crit}],
                 "execution": {"state": state, "confirmed": state in ("COMPLETED", "FAILED"), "data_kind": kind}}
     assert res.global_status([v("COMPLETED", "REAL_SITL")] * 3, planning_status="PLANNED") == "COMPLETED"
     assert res.global_status([v("COMPLETED", "REAL_SITL"), v("COMPLETED", "TEST_DOUBLE")],
