@@ -62,3 +62,9 @@ Clon local de `integration/tfg-2026-11-25` (`231391bd4`), venv nuevo desde PyPI 
 | 2 | `test_multiagent_rover_integration_v2.py`: el ledger existe solo en el snapshot revisado | Snapshot revisado |
 | 1 | `test_supervisor_hermes.py`: sesión real de Hermes con `TFG_RUN_HERMES_SESSION=1` y el modelo local | Con Ollama en marcha |
 | 1 | `test_rover_passive_odometry_fields.py`: conjunto de parámetros vacío (no hay journal local) | Checkout principal |
+
+## Batería completa tras el sprint del 26/11 (ejecutada el 27/11 tras un reinicio del equipo)
+
+Worktree limpio de `integration/tfg-2026-11-25` en `c8e409ed1`: **3624 pasan, 0 fallan, 796 omitidas** (mismos
+motivos que arriba). Incluye el coordinador 2+1, el visor con ejecuciones multivehículo y las revisiones de
+fuentes. Salida completa: `/home/joelm/TFG/test_runs/unified_20261127.txt`.
