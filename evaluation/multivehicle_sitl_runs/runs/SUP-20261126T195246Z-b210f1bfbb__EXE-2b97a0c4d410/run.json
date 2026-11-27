@@ -1,0 +1,163 @@
+{
+  "schema": "tfg.multiagent.multi-vehicle-run/1",
+  "execution_id": "EXE-2b97a0c4d410",
+  "mission_id": "SUP-20261126T195246Z-b210f1bfbb",
+  "global": "FAILED",
+  "data_kind": "REAL_SITL",
+  "vehicles": {
+    "drone_01": {
+      "vehicle_id": "drone_01",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 1,
+        "instance": 0,
+        "namespace": "drone1",
+        "endpoint": "tcp:5760"
+      },
+      "status": "FAILED",
+      "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "data_kind": "REAL_SITL",
+      "result": {
+        "status": "FAILED",
+        "failure": "ARM refused by the autopilot (ack 4)",
+        "steps": [],
+        "command_latency": [
+          {
+            "command": "MODE:GUIDED",
+            "latency_s": 0.005
+          },
+          {
+            "command": "ARM",
+            "latency_s": 0.003
+          }
+        ],
+        "events": [
+          {
+            "t": 0.003,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 0,
+            "armed": false
+          },
+          {
+            "t": 2.208,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 4,
+            "armed": false
+          },
+          {
+            "t": 0.004,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "GPS 1: probing for u-blox at 230400 baud"
+          },
+          {
+            "t": 0.004,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "GPS 1: detected u-blox"
+          },
+          {
+            "t": 0.878,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          },
+          {
+            "t": 2.406,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "Arm: AHRS: waiting for home"
+          }
+        ],
+        "path_m": 0.0,
+        "duration_s": 0.3,
+        "max_alt_m": 0.0,
+        "max_speed_mps": 0.0,
+        "final_armed": false,
+        "final_mode": 4,
+        "recovery": null
+      },
+      "released": true,
+      "samples": 11
+    },
+    "drone_02": {
+      "vehicle_id": "drone_02",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 2,
+        "instance": 1,
+        "namespace": "drone2",
+        "endpoint": "tcp:5770"
+      },
+      "status": "REFUSED",
+      "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6"
+    },
+    "rover_01": {
+      "vehicle_id": "rover_01",
+      "binding": {
+        "vehicle_class": "ArduRover",
+        "sysid": 3,
+        "instance": 2,
+        "namespace": "rover1",
+        "endpoint": "tcp:5780"
+      },
+      "status": "BLOCKED_DEPENDENCY",
+      "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a"
+    }
+  },
+  "decisions": [
+    {
+      "at": "2026-11-27T18:55:40.495532+00:00",
+      "decision": "EXECUTE",
+      "vehicle_id": "drone_01",
+      "sysid": 1,
+      "approval": "6c85db1f89ef39cc"
+    },
+    {
+      "at": "2026-11-27T18:55:41.294796+00:00",
+      "decision": "RESULT",
+      "vehicle_id": "drone_01",
+      "status": "FAILED",
+      "released": true,
+      "failure": "ARM refused by the autopilot (ack 4)"
+    },
+    {
+      "at": "2026-11-27T18:55:41.294978+00:00",
+      "decision": "APPROVAL_REFUSED",
+      "vehicle_id": "drone_02",
+      "problems": [
+        "NO_APPROVAL"
+      ]
+    },
+    {
+      "at": "2026-11-27T18:55:41.295074+00:00",
+      "decision": "ROVER_NOT_RELEASED",
+      "vehicle_id": "rover_01",
+      "drones": {
+        "drone_01": "FAILED",
+        "drone_02": "REFUSED"
+      }
+    }
+  ],
+  "commands_delivered": 3,
+  "commands_refused": [],
+  "files_sha256": {
+    "drone_01.trace.jsonl": "05e47581a26a482ce37d85a73715a10af3e607a8582e9e08fe68ee461c289d2e"
+  },
+  "run_dir": "/out/runs/SUP-20261126T195246Z-b210f1bfbb__EXE-2b97a0c4d410",
+  "isolation": {
+    "network_interfaces": [
+      "lo"
+    ],
+    "endpoints": {
+      "drone_01": "tcp:5760",
+      "drone_02": "tcp:5770",
+      "rover_01": "tcp:5780"
+    }
+  },
+  "approved_vehicles": [
+    "drone_01"
+  ]
+}
