@@ -71,7 +71,7 @@ Para cada ventana:
 
 Si un dron alcanza RTF ≥ 0,5:
 1. Implementar J4 ([diseño](j4-active-simulation-binding-2026-11-12.md)).
-2. Codex lo revisa.
+2. Revisión técnica independiente antes de continuar.
 3. Primer vuelo corto de `v1` con `one_drone_no_camera`, con AUT-4 explícita (`missions/examples/simulation_navigation_smoke.json`).
 
 Los dos drones simultáneos quedan para después, con la causa del coste ya identificada.

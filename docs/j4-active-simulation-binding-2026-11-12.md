@@ -113,9 +113,9 @@ cambió entre el grafo y el ejecutor, bloquea antes de armar.
 - **Pruebas existentes adaptadas:** donde sustituían la readiness sin perfil, ahora reciben una vinculación `BOUND` explícita (`tests/active_simulation_fakes.py`). Se conservan sus aserciones, incluidas las de «nunca se llama».
 - **`test_simulation_profiles`:** la prueba del perfil por defecto se sustituye: sin perfil ahora es la readiness vinculada, nunca `two_drones`.
 
-## 6b. Corrección tras la auditoría de Codex (13/11)
+## 6b. Corrección tras la auditoría técnica (13/11)
 
-Codex auditó `31b5d84f2`. Su veredicto: GO condicionado para diagnóstico sin movimiento y NO-GO para armado. Encontró dos bloqueantes, ya corregidos.
+La revisión técnica asistida examinó `31b5d84f2`. Su veredicto: GO condicionado para diagnóstico sin movimiento y NO-GO para armado. Encontró dos bloqueantes, ya corregidos.
 
 ### Cambio de destino A→B
 
@@ -150,11 +150,11 @@ Codex auditó `31b5d84f2`. Su veredicto: GO condicionado para diagnóstico sin m
   - la guarda ejecutada con `bash` real contra `/proc` del host;
   - los falsos `BOUND`;
   - H2 con cambio de owner durante el primer vuelo.
-- **`tests/test_codex_replacement_requirement.py`:** la reproducción A→B de Codex, expresada como requisito.
+- **`tests/test_safety_replacement_requirement.py`:** la reproducción A→B registrada, expresada como requisito.
   - **Falla** sobre `31b5d84f2`, exportado con `git archive`: se emitieron `ARM` y `TAKEOFF` hacia B.
   - **Pasa** sobre el árbol corregido.
 - **Falsos `BOUND`:** las 11 regresiones fallan sobre `31b5d84f2` y pasan ahora.
-- **El archivo original de Codex** contra el árbol corregido: sus 5 afirmaciones del comportamiento vulnerable ya no se cumplen.
+- **El archivo original de reproducción** contra el árbol corregido: sus 5 afirmaciones del comportamiento vulnerable ya no se cumplen.
 - **Su caso de H2** tampoco se cumple, porque el comportamiento ahora es más estricto: si el owner cambia durante el primer vuelo, la primera misión **no** se acredita.
 - **Evidencias:** `/home/joelm/TFG/recovery-evidence-2026-11-13-j4fix/`.
 

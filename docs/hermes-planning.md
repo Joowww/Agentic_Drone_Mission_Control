@@ -818,7 +818,7 @@ podría deducir un vuelo simultáneo.
   las claves estructuradas y las 12 críticas, incluida `r1_movement_authorized: false`, con
   `order_basis: EXECUTION_TIMESTAMPS` y ninguna heurística activada.
 - **Explicación:** **contiene errores factuales y ambigüedades**, según la revisión asistida por
-  ChatGPT que transmitió Joel (`explanation_review_assisted.json`). No consta como revisión humana
+  la revisión técnica asistida que transmitió Joel (`explanation_review_assisted.json`). No consta como revisión humana
   completada. Invierte armado y despegue de drone_02, cita una comprobación que la vista no contiene,
   describe `MET` de forma incompleta, sugiere una nueva ejecución («volvieron a ejecutarse») y es
   ambigua sobre la superposición. El resultado automático y la respuesta original se conservan; no se
@@ -989,7 +989,7 @@ valida localmente y una parte se exporta a Opik.
 | Herramientas que podía usar el modelo | `update_mission_draft` y `finalize_mission_draft`: escriben artefactos de planificación, sin control | Ninguna: H2 no usa Hermes | `get_mission_state`, de solo lectura | `get_scenario_view`, de solo lectura |
 | Resultado de las llamadas | 4 llamadas sin error | — | 2 llamadas sin error | 1 llamada sin error |
 | Validación de datos estructurados | `bind-h1`: `BOUND` (geometría = H0, `FEASIBLE/APPROVED`) | `analyze_executor_result`: PASSED en ambos hijos | `accept-h3`: `NOT_VALIDATED` (24/25; falla `r1_movement_authorized`) | `accept-h3b`: `STRUCTURED_VALIDATED_EXPLANATION_UNREVIEWED` (12/12 críticas) |
-| Revisión de la explicación libre | No se usa el texto del modelo | — | Manual: orden basado en la admisión, `MET` impreciso | Asistida por ChatGPT: errores factuales y ambigüedades |
+| Revisión de la explicación libre | No se usa el texto del modelo | — | Manual: orden basado en la admisión, `MET` impreciso | Revisión técnica asistida: errores factuales y ambigüedades |
 | Autorización y controles de vehículos | Ninguna: `flight_authorization: NOT_GRANTED` | Declaración del operador (`OPERATOR_DECLARED_VIA_AGENT`), ligada a hashes, orden y clave. El ejecutor envió órdenes **solo a los dos drones** | Ninguna | Ninguna |
 
 El rover no recibió ninguna orden en ningún caso: no existe una entrada pública para moverlo, y H3 y

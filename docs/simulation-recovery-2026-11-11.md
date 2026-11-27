@@ -85,7 +85,7 @@ docker top 0274e4fd856ab21e888a1820ea3867f2e2ec8641e0cb39c4658d8f01f9fcd30f -eo 
 Esperado: `running` con un `StartedAt` nuevo y **exactamente un proceso**, `bash`, que es el `exec bash` de
 `/ros_entrypoint.sh`.
 
-Espera acotada (aclaración aceptada por Codex el 11/11, `R1_ACCEPTABLE_WITH_DOCUMENTED_EXCEPTION`): justo después de
+Espera acotada (aclaración de la revisión técnica asistida del 11/11, `R1_ACCEPTABLE_WITH_DOCUMENTED_EXCEPTION`): justo después de
 `docker start`, el entrypoint puede seguir cargando ROS Humble. Se repite `docker top` cada 0,5 s durante un máximo de
 15 s **solo mientras** los procesos sean exactamente `/bin/bash /ros_entrypoint.sh bash` en el PID principal y, como
 hijo suyo, `/usr/bin/python3 /opt/ros/humble/_local_setup_util.py sh bash`. R1 se cumple cuando queda un único `bash`
@@ -185,7 +185,7 @@ R0–R4 se ejecutaron el 11/11 con el commit `b9de6a352`. Las salidas y sus hash
 `/home/joelm/TFG/recovery-evidence-2026-11-11/` (`SHA256SUMS`).
 
 - R1 (AUT-1, 15:19:48Z): nuevo `StartedAt` `2026-11-11T15:19:48.814402903Z`, PID 74613. La primera captura mostró el
-  entrypoint cargando ROS; la segunda, a +9 s, un único `bash`. Codex lo aceptó como excepción documentada, que se
+  entrypoint cargando ROS; la segunda, a +9 s, un único `bash`. La revisión técnica asistida lo recogió como excepción documentada, que se
   convirtió en la espera acotada de R1.
 - R2 (15:34:42Z): `DRY_RUN_ELIGIBLE`, protocolo `HOST_BOOT_RECOVERY_SUCCESSOR_V1`, 16 condiciones `true`,
   `S = b8ac91768520115f6438d6b1db60af3a59f08473f5f50246e573188c8bf74fa4`.

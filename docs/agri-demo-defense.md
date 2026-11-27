@@ -82,7 +82,7 @@ uno con su archivo, el SHA-256 del archivo y el SHA-256 del texto.
 **Reglas de la hoja:**
 - **Retrospectiva:** la rúbrica es posterior a los ensayos y no cambia ninguna aceptación.
 - **Revisión humana pendiente:** las columnas de Joel están vacías. Las observaciones asistidas (la
-  de ChatGPT sobre H3b y las del sistema multiagente sobre el piloto) se citan por referencia y no cuentan como
+  técnica asistida sobre H3b y las del sistema multiagente sobre el piloto) se citan por referencia y no cuentan como
   revisión humana.
 - **Ambigüedad:** una frase con dos lecturas se marca `AMBIGUO`, con la cita literal; no se resuelve
   a favor del modelo.

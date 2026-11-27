@@ -15,7 +15,7 @@ Mission Orchestrator → Drone Agent → Rover Agent → Mission Coordinator →
 | Validador de seguridad propio (`handoff_checks`) | `rover_mission_payload_bridge.py` | Probado offline (v1) |
 | Adaptador al contrato v2 del subsistema rover | `rover_v2_bridge.py` | Probado contra dos *snapshots*: `57a0e303a` y `2e206f1fa` con su parche de revisión. Con el revisado, 0 errores de esquema |
 | Interfaces SITL (objetivo, transformación, *feedback*) | `rover_sitl_interfaces.py`, `frames2d.py` (sitio → `map`/`odom` → `base_link`) | Probado offline; las reglas de transformación coinciden con las del v2 |
-| Traspaso real al código del subsistema rover (*snapshot*) | `rover_handoff.py`, `rover_snapshot_runner.py` | Probado en los dos *snapshots*: 18 casos, *ledger*, conversión delegada y la batería de 18 misiones, con cero comandos (`results/codex_integration_v2_2026-11-07_0dab97317/`) |
+| Traspaso real al código del subsistema rover (*snapshot*) | `rover_handoff.py`, `rover_snapshot_runner.py` | Probado en los dos *snapshots*: 18 casos, *ledger*, conversión delegada y la batería de 18 misiones, con cero comandos (archivo histórico de integración v2, conservado en el catálogo privado por hash) |
 | Sobre de envío al executor | `rover_handoff.submission_envelope` | Preparado: `READY_TO_SUBMIT_NOT_EXECUTED`, sin comandos. Falta la entrada v2 del executor del subsistema rover, que está sin commitear |
 | Recibo de operador autenticado | Servicio de verificación | **Pendiente.** El *ledger* de referencia del subsistema rover (revisado) emite `DECLARED` para *fixtures*, y su v2 lo rechaza como debe |
 | Executor protegido, localización acreditada y transformación sitio → `odom` | El subsistema rover | **Pendiente** (en desarrollo; SITL del rover NO_GO) |

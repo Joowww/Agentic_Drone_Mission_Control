@@ -126,7 +126,7 @@ def _h3b() -> dict:
     row.update(answer="RECEIVED", parse=factual.get("parse"), acceptance=accepted.get("status"),
                acceptance_source=_rel(H3B / "accept_h3b.json"), structured=_outcomes(factual),
                critical=_outcomes(accepted.get("critical")),
-               explanation="UNREVIEWED por Joel; revisión asistida (ChatGPT, transmitida por Joel) con errores "
+               explanation="UNREVIEWED por Joel; revisión asistida (transmitida por Joel) con errores "
                            "factuales: " + _rel(H3B / "explanation_review_assisted.json"))
     return row
 
@@ -408,7 +408,7 @@ def render_review_sheet() -> str:
              "| --- | --- | --- | --- | --- |"]
     lines += [f"| `{i}` | {c} | {ok} | {amb} | `{m}` |" for i, c, ok, amb, m in RUBRIC]
     lines += ["", "**Observaciones asistidas existentes (no humanas):**",
-              f"- H3b: `{_rel(H3B / 'explanation_review_assisted.json')}` (ChatGPT, transmitida por Joel);",
+              f"- H3b: `{_rel(H3B / 'explanation_review_assisted.json')}` (transmitida por Joel);",
               f"- piloto: `{_rel(PILOT / 'explanation_observations_assisted.json')}` y "
               f"`{_rel(PILOT / 'explanation_review_sheet.md')}`;",
               "- H3: revisión manual descrita en `docs/hermes-planning.md` (apartado H3).", ""]
