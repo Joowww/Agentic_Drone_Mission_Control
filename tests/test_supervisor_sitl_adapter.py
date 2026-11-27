@@ -1,0 +1,322 @@
+"""REAL_SITL adapter against an in-process fake autopilot (no SITL, no socket, no pymavlink).
+
+The fake speaks the handful of MAVLink messages the adapter uses and moves instantly to each target, so these tests
+check the adapter's decisions (admission, speed limit, failsafe handling, recovery), not flight dynamics. The real
+behaviour is evidenced by the SITL runs under evaluation/multivehicle_sitl_runs/.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import threading
+import time
+import types
+
+import pytest
+
+from multiagent.supervisor import multi_vehicle as mv
+
+COPTER_PLAN = {"fileType": "Plan", "mission": {
+    "firmwareType": 3, "vehicleType": 2, "cruiseSpeed": 9.0, "plannedHomePosition": [-35.3634, 149.1651, 584],
+    "items": [{"command": 22, "params": [0, 0, 0, None, -35.3634, 149.1651, 5.0]},
+              {"command": 178, "params": [1, 3.0, 0, 0, 0, 0, 0]},
+              {"command": 16, "params": [0, 0, 0, None, -35.3633, 149.1651, 5.0]},
+              {"command": 21, "params": [0, 0, 0, None, -35.3634, 149.1651, 0]}]}}
+ROVER_PLAN = {"fileType": "Plan", "mission": {
+    "firmwareType": 3, "vehicleType": 10, "cruiseSpeed": 0.5, "plannedHomePosition": [-35.3633, 149.1652, 584],
+    "items": [{"command": 178, "params": [1, 0.5, 0, 0, 0, 0, 0]},
+              {"command": 16, "params": [0, 0, 0, None, -35.36325, 149.1652, 0]}]}}
+
+
+class Msg:
+    def __init__(self, ty, src, comp=1, **fields):
+        self._ty, self._src, self._comp = ty, src, comp
+        self.__dict__.update(fields)
+
+    def get_type(self):
+        return self._ty
+
+    def get_srcSystem(self):
+        return self._src
+
+    def get_srcComponent(self):
+        return self._comp
+
+
+class FakeAutopilot:
+    """Minimal SITL-like autopilot. ``cfg`` changes what it reports (identity, params, failsafe behaviour)."""
+
+    def __init__(self, sysid, mav_type, cfg):
+        self.sysid, self.type, self.cfg = sysid, mav_type, cfg
+        self.mode, self.armed = 0, False
+        self.lat, self.lon, self.alt = cfg.get("start", (-35.3634, 149.1651))[0], cfg.get("start", (-35.3634, 149.1651))[1], 0.0
+        self.queue, self.sent, self.i, self.lock = [], [], 0, threading.Lock()
+        self.params = {"SIM_SPEEDUP": 1.0, "MAV_SYSID": float(cfg.get("mav_sysid", sysid)), "FS_GCS_ENABLE": 1.0,
+                       **cfg.get("params", {})}
+        self.waypoints_seen = 0
+        self.mav = types.SimpleNamespace(
+            heartbeat_send=lambda *a: None,
+            request_data_stream_send=lambda *a: None,
+            command_long_send=self._command,
+            param_request_read_send=self._param,
+            set_position_target_global_int_send=self._target)
+
+    # ------------------------------------------------------------------ outgoing (adapter -> autopilot)
+    def _push(self, m):
+        with self.lock:
+            self.queue.append(m)
+
+    def _command(self, target, comp, command, conf, *p):
+        self.sent.append(("COMMAND", command, p))
+        result = 0
+        if command == 400:                                               # ARM / DISARM
+            if p[0] == 1 and self.cfg.get("refuse_arm"):
+                result = 4
+            else:
+                self.armed = p[0] == 1
+        elif command == 176:                                             # DO_SET_MODE
+            self.mode = int(p[1])
+            if self.mode in (9, 6):                                      # LAND / RTL: instant touchdown
+                self.alt, self.armed = 0.0, False
+                self.lat += self.cfg.get("land_drift_deg", 0.0)
+        elif command == 22:
+            self.alt = p[6]
+        elif command == 512:
+            msg_id = int(p[0])
+            if msg_id == 148:
+                ids = self.cfg.get("board_ids", (0, 0, 0, 0))
+                self._push(Msg("AUTOPILOT_VERSION", self.sysid, board_version=ids[0], vendor_id=ids[1],
+                               product_id=ids[2], uid=ids[3]))
+            elif msg_id == 242:
+                self._push(Msg("HOME_POSITION", self.sysid, latitude=int(self.lat * 1e7),
+                               longitude=int(self.lon * 1e7)))
+        self._push(Msg("COMMAND_ACK", self.sysid, command=command, result=result))
+
+    def _land_by_itself(self):
+        self.alt, self.armed = 0.0, False
+
+    def _param(self, target, comp, name, index):
+        name = name.decode()
+        if name in self.params:
+            self._push(Msg("PARAM_VALUE", self.sysid, param_id=name, param_value=self.params[name]))
+
+    def _target(self, t, target, comp, frame, mask, lat, lon, alt, *rest):
+        self.sent.append(("TARGET", lat, lon, alt))
+        if self.cfg.get("failsafe_on_target") is not None and self.mode == 4:
+            self.mode = self.cfg["failsafe_on_target"]                   # the autopilot switches by itself
+            self._push(Msg("STATUSTEXT", self.sysid, text="GCS Failsafe"))
+            threading.Timer(0.5, self._land_by_itself).start()          # ... and lands and disarms on its own
+            return
+        if self.cfg.get("raise_on_target"):
+            raise RuntimeError("socket closed")
+        self.lat, self.lon, self.alt = lat / 1e7, lon / 1e7, alt
+
+    # ------------------------------------------------------------------ incoming (autopilot -> adapter)
+    def recv_match(self, blocking=True, timeout=0.5):
+        time.sleep(0.002)
+        with self.lock:
+            if self.queue:
+                return self.queue.pop(0)
+        self.i += 1
+        k = self.i % 6
+        if k == 0:
+            return Msg("HEARTBEAT", self.sysid, type=self.type, autopilot=3, custom_mode=self.mode,
+                       base_mode=128 if self.armed else 0)
+        if k == 1:
+            return Msg("SYS_STATUS", self.sysid, onboard_control_sensors_health=0x10000000)
+        if k == 2:
+            return Msg("GLOBAL_POSITION_INT", self.sysid, lat=int(self.lat * 1e7), lon=int(self.lon * 1e7),
+                       relative_alt=int(self.alt * 1000), vx=self.cfg.get("vx", 0), vy=0)
+        if k == 3:
+            return Msg("GPS_RAW_INT", self.sysid, fix_type=6)
+        if k == 4:
+            return Msg("EKF_STATUS_REPORT", self.sysid, flags=0x10 | 0x8)
+        return Msg("HEARTBEAT", self.sysid, comp=0, type=6, autopilot=8, custom_mode=0, base_mode=0)  # other comp
+
+    def setup_logfile(self, path):
+        Path(path).write_bytes(b"")
+
+    def close(self):
+        pass
+
+
+def install_fake(monkeypatch, cfgs: dict):
+    """cfgs: {port: (sysid, mav_type, cfg)}. Returns the dict of created FakeAutopilot by port."""
+    made = {}
+
+    def mavlink_connection(url, **kw):
+        port = int(url.rsplit(":", 1)[1])
+        sysid, ty, cfg = cfgs[port]
+        made[port] = FakeAutopilot(sysid, ty, cfg)
+        return made[port]
+
+    consts = types.SimpleNamespace(MAV_CMD_REQUEST_MESSAGE=512, MAVLINK_MSG_ID_AUTOPILOT_VERSION=148,
+                                   MAVLINK_MSG_ID_HOME_POSITION=242, MAV_CMD_DO_SET_MODE=176,
+                                   MAV_CMD_DO_CHANGE_SPEED=178, MAV_CMD_COMPONENT_ARM_DISARM=400,
+                                   MAV_CMD_NAV_TAKEOFF=22, MAV_FRAME_GLOBAL_RELATIVE_ALT_INT=6)
+    mavutil = types.SimpleNamespace(mavlink_connection=mavlink_connection, mavlink=consts)
+    pkg = types.ModuleType("pymavlink")
+    pkg.mavutil = mavutil
+    monkeypatch.setitem(sys.modules, "pymavlink", pkg)
+    return made
+
+
+def run_one(monkeypatch, tmp_path, vid, plan, cfg, binding=None):
+    from multiagent.supervisor.sitl_mavlink_adapter import MavlinkSitlAdapter
+    binding = binding or mv.BASELINE_FLEET[vid]
+    port = int(binding["endpoint"].rsplit(":", 1)[1])
+    made = install_fake(monkeypatch, {port: (cfg.pop("sysid", binding["sysid"]),
+                                             cfg.pop("type", mv_type(binding)), cfg)})
+    ad = MavlinkSitlAdapter(tmp_path, takeoff_timeout_s=3, prearm_timeout_s=3, param_timeout_s=1)
+    router = mv.Router(mv.BASELINE_FLEET)
+    ad.open(vid, binding, "EXE-test")
+    try:
+        res = ad.execute(vid, binding, json.dumps(plan).encode(), router)
+    finally:
+        closed = ad.close(vid)
+    return res, made[port], closed, router
+
+
+def mv_type(binding):
+    return 10 if binding["vehicle_class"] == "ArduRover" else 2
+
+
+@pytest.fixture(autouse=True)
+def fast_waits(monkeypatch):
+    # The fake moves instantly; shorten the adapter's fixed sleeps so a test takes ~1 s.
+    import multiagent.supervisor.sitl_mavlink_adapter as sa
+    real_sleep = time.sleep
+    monkeypatch.setattr(sa.time, "sleep", lambda s: real_sleep(min(s, 0.05)))
+
+
+# ------------------------------------------------------------------------------------------------ admission
+@pytest.mark.parametrize("cfg,match", [
+    ({"board_ids": (0, 0x1209, 0x5740, 0)}, "not the bound SITL autopilot"),      # hardware-like identity
+    ({"mav_sysid": 7}, "not the bound SITL autopilot"),                            # MAV_SYSID differs
+    ({"type": 10}, "heartbeat type"),                                              # rover answering on a copter port
+])
+def test_admission_refuses_anything_but_the_bound_sitl_autopilot(monkeypatch, tmp_path, cfg, match):
+    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused
+    with pytest.raises(AdapterRefused, match=match):
+        run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, cfg)
+
+
+def test_admission_refuses_a_non_loopback_endpoint(monkeypatch, tmp_path):
+    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused
+    binding = {**mv.BASELINE_FLEET["drone_01"], "endpoint": "tcp:192.168.1.20:5760"}
+    with pytest.raises(AdapterRefused, match="not a loopback"):
+        run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {}, binding=binding)
+
+
+def test_admission_refused_never_sends_a_command(monkeypatch, tmp_path):
+    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused, MavlinkSitlAdapter
+    made = install_fake(monkeypatch, {5760: (1, 2, {"mav_sysid": 2})})
+    ad = MavlinkSitlAdapter(tmp_path, prearm_timeout_s=2)
+    with pytest.raises(AdapterRefused):
+        ad.open("drone_01", mv.BASELINE_FLEET["drone_01"], "EXE-x")
+    assert [s for s in made[5760].sent if s[1] not in (512,)] == []          # only read-only requests went out
+
+
+# ------------------------------------------------------------------------------------------------ execution
+def test_copter_plan_completes_from_observations(monkeypatch, tmp_path):
+    res, ap, closed, router = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {"params": {"WP_SPD": 3.0}})
+    assert res["status"] == "COMPLETED", res["failure"]
+    # the plan lands at home (its NAV_LAND coordinates): approach there first, then LAND
+    assert [s["kind"] for s in res["steps"]] == ["TAKEOFF", "WAYPOINT", "LAND_APPROACH", "LAND"]
+    assert res["steps"][-1]["landing_error_m"] < 1.0
+    assert res["steps"][1]["speed_limit_mps"] == 3.0 and res["final_armed"] is False
+    assert closed["released"] is True
+    assert all(d["target_sysid"] == 1 for d in router.delivered) and router.refused == []
+
+
+def test_landing_away_from_the_planned_point_is_not_completed(monkeypatch, tmp_path):
+    res, *_ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN,
+                      {"params": {"WP_SPD": 3.0}, "land_drift_deg": 0.0001})                # ~11 m off
+    assert res["status"] == "FAILED" and res["failure"].startswith("LANDED_AWAY_FROM_PLAN")
+
+
+def test_autopilot_speed_above_the_plan_is_refused_before_arming(monkeypatch, tmp_path):
+    res, ap, _, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {"params": {"WP_SPD": 10.0}})
+    assert res["status"] == "FAILED" and res["failure"].startswith("AUTOPILOT_SPEED_ABOVE_PLAN")
+    assert not any(s[0] == "COMMAND" and s[1] == 400 for s in ap.sent)      # ARM never sent
+
+
+def test_unknown_autopilot_speed_is_refused(monkeypatch, tmp_path):
+    res, ap, _, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {})   # no WP_SPD / WPNAV_SPEED answer
+    assert res["failure"].startswith("AUTOPILOT_SPEED_ABOVE_PLAN")
+    assert not any(s[0] == "COMMAND" and s[1] == 400 for s in ap.sent)
+
+
+def test_rover_speed_limit_uses_wp_speed(monkeypatch, tmp_path):
+    res, *_ = run_one(monkeypatch, tmp_path, "rover_01", ROVER_PLAN,
+                      {"params": {"WP_SPEED": 0.5, "CRUISE_SPEED": 3.0}, "start": (-35.3633, 149.1652)})
+    assert res["status"] == "COMPLETED", res["failure"]
+    assert res["steps"][-1] == {"step": "end", "kind": "HOLD+DISARM", "stopped": True, "disarmed": True}
+
+
+def test_measured_speed_above_the_limit_fails_the_vehicle(monkeypatch, tmp_path):
+    res, *_ = run_one(monkeypatch, tmp_path, "rover_01", ROVER_PLAN,
+                      {"params": {"WP_SPEED": 0.5, "CRUISE_SPEED": 3.0}, "start": (-35.3633, 149.1652), "vx": 150})   # 1.5 m/s
+    assert res["status"] == "FAILED" and res["failure"].startswith("SPEED_LIMIT_EXCEEDED")
+    assert res["recovery"]["action"] == "HOLD+DISARM"
+
+
+def test_autopilot_failsafe_is_reported_and_never_overridden(monkeypatch, tmp_path):
+    res, ap, _, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN,
+                            {"params": {"WP_SPD": 3.0}, "failsafe_on_target": 6})          # RTL by itself
+    assert res["status"] == "FAILED" and res["failure"].startswith("AUTOPILOT_LEFT_GUIDED: mode 6")
+    assert res["recovery"]["action"] == "NONE_AUTOPILOT_FAILSAFE_ACTIVE"
+    after = ap.sent[[i for i, s in enumerate(ap.sent) if s[0] == "TARGET"][-1] + 1:]
+    assert not any(s[0] == "COMMAND" and s[1] in (176, 400) for s in after)  # no mode change, no disarm sent
+
+
+def test_unexpected_adapter_error_still_recovers_the_vehicle(monkeypatch, tmp_path):
+    res, ap, _, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN,
+                            {"params": {"WP_SPD": 3.0}, "raise_on_target": True})
+    assert res["status"] == "FAILED" and res["failure"].startswith("ADAPTER_ERROR: RuntimeError")
+    assert res["recovery"]["action"] == "LAND"
+    assert any(s[0] == "COMMAND" and s[1] == 176 and s[2][1] == 9 for s in ap.sent)     # DO_SET_MODE LAND
+
+
+def test_arm_refusal_is_retried_three_times_then_fails(monkeypatch, tmp_path):
+    res, ap, _, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN,
+                            {"params": {"WP_SPD": 3.0}, "refuse_arm": True})
+    assert res["failure"].startswith("ARM refused by the autopilot 3 times")
+    assert sum(1 for s in ap.sent if s[0] == "COMMAND" and s[1] == 400 and s[2][0] == 1) == 3
+
+
+def test_trace_ignores_samples_before_the_gps_fix(monkeypatch, tmp_path):
+    res, *_ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {"params": {"WP_SPD": 3.0}, "start": (0.0, 0.0)})
+    # starting at (0, 0) means "no position": the fake never reports a real fix before the first target
+    assert res["path_m"] < 1e5
+
+
+# ------------------------------------------------------------------------------------------------ CLI guards
+def test_cli_refuses_outside_an_isolated_namespace(monkeypatch, tmp_path, capsys):
+    from multiagent.supervisor import sitl_run
+    (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
+    monkeypatch.setattr(sitl_run, "network_isolated", lambda: (False, ["eth0", "lo"]))
+    assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
+                          "--approve", "APPROVE SITL SUP-x"]) == 3
+    assert "REFUSED" in capsys.readouterr().out
+
+
+def test_cli_refuses_an_approval_for_another_mission(monkeypatch, tmp_path, capsys):
+    from multiagent.supervisor import sitl_run
+    (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
+    monkeypatch.setattr(sitl_run, "network_isolated", lambda: (True, ["lo"]))
+    assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
+                          "--approve", "APPROVE SITL SUP-other"]) == 3
+    assert "does not name this mission" in capsys.readouterr().out
+
+
+def test_gcs_silence_hook_only_stops_the_heartbeat_at_its_step():
+    from multiagent.supervisor.sitl_run import gcs_silence_hook
+    logged = []
+    v = types.SimpleNamespace(send_heartbeat=True, log=lambda kind, **kw: logged.append((kind, kw)))
+    hook = gcs_silence_hook(2)
+    hook(v, 0)
+    assert v.send_heartbeat is True
+    hook(v, 1)
+    assert v.send_heartbeat is False and logged == [("FAULT_INJECTED", {"fault": "GCS_HEARTBEAT_SILENCE", "step": 2})]
