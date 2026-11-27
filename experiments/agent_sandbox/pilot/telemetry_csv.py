@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import math
+import statistics
 from pathlib import Path
 from .observability import redact
 
@@ -64,12 +65,23 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
                 if include_positions:
                     for field in ('x','y'): put('ned_'+field+'_m',t,m.get(field),'m_NED')
             if typ in ('SYS_STATUS','BATTERY_STATUS'):
+                # Keep individual battery monitors separate from the aggregate SYS_STATUS stream.
+                prefix=('battery_'+str(m['id'])+'__') if typ=='BATTERY_STATUS' and type(m.get('id')) is int else ''
                 pct=m.get('battery_remaining')
-                if type(pct) in (int,float) and 0<=pct<=100: put('battery_percent',t,pct,'%')
+                if type(pct) in (int,float) and 0<=pct<=100: put(prefix+'battery_percent',t,pct,'%')
                 current=m.get('current_battery')
-                if type(current) in (int,float) and current>=0: put('current_a',t,current/100,'A')
+                if type(current) in (int,float) and current>=0: put(prefix+'current_a',t,current/100,'A')
                 voltage=m.get('voltage_battery')
-                if type(voltage) in (int,float) and 0<voltage<65535: put('voltage_v',t,voltage/1000,'V')
+                if type(voltage) in (int,float) and 0<voltage<65535: put(prefix+'voltage_v',t,voltage/1000,'V')
+                if typ=='BATTERY_STATUS':
+                    cells=m.get('voltages',[]);extra=m.get('voltages_ext',[])
+                    if isinstance(cells,list) and cells and cells[0]!=65535:
+                        valid=[v for v in cells+extra if type(v) is int and 0<v<65535]
+                        if valid: put(prefix+'voltage_v',t,sum(valid)/1000,'V')
+                    remaining=m.get('time_remaining')
+                    if type(remaining) in (int,float) and remaining>0: put(prefix+'time_remaining_s',t,remaining,'s')
+                    consumed=m.get('current_consumed')
+                    if type(consumed) in (int,float) and consumed>=0: put(prefix+'consumed_mah',t,consumed,'mAh')
             if typ=='STATUSTEXT': events.append((t,'STATUSTEXT',redact(m.get('text',''),include_content=True)))
         else: skipped+=1
     origin=time_origin if time_origin is not None else min(clock) if clock else None
@@ -78,7 +90,10 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
         file=out/(vehicle_id+'__'+name+'.csv')
         with file.open('w',newline='') as stream:
             writer=csv.writer(stream);writer.writerow(['time_s',name]);writer.writerows((t-origin,v) for t,v in signal['observations'])
+        intervals=[b[0]-a[0] for a,b in zip(signal['observations'],signal['observations'][1:]) if b[0]>a[0]]
         files.append(dict(file=file.name,unit=signal['unit'],rows=len(signal['observations']),
+                          observed_median_interval_s=statistics.median(intervals) if intervals else None,
+                          observed_median_frequency_hz=1/statistics.median(intervals) if intervals else None,
                           out_of_order=sum(a[0]>b[0] for a,b in zip(signal['observations'],signal['observations'][1:])),
                           sha256=hashlib.sha256(file.read_bytes()).hexdigest()))
     def safe(text): return "'"+text if text.startswith(('=','+','-','@')) else text
@@ -90,7 +105,7 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
         interpolation=False,positions_included=include_positions,signals=files,event_rows=len(events),
         skipped_records=skipped,source_records=len(records),
         unsupported_mavlink_types=unsupported_mavlink,
-        absent_signals_not_fabricated=['distance_to_target','waypoint_error']+[s for s in ['battery_percent','voltage_v','current_a'] if s not in signals],
+        absent_signals_not_fabricated=['distance_to_target','waypoint_error']+[s for s in ['battery_percent','voltage_v','current_a'] if not any(name==s or name.endswith('__'+s) for name in signals)],
         coordinate_policy='EXPLICIT_LOCAL_OPT_IN' if include_positions else 'OMITTED_BY_DEFAULT',
         derived_signals={'global_horizontal_speed_mps':'hypot(observed vx, observed vy) / 100', 'vertical_speed_up_mps':'-observed GLOBAL_POSITION_INT.vz / 100'},
         cross_run_alignment='relative first observation only; NOT a shared absolute clock')
