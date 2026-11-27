@@ -31,7 +31,7 @@ DRONE_POINT = (2.0, 5.0)  # SYNTHETIC: where the card is, in drone_01's launch E
 @pytest.fixture(scope='module')
 def world():
     sequence, _ = flow.archived_sequence(flow.ARCHIVE)
-    binding = summary._bind_expected(*summary.record_associations(flow.BINDING_RECORD))
+    binding = flow.archived_bindings(flow.ARCHIVE, flow.BINDING_RECORD)
     views = demo.synthetic_views(sequence, binding)
     evidence = assess(raw(), lifecycle_id=LIFECYCLE, environment_execution=EXECUTION, host_boot_id=BOOT,
                       now_wall_ns=NOW + 10**9)[1]
