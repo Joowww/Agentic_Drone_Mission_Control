@@ -47,7 +47,9 @@ def out_root(environ=os.environ) -> Path:
 
 def _supervisor(environ=os.environ):
     from multiagent.supervisor.graph import Supervisor
-    return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ))
+    from .sandbox_analysis import AnalysisConfig
+    return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ),
+                      analysis_config=AnalysisConfig.from_env(environ))
 
 
 def _logged(name):
@@ -56,26 +58,45 @@ def _logged(name):
     import functools
     import hashlib
     import time
+    import uuid
     from datetime import datetime, timezone
 
     def wrap(fn):
         @functools.wraps(fn)
         def inner(*args, **kwargs):
             started, record = time.perf_counter(), {"tool": name, "at": datetime.now(timezone.utc).isoformat(),
-                                                    "pid": os.getpid(), "run_id": os.environ.get("TFG_SUPERVISOR_RUN_ID")}
+                                                    "pid": os.getpid(), "run_id": os.environ.get("TFG_SUPERVISOR_RUN_ID") or ("mcp-"+uuid.uuid4().hex)}
             record["arguments_sha256"] = hashlib.sha256(json.dumps(kwargs, sort_keys=True, default=str)
                                                         .encode()).hexdigest()
             try:
                 out = fn(*args, **kwargs)
                 record.update(status="OK", mission_id=(out or {}).get("mission_id"),
+                              run_id=(out or {}).get("run_id") or record["run_id"],
                               result_status=(out or {}).get("status"),
                               interpretation=((out or {}).get("interpretation") or {}).get("provider"))
                 return out
             except Exception as exc:
-                record.update(status="ERROR", error=f"{type(exc).__name__}: {str(exc)[:200]}")
+                from multiagent.tracing import redact
+                record.update(status="ERROR", error=redact(f"{type(exc).__name__}: {str(exc)[:200]}"))
                 raise
             finally:
-                record["duration_s"] = round(time.perf_counter() - started, 3)
+                record["duration_s"] = round(time.perf_counter() - started, 6)
+                # A separate live span preserves actual MCP timing without rewriting the planning trace.
+                try:
+                    from multiagent.tracing import Tracer, opik_dry_run
+                    from .events import write_events
+                    mid = record.get('mission_id') or kwargs.get('mission_id')
+                    if mid and MISSION_ID.fullmatch(mid):
+                        t = Tracer(mission_id=mid, run_id=record.get('run_id') or ('mcp-' + uuid.uuid4().hex))
+                        with t.span('supervisor', 'tool', name, inputs={'arguments_sha256':record['arguments_sha256']}) as sp:
+                            t.output(sp, record, status=record.get('status'))
+                        sp.update(started_utc=record['at'], duration_s=record['duration_s'])
+                        trace_dir = out_root() / mid / 'trace' / ('mcp-' + uuid.uuid4().hex)
+                        t.write(trace_dir / 'trace.jsonl')
+                        write_events(trace_dir / 'events.jsonl', t.records)
+                        (trace_dir / 'opik_dry_run.json').write_text(json.dumps(opik_dry_run(t.records)))
+                except (OSError, ValueError):
+                    pass
                 try:
                     with open(out_root() / CALL_LOG, "a", encoding="utf-8") as fh:
                         fh.write(json.dumps(record, sort_keys=True) + "\n")
@@ -146,6 +167,8 @@ def supervisor_plan_mission(text: str, intent: dict | None = None) -> dict:
                          for v in (manifest or {}).get("vehicles", [])],
             "dependencies": (manifest or {}).get("dependencies", []),
             "mission_dir": result["mission_dir"],
+            "run_id": result["run_id"],
+            "experimental_analysis": result["experimental_analysis"],
             "manifest_sha256": (manifest or {}).get("manifest_sha256"),
             "interpretation": _interpretation_summary(provenance),
             "next_step": "the operator reviews and approves each vehicle with the CLI; nothing has been executed",
@@ -239,6 +262,33 @@ def rover_readiness(session_id: str) -> dict:
             "report_sha256": evidence["report_sha256"], "trial_result_path": str(trial)}
 
 
+def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
+    from .sandbox_analysis import AnalysisConfig, analyze_plan, registry_constraints
+    from experiments.agent_sandbox.pilot.local import read_copy
+    from multiagent.tracing import Tracer
+    import uuid
+    config = AnalysisConfig.from_env(os.environ)
+    if not config.enabled:
+        return {"status": "DISABLED", "movement_authorized": False}
+    checked = supervisor_get_manifest(mission_id)
+    if checked["status"] != "INTACT":
+        raise ValueError("manifest or plan modified")
+    vehicle = next((v for v in checked["manifest"]["vehicles"] if v["vehicle_id"] == vehicle_id), None)
+    if vehicle is None:
+        raise ValueError("unknown manifest vehicle")
+    mdir = out_root() / mission_id
+    tracer = Tracer(mission_id=mission_id, run_id="mcp-analysis-" + uuid.uuid4().hex)
+    result = analyze_plan(read_copy(mdir, vehicle["plan"]["path"]), config=config,
+                          evidence_dir=mdir / "analysis", mission_id=mission_id, vehicle_id=vehicle_id,
+                          run_id=tracer.run_id, tracer=tracer,
+                          constraints=registry_constraints(json.loads((mdir / "registry.json").read_bytes())).get(vehicle_id))
+    from .events import write_events
+    trace_dir = Path(result["evidence_dir"])
+    tracer.write(trace_dir / "trace.jsonl")
+    write_events(trace_dir / "events.jsonl", tracer.records)
+    return result
+
+
 def build_server():
     from mcp.server import MCPServer
     server = MCPServer(name=SERVER, title="TFG Hermes supervisor (planning)",
@@ -265,15 +315,21 @@ def build_server():
                     description="READ-ONLY. Re-derived readiness evidence of one closed ArduRover demo session "
                                 "(one-metre GUIDED trial, session_id UUID). Never a .plan mission result; it does not "
                                 "authorize, arm or move anything.")
+    if os.environ.get("TFG_PLAN_ANALYSIS") == "1":
+        server.add_tool(_logged("supervisor_analyze_plan")(supervisor_analyze_plan),
+                        name="supervisor_analyze_plan",
+                        description="Advisory isolated analysis of a manifest-owned plan. Never approves execution.")
     return server
 
 
-def hermes_profile_entry(python: str, out: str, scenario: str | None = None) -> dict:
+def hermes_profile_entry(python: str, out: str, scenario: str | None = None, *, experimental_analysis=False) -> dict:
     env = {"PYTHONPATH": str(ROOT), "TFG_SUPERVISOR_OUT": out}
     if scenario:
         env["TFG_SUPERVISOR_SCENARIO"] = scenario
+    if experimental_analysis:
+        env["TFG_PLAN_ANALYSIS"] = "1"
     return {SERVER: {"command": python, "args": ["-m", "multiagent.supervisor.mcp_server"], "env": env,
-                     "enabled": True, "tools": {"include": list(TOOLS), "resources": False, "prompts": False}}}
+                     "enabled": True, "tools": {"include": list(TOOLS) + (["supervisor_analyze_plan"] if experimental_analysis else []), "resources": False, "prompts": False}}}
 
 
 def main() -> None:

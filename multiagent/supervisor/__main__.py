@@ -27,6 +27,7 @@ from multiagent.supervisor import executors as ex
 from multiagent.supervisor import plans as pl
 from multiagent.supervisor import results as res
 from multiagent.supervisor.graph import Supervisor, _now
+from multiagent.supervisor.sandbox_analysis import AnalysisConfig
 
 
 def _sup_for(mission: Path) -> Supervisor:
@@ -41,6 +42,8 @@ def main(argv=None) -> int:
     pp = sub.add_parser("plan")
     pp.add_argument("--scenario", required=True); pp.add_argument("--out", required=True)  # noqa: E702
     pp.add_argument("--text"); pp.add_argument("--text-file"); pp.add_argument("--hermes-intent")  # noqa: E702
+    pp.add_argument('--experimental-analysis', action='store_true', help='advisory confined analysis, never authorization')
+    pp.add_argument('--analysis-backend', choices=('local', 'opensandbox'), default='local')
     pp.add_argument("--llm-intent", action="store_true",
                     help="ask the provider selected by TFG_LLM_PROVIDER (and explicit TFG_LLM_FALLBACK) for the intent")
     a = sub.add_parser("approve")
@@ -62,6 +65,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("status"); s.add_argument("--mission", required=True)  # noqa: E702
     rs = sub.add_parser("run-sim", help="all vehicles through the DETERMINISTIC simulated adapter (no simulator)")
     rs.add_argument("--mission", required=True); rs.add_argument("--operator", required=True)  # noqa: E702
+    rs.add_argument('--experimental-analysis', action='store_true')
     rs.add_argument("--fail", action="append", default=[], metavar="VEHICLE:STEP:REASON")
     args = p.parse_args(argv)
 
@@ -81,7 +85,8 @@ def main(argv=None) -> int:
             from multiagent.supervisor import providers
             client = providers.ProviderClient.from_env()
             intent, provenance = providers.model_intent(client, text)
-        out = Supervisor(args.scenario, out_root=Path(args.out)).plan(text, model_intent=intent,
+        out = Supervisor(args.scenario, out_root=Path(args.out),
+                         analysis_config=AnalysisConfig(args.experimental_analysis, args.analysis_backend)).plan(text, model_intent=intent,
                                                                       intent_provenance=provenance)
         out["intent_provenance"] = {k: v for k, v in (provenance or {}).items() if k != "records"} or None
         print(json.dumps(out, indent=2))
@@ -125,7 +130,8 @@ def main(argv=None) -> int:
                                                  args.operator) for v in man["vehicles"]}
         failures = {f.split(":")[0]: (int(f.split(":")[1]), f.split(":", 2)[2]) for f in args.fail}
         out = mv.run_mission(mission, mv.DeterministicSimAdapter(failures=failures), approvals, execution_id=execution_id,
-                             out_root=mission.parent / "multi_vehicle_runs")
+                             out_root=mission.parent / "multi_vehicle_runs",
+                             analysis_config=AnalysisConfig(enabled=args.experimental_analysis))
         print(json.dumps({k: out[k] for k in ("execution_id", "mission_id", "global", "data_kind", "run_dir")} |
                          {"vehicles": {k: v["status"] for k, v in out["vehicles"].items()}}, indent=2))
         return 0 if out["global"] == "COMPLETED_SIMULATED_ADAPTERS" else 1

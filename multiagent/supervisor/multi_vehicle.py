@@ -26,6 +26,9 @@ import json
 import math
 from pathlib import Path
 import uuid
+import time
+
+from multiagent.tracing import Tracer, opik_dry_run, redact
 
 from multiagent.supervisor import plan_dispatch as pd
 
@@ -109,8 +112,9 @@ class DeterministicSimAdapter:
     """Kinematic replay of a .plan (1 Hz samples, constant speed). Not physics, not SITL: SIMULATED_ADAPTER."""
     data_kind = "SIMULATED_ADAPTER"
 
-    def __init__(self, failures: dict | None = None, leak: set | None = None):
+    def __init__(self, failures: dict | None = None, leak: set | None = None, cancel=None):
         # failures: {vehicle_id: (step_index, reason)}; leak: vehicles whose session is never released
+        self.cancel = cancel
         self.failures, self.leak, self.sessions = dict(failures or {}), set(leak or ()), {}
 
     def open(self, vehicle_id: str, binding: dict, execution_id: str) -> dict:
@@ -122,8 +126,14 @@ class DeterministicSimAdapter:
         lat, lon, alt = route["home"][0], route["home"][1], 0.0
         t, trace, events, path = 0.0, [], [], 0.0
         fail = self.failures.get(vehicle_id)
+        if self.cancel is not None and self.cancel.is_set():
+            return {"status":"CANCELLED", "trace":[], "events":[], "path_m":0.0,
+                    "duration_s":0.0, "final_armed":False}
         router.send(vehicle_id, {"target_sysid": binding["sysid"], "command": "ARM_AND_START"})
         for i, (kind, tlat, tlon, talt) in enumerate(route["steps"]):
+            if self.cancel is not None and self.cancel.is_set():
+                return {"status": "CANCELLED", "failure": "COOPERATIVE_CANCEL", "trace": trace,
+                        "events": events, "path_m": path, "duration_s": t, "final_armed": True}
             if fail and i == fail[0]:
                 events.append({"t": t, "type": "FAILURE", "label": fail[1]})
                 return {"status": "FAILED", "failure": fail[1], "trace": trace, "events": events, "path_m": path,
@@ -133,6 +143,10 @@ class DeterministicSimAdapter:
             d = math.hypot((tlat - lat) * 111319.5, (tlon - lon) * 111319.5 * math.cos(math.radians(lat)))
             n = max(1, int(math.ceil(max(d, abs(talt - alt)) / max(route["speed"], 0.1))))
             for k in range(1, n + 1):
+                if self.cancel is not None and self.cancel.is_set():
+                    return {"status":"CANCELLED", "failure":"COOPERATIVE_CANCEL", "trace":trace,
+                            "events":events, "path_m":path, "duration_s":trace[-1]['t'] if trace else t,
+                            "final_armed":True}
                 f = k / n
                 x, y = pd.to_gazebo(lat + (tlat - lat) * f, lon + (tlon - lon) * f)
                 trace.append({"t": t + k, "lat": lat + (tlat - lat) * f, "lon": lon + (tlon - lon) * f,
@@ -158,22 +172,32 @@ class Run:
     mission_id: str
     decisions: list = field(default_factory=list)
     vehicles: dict = field(default_factory=dict)
+    tracer: object = None
 
     def decide(self, what, **detail):
         self.decisions.append({"at": _utc(), "decision": what, **detail})
+        if self.tracer is not None:
+            vid = detail.get("vehicle_id")
+            correlation = dict(detail, plan_hash=self.vehicles.get(vid, {}).get("plan_sha256"))
+            with self.tracer.span("supervisor", "validation", what, inputs=correlation) as span:
+                self.tracer.output(span, correlation, status=detail.get("status", what))
 
 
 _USED_EXECUTIONS: set = set()
 
 
 def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: str, out_root: Path | None = None,
-                fleet: dict = BASELINE_FLEET) -> dict:
+                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None) -> dict:
     mission_dir = Path(mission_dir)
+    if cancel is not None and isinstance(adapter, DeterministicSimAdapter):
+        adapter.cancel = cancel
     if execution_id in _USED_EXECUTIONS:
         raise RunRefused("EXECUTION_ID_ALREADY_USED")
     _USED_EXECUTIONS.add(execution_id)
     manifest = json.loads((mission_dir / "manifest.json").read_bytes())
-    run = Run(execution_id, manifest["mission_id"])
+    tracer = Tracer(mission_id=manifest["mission_id"], run_id=execution_id, data_kind=adapter.data_kind)
+    run = Run(execution_id, manifest["mission_id"], tracer=tracer)
+    run.decide("RUN_START", dependencies=manifest.get("dependencies", []))
     dispatch = {v["vehicle_id"]: v for v in pd.dispatch_mission(mission_dir)["vehicles"]}
     order = sorted(manifest["vehicles"], key=lambda v: (v["vehicle_id"].startswith("rover"), v["vehicle_id"]))
     bindings = {v["vehicle_id"]: fleet[v["vehicle_id"]] for v in manifest["vehicles"] if v["vehicle_id"] in fleet}
@@ -182,6 +206,22 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         vid = v["vehicle_id"]
         rec = run.vehicles[vid] = {"vehicle_id": vid, "binding": bindings.get(vid), "status": "PENDING",
                                    "plan_sha256": v["plan"]["sha256"]}
+        if analysis_config is not None and analysis_config.enabled:
+            from .sandbox_analysis import analyze_plan, registry_constraints
+            from experiments.agent_sandbox.pilot.local import read_copy
+            try:
+                rec['experimental_analysis'] = analyze_plan(
+                    read_copy(mission_dir, v['plan']['path']), config=analysis_config,
+                    evidence_dir=Path(out_root or mission_dir) / 'analysis', mission_id=run.mission_id,
+                    vehicle_id=vid, run_id=execution_id, tracer=tracer,
+                    constraints=registry_constraints(json.loads((mission_dir / "registry.json").read_bytes())).get(vid))
+            except Exception as exc:
+                rec['experimental_analysis'] = dict(status='TOOL_ERROR', errors=[redact(str(exc))],
+                                                    authorized_for_execution=False)
+        if cancel is not None and cancel.is_set():
+            rec['status'] = 'CANCELLED'
+            run.decide('CANCELLED', vehicle_id=vid, status='CANCELLED')
+            continue
         if vid not in bindings:
             rec["status"] = "REFUSED"
             run.decide("NO_BINDING", vehicle_id=vid)
@@ -209,19 +249,28 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             rec["status"] = "REFUSED"
             run.decide("APPROVAL_REFUSED", vehicle_id=vid, problems=problems)
             continue
-        adapter.open(vid, bindings[vid], execution_id)
-        run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
+        wall_started = time.perf_counter()
         try:
+            adapter.open(vid, bindings[vid], execution_id)
+            run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=approvals[vid]["approval_id"])
+            run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
             result = adapter.execute(vid, bindings[vid], plan_bytes, router)
-        except RunRefused as exc:
-            result = {"status": "FAILED", "failure": str(exc), "trace": [], "events": []}
-        closed = adapter.close(vid)
+        except Exception as exc:
+            result = {"status": "FAILED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
+            run.decide("ADAPTER_ERROR", vehicle_id=vid, status="FAILED", error=result["failure"])
+        finally:
+            try:
+                closed = adapter.close(vid)
+            except Exception as exc:
+                closed = {"released": False}
+                run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
+        rec['wall_duration_s'] = time.perf_counter() - wall_started
         rec.update(status=result["status"], data_kind=adapter.data_kind, result={k: v for k, v in result.items()
                    if k != "trace"}, released=closed["released"], samples=len(result.get("trace", [])))
         rec["_trace"] = result.get("trace", [])
         run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"])
     statuses = [r["status"] for r in run.vehicles.values()]
-    released = all(r.get("released", True) for r in run.vehicles.values() if r["status"] in ("COMPLETED", "FAILED"))
+    released = all(r.get("released", True) for r in run.vehicles.values() if r["status"] in ("COMPLETED", "FAILED", "CANCELLED"))
     if not released:
         overall = "CLOSE_UNVERIFIED"
     elif all(s == "COMPLETED" for s in statuses):
@@ -231,8 +280,10 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         overall = "FAILED"
     else:
         overall = "INCOMPLETE"
+    run.decide("RUN_END", status=overall)
     out = {"schema": SCHEMA, "execution_id": execution_id, "mission_id": run.mission_id, "global": overall,
            "data_kind": getattr(adapter, "data_kind", None), "vehicles": {}, "decisions": run.decisions,
+           "run_id": execution_id, "dependencies": manifest.get("dependencies", []),
            "commands_delivered": len(router.delivered), "commands_refused": router.refused}
     if out_root:
         d = Path(out_root) / f"{run.mission_id}__{execution_id}"
@@ -249,6 +300,12 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec.pop("_trace", None)
         out["vehicles"][vid] = rec
     if out_root:
+        from .events import write_events
+        obs = d / 'observability'
+        obs.mkdir()
+        tracer.write(obs / 'trace.jsonl')
+        out['event_integrity'] = write_events(obs / 'events.jsonl', tracer.records)
+        (obs / 'opik_dry_run.json').write_text(json.dumps(opik_dry_run(tracer.records), indent=2))
         (d / "run.json").write_text(json.dumps(out, indent=2, default=str) + "\n")
         out["run_dir"] = str(d)
     return out

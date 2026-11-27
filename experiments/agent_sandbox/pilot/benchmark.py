@@ -56,6 +56,6 @@ def run(raw,root,repetitions=5):
             cleanup_failures=sum(not r['response']['cleanup_confirmed'] for r in records),
             metrics=metrics,semantic_consistency=consistency,
             planning_latency_s=None,planning_latency_reason='No planner invoked by this experiment'),
-        opensandbox=dict(status='NOT_EXECUTED',reason='SHARED_DOCKER_RUNNING_SITL_NO_DEDICATED_RUNTIME',
+        opensandbox=dict(status='NOT_EXECUTED',reason='INDEPENDENT_RUNTIME_NOT_CONFIGURED',
                          availability_check=remote,comparative_latency=None),
         interpretation='Ten synthetic cases and repeated implementation trials; not a statistical evaluation of mission safety.')
