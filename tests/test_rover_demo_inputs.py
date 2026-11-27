@@ -279,7 +279,7 @@ MEASURED = Path(__file__).resolve().parents[1] / 'evaluation/rover_status_discov
 @pytest.mark.skipif(not (REAL_45127 / 'launch.log').exists() or not MEASURED.exists(), reason='recorded evidence absent')
 @pytest.mark.parametrize('readback,verified', [(2.0, True), (3.0, None)])
 def test_parameter_inputs_flow_with_recorded_launch_and_measured_timing(monkeypatch, tmp_path, readback, verified):
-    """Real launch.log of 45127bdf (writer) + Codex's measured VIABLE timing; collectors replaced only at the docker
+    """Real launch.log of 45127bdf (writer) + measured VIABLE timing; collectors replaced only at the docker
     boundary. Checks every docker exec carries the profile + ROS_LOG_DIR and that verify_limits uses the real
     rover_autopilot_failsafe.assess on the correlated readback."""
     from tools import rover_demo_target as t, rover_first_navigation as nav, rover_guid_timeout as gt

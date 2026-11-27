@@ -233,3 +233,41 @@ def replay(sid: str, *, max_points: int = 1500) -> dict:
         events.append({"t": round(single[-1]["received_monotonic_s"] - t0, 3), "type": "GOAL", "label": "Objetivo (1 m) alcanzado"})
     return {"session": sid, "source": str(trace), "samples": samples, "events": sorted(events, key=lambda e: e["t"]),
             "duration_s": samples[-1]["t"], "downsample_step": step, "recorded_samples": len(rows)}
+
+
+PIPELINES = Path(os.environ.get('TFG_PIPELINE_ROOT', Path.home() / 'tfg-pipeline-runs'))
+PIPELINE_ID = re.compile(r'^[A-Za-z0-9_-]{1,100}$')
+
+
+def pipeline_detail(identifier):
+    if not PIPELINE_ID.fullmatch(identifier):raise KeyError(identifier)
+    d=PIPELINES/identifier
+    if not (d/'pipeline.json').is_file()or not (d/'artifacts.json').is_file():raise KeyError(identifier)
+    import hashlib
+    if not d.resolve().is_relative_to(PIPELINES.resolve()):raise KeyError(identifier)
+    raw=(d/'pipeline.json').read_bytes();artifacts=_json(d/'artifacts.json')
+    if artifacts.get('schema')!='tfg.pipeline-artifacts/1'or not isinstance(artifacts.get('files'),dict):raise KeyError(identifier)
+    if hashlib.sha256(raw).hexdigest()!=artifacts['files'].get('pipeline.json'):raise KeyError('report changed')
+    return dict(id=identifier,report=json.loads(raw),artifacts=sorted(artifacts['files']))
+
+
+def pipelines():
+    result=[]
+    for d in sorted(PIPELINES.iterdir())if PIPELINES.is_dir()else[]:
+        if d.is_dir()and PIPELINE_ID.fullmatch(d.name)and(d/'pipeline.json').is_file()and(d/'artifacts.json').is_file():
+            try:r=pipeline_detail(d.name)['report']
+            except(KeyError,ValueError,OSError):continue
+            result.append(dict(id=d.name,status=r['status'],mission_id=r.get('mission_id'),
+                run_id=r['run_id'],data_kind=r['data_kind'],interpretation=r['interpretation']))
+    return result
+
+
+def pipeline_artifact(identifier,relative):
+    import hashlib
+    detail=pipeline_detail(identifier)
+    if relative not in detail['artifacts']:raise KeyError(relative)
+    base=(PIPELINES/identifier).resolve();p=(base/relative).resolve()
+    if not p.is_relative_to(base)or not p.is_file():raise KeyError(relative)
+    raw=p.read_bytes();expected=_json(base/'artifacts.json')['files'][relative]
+    if hashlib.sha256(raw).hexdigest()!=expected:raise KeyError('artifact changed')
+    return raw

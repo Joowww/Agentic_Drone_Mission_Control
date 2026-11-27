@@ -251,10 +251,10 @@ def test_10_late_result_of_the_previous_start_is_not_credited(tmp_path, monkeypa
     assert update["status"] == "ERROR" and "changed before the result was credited" in update["reasons"][0]
 
 
-# ------------------------------------------------------------------------- Codex reproduction, as a requirement
+# ------------------------------------------------------------------------- Replacement ownership requirements
 
-def test_codex_exact_effect_never_follows_a_replacement_through_the_real_executor(world, monkeypatch):
-    """Codex /tmp/tfg-j4-audit.TBA7Do/tests/test_audit_repro.py:47, inverted into the safety requirement:
+def test_requirement_exact_effect_never_follows_a_replacement_through_the_real_executor(world, monkeypatch):
+    """Reproduction at test_audit_repro.py:47, inverted into the safety requirement:
     after a gate validated A, a replacement B appearing mid-attempt receives no ARM/TAKEOFF."""
     import tools.mission_execution_gate as gate
     a = binding_a()
@@ -274,7 +274,7 @@ def test_codex_exact_effect_never_follows_a_replacement_through_the_real_executo
     assert result["flight_target"]["owner_id"] == OWNER_A
 
 
-def test_codex_h2_new_owner_still_blocks_the_second_child():
+def test_requirement_h2_new_owner_still_blocks_the_second_child():
     source = (ROOT / "tools/preflight_sequence_worker.py").read_text()
     assert "with expected_simulation(pinned_simulation):" in source
 
@@ -283,7 +283,7 @@ from tests.test_preflight_sequences import run as run_sequence, start as start_s
 
 
 def test_h2_owner_change_during_the_first_flight_credits_nothing_and_never_flies_the_second(system, monkeypatch):
-    """Codex's H2 reproduction: the running START changes while child 1 flies. Child 1 must NOT be credited
+    """H2 reproduction: the running START changes while child 1 flies. Child 1 must NOT be credited
     (stricter than the audit expected) and child 2 must not fly."""
     from tools import preflight_sequences as seq
     from tools import simulation_status as status
@@ -306,7 +306,7 @@ def test_h2_owner_change_during_the_first_flight_credits_nothing_and_never_flies
     assert result["children"][1]["state"] == "NOT_STARTED"
 
 
-# ------------------------------------------------------------------------- false BOUND (Codex) as requirements
+# ------------------------------------------------------------------------- False BOUND requirements
 
 def test_duplicate_bridge_is_never_bound(tmp_path):
     w = World(tmp_path)
@@ -318,7 +318,7 @@ def test_duplicate_bridge_is_never_bound(tmp_path):
 
 
 def test_duplicate_dds_agent_inside_the_launch_is_never_bound(tmp_path):
-    """Codex's duplicate-row reproduction applied to the agent row (the last owned row of the fixture)."""
+    """Duplicate-row reproduction applied to the agent row (the last owned row of the fixture)."""
     w = World(tmp_path)
     w.write(record())
     agent = copy.deepcopy(w.inv["owned"][-1])

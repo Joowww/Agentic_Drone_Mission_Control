@@ -35,6 +35,11 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         parts = [p for p in path.split("/") if p]
         try:
+            if parts==['api','experiments']:return self._json(data.pipelines())
+            if len(parts)==3 and parts[:2]==['api','experiments']:return self._json(data.pipeline_detail(parts[2]))
+            if len(parts)>=5 and parts[:2]==['api','experiments']and parts[3]=='artifact':
+                raw=data.pipeline_artifact(parts[2],'/'.join(parts[4:]))
+                return self._send(200,raw,'application/json'if parts[-1].endswith(('.json','.jsonl'))else'application/octet-stream')
             if parts == ["api", "missions"]:
                 return self._json(data.list_missions())
             if len(parts) == 3 and parts[:2] == ["api", "missions"]:
