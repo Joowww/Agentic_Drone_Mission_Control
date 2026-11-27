@@ -1,0 +1,278 @@
+{
+  "schema": "tfg.multiagent.multi-vehicle-run/1",
+  "execution_id": "EXE-f7122b7f12b0",
+  "mission_id": "SUP-20261126T195246Z-b210f1bfbb",
+  "global": "INCOMPLETE",
+  "data_kind": "REAL_SITL",
+  "vehicles": {
+    "drone_01": {
+      "vehicle_id": "drone_01",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 1,
+        "instance": 0,
+        "namespace": "drone1",
+        "endpoint": "tcp:5760"
+      },
+      "status": "COMPLETED",
+      "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "data_kind": "REAL_SITL",
+      "result": {
+        "status": "COMPLETED",
+        "failure": null,
+        "steps": [
+          {
+            "step": 1,
+            "kind": "TAKEOFF",
+            "target_alt_m": 5.0,
+            "reached": true,
+            "alt_m": 4.797
+          },
+          {
+            "step": 2,
+            "kind": "WAYPOINT",
+            "target": [
+              -35.36317227,
+              149.16507217,
+              5.0
+            ],
+            "closest_m": 0.794,
+            "tolerance_m": 1.0,
+            "reached": true,
+            "t": 24.23
+          },
+          {
+            "step": 3,
+            "kind": "WAYPOINT",
+            "target": [
+              -35.36312735,
+              149.16518232,
+              5.0
+            ],
+            "closest_m": 0.863,
+            "tolerance_m": 1.0,
+            "reached": true,
+            "t": 28.03
+          },
+          {
+            "step": 4,
+            "kind": "LAND",
+            "disarmed": true,
+            "alt_m": 0.012
+          }
+        ],
+        "command_latency": [
+          {
+            "command": "MODE:GUIDED",
+            "latency_s": 0.003
+          },
+          {
+            "command": "ARM",
+            "latency_s": 0.006
+          },
+          {
+            "command": "TAKEOFF",
+            "latency_s": 0.007
+          },
+          {
+            "command": "MODE:LAND",
+            "latency_s": 0.004
+          }
+        ],
+        "events": [
+          {
+            "t": 0.001,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 4,
+            "armed": false
+          },
+          {
+            "t": 12.002,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 4,
+            "armed": true
+          },
+          {
+            "t": 28.037,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 9,
+            "armed": true
+          },
+          {
+            "t": 41.008,
+            "vehicle_id": "drone_01",
+            "event": "MODE",
+            "custom_mode": 9,
+            "armed": false
+          },
+          {
+            "t": 0.339,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "GCS Failsafe Cleared"
+          },
+          {
+            "t": 0.776,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          },
+          {
+            "t": 9.914,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "EKF3 IMU0 is using GPS"
+          },
+          {
+            "t": 9.914,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "EKF3 IMU1 is using GPS"
+          },
+          {
+            "t": 10.783,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          },
+          {
+            "t": 11.413,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "Arming motors"
+          },
+          {
+            "t": 17.094,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+          },
+          {
+            "t": 17.094,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+          },
+          {
+            "t": 20.791,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          },
+          {
+            "t": 30.801,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          },
+          {
+            "t": 38.418,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "SIM Hit ground at 0.500593 m/s"
+          },
+          {
+            "t": 40.506,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "Disarming motors"
+          },
+          {
+            "t": 40.81,
+            "vehicle_id": "drone_01",
+            "event": "STATUSTEXT",
+            "text": "DDS: No ping response, exiting"
+          }
+        ],
+        "path_m": 37.1,
+        "duration_s": 29.9,
+        "max_alt_m": 5.06,
+        "max_speed_mps": 7.28,
+        "final_armed": false,
+        "final_mode": 9
+      },
+      "released": true,
+      "samples": 206
+    },
+    "drone_02": {
+      "vehicle_id": "drone_02",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 2,
+        "instance": 1,
+        "namespace": "drone2",
+        "endpoint": "tcp:5770"
+      },
+      "status": "REFUSED",
+      "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6"
+    },
+    "rover_01": {
+      "vehicle_id": "rover_01",
+      "binding": {
+        "vehicle_class": "ArduRover",
+        "sysid": 3,
+        "instance": 2,
+        "namespace": "rover1",
+        "endpoint": "tcp:5780"
+      },
+      "status": "BLOCKED_DEPENDENCY",
+      "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a"
+    }
+  },
+  "decisions": [
+    {
+      "at": "2026-11-27T18:56:09.617700+00:00",
+      "decision": "EXECUTE",
+      "vehicle_id": "drone_01",
+      "sysid": 1,
+      "approval": "59344cf4aaf3394c"
+    },
+    {
+      "at": "2026-11-27T18:56:40.423901+00:00",
+      "decision": "RESULT",
+      "vehicle_id": "drone_01",
+      "status": "COMPLETED",
+      "released": true,
+      "failure": null
+    },
+    {
+      "at": "2026-11-27T18:56:40.424272+00:00",
+      "decision": "APPROVAL_REFUSED",
+      "vehicle_id": "drone_02",
+      "problems": [
+        "NO_APPROVAL"
+      ]
+    },
+    {
+      "at": "2026-11-27T18:56:40.424432+00:00",
+      "decision": "ROVER_NOT_RELEASED",
+      "vehicle_id": "rover_01",
+      "drones": {
+        "drone_01": "COMPLETED",
+        "drone_02": "REFUSED"
+      }
+    }
+  ],
+  "commands_delivered": 25,
+  "commands_refused": [],
+  "files_sha256": {
+    "drone_01.trace.jsonl": "327b5d2c74553b1407354bd9fe042c867e5499f3917e433d09e987ecfd2838a3"
+  },
+  "run_dir": "/out/runs/SUP-20261126T195246Z-b210f1bfbb__EXE-f7122b7f12b0",
+  "isolation": {
+    "network_interfaces": [
+      "lo"
+    ],
+    "endpoints": {
+      "drone_01": "tcp:5760",
+      "drone_02": "tcp:5770",
+      "rover_01": "tcp:5780"
+    }
+  },
+  "approved_vehicles": [
+    "drone_01"
+  ]
+}
