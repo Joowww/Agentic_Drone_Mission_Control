@@ -96,6 +96,7 @@ def list_missions() -> list[dict]:
         rows.append({"id": d.name, "kind": "SUPERVISOR_MISSION", "created_at": man.get("created_at"),
                      "vehicles": [v["vehicle_id"] for v in man["vehicles"]], "state": state,
                      "android_status": ANDROID_STATUS.get(state, "PENDING"), "data_kind": man.get("data_kind"),
+                     "evidence": "REPLAY" if sessions else "OFFLINE_VALIDATION",
                      "provider": (req.get("intent_provenance") or {}).get("provider"), "result": glob.get("status"),
                      "executed_by": sessions or None})
     rows.extend(multi_vehicle_runs())
@@ -104,24 +105,91 @@ def list_missions() -> list[dict]:
         op = _json(CONTROLLER / "missions/generated/simulation_lifecycle" / sid / "operation.json")
         rows.append({"id": sid, "kind": "ROVER_SESSION", "created_at": op.get("finished_at") or op.get("started_at"),
                      "vehicles": ["rover_01"], "state": rep["global"], "android_status": ANDROID_STATUS.get(rep["global"]),
-                     "data_kind": "REAL_SITL_SESSION", "provider": None,
+                     "data_kind": "REAL_SITL_SESSION", "evidence": "REPLAY", "provider": None,
                      "result": rep["vehicles"][0]["execution"].get("kind")})
     return rows
 
 
 RUN_ID = re.compile(r"^(SUP-\d{8}T\d{6}Z-[0-9a-f]{10})__(EXE-[0-9a-f]{12})$")
 RUNS = OUT / "multi_vehicle_runs"
+# Extra run folders (os.pathsep-separated), e.g. the isolated SITL runs: <repo>/evaluation/multivehicle_sitl_runs/runs.
+# Their telemetry (tlog, events) is read from the sibling folder ../telemetry/<EXE-…>/ when present.
+EXTRA_RUNS = [Path(p) for p in os.environ.get("TFG_MULTI_VEHICLE_RUNS", "").split(os.pathsep) if p]
+# What the evidence of a row is: a real autopilot run is never shown like a replay, a simulation or a validation.
+EVIDENCE_KIND = {"REAL_SITL": "REAL_SITL", "SIMULATED_ADAPTER": "SIMULATED_ADAPTERS"}
+
+
+def _run_dirs():
+    return [RUNS, *EXTRA_RUNS]
+
+
+def _run_dir(rid: str) -> Path:
+    for base in _run_dirs():
+        if (base / rid / "run.json").is_file():
+            return base / rid
+    raise KeyError(rid)
+
+
+def _annotation(run_dir: Path, execution_id: str) -> dict | None:
+    """Review note of a run (ANNOTATIONS.json next to runs/), shown beside it. run.json is never edited."""
+    f = run_dir.parent.parent / "ANNOTATIONS.json"
+    return _json(f).get("runs", {}).get(execution_id) if f.is_file() else None
 
 
 def multi_vehicle_runs() -> list[dict]:
     rows = []
-    for d in sorted(RUNS.glob("SUP-*__EXE-*"), reverse=True) if RUNS.is_dir() else []:
+    found = {d.name: d for base in reversed(_run_dirs()) if base.is_dir() for d in base.glob("SUP-*__EXE-*")}
+    for name in sorted(found, key=lambda n: found[n].stat().st_mtime, reverse=True):
+        d = found[name]
         if RUN_ID.fullmatch(d.name) and (d / "run.json").exists():
             run = _json(d / "run.json")
             rows.append({"id": d.name, "kind": "MULTI_VEHICLE_RUN", "created_at": run["decisions"][0]["at"] if run["decisions"] else None,
                          "vehicles": sorted(run["vehicles"]), "state": run["global"],
                          "android_status": ANDROID_STATUS.get(run["global"], "PENDING"), "data_kind": run["data_kind"],
+                         "evidence": EVIDENCE_KIND.get(run["data_kind"], "UNKNOWN"),
+                         "annotation": _annotation(d, run["execution_id"]),
                          "provider": None, "result": f"{run['execution_id']} (mission {run['mission_id']})"})
+    return rows
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _tracks(run_dir: Path, run: dict, max_points: int = 600) -> list[dict]:
+    """Executed route of each vehicle from its own recorded trace (autopilot positions, Gazebo ENU metres)."""
+    out = []
+    for vid, rec in run["vehicles"].items():
+        f = run_dir / f"{vid}.trace.jsonl"
+        if not f.is_file():
+            continue
+        pts = [json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+        # the route the vehicle executed: armed samples with a position (not the boot/GPS-convergence samples)
+        pts = [p for p in pts if "x" in p and p.get("armed") and not (p.get("lat") == 0 and p.get("lon") == 0)]
+        step = max(1, len(pts) // max_points)
+        out.append({"vehicle_id": vid, "vehicle_class": (rec.get("binding") or {}).get("vehicle_class"),
+                    "points": [[round(p["x"], 3), round(p["y"], 3)] for p in pts[::step]], "samples": len(pts)})
+    return out
+
+
+def _vehicle_rows(run_dir: Path, run: dict) -> list[dict]:
+    tele = run_dir.parent.parent / "telemetry" / run["execution_id"]
+    rows = []
+    for vid, rec in run["vehicles"].items():
+        res, b = rec.get("result") or {}, rec.get("binding") or {}
+        files = {f.name: _sha256(f) for f in sorted(tele.glob(f"{vid}.*"))} if tele.is_dir() else {}
+        rows.append({"vehicle_id": vid, "vehicle_class": b.get("vehicle_class"), "sysid": b.get("sysid"),
+                     "endpoint": b.get("endpoint"), "plan_sha256": rec.get("plan_sha256"), "state": rec["status"],
+                     "final_mode": res.get("final_mode"), "final_armed": res.get("final_armed"),
+                     "path_m": res.get("path_m"), "duration_s": res.get("duration_s"),
+                     "max_alt_m": res.get("max_alt_m"), "max_speed_mps": res.get("max_speed_mps"),
+                     "waypoint_errors_m": [s.get("closest_m") for s in res.get("steps", []) if s.get("kind") == "WAYPOINT"],
+                     "steps": res.get("steps", []), "failure": res.get("failure"), "recovery": res.get("recovery"),
+                     "command_latency": res.get("command_latency", []), "released": rec.get("released"),
+                     "trace_sha256": (run.get("files_sha256") or {}).get(f"{vid}.trace.jsonl"),
+                     "telemetry_files": files,
+                     "events": [e for e in res.get("events", []) if e.get("event") in ("MODE", "STATUSTEXT")][-12:]})
     return rows
 
 
@@ -129,16 +197,25 @@ def run_detail(rid: str) -> dict:
     m = RUN_ID.fullmatch(rid)
     if not m:
         raise KeyError(rid)
-    run = _json(RUNS / rid / "run.json")
+    run_dir = _run_dir(rid)
+    run = _json(run_dir / "run.json")
     mission = OUT / m.group(1)
-    dispatch = pd.dispatch_mission(mission)
+    dispatch = pd.dispatch_mission(mission, rover_profile=run.get("rover_profile", "ACCREDITED_GAZEBO"))
     routes = [{"vehicle_id": v["vehicle_id"], "vehicle_class": v.get("vehicle_class"),
                "points": [w["gazebo_xy"] for w in (v.get("validation") or {}).get("waypoints") or []],
                "plan_file": Path(v["plan_path"]).name, "plan_sha256": v["plan_sha256"]} for v in dispatch["vehicles"]]
+    for r in routes:      # a rover plan has no takeoff item: its route starts at the plan's home position
+        if r["vehicle_class"] == "ArduRover":
+            home = _json(mission / "plans" / r["plan_file"])["mission"].get("plannedHomePosition")
+            if home:
+                r["points"] = [[round(c, 3) for c in pd.to_gazebo(home[0], home[1])]] + r["points"]
     states = {k: v["status"] for k, v in run["vehicles"].items()}
     summary = (f"Ejecución {run['execution_id']} de la misión {run['mission_id']}: {run['global']} "
                f"({run['data_kind']}). " + ", ".join(f"{k}: {v}" for k, v in states.items()) + ". "
-               + ("Adaptadores simulados deterministas: no es una ejecución en SITL." if run["data_kind"] == "SIMULATED_ADAPTER" else ""))
+               + {"SIMULATED_ADAPTER": "Adaptadores simulados deterministas: no es una ejecución en SITL.",
+                  "REAL_SITL": "Autopilotos ArduPilot SITL reales (física nativa de ArduPilot, sin Gazebo) en un "
+                               "contenedor sin red; todos los datos proceden de los mensajes MAVLink de cada autopiloto."
+                  }.get(run["data_kind"], ""))
     report = {"mission_id": f"RUN {run['mission_id']} · {run['execution_id']}", "global": run["global"], "summary_es": summary,
               "vehicles": [{"vehicle_id": k, "vehicle_class": (v.get("binding") or {}).get("vehicle_class"),
                             "validation": "VALIDATED" if v["status"] != "REFUSED" else "REFUSED", "state": v["status"],
@@ -149,7 +226,10 @@ def run_detail(rid: str) -> dict:
                                 "analysis_status": (v.get("experimental_analysis") or {}).get("status")}}}
                            for k, v in run["vehicles"].items()],
               "decisions": run["decisions"]}
-    return {"id": rid, "report": report, "planned_routes": routes, "replay": None, "executed_by": None, "run": run}
+    return {"id": rid, "report": report, "planned_routes": routes, "replay": None, "executed_by": None, "run": run,
+            "evidence": EVIDENCE_KIND.get(run["data_kind"], "UNKNOWN"), "executed_tracks": _tracks(run_dir, run),
+            "vehicle_details": _vehicle_rows(run_dir, run), "isolation": run.get("isolation"),
+            "fault_injection": run.get("fault_injection") or {}, "annotation": _annotation(run_dir, run["execution_id"])}
 
 
 def mission_detail(mid: str) -> dict:
