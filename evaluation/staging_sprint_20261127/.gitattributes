@@ -1,0 +1,7 @@
+# Preserve exact evidence bytes, including the CSV writer's RFC 4180 CRLF endings.
+* -text
+*.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Matplotlib SVG paths contain significant generated formatting; retain their measured bytes.
+*.svg whitespace=-blank-at-eol
+# This hash-mismatch fixture deliberately appends a blank line to the copied plan.
+bundles/tampered-plan/mission/plans/drone_1.plan whitespace=-blank-at-eof

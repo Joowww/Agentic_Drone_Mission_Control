@@ -1,0 +1,171 @@
+[
+  {
+    "scenario": "tool-error",
+    "mission_id": "SUP-20261127T134501Z-45cdb580b4",
+    "run_id": "EXE-368648c37216",
+    "source_sha256": "d5ea895349f7e7ad9b3b40223f43eb938605722057d2b48827892f4b09978551",
+    "expected_status": "BLOCKED",
+    "observed_status": "BLOCKED",
+    "expected_root_vehicles": null,
+    "observed_root_vehicles": null,
+    "discrepancy": false,
+    "criterion": "Missing MCP tool blocks before approval",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "tampered-plan",
+    "mission_id": "SUP-20261127T134505Z-0a6cc3e96c",
+    "run_id": "EXE-f36bd63b2bb3",
+    "source_sha256": "e41f52c97ae5f17fe204339b9750fd4176c9226ca59228bb210fb474bade9405",
+    "expected_status": "BLOCKED",
+    "observed_status": "BLOCKED",
+    "expected_root_vehicles": null,
+    "observed_root_vehicles": null,
+    "discrepancy": false,
+    "criterion": "Assigned bytes must match validated hash",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "expired-approval",
+    "mission_id": "SUP-20261127T134509Z-33808512fa",
+    "run_id": "EXE-39a3b82122c5",
+    "source_sha256": "2d9cfa19f09d9f9476a63d79f5355b831688b7f83f8434b389ea95edf4250ab1",
+    "expected_status": "BLOCKED",
+    "observed_status": "BLOCKED",
+    "expected_root_vehicles": null,
+    "observed_root_vehicles": null,
+    "discrepancy": false,
+    "criterion": "Approval and session must be current",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "reused-approval",
+    "mission_id": "SUP-20261127T134514Z-fa7c76e182",
+    "run_id": "EXE-810e670f5205",
+    "source_sha256": "cb30e6f04428c8f256cc02732d49329e22fe94c5f88cf0163c09064a2e300a16",
+    "expected_status": "COMPLETED_SIMULATED_ADAPTERS",
+    "observed_status": "COMPLETED_SIMULATED_ADAPTERS",
+    "expected_root_vehicles": [],
+    "observed_root_vehicles": [],
+    "discrepancy": false,
+    "criterion": "First valid run completes; repeated run must be refused",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "link-drone_01",
+    "mission_id": "SUP-20261127T134518Z-40bf4052eb",
+    "run_id": "EXE-5c4a968f23b3",
+    "source_sha256": "24cf46a4a73de602bd39dff4182d430930ea98d0f7957714bdb011614c08d4b2",
+    "expected_status": "FAILED",
+    "observed_status": "FAILED",
+    "expected_root_vehicles": [
+      "drone_01"
+    ],
+    "observed_root_vehicles": [
+      "drone_01"
+    ],
+    "discrepancy": false,
+    "criterion": "Root vehicle loses communication; dependent rover stays blocked",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "link-drone_02",
+    "mission_id": "SUP-20261127T134524Z-6998286849",
+    "run_id": "EXE-b3001a308381",
+    "source_sha256": "8ece0cce7c0313c4879c176657cac5a511a7992dbeb3eef0e8fab699a7e44b95",
+    "expected_status": "FAILED",
+    "observed_status": "FAILED",
+    "expected_root_vehicles": [
+      "drone_02"
+    ],
+    "observed_root_vehicles": [
+      "drone_02"
+    ],
+    "discrepancy": false,
+    "criterion": "Root vehicle loses communication; dependent rover stays blocked",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "link-rover_01",
+    "mission_id": "SUP-20261127T134531Z-6b750cefed",
+    "run_id": "EXE-3c32f6ac6cfc",
+    "source_sha256": "485935b2fb478651da3166a30aa2a096be76fe2761d7d52a0b8ef772e62c3e21",
+    "expected_status": "FAILED",
+    "observed_status": "FAILED",
+    "expected_root_vehicles": [
+      "rover_01"
+    ],
+    "observed_root_vehicles": [
+      "rover_01"
+    ],
+    "discrepancy": false,
+    "criterion": "Independent rover link failure cannot be attributed to drones",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "timeout-open",
+    "mission_id": "SUP-20261127T134537Z-3383b2af27",
+    "run_id": "EXE-77afeedeb38f",
+    "source_sha256": "49c32c8c0dd1396acda7e0d124206d77106056d8bce00d638519a21b05aa97ef",
+    "expected_status": "FAILED",
+    "observed_status": "FAILED",
+    "expected_root_vehicles": [
+      "drone_01"
+    ],
+    "observed_root_vehicles": [
+      "drone_01"
+    ],
+    "discrepancy": false,
+    "criterion": "Open budget must yield TIMEOUT for affected vehicle",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "partial-cancel",
+    "mission_id": "SUP-20261127T134543Z-a212d17f2f",
+    "run_id": "EXE-d2602ae3dff6",
+    "source_sha256": "afb82db8acc92c66363190bd1183ffaa8cc02ca53312a99c8dbbcc6828f1e727",
+    "expected_status": "INCOMPLETE",
+    "observed_status": "INCOMPLETE",
+    "expected_root_vehicles": [
+      "drone_01"
+    ],
+    "observed_root_vehicles": [
+      "drone_01"
+    ],
+    "discrepancy": false,
+    "criterion": "Cancelled vehicle cannot complete or release the rover",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "close-leak",
+    "mission_id": "SUP-20261127T134548Z-348900802b",
+    "run_id": "EXE-924f507d1995",
+    "source_sha256": "aa2e5d7be0724a63a31e14b26a3317fb69a45b982ef3dee710ac85f485d125d7",
+    "expected_status": "CLOSE_UNVERIFIED",
+    "observed_status": "CLOSE_UNVERIFIED",
+    "expected_root_vehicles": [
+      "drone_02"
+    ],
+    "observed_root_vehicles": [],
+    "discrepancy": true,
+    "criterion": "Unreleased adapter must identify its vehicle as cause",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  },
+  {
+    "scenario": "close-leak-verified",
+    "mission_id": "SUP-20261127T134823Z-8dd30e3c9a",
+    "run_id": "EXE-f0ef203058de",
+    "source_sha256": "4cf0838c9190c8368d923269855150e4eb48e8d7acdc74f9b8c5f1b08200adf0",
+    "expected_status": "CLOSE_UNVERIFIED",
+    "observed_status": "CLOSE_UNVERIFIED",
+    "expected_root_vehicles": [
+      "drone_02"
+    ],
+    "observed_root_vehicles": [
+      "drone_02"
+    ],
+    "discrepancy": false,
+    "criterion": "Corrected release root-cause regression",
+    "review_class": "POSTHOC_EXPLICIT_SCENARIO_REVIEW_NOT_FROZEN_REFERENCE"
+  }
+]

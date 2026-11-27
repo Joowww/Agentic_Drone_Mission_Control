@@ -1,0 +1,343 @@
+{
+  "backend": "deterministic",
+  "correlation": {
+    "analysis_run_ids": {
+      "drone_01": "mcp-analysis-33f0350ec83b417e87a8cc5fa59291f2",
+      "drone_02": "mcp-analysis-a17f57faf987436ba1675306e067d4e3",
+      "rover_01": "mcp-analysis-e6d51c15500344f19fa0f94e6d31cd5c"
+    },
+    "mission_id": "SUP-20261127T134518Z-40bf4052eb",
+    "plan_hashes": {
+      "drone_01": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "drone_02": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "rover_01": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a"
+    },
+    "planning_run_id": "491fd486-8593-4998-8860-c0e7eacf2687",
+    "run_id": "EXE-5c4a968f23b3"
+  },
+  "data_kind": "SIMULATED_ADAPTER",
+  "errors": [
+    {
+      "reason": "FAILED",
+      "stage": "execution",
+      "vehicles": [
+        "drone_01"
+      ]
+    }
+  ],
+  "execution": {
+    "commands_delivered": 7,
+    "commands_refused": [],
+    "data_kind": "SIMULATED_ADAPTER",
+    "decisions": [
+      {
+        "at": "2026-11-27T13:45:20.236820+00:00",
+        "decision": "RUN_START",
+        "dependencies": []
+      },
+      {
+        "approval_id": "180c518d129a7c7bb4f99e5f0064e76d22c8b6424b32c07b4f922effe8f41eed",
+        "at": "2026-11-27T13:45:20.238592+00:00",
+        "decision": "APPROVAL_ACCEPTED",
+        "vehicle_id": "drone_01"
+      },
+      {
+        "approval": "180c518d129a7c7bb4f99e5f0064e76d22c8b6424b32c07b4f922effe8f41eed",
+        "at": "2026-11-27T13:45:20.238650+00:00",
+        "decision": "EXECUTE",
+        "sysid": 1,
+        "vehicle_id": "drone_01"
+      },
+      {
+        "at": "2026-11-27T13:45:20.238752+00:00",
+        "decision": "RESULT",
+        "released": true,
+        "status": "COMMUNICATION_LOST",
+        "vehicle_id": "drone_01"
+      },
+      {
+        "approval_id": "860f1780c5316ae978b38c03fd2c65d4d2bb471bca8c7918a157427ea899f700",
+        "at": "2026-11-27T13:45:20.239126+00:00",
+        "decision": "APPROVAL_ACCEPTED",
+        "vehicle_id": "drone_02"
+      },
+      {
+        "approval": "860f1780c5316ae978b38c03fd2c65d4d2bb471bca8c7918a157427ea899f700",
+        "at": "2026-11-27T13:45:20.239174+00:00",
+        "decision": "EXECUTE",
+        "sysid": 2,
+        "vehicle_id": "drone_02"
+      },
+      {
+        "at": "2026-11-27T13:45:20.239365+00:00",
+        "decision": "RESULT",
+        "released": true,
+        "status": "COMPLETED",
+        "vehicle_id": "drone_02"
+      },
+      {
+        "at": "2026-11-27T13:45:20.239507+00:00",
+        "decision": "ROVER_NOT_RELEASED",
+        "drones": {
+          "drone_01": "COMMUNICATION_LOST",
+          "drone_02": "COMPLETED"
+        },
+        "vehicle_id": "rover_01"
+      },
+      {
+        "at": "2026-11-27T13:45:20.239559+00:00",
+        "decision": "RUN_END",
+        "status": "FAILED"
+      }
+    ],
+    "dependencies": [],
+    "event_integrity": {
+      "events": 18,
+      "file_sha256": "4f8d789b7b120d14fc2e62c58b605a35c672b10d7d74a717baf2eb280d053793",
+      "head": "a4c8a13123d163da8e9e2c5fd60d1cd2f27a72e62408bdfea410ae15547aec25"
+    },
+    "execution_backend": "DETERMINISTIC_ADAPTER_NO_SITL",
+    "execution_id": "EXE-5c4a968f23b3",
+    "failure_vehicles": [
+      "drone_01",
+      "rover_01"
+    ],
+    "files_sha256": {
+      "drone_02.trace.jsonl": "e0aaea4dcc1c26992a4189d8f2fd54ff4395f64db6fc3371b1ba0501b3122b5d"
+    },
+    "global": "FAILED",
+    "mission_id": "SUP-20261127T134518Z-40bf4052eb",
+    "replay_protection": "PERSISTENT_CLAIMS",
+    "root_failure_vehicles": [
+      "drone_01"
+    ],
+    "run_dir": "evaluation/staging_sprint_20261127/bundles/link-drone_01/runs/SUP-20261127T134518Z-40bf4052eb__EXE-5c4a968f23b3",
+    "run_id": "EXE-5c4a968f23b3",
+    "schema": "tfg.multiagent.multi-vehicle-run/1",
+    "timeouts_s": {
+      "close_s": 1.0,
+      "execute_s": 5.0,
+      "open_s": 1.0
+    },
+    "vehicles": {
+      "drone_01": {
+        "binding": {
+          "endpoint": "tcp:5760",
+          "instance": 0,
+          "namespace": "drone1",
+          "sysid": 1,
+          "vehicle_class": "ArduCopter"
+        },
+        "data_kind": "SIMULATED_ADAPTER",
+        "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+        "released": true,
+        "result": {
+          "duration_s": 1.0,
+          "events": [
+            {
+              "armed": true,
+              "label": "ARMED",
+              "t": 0.0,
+              "type": "MODEL_STATE"
+            },
+            {
+              "label": "SIMULATED_LINK_LOSS",
+              "t": 1.0,
+              "type": "COMMUNICATION_LOST"
+            }
+          ],
+          "failure": "SIMULATED_LINK_LOSS",
+          "final_armed": true,
+          "path_m": 0.0,
+          "status": "COMMUNICATION_LOST"
+        },
+        "samples": 0,
+        "status": "COMMUNICATION_LOST",
+        "vehicle_id": "drone_01",
+        "wall_duration_s": 0.0006081899991841055
+      },
+      "drone_02": {
+        "binding": {
+          "endpoint": "tcp:5770",
+          "instance": 1,
+          "namespace": "drone2",
+          "sysid": 2,
+          "vehicle_class": "ArduCopter"
+        },
+        "data_kind": "SIMULATED_ADAPTER",
+        "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+        "released": true,
+        "result": {
+          "completion": {
+            "errors": [],
+            "execution_authorized": false,
+            "status": "CONFIRMED_SIMULATED"
+          },
+          "duration_s": 28.0,
+          "events": [
+            {
+              "armed": true,
+              "label": "ARMED",
+              "t": 0.0,
+              "type": "MODEL_STATE"
+            },
+            {
+              "label": "TAKEOFF 1 reached",
+              "t": 2.0,
+              "type": "STEP"
+            },
+            {
+              "label": "WAYPOINT 2 reached",
+              "t": 14.0,
+              "type": "STEP"
+            },
+            {
+              "label": "WAYPOINT 3 reached",
+              "t": 19.0,
+              "type": "STEP"
+            },
+            {
+              "label": "LAND 4 reached",
+              "t": 28.0,
+              "type": "STEP"
+            },
+            {
+              "armed": false,
+              "label": "STOPPED_DISARMED",
+              "stopped": true,
+              "t": 28.0,
+              "type": "MODEL_STATE"
+            }
+          ],
+          "final_armed": false,
+          "path_m": 67.8,
+          "status": "COMPLETED"
+        },
+        "samples": 28,
+        "status": "COMPLETED",
+        "vehicle_id": "drone_02",
+        "wall_duration_s": 0.0003773540011025034
+      },
+      "rover_01": {
+        "binding": {
+          "endpoint": "tcp:5780",
+          "instance": 2,
+          "namespace": "rover1",
+          "sysid": 3,
+          "vehicle_class": "ArduRover"
+        },
+        "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+        "status": "BLOCKED_DEPENDENCY",
+        "vehicle_id": "rover_01"
+      }
+    }
+  },
+  "interpretation": "DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE",
+  "limitations": [
+    "No new LLM inference",
+    "No real SITL or hardware execution",
+    "Security approvals are TEST_FIXTURE only",
+    "MCP and local restricted workers actually executed",
+    "Remote observability not sent",
+    "Native planning/analysis run IDs preserved in correlation map"
+  ],
+  "mission_id": "SUP-20261127T134518Z-40bf4052eb",
+  "opik_remote_sent": false,
+  "physical_commands_sent": 0,
+  "planning_run_id": "491fd486-8593-4998-8860-c0e7eacf2687",
+  "run_id": "EXE-5c4a968f23b3",
+  "schema": "tfg.pipeline-demo/1",
+  "stages": [
+    {
+      "at": "2026-11-27T13:45:15.893427+00:00",
+      "request": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.",
+      "stage": "request_received",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:15.893999+00:00",
+      "stage": "mcp_connection",
+      "status": "STARTED"
+    },
+    {
+      "at": "2026-11-27T13:45:17.179036+00:00",
+      "stage": "mcp_connected",
+      "status": "PASS",
+      "transport": "ACTUAL_STDIO"
+    },
+    {
+      "at": "2026-11-27T13:45:19.469722+00:00",
+      "duration_s": 2.29016648400102,
+      "stage": "planning",
+      "status": "PLANNED"
+    },
+    {
+      "at": "2026-11-27T13:45:19.802910+00:00",
+      "stage": "analysis_mcp",
+      "status": "PASS",
+      "statuses": {
+        "drone_01": "VALIDATED",
+        "drone_02": "VALIDATED",
+        "rover_01": "VALIDATED"
+      }
+    },
+    {
+      "at": "2026-11-27T13:45:20.234559+00:00",
+      "manifest_hash": "8439e38d8ae745dadce7d9d1ef973ec8592cb8da50d6d537b1704d1c3dae9b6c",
+      "stage": "integrity_before_authorization",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:20.235446+00:00",
+      "operational_authority": false,
+      "source": "TEST_FIXTURE_OFFLINE_TEST_ONLY",
+      "stage": "authorization",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:20.243840+00:00",
+      "duration_s": 0.008043136000196682,
+      "root_failure_vehicles": [
+        "drone_01"
+      ],
+      "stage": "execution",
+      "status": "FAILED"
+    },
+    {
+      "at": "2026-11-27T13:45:20.249205+00:00",
+      "authority_granted": false,
+      "commands_sent": 0,
+      "messages": 49,
+      "refused": 0,
+      "stage": "fleet_exchange",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:20.251121+00:00",
+      "battery": "NOT_AVAILABLE",
+      "source": "RECORDED_KINEMATIC_SAMPLES",
+      "stage": "telemetry_export",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:20.251403+00:00",
+      "stage": "report",
+      "status": "FAILED"
+    }
+  ],
+  "status": "FAILED",
+  "vehicles": [
+    {
+      "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "plan_hash": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}

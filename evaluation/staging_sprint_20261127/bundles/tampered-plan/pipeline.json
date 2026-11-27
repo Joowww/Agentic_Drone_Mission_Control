@@ -1,0 +1,81 @@
+{
+  "backend": "deterministic",
+  "data_kind": "SIMULATED_ADAPTER",
+  "errors": [
+    {
+      "reason": "drone_01: PLAN_MODIFIED_AFTER_VALIDATION plans/drone_1.plan",
+      "stage": "integrity_before_authorization"
+    }
+  ],
+  "interpretation": "DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE",
+  "limitations": [
+    "No new LLM inference",
+    "No real SITL or hardware execution",
+    "Security approvals are TEST_FIXTURE only",
+    "MCP and local restricted workers actually executed",
+    "Remote observability not sent",
+    "Native planning/analysis run IDs preserved in correlation map"
+  ],
+  "mission_id": "SUP-20261127T134505Z-0a6cc3e96c",
+  "opik_remote_sent": false,
+  "physical_commands_sent": 0,
+  "planning_run_id": "0f5fc9f2-474c-4429-8a6f-bc5d714b3664",
+  "run_id": "EXE-f36bd63b2bb3",
+  "schema": "tfg.pipeline-demo/1",
+  "stages": [
+    {
+      "at": "2026-11-27T13:45:02.356613+00:00",
+      "request": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.",
+      "stage": "request_received",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:02.357243+00:00",
+      "stage": "mcp_connection",
+      "status": "STARTED"
+    },
+    {
+      "at": "2026-11-27T13:45:03.468967+00:00",
+      "stage": "mcp_connected",
+      "status": "PASS",
+      "transport": "ACTUAL_STDIO"
+    },
+    {
+      "at": "2026-11-27T13:45:05.733254+00:00",
+      "duration_s": 2.263859489999959,
+      "stage": "planning",
+      "status": "PLANNED"
+    },
+    {
+      "at": "2026-11-27T13:45:06.051796+00:00",
+      "stage": "analysis_mcp",
+      "status": "PASS",
+      "statuses": {
+        "drone_01": "VALIDATED",
+        "drone_02": "VALIDATED",
+        "rover_01": "VALIDATED"
+      }
+    },
+    {
+      "at": "2026-11-27T13:45:06.413731+00:00",
+      "reason": "drone_01: PLAN_MODIFIED_AFTER_VALIDATION plans/drone_1.plan",
+      "stage": "integrity_before_authorization",
+      "status": "FAILED"
+    }
+  ],
+  "status": "BLOCKED",
+  "vehicles": [
+    {
+      "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "plan_hash": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "backend": "deterministic",
+  "data_kind": "SIMULATED_ADAPTER",
+  "errors": [
+    {
+      "reason": "SESSION_EXPIRED; APPROVAL_OUTSIDE_VALIDITY_WINDOW",
+      "stage": "authorization"
+    }
+  ],
+  "interpretation": "DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE",
+  "limitations": [
+    "No new LLM inference",
+    "No real SITL or hardware execution",
+    "Security approvals are TEST_FIXTURE only",
+    "MCP and local restricted workers actually executed",
+    "Remote observability not sent",
+    "Native planning/analysis run IDs preserved in correlation map"
+  ],
+  "mission_id": "SUP-20261127T134509Z-33808512fa",
+  "opik_remote_sent": false,
+  "physical_commands_sent": 0,
+  "planning_run_id": "8205e2a3-2784-4ed7-958e-91f2348c4ece",
+  "run_id": "EXE-39a3b82122c5",
+  "schema": "tfg.pipeline-demo/1",
+  "stages": [
+    {
+      "at": "2026-11-27T13:45:06.426289+00:00",
+      "request": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.",
+      "stage": "request_received",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:06.426858+00:00",
+      "stage": "mcp_connection",
+      "status": "STARTED"
+    },
+    {
+      "at": "2026-11-27T13:45:07.529982+00:00",
+      "stage": "mcp_connected",
+      "status": "PASS",
+      "transport": "ACTUAL_STDIO"
+    },
+    {
+      "at": "2026-11-27T13:45:09.845396+00:00",
+      "duration_s": 2.3148503539996454,
+      "stage": "planning",
+      "status": "PLANNED"
+    },
+    {
+      "at": "2026-11-27T13:45:10.202861+00:00",
+      "stage": "analysis_mcp",
+      "status": "PASS",
+      "statuses": {
+        "drone_01": "VALIDATED",
+        "drone_02": "VALIDATED",
+        "rover_01": "VALIDATED"
+      }
+    },
+    {
+      "at": "2026-11-27T13:45:10.532579+00:00",
+      "manifest_hash": "f3da09c547f85b771d2b0a1f72d1a9c56867c6ec110c41ff331f8512b56207bc",
+      "stage": "integrity_before_authorization",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-11-27T13:45:10.533388+00:00",
+      "reason": "SESSION_EXPIRED; APPROVAL_OUTSIDE_VALIDITY_WINDOW",
+      "stage": "authorization",
+      "status": "FAILED"
+    }
+  ],
+  "status": "BLOCKED",
+  "vehicles": [
+    {
+      "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "plan_hash": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}
