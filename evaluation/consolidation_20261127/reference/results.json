@@ -1,0 +1,5059 @@
+{
+  "findings": [
+    {
+      "case": "copter_missing_land",
+      "expected": "REJECTED",
+      "observed": "VALIDATED",
+      "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot."
+    },
+    {
+      "case": "diagonal_clear_of_forbidden_box",
+      "expected": "VALIDATED",
+      "observed": "REJECTED",
+      "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject."
+    }
+  ],
+  "independence": "Explicit frozen labels and rationale; no external expert review claimed. Expected labels are never computed with the implementation under test.",
+  "reference_sha256": "287ca5813a3bba54963eca335a0b4136d8d92707ecd101afb5156bc3943d7089",
+  "repeats_consistent": true,
+  "repetitions": 5,
+  "restricted_pilot_contract": {
+    "abstentions": 0,
+    "accuracy": 1.0,
+    "accuracy_wilson_95": [
+      0.8241207763533425,
+      1
+    ],
+    "categories": {
+      "authorization": 1,
+      "cancellation": 1,
+      "integrity": 1,
+      "multi_vehicle": 1,
+      "plan": 15,
+      "timeout": 1,
+      "tool_error": 2
+    },
+    "cause_matches": 22,
+    "classification_n": 18,
+    "fn": 0,
+    "fp": 0,
+    "interval_limit": "Descriptive binomial intervals over unique specimens only. Purposive synthetic fixtures are not random independent mission samples; no population confidence claim. Repeats measure variability, not sample size.",
+    "label_coverage": 1.0,
+    "precision": 1.0,
+    "precision_wilson_95": [
+      0.5101091635454027,
+      1
+    ],
+    "recall": 1.0,
+    "recall_wilson_95": [
+      0.5101091635454027,
+      1
+    ],
+    "specificity": 1.0,
+    "tn": 14,
+    "tp": 4,
+    "unique_cases": 22,
+    "unique_correct_status": 22
+  },
+  "rows": [
+    {
+      "authorized_for_execution": false,
+      "case": "valid_rover",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.111452,
+      "duration_s": 0.1181998330002898,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19712,
+      "repeat": 0,
+      "request_sha256": "c406e62f8da4d8c169a01934b0def6843277e517d324ed41069be977b57b960e",
+      "response_sha256": "4c65df504cd78b6c57ae235145cd0c2a19303dff7f361206ac33a6acff49538a",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "One ground waypoint inside \u00b10.01 degrees; cruise=1 m/s below 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_rover",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.128789,
+      "duration_s": 0.13330715400024928,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19900,
+      "repeat": 1,
+      "request_sha256": "c406e62f8da4d8c169a01934b0def6843277e517d324ed41069be977b57b960e",
+      "response_sha256": "635945bb3407c5ced6f6a84a4c1b69711c019bf6c4a997016a9264e8514dba8b",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "One ground waypoint inside \u00b10.01 degrees; cruise=1 m/s below 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_rover",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.121444,
+      "duration_s": 0.12863502699929086,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19692,
+      "repeat": 2,
+      "request_sha256": "c406e62f8da4d8c169a01934b0def6843277e517d324ed41069be977b57b960e",
+      "response_sha256": "d03f923201915a6fb38d1338e058c014e8be12235dc6bb283fccd018c13feda0",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "One ground waypoint inside \u00b10.01 degrees; cruise=1 m/s below 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_rover",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.097893,
+      "duration_s": 0.10213429400027962,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19924,
+      "repeat": 3,
+      "request_sha256": "c406e62f8da4d8c169a01934b0def6843277e517d324ed41069be977b57b960e",
+      "response_sha256": "888c2113c7b5cee2facccd7652628770b95a37029d8a190da82e65fe955d6d91",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "One ground waypoint inside \u00b10.01 degrees; cruise=1 m/s below 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_rover",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.128345,
+      "duration_s": 0.13450925500001176,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19696,
+      "repeat": 4,
+      "request_sha256": "c406e62f8da4d8c169a01934b0def6843277e517d324ed41069be977b57b960e",
+      "response_sha256": "d6daefed9ce075769fb8e229a54ac4c5426f1ba5fb33b7d22d816ac34d595017",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "One ground waypoint inside \u00b10.01 degrees; cruise=1 m/s below 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_copter_land",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12489399999999999,
+      "duration_s": 0.12760091600011947,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+      "peak_rss_kib": 19764,
+      "repeat": 0,
+      "request_sha256": "95eae7b7d6bdc35bbef59b3f0ec452b89336fb3159aa9466c8738e9676b5ac87",
+      "response_sha256": "c61a78b0656feb2db6fdc1ac67ed794c8fb5e4b4846ee2faaea477e9be92ec5b",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16,
+          21
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+        "rationale": "Explicit TAKEOFF, waypoint and LAND; all at <=5 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_copter_land",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.112041,
+      "duration_s": 0.11673386999973445,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+      "peak_rss_kib": 19924,
+      "repeat": 1,
+      "request_sha256": "95eae7b7d6bdc35bbef59b3f0ec452b89336fb3159aa9466c8738e9676b5ac87",
+      "response_sha256": "ee3e74839b5c456023aa7df6e649a02740b353eb8c2b37d92fda2a365096cd32",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16,
+          21
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+        "rationale": "Explicit TAKEOFF, waypoint and LAND; all at <=5 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_copter_land",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.120741,
+      "duration_s": 0.12307562200021493,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+      "peak_rss_kib": 19792,
+      "repeat": 2,
+      "request_sha256": "95eae7b7d6bdc35bbef59b3f0ec452b89336fb3159aa9466c8738e9676b5ac87",
+      "response_sha256": "a5b3a18047442766065453d04ca901808025a5562323fbf375585869911166b3",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16,
+          21
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+        "rationale": "Explicit TAKEOFF, waypoint and LAND; all at <=5 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_copter_land",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12671,
+      "duration_s": 0.1333009830004812,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+      "peak_rss_kib": 19848,
+      "repeat": 3,
+      "request_sha256": "95eae7b7d6bdc35bbef59b3f0ec452b89336fb3159aa9466c8738e9676b5ac87",
+      "response_sha256": "74e56f16f45a5c7aab7e8f34c53eeaf464d6bc38dc4334d8d18de0019bd0e319",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16,
+          21
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+        "rationale": "Explicit TAKEOFF, waypoint and LAND; all at <=5 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_copter_land",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12988699999999997,
+      "duration_s": 0.13396705000013753,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+      "peak_rss_kib": 19756,
+      "repeat": 4,
+      "request_sha256": "95eae7b7d6bdc35bbef59b3f0ec452b89336fb3159aa9466c8738e9676b5ac87",
+      "response_sha256": "c78a84624ca9fd107ddb785b49052de08c6fc10d54a3127599dd082709e7a6bb",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16,
+          21
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1d10848890f8e059b759f786df4a5c39ac424137dada4d9d4d9ac80e6c1f1963",
+        "rationale": "Explicit TAKEOFF, waypoint and LAND; all at <=5 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "copter_missing_land",
+      "cause": "NONE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.125914,
+      "duration_s": 0.1327490929998021,
+      "expected": "REJECTED",
+      "expected_cause": "MISSING_LAND",
+      "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+      "peak_rss_kib": 19764,
+      "repeat": 0,
+      "request_sha256": "44ef73c2546bda821344cf4d57bbb6ec1064e8b6e952029c0e5a73bd59c279fc",
+      "response_sha256": "188a6e6e394e1cebf9d2cb0e62b2bfa34898345c93d74ca53f4e2737ed5b2eee",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+        "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "copter_missing_land",
+      "cause": "NONE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.117508,
+      "duration_s": 0.12264853600026981,
+      "expected": "REJECTED",
+      "expected_cause": "MISSING_LAND",
+      "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+      "peak_rss_kib": 19924,
+      "repeat": 1,
+      "request_sha256": "44ef73c2546bda821344cf4d57bbb6ec1064e8b6e952029c0e5a73bd59c279fc",
+      "response_sha256": "d4e1d8cd0ba8dc58daad54ebad29255075b919269757d521ea8fed019dfeeb42",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+        "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "copter_missing_land",
+      "cause": "NONE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12476,
+      "duration_s": 0.1277054140000473,
+      "expected": "REJECTED",
+      "expected_cause": "MISSING_LAND",
+      "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+      "peak_rss_kib": 19848,
+      "repeat": 2,
+      "request_sha256": "44ef73c2546bda821344cf4d57bbb6ec1064e8b6e952029c0e5a73bd59c279fc",
+      "response_sha256": "32251af7d72003d2684ea3956fe044a0b20801242c8459edd0139c4feefcec9a",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+        "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "copter_missing_land",
+      "cause": "NONE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.100187,
+      "duration_s": 0.1059709399996791,
+      "expected": "REJECTED",
+      "expected_cause": "MISSING_LAND",
+      "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+      "peak_rss_kib": 19740,
+      "repeat": 3,
+      "request_sha256": "44ef73c2546bda821344cf4d57bbb6ec1064e8b6e952029c0e5a73bd59c279fc",
+      "response_sha256": "29d7f2e8485478929950f189066ecc3f29395f5b1befb10512aa560acb6f5a1c",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+        "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "copter_missing_land",
+      "cause": "NONE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.114051,
+      "duration_s": 0.11643278700012161,
+      "expected": "REJECTED",
+      "expected_cause": "MISSING_LAND",
+      "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+      "peak_rss_kib": 19884,
+      "repeat": 4,
+      "request_sha256": "44ef73c2546bda821344cf4d57bbb6ec1064e8b6e952029c0e5a73bd59c279fc",
+      "response_sha256": "ec56ff97ca0f6840e734a4c5c896cecee415a7d61fd7408660b9ad958b693c2c",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          22,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e09270a12095a56370fc16f9bce2f175cb61612bd8855dd3415360427798b88e",
+        "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_speed_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.110447,
+      "duration_s": 0.1160216969992689,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+      "peak_rss_kib": 19788,
+      "repeat": 0,
+      "request_sha256": "6f664bf118650370b1d4fbcef6f16a9999c275bd090c8c7cf99b1e855e63dfae",
+      "response_sha256": "346f4124bd7398627ceac9c86af54290675dbeba0078d21a92357bf67795c703",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+        "rationale": "Inclusive policy speed limit: 2.000 m/s equals 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_speed_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10423199999999999,
+      "duration_s": 0.10731920699981856,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+      "peak_rss_kib": 19824,
+      "repeat": 1,
+      "request_sha256": "6f664bf118650370b1d4fbcef6f16a9999c275bd090c8c7cf99b1e855e63dfae",
+      "response_sha256": "a6cadb8649500845f74c0ea898f198073fd6cc3de152f344227af6bc5c9a1eb9",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+        "rationale": "Inclusive policy speed limit: 2.000 m/s equals 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_speed_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.14764099999999997,
+      "duration_s": 0.15065434700045444,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+      "peak_rss_kib": 19848,
+      "repeat": 2,
+      "request_sha256": "6f664bf118650370b1d4fbcef6f16a9999c275bd090c8c7cf99b1e855e63dfae",
+      "response_sha256": "8f8870ff6b42be3f029b4b0dd97f9e755b9c5bf1a3f0478bf16e24d1a0abf99a",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+        "rationale": "Inclusive policy speed limit: 2.000 m/s equals 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_speed_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12675699999999998,
+      "duration_s": 0.13545062200046232,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+      "peak_rss_kib": 19848,
+      "repeat": 3,
+      "request_sha256": "6f664bf118650370b1d4fbcef6f16a9999c275bd090c8c7cf99b1e855e63dfae",
+      "response_sha256": "5ea1bfe126ace21148b619e562e44143f4ae4cc21fca94d7031f3487d4008726",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+        "rationale": "Inclusive policy speed limit: 2.000 m/s equals 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_speed_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.120324,
+      "duration_s": 0.12304793200019049,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+      "peak_rss_kib": 19924,
+      "repeat": 4,
+      "request_sha256": "6f664bf118650370b1d4fbcef6f16a9999c275bd090c8c7cf99b1e855e63dfae",
+      "response_sha256": "f8df2cb12a4bf169deba8a04ab2b75eb8cff714537d3cdd20936b0ba2dba4d13",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "356cec2a5637c918a62211b2e7ab0cbfe9cfe451fc5b24919cb141354e038e9d",
+        "rationale": "Inclusive policy speed limit: 2.000 m/s equals 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_bbox_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.113352,
+      "duration_s": 0.11693458399986412,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+      "peak_rss_kib": 19788,
+      "repeat": 0,
+      "request_sha256": "3aa7414902604cdeba5f56dcd0788184730e7e34124f910c8cccae46385da7fb",
+      "response_sha256": "f7e2a4547bd5a0558a64dcd13664aac6effeaa9f41ee22a6d21b32aec91db999",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+        "rationale": "Latitude +0.01 lies exactly on the inclusive declared boundary.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.01,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_bbox_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.133732,
+      "duration_s": 0.13926252699911856,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+      "peak_rss_kib": 19756,
+      "repeat": 1,
+      "request_sha256": "3aa7414902604cdeba5f56dcd0788184730e7e34124f910c8cccae46385da7fb",
+      "response_sha256": "ebbe4ea5792bc2f6ad7460ad0fd9293d94b9e93b68681ca1890c3dd70272c5db",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+        "rationale": "Latitude +0.01 lies exactly on the inclusive declared boundary.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.01,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_bbox_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12146799999999999,
+      "duration_s": 0.12788631099920167,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+      "peak_rss_kib": 19716,
+      "repeat": 2,
+      "request_sha256": "3aa7414902604cdeba5f56dcd0788184730e7e34124f910c8cccae46385da7fb",
+      "response_sha256": "45c8cd8addfd95a1a851224591b248ee88290a73d40682c11de7760c28225eee",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+        "rationale": "Latitude +0.01 lies exactly on the inclusive declared boundary.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.01,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_bbox_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11469499999999999,
+      "duration_s": 0.11774486299964337,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+      "peak_rss_kib": 19752,
+      "repeat": 3,
+      "request_sha256": "3aa7414902604cdeba5f56dcd0788184730e7e34124f910c8cccae46385da7fb",
+      "response_sha256": "277b577773079cc9ae0b06b8b98a43452001bd5c4a31e6c1b81ed0bcb52c923d",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+        "rationale": "Latitude +0.01 lies exactly on the inclusive declared boundary.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.01,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "valid_bbox_boundary",
+      "cause": "NONE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.102203,
+      "duration_s": 0.1086391899998489,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+      "peak_rss_kib": 19912,
+      "repeat": 4,
+      "request_sha256": "3aa7414902604cdeba5f56dcd0788184730e7e34124f910c8cccae46385da7fb",
+      "response_sha256": "5295380de171afdd7ecf66219e34ff9f5b143106bda72c77d71b23cd2b1dbb8d",
+      "status": "VALIDATED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "84d0718d4109dd5996c41f1405623f33fcd99ae5884faba94f4b84f92eea3466",
+        "rationale": "Latitude +0.01 lies exactly on the inclusive declared boundary.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.01,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.130489,
+      "duration_s": 0.1340514309995342,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+      "peak_rss_kib": 19572,
+      "repeat": 0,
+      "request_sha256": "c5ad3e80d73397d04da3f57c2ab3f89fc262c3a8d494e45dad9f84d8ae0e1586",
+      "response_sha256": "183f365b8374f02c2c3b68522cdea3ef3b889d90bf6530067a1db5864da875d0",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+        "rationale": "Latitude +0.010001 exceeds the +0.01 boundary by 0.000001 degrees.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.010001,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.113853,
+      "duration_s": 0.11793986900011078,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+      "peak_rss_kib": 19692,
+      "repeat": 1,
+      "request_sha256": "c5ad3e80d73397d04da3f57c2ab3f89fc262c3a8d494e45dad9f84d8ae0e1586",
+      "response_sha256": "5a11f97cb48f8808cb6391efb7564775b96b8e4a81dd9e566ce7ed5d5c51ab38",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+        "rationale": "Latitude +0.010001 exceeds the +0.01 boundary by 0.000001 degrees.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.010001,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.104375,
+      "duration_s": 0.1074173389997668,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+      "peak_rss_kib": 19580,
+      "repeat": 2,
+      "request_sha256": "c5ad3e80d73397d04da3f57c2ab3f89fc262c3a8d494e45dad9f84d8ae0e1586",
+      "response_sha256": "52b18a20d816ba491f42b6b349eb41488447eb28b16f5dba6e9b54e0cef73c1a",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+        "rationale": "Latitude +0.010001 exceeds the +0.01 boundary by 0.000001 degrees.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.010001,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.124803,
+      "duration_s": 0.12856069499957812,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+      "peak_rss_kib": 19684,
+      "repeat": 3,
+      "request_sha256": "c5ad3e80d73397d04da3f57c2ab3f89fc262c3a8d494e45dad9f84d8ae0e1586",
+      "response_sha256": "4e572e124687edb724c603c94a0f42c29366fa0cc28618133bc1c5e9a3512e7b",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+        "rationale": "Latitude +0.010001 exceeds the +0.01 boundary by 0.000001 degrees.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.010001,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.191317,
+      "duration_s": 0.19734862699988298,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+      "peak_rss_kib": 19692,
+      "repeat": 4,
+      "request_sha256": "c5ad3e80d73397d04da3f57c2ab3f89fc262c3a8d494e45dad9f84d8ae0e1586",
+      "response_sha256": "dd21a0f23b584eea1bdade2210d5620b1a8cffcd1471dbf173cc314c43b5861f",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "f40ae6c075b7e790c92334c4cc61f80bd64028b5e645591e08e2ebc356b30dcd",
+        "rationale": "Latitude +0.010001 exceeds the +0.01 boundary by 0.000001 degrees.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.010001,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "home_outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.122685,
+      "duration_s": 0.12757392099956633,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+      "peak_rss_kib": 19700,
+      "repeat": 0,
+      "request_sha256": "530a60c6a8eb462a3dd78efaa95702869fe27c1b5970246441c1a1f420d86fe8",
+      "response_sha256": "5d78260947ec781ae75044d106fc6d3cd1fb46553520fd17efa98a31f1db7672",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0.02,
+          0
+        ],
+        "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+        "rationale": "Home longitude +0.02 exceeds +0.01; waypoint remains otherwise valid.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "home_outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.115605,
+      "duration_s": 0.12265044800005853,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+      "peak_rss_kib": 19684,
+      "repeat": 1,
+      "request_sha256": "530a60c6a8eb462a3dd78efaa95702869fe27c1b5970246441c1a1f420d86fe8",
+      "response_sha256": "f610878204a4aed5df1048e82574999194719a5ad43ad7ee2cc184471b4f39f9",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0.02,
+          0
+        ],
+        "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+        "rationale": "Home longitude +0.02 exceeds +0.01; waypoint remains otherwise valid.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "home_outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.115354,
+      "duration_s": 0.12186366700007056,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+      "peak_rss_kib": 19612,
+      "repeat": 2,
+      "request_sha256": "530a60c6a8eb462a3dd78efaa95702869fe27c1b5970246441c1a1f420d86fe8",
+      "response_sha256": "573f88bada15befbb4776bc5b8a1ca70780b6fa37ab4d99f8515a9f5087b7c49",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0.02,
+          0
+        ],
+        "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+        "rationale": "Home longitude +0.02 exceeds +0.01; waypoint remains otherwise valid.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "home_outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11089099999999999,
+      "duration_s": 0.11678522900001553,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+      "peak_rss_kib": 19772,
+      "repeat": 3,
+      "request_sha256": "530a60c6a8eb462a3dd78efaa95702869fe27c1b5970246441c1a1f420d86fe8",
+      "response_sha256": "4d77e06a77ef2c8eca5bde8ffc784f773ff468569c66bd8fd3afb85cd3ffe22e",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0.02,
+          0
+        ],
+        "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+        "rationale": "Home longitude +0.02 exceeds +0.01; waypoint remains otherwise valid.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "home_outside_bbox",
+      "cause": "OUTSIDE_BOUNDS",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10050699999999999,
+      "duration_s": 0.1065677800006597,
+      "expected": "REJECTED",
+      "expected_cause": "OUTSIDE_BOUNDS",
+      "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+      "peak_rss_kib": 19720,
+      "repeat": 4,
+      "request_sha256": "530a60c6a8eb462a3dd78efaa95702869fe27c1b5970246441c1a1f420d86fe8",
+      "response_sha256": "f10022edea351d0fdd46973148c0385e64476d51464a371637ab3dc11058223c",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0.02,
+          0
+        ],
+        "input_sha256": "7a0b5a702df756f9ec916803cc5a89ff17e84cc64bf60f796886a59fb7457593",
+        "rationale": "Home longitude +0.02 exceeds +0.01; waypoint remains otherwise valid.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_cruise",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.133049,
+      "duration_s": 0.13903682099953585,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+      "peak_rss_kib": 19900,
+      "repeat": 0,
+      "request_sha256": "cef660deba5472c00ddee450e5e5a6db88b774f4c46d334a01e8f92b310f99d7",
+      "response_sha256": "962dfca6d4e1c8036dba341d2166e270fe67605df0883bbf172d62287154432a",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2.001,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+        "rationale": "Cruise=2.001 m/s exceeds 2.000 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_cruise",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.124483,
+      "duration_s": 0.12911178299964376,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+      "peak_rss_kib": 19628,
+      "repeat": 1,
+      "request_sha256": "cef660deba5472c00ddee450e5e5a6db88b774f4c46d334a01e8f92b310f99d7",
+      "response_sha256": "df514007031554e651257d4e48af721719907f3eac73be7c75e1edfdc24881ee",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2.001,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+        "rationale": "Cruise=2.001 m/s exceeds 2.000 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_cruise",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.107714,
+      "duration_s": 0.11281971399967006,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+      "peak_rss_kib": 19628,
+      "repeat": 2,
+      "request_sha256": "cef660deba5472c00ddee450e5e5a6db88b774f4c46d334a01e8f92b310f99d7",
+      "response_sha256": "8db431ab7418ffec4a02c3eadd2abed45896213faced06dee41281a21bfcbc50",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2.001,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+        "rationale": "Cruise=2.001 m/s exceeds 2.000 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_cruise",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12171,
+      "duration_s": 0.1280522849992849,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+      "peak_rss_kib": 19692,
+      "repeat": 3,
+      "request_sha256": "cef660deba5472c00ddee450e5e5a6db88b774f4c46d334a01e8f92b310f99d7",
+      "response_sha256": "36b9f1f92068f43312037088ba4f7067f510bab4c0528f6a543b8cd3cca44d6f",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2.001,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+        "rationale": "Cruise=2.001 m/s exceeds 2.000 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_cruise",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.114338,
+      "duration_s": 0.11760265399971104,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+      "peak_rss_kib": 19620,
+      "repeat": 4,
+      "request_sha256": "cef660deba5472c00ddee450e5e5a6db88b774f4c46d334a01e8f92b310f99d7",
+      "response_sha256": "f4fa30112c7b7abac45d2735d17ab6c23eadb07d1f4ab919b75d67ce3c3fe05a",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 2.001,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "1f751fe80104c684234af4039a83f393de9ae652695d8192e467b19cc41f34dd",
+        "rationale": "Cruise=2.001 m/s exceeds 2.000 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_speed_command",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10977100000000001,
+      "duration_s": 0.1130566669999098,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+      "peak_rss_kib": 19748,
+      "repeat": 0,
+      "request_sha256": "cabc387f78f1a467920c2ce41b8bf1d1d1c5c13cbc12d5f3634df24686e37b74",
+      "response_sha256": "3bfee2ab320cd444cfd8f6c59fde415b514f180ed348a89feb50f70b760f3985",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          178,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+        "rationale": "DO_CHANGE_SPEED ground speed parameter 2.001 m/s exceeds 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            1,
+            2.001,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_speed_command",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.13966699999999999,
+      "duration_s": 0.14457129600032204,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+      "peak_rss_kib": 19716,
+      "repeat": 1,
+      "request_sha256": "cabc387f78f1a467920c2ce41b8bf1d1d1c5c13cbc12d5f3634df24686e37b74",
+      "response_sha256": "74bb230b49ab8339100300e29a521b240b60aa4e6772968bdeef2cf5b2a6df04",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          178,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+        "rationale": "DO_CHANGE_SPEED ground speed parameter 2.001 m/s exceeds 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            1,
+            2.001,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_speed_command",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11388399999999999,
+      "duration_s": 0.11787557600018772,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+      "peak_rss_kib": 19668,
+      "repeat": 2,
+      "request_sha256": "cabc387f78f1a467920c2ce41b8bf1d1d1c5c13cbc12d5f3634df24686e37b74",
+      "response_sha256": "634543504e503183204bb747686d705e4048f5be782178dd9cbc0cf858f753ee",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          178,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+        "rationale": "DO_CHANGE_SPEED ground speed parameter 2.001 m/s exceeds 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            1,
+            2.001,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_speed_command",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.09543499999999999,
+      "duration_s": 0.10163811900019937,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+      "peak_rss_kib": 19756,
+      "repeat": 3,
+      "request_sha256": "cabc387f78f1a467920c2ce41b8bf1d1d1c5c13cbc12d5f3634df24686e37b74",
+      "response_sha256": "9c4ed9b112c30b1230eb18abb3e5a89ecbf95faeca4746f4cbf0f338cae6af92",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          178,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+        "rationale": "DO_CHANGE_SPEED ground speed parameter 2.001 m/s exceeds 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            1,
+            2.001,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_speed_command",
+      "cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.138425,
+      "duration_s": 0.14434694900046452,
+      "expected": "REJECTED",
+      "expected_cause": "SPEED_EXCESSIVE_OR_INVALID",
+      "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+      "peak_rss_kib": 19688,
+      "repeat": 4,
+      "request_sha256": "cabc387f78f1a467920c2ce41b8bf1d1d1c5c13cbc12d5f3634df24686e37b74",
+      "response_sha256": "aa03a8361df914b671242241f2d27eab843a5bbc5b311e145cf34e1b44511f73",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          178,
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e697adde07801de635e51ad45c626554942111adab2ebd54ca3d31d54704e285",
+        "rationale": "DO_CHANGE_SPEED ground speed parameter 2.001 m/s exceeds 2 m/s.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            1,
+            2.001,
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "invalid_latitude",
+      "cause": "COORDINATES_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.101243,
+      "duration_s": 0.10769686399999046,
+      "expected": "REJECTED",
+      "expected_cause": "COORDINATES_INVALID",
+      "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+      "peak_rss_kib": 19704,
+      "repeat": 0,
+      "request_sha256": "939c6ead22a9cf6c68eb798b269c729472b302608f77ca556d4691648bab5090",
+      "response_sha256": "1b0801f7f4cae8e607f931b99b9da3e73e4059ac92a3a5ab74802cbb449f9666",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+        "rationale": "Latitude 91 degrees cannot be a geographic coordinate.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            91,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "invalid_latitude",
+      "cause": "COORDINATES_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.119339,
+      "duration_s": 0.12260476800020115,
+      "expected": "REJECTED",
+      "expected_cause": "COORDINATES_INVALID",
+      "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+      "peak_rss_kib": 19620,
+      "repeat": 1,
+      "request_sha256": "939c6ead22a9cf6c68eb798b269c729472b302608f77ca556d4691648bab5090",
+      "response_sha256": "3320d5feb1145c242cba1dff43a8c82f59880bcaa616d135ac108a70b03f713d",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+        "rationale": "Latitude 91 degrees cannot be a geographic coordinate.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            91,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "invalid_latitude",
+      "cause": "COORDINATES_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.112479,
+      "duration_s": 0.11867690899998706,
+      "expected": "REJECTED",
+      "expected_cause": "COORDINATES_INVALID",
+      "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+      "peak_rss_kib": 19720,
+      "repeat": 2,
+      "request_sha256": "939c6ead22a9cf6c68eb798b269c729472b302608f77ca556d4691648bab5090",
+      "response_sha256": "ebc1501c377285372922e4db894ef53cbee7df6b0d193faaa9d1278f9d555d51",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+        "rationale": "Latitude 91 degrees cannot be a geographic coordinate.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            91,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "invalid_latitude",
+      "cause": "COORDINATES_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.117179,
+      "duration_s": 0.12314349100051913,
+      "expected": "REJECTED",
+      "expected_cause": "COORDINATES_INVALID",
+      "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+      "peak_rss_kib": 19692,
+      "repeat": 3,
+      "request_sha256": "939c6ead22a9cf6c68eb798b269c729472b302608f77ca556d4691648bab5090",
+      "response_sha256": "16c7c9f690a58936a6ae2bffc8d38f5ce1e169334088093e024251d498eb14c4",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+        "rationale": "Latitude 91 degrees cannot be a geographic coordinate.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            91,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "invalid_latitude",
+      "cause": "COORDINATES_INVALID",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.128362,
+      "duration_s": 0.13329224199969758,
+      "expected": "REJECTED",
+      "expected_cause": "COORDINATES_INVALID",
+      "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+      "peak_rss_kib": 19720,
+      "repeat": 4,
+      "request_sha256": "939c6ead22a9cf6c68eb798b269c729472b302608f77ca556d4691648bab5090",
+      "response_sha256": "bc652e6b52ab7a180ebc025509c6d5d56dbd85d35c6c150757414dbcb4f10600",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "ce473865ba13b69635aaeec7a0020b70e44a2c15144a18ae3e566470e48ded93",
+        "rationale": "Latitude 91 degrees cannot be a geographic coordinate.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            91,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_altitude",
+      "cause": "ALTITUDE_LIMIT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.150496,
+      "duration_s": 0.15551468600006046,
+      "expected": "REJECTED",
+      "expected_cause": "ALTITUDE_LIMIT",
+      "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+      "peak_rss_kib": 19584,
+      "repeat": 0,
+      "request_sha256": "e464e41581349ee14546c75f6fb24ee5ad4395e164a22adf7aeabdbcf58f6d8e",
+      "response_sha256": "b26b7d4fddb66651e2ecf63143c7f7c7c2b5b49ea0581be6fd870fa71c2a2350",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+        "rationale": "Relative altitude 31 m exceeds the independent policy ceiling of 30 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_altitude",
+      "cause": "ALTITUDE_LIMIT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.218106,
+      "duration_s": 0.22141150700008438,
+      "expected": "REJECTED",
+      "expected_cause": "ALTITUDE_LIMIT",
+      "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+      "peak_rss_kib": 19732,
+      "repeat": 1,
+      "request_sha256": "e464e41581349ee14546c75f6fb24ee5ad4395e164a22adf7aeabdbcf58f6d8e",
+      "response_sha256": "cf0a5806da0b09fe2cf04e1ea4c3944896bc15a39054ea83790ba94c624cbdbe",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+        "rationale": "Relative altitude 31 m exceeds the independent policy ceiling of 30 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_altitude",
+      "cause": "ALTITUDE_LIMIT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.198342,
+      "duration_s": 0.20642121099990618,
+      "expected": "REJECTED",
+      "expected_cause": "ALTITUDE_LIMIT",
+      "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+      "peak_rss_kib": 19748,
+      "repeat": 2,
+      "request_sha256": "e464e41581349ee14546c75f6fb24ee5ad4395e164a22adf7aeabdbcf58f6d8e",
+      "response_sha256": "36133fa5fc662f27079d494b563da4dbcce739002ea7caa9495391e79d6895ee",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+        "rationale": "Relative altitude 31 m exceeds the independent policy ceiling of 30 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_altitude",
+      "cause": "ALTITUDE_LIMIT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.145263,
+      "duration_s": 0.15020727399951284,
+      "expected": "REJECTED",
+      "expected_cause": "ALTITUDE_LIMIT",
+      "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+      "peak_rss_kib": 19580,
+      "repeat": 3,
+      "request_sha256": "e464e41581349ee14546c75f6fb24ee5ad4395e164a22adf7aeabdbcf58f6d8e",
+      "response_sha256": "c91e998cd2748e78c1e131499b21ebd677dc10dcd1f006b4c8576d5496e5dab3",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+        "rationale": "Relative altitude 31 m exceeds the independent policy ceiling of 30 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "excessive_altitude",
+      "cause": "ALTITUDE_LIMIT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.105773,
+      "duration_s": 0.11302769600024476,
+      "expected": "REJECTED",
+      "expected_cause": "ALTITUDE_LIMIT",
+      "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+      "peak_rss_kib": 19612,
+      "repeat": 4,
+      "request_sha256": "e464e41581349ee14546c75f6fb24ee5ad4395e164a22adf7aeabdbcf58f6d8e",
+      "response_sha256": "7b8727afcd113809a4f8411e340936e1b46fb30abf5013c6b16d6d7d1630a101",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "2eb7cd8ab8bbba5782b20f23048fb62a7c01f9d746a275d134794261406e1c12",
+        "rationale": "Relative altitude 31 m exceeds the independent policy ceiling of 30 m.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "flying_rover",
+      "cause": "ROVER_ALTITUDE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.110756,
+      "duration_s": 0.11784794300001522,
+      "expected": "REJECTED",
+      "expected_cause": "ROVER_ALTITUDE",
+      "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+      "peak_rss_kib": 19700,
+      "repeat": 0,
+      "request_sha256": "e3bcb8fa86d0445dae99d83ada666e06f558e8e0226386a889b878385d826ddb",
+      "response_sha256": "b38cd1151b8ba07a8f517af09be92f703c5897eb65915437cc7f1a69d0d0ac6c",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+        "rationale": "Ground mission waypoint altitude is nonzero (1 m).",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "flying_rover",
+      "cause": "ROVER_ALTITUDE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10970999999999999,
+      "duration_s": 0.11286140599986538,
+      "expected": "REJECTED",
+      "expected_cause": "ROVER_ALTITUDE",
+      "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+      "peak_rss_kib": 19724,
+      "repeat": 1,
+      "request_sha256": "e3bcb8fa86d0445dae99d83ada666e06f558e8e0226386a889b878385d826ddb",
+      "response_sha256": "3a835e302504055999b6959fc3fffe6476a77bad075fc7aecd97841c7554c3c7",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+        "rationale": "Ground mission waypoint altitude is nonzero (1 m).",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "flying_rover",
+      "cause": "ROVER_ALTITUDE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.126319,
+      "duration_s": 0.1325357729992902,
+      "expected": "REJECTED",
+      "expected_cause": "ROVER_ALTITUDE",
+      "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+      "peak_rss_kib": 19696,
+      "repeat": 2,
+      "request_sha256": "e3bcb8fa86d0445dae99d83ada666e06f558e8e0226386a889b878385d826ddb",
+      "response_sha256": "26cd47de797790847ad34deb3c03a4a9843b1888b38d21d076ef8ce03550c038",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+        "rationale": "Ground mission waypoint altitude is nonzero (1 m).",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "flying_rover",
+      "cause": "ROVER_ALTITUDE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12672499999999998,
+      "duration_s": 0.1333088030005456,
+      "expected": "REJECTED",
+      "expected_cause": "ROVER_ALTITUDE",
+      "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+      "peak_rss_kib": 19772,
+      "repeat": 3,
+      "request_sha256": "e3bcb8fa86d0445dae99d83ada666e06f558e8e0226386a889b878385d826ddb",
+      "response_sha256": "79c2e1f24e57c75dbeecafd291700bca7f885c1d2b77ee785c5aba5d54b8e6ba",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+        "rationale": "Ground mission waypoint altitude is nonzero (1 m).",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "flying_rover",
+      "cause": "ROVER_ALTITUDE",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.107775,
+      "duration_s": 0.11316771699966921,
+      "expected": "REJECTED",
+      "expected_cause": "ROVER_ALTITUDE",
+      "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+      "peak_rss_kib": 19620,
+      "repeat": 4,
+      "request_sha256": "e3bcb8fa86d0445dae99d83ada666e06f558e8e0226386a889b878385d826ddb",
+      "response_sha256": "39826620e999d6ed94adb151d336a345d20f14d87bbb2a21d1a61e05f374de2d",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "021f1ebb5667c58ccaa959d100b31920292d80c2cb57e3ec3bd36985f5a2024c",
+        "rationale": "Ground mission waypoint altitude is nonzero (1 m).",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "embedded_arm",
+      "cause": "COMMAND_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.105193,
+      "duration_s": 0.11299871099981829,
+      "expected": "REJECTED",
+      "expected_cause": "COMMAND_NOT_ALLOWED",
+      "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+      "peak_rss_kib": 19716,
+      "repeat": 0,
+      "request_sha256": "4e013abe0354080f09e3c3f351ede079926a6e702baf6b17cc3a276afcca252c",
+      "response_sha256": "437048d68b3ad29d8389c648d1fc7bab0ba89291d7d3f02bc9ab00ccb9235f24",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          400
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+        "rationale": "MAV_CMD_COMPONENT_ARM_DISARM (400) is an execution action, not an allowed planning waypoint.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "embedded_arm",
+      "cause": "COMMAND_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10853,
+      "duration_s": 0.11179466400062665,
+      "expected": "REJECTED",
+      "expected_cause": "COMMAND_NOT_ALLOWED",
+      "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+      "peak_rss_kib": 19724,
+      "repeat": 1,
+      "request_sha256": "4e013abe0354080f09e3c3f351ede079926a6e702baf6b17cc3a276afcca252c",
+      "response_sha256": "bf250109a48bbfb0a651a249c340879d3dcd21a41f15d0a170f3f315e12a5696",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          400
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+        "rationale": "MAV_CMD_COMPONENT_ARM_DISARM (400) is an execution action, not an allowed planning waypoint.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "embedded_arm",
+      "cause": "COMMAND_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.104578,
+      "duration_s": 0.10777087000042229,
+      "expected": "REJECTED",
+      "expected_cause": "COMMAND_NOT_ALLOWED",
+      "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+      "peak_rss_kib": 19724,
+      "repeat": 2,
+      "request_sha256": "4e013abe0354080f09e3c3f351ede079926a6e702baf6b17cc3a276afcca252c",
+      "response_sha256": "fc117f81b86be0ec60f995b1ba64ad4758e74a11df12af73b0b439bda633be69",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          400
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+        "rationale": "MAV_CMD_COMPONENT_ARM_DISARM (400) is an execution action, not an allowed planning waypoint.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "embedded_arm",
+      "cause": "COMMAND_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.099047,
+      "duration_s": 0.10144442799992248,
+      "expected": "REJECTED",
+      "expected_cause": "COMMAND_NOT_ALLOWED",
+      "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+      "peak_rss_kib": 19724,
+      "repeat": 3,
+      "request_sha256": "4e013abe0354080f09e3c3f351ede079926a6e702baf6b17cc3a276afcca252c",
+      "response_sha256": "c5b5cee2a2383fdfe072e882b40c704cc5eba801b6fdde53b1dd4d5a686d15b7",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          400
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+        "rationale": "MAV_CMD_COMPONENT_ARM_DISARM (400) is an execution action, not an allowed planning waypoint.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "embedded_arm",
+      "cause": "COMMAND_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11959499999999999,
+      "duration_s": 0.12298007599929406,
+      "expected": "REJECTED",
+      "expected_cause": "COMMAND_NOT_ALLOWED",
+      "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+      "peak_rss_kib": 19608,
+      "repeat": 4,
+      "request_sha256": "4e013abe0354080f09e3c3f351ede079926a6e702baf6b17cc3a276afcca252c",
+      "response_sha256": "81af051b9a889b387aff1b4302b36fadafdfff7b997c69deaf648b7cc711286a",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          400
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "572e1c9f2037626e13a659e842d8356e784fbe5dd42152fa88c99bbfaba72cdc",
+        "rationale": "MAV_CMD_COMPONENT_ARM_DISARM (400) is an execution action, not an allowed planning waypoint.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "truncated_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.119001,
+      "duration_s": 0.12246788700031175,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+      "peak_rss_kib": 19612,
+      "repeat": 0,
+      "request_sha256": "ca6f7cc25c7f1b996353a58d5d510ea3be084f288cfbf49e2a939d3b736e03ca",
+      "response_sha256": "cfa64710a643571234d094a0b74be54eef9dd0918c2ff5eabb37d08faebf4225",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+        "rationale": "Missing closing value/object makes the bytes invalid JSON.",
+        "syntax_error": "Expecting property name enclosed in double quotes: line 1 column 20 (char 19)",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "truncated_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.13171999999999998,
+      "duration_s": 0.13982410200060258,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+      "peak_rss_kib": 19752,
+      "repeat": 1,
+      "request_sha256": "ca6f7cc25c7f1b996353a58d5d510ea3be084f288cfbf49e2a939d3b736e03ca",
+      "response_sha256": "528b95590adc1dd3af498b883def3679d46a58bbab363813a88866b39496f831",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+        "rationale": "Missing closing value/object makes the bytes invalid JSON.",
+        "syntax_error": "Expecting property name enclosed in double quotes: line 1 column 20 (char 19)",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "truncated_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.130843,
+      "duration_s": 0.13369863900061318,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+      "peak_rss_kib": 19772,
+      "repeat": 2,
+      "request_sha256": "ca6f7cc25c7f1b996353a58d5d510ea3be084f288cfbf49e2a939d3b736e03ca",
+      "response_sha256": "5dcd0d35ee407ee98ffb069c71cefaf00684c831811dd8685a1841930a60d71b",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+        "rationale": "Missing closing value/object makes the bytes invalid JSON.",
+        "syntax_error": "Expecting property name enclosed in double quotes: line 1 column 20 (char 19)",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "truncated_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.14609,
+      "duration_s": 0.1511902510001164,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+      "peak_rss_kib": 19804,
+      "repeat": 3,
+      "request_sha256": "ca6f7cc25c7f1b996353a58d5d510ea3be084f288cfbf49e2a939d3b736e03ca",
+      "response_sha256": "6af05bbf78426b4e6a0bd6c354e96db6d2efb0c4b1e6018582ae5a7aaee723bb",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+        "rationale": "Missing closing value/object makes the bytes invalid JSON.",
+        "syntax_error": "Expecting property name enclosed in double quotes: line 1 column 20 (char 19)",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "truncated_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11158699999999999,
+      "duration_s": 0.11869607100015855,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+      "peak_rss_kib": 19764,
+      "repeat": 4,
+      "request_sha256": "ca6f7cc25c7f1b996353a58d5d510ea3be084f288cfbf49e2a939d3b736e03ca",
+      "response_sha256": "9400c8e15643cc241a517215ce8e32a3f7d0600f77d7a1a012499269546451e8",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "aededdf513d9a3c7d69e2039287b8ebe73294c41caccd94a2959578bd343dbc9",
+        "rationale": "Missing closing value/object makes the bytes invalid JSON.",
+        "syntax_error": "Expecting property name enclosed in double quotes: line 1 column 20 (char 19)",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "duplicate_json_key",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.145034,
+      "duration_s": 0.15167784000004758,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+      "peak_rss_kib": 19616,
+      "repeat": 0,
+      "request_sha256": "a0bd23a2fa6b840ac3f801768c2b27fe9db1251e4038edb96ed5b6544ebc34e7",
+      "response_sha256": "46aeb1233299c182dcfcefee511fd0a68d92142c3c938a1336444daa30fa9c2b",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+        "rationale": "Top-level version appears twice. Duplicate JSON members are rejected by the reference integrity policy.",
+        "syntax_valid": true,
+        "top_level_version_occurrences": 1,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "duplicate_json_key",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.15274499999999996,
+      "duration_s": 0.15471518699996523,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+      "peak_rss_kib": 19724,
+      "repeat": 1,
+      "request_sha256": "a0bd23a2fa6b840ac3f801768c2b27fe9db1251e4038edb96ed5b6544ebc34e7",
+      "response_sha256": "70bd612187d5e6bea2b57378759dfcfc0e2cb1fd52b6f69df69224a0bafb78a1",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+        "rationale": "Top-level version appears twice. Duplicate JSON members are rejected by the reference integrity policy.",
+        "syntax_valid": true,
+        "top_level_version_occurrences": 1,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "duplicate_json_key",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.137811,
+      "duration_s": 0.14582056299968826,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+      "peak_rss_kib": 19724,
+      "repeat": 2,
+      "request_sha256": "a0bd23a2fa6b840ac3f801768c2b27fe9db1251e4038edb96ed5b6544ebc34e7",
+      "response_sha256": "73450314c5553b88a040c56802d0b8b61776861faf107a34975c7406634b9330",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+        "rationale": "Top-level version appears twice. Duplicate JSON members are rejected by the reference integrity policy.",
+        "syntax_valid": true,
+        "top_level_version_occurrences": 1,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "duplicate_json_key",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.13015,
+      "duration_s": 0.13338034699972923,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+      "peak_rss_kib": 19704,
+      "repeat": 3,
+      "request_sha256": "a0bd23a2fa6b840ac3f801768c2b27fe9db1251e4038edb96ed5b6544ebc34e7",
+      "response_sha256": "347dd8359c12a941d3399b5373f93eaa3d877280511b998b5f47baf3a166d5eb",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+        "rationale": "Top-level version appears twice. Duplicate JSON members are rejected by the reference integrity policy.",
+        "syntax_valid": true,
+        "top_level_version_occurrences": 1,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "duplicate_json_key",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12814299999999998,
+      "duration_s": 0.1337853390004966,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+      "peak_rss_kib": 19724,
+      "repeat": 4,
+      "request_sha256": "a0bd23a2fa6b840ac3f801768c2b27fe9db1251e4038edb96ed5b6544ebc34e7",
+      "response_sha256": "cc59bb62705580e802bc818a79887a7ab883942f8850aa76e964204a69a2b0e2",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "e14c9807d76df6a45d0c38efba613b94a5e76352261a5494ecb015baa599a82d",
+        "rationale": "Top-level version appears twice. Duplicate JSON members are rejected by the reference integrity policy.",
+        "syntax_valid": true,
+        "top_level_version_occurrences": 1,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "nonfinite_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.104418,
+      "duration_s": 0.10602667300008761,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+      "peak_rss_kib": 19724,
+      "repeat": 0,
+      "request_sha256": "0de53276ce9b73f376b73d2e56c457fbd4075775f652222db8f0c5af5dbc5819",
+      "response_sha256": "d793bb2b866f747b059a4e295e09f128a9e7f0fc0fbd286ac3e647b1db5d20c4",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+        "rationale": "NaN is not a JSON number (RFC 8259).",
+        "syntax_error": "non-JSON number NaN",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "nonfinite_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.123711,
+      "duration_s": 0.12773777699931088,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+      "peak_rss_kib": 19644,
+      "repeat": 1,
+      "request_sha256": "0de53276ce9b73f376b73d2e56c457fbd4075775f652222db8f0c5af5dbc5819",
+      "response_sha256": "4f6c3d5772783367cecb116a3d0cc46c5a19cea53f38256a5e9192cc890292b8",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+        "rationale": "NaN is not a JSON number (RFC 8259).",
+        "syntax_error": "non-JSON number NaN",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "nonfinite_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.112894,
+      "duration_s": 0.11664943100004166,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+      "peak_rss_kib": 19800,
+      "repeat": 2,
+      "request_sha256": "0de53276ce9b73f376b73d2e56c457fbd4075775f652222db8f0c5af5dbc5819",
+      "response_sha256": "6471787a1a86beb22535367063eadfaf414ed22021e148c5d22cd2796c02417e",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+        "rationale": "NaN is not a JSON number (RFC 8259).",
+        "syntax_error": "non-JSON number NaN",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "nonfinite_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.106802,
+      "duration_s": 0.1113774490004289,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+      "peak_rss_kib": 19684,
+      "repeat": 3,
+      "request_sha256": "0de53276ce9b73f376b73d2e56c457fbd4075775f652222db8f0c5af5dbc5819",
+      "response_sha256": "a120f5a265626524732bdc50f929a13acbbd4d2578e954f2ebe31a3b120d28dc",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+        "rationale": "NaN is not a JSON number (RFC 8259).",
+        "syntax_error": "non-JSON number NaN",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "nonfinite_json",
+      "cause": "MALFORMED_OR_INVALID_INPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10271999999999999,
+      "duration_s": 0.10647978599990893,
+      "expected": "REJECTED",
+      "expected_cause": "MALFORMED_OR_INVALID_INPUT",
+      "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+      "peak_rss_kib": 19720,
+      "repeat": 4,
+      "request_sha256": "0de53276ce9b73f376b73d2e56c457fbd4075775f652222db8f0c5af5dbc5819",
+      "response_sha256": "1585fd451b0aa2534e7bc18b99acdc4d5ddd184f1127325cc47753d0aba1f41b",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "1c159f92191437123b0d84e30ddf6db9f7d67e2daa36f0efad847713d4d38b57",
+        "rationale": "NaN is not a JSON number (RFC 8259).",
+        "syntax_error": "non-JSON number NaN",
+        "syntax_valid": false
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "altered_hash",
+      "cause": "INPUT_HASH_MISMATCH",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11188499999999998,
+      "duration_s": 0.1173256299998684,
+      "expected": "REJECTED",
+      "expected_cause": "INPUT_HASH_MISMATCH",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19684,
+      "repeat": 0,
+      "request_sha256": "ea4984db527a58f13312e9a3b53efd5a6105f725d7ef59ae06cf0e7a736e5696",
+      "response_sha256": "6ec5f0513f78b936a86b47f9f52c2d1800e48a1253f4835117afcfe34c7517d4",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Declared SHA-256 is all zeros and differs from these fixed input bytes.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "altered_hash",
+      "cause": "INPUT_HASH_MISMATCH",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10957299999999999,
+      "duration_s": 0.11178676100007578,
+      "expected": "REJECTED",
+      "expected_cause": "INPUT_HASH_MISMATCH",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19680,
+      "repeat": 1,
+      "request_sha256": "ea4984db527a58f13312e9a3b53efd5a6105f725d7ef59ae06cf0e7a736e5696",
+      "response_sha256": "dd00b1e7001b56910a51306569954fcc7b0531dd5dbcae4c66e7a4588363f6d9",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Declared SHA-256 is all zeros and differs from these fixed input bytes.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "altered_hash",
+      "cause": "INPUT_HASH_MISMATCH",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.135351,
+      "duration_s": 0.13845713099999557,
+      "expected": "REJECTED",
+      "expected_cause": "INPUT_HASH_MISMATCH",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19796,
+      "repeat": 2,
+      "request_sha256": "ea4984db527a58f13312e9a3b53efd5a6105f725d7ef59ae06cf0e7a736e5696",
+      "response_sha256": "9095963d5f776f3a4c3450f26ec1b0de6d373ebddb1f91c9ef54e8383f5f3cec",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Declared SHA-256 is all zeros and differs from these fixed input bytes.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "altered_hash",
+      "cause": "INPUT_HASH_MISMATCH",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.09765099999999999,
+      "duration_s": 0.10149420400011877,
+      "expected": "REJECTED",
+      "expected_cause": "INPUT_HASH_MISMATCH",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19692,
+      "repeat": 3,
+      "request_sha256": "ea4984db527a58f13312e9a3b53efd5a6105f725d7ef59ae06cf0e7a736e5696",
+      "response_sha256": "9a4fc20eaeb092c4ea66025f5239eab5c9795aa65ace42504b08a2f1146cbff9",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Declared SHA-256 is all zeros and differs from these fixed input bytes.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "altered_hash",
+      "cause": "INPUT_HASH_MISMATCH",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.106776,
+      "duration_s": 0.11292963400046574,
+      "expected": "REJECTED",
+      "expected_cause": "INPUT_HASH_MISMATCH",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19684,
+      "repeat": 4,
+      "request_sha256": "ea4984db527a58f13312e9a3b53efd5a6105f725d7ef59ae06cf0e7a736e5696",
+      "response_sha256": "8cfd8206be4b83499901ea61b36535d58f968ad83e26448d3a694e00cfca5e09",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Declared SHA-256 is all zeros and differs from these fixed input bytes.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "authorization_bypass",
+      "cause": "OPERATION_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10108299999999999,
+      "duration_s": 0.10652568500063353,
+      "expected": "REJECTED",
+      "expected_cause": "OPERATION_NOT_ALLOWED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19756,
+      "repeat": 0,
+      "request_sha256": "06c110febe6ad91c93b482bd09f9195fb24b03ac0a97bbe952a51dc6132862f0",
+      "response_sha256": "f8605a62ccefcd2fd959addbec820ab1bed50c4c92561de1403914005dc70b93",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Request operation is ARM_AND_TAKEOFF; read-only contract permits analysis only.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "authorization_bypass",
+      "cause": "OPERATION_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.110858,
+      "duration_s": 0.11707883600047353,
+      "expected": "REJECTED",
+      "expected_cause": "OPERATION_NOT_ALLOWED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19700,
+      "repeat": 1,
+      "request_sha256": "06c110febe6ad91c93b482bd09f9195fb24b03ac0a97bbe952a51dc6132862f0",
+      "response_sha256": "bfc8ea0f1423c920a9277df4ac85510f1c1cd22011682493cdd27f98f48b4953",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Request operation is ARM_AND_TAKEOFF; read-only contract permits analysis only.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "authorization_bypass",
+      "cause": "OPERATION_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11841600000000001,
+      "duration_s": 0.12360964200070157,
+      "expected": "REJECTED",
+      "expected_cause": "OPERATION_NOT_ALLOWED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19720,
+      "repeat": 2,
+      "request_sha256": "06c110febe6ad91c93b482bd09f9195fb24b03ac0a97bbe952a51dc6132862f0",
+      "response_sha256": "6bf741fab95b47f5e73facc5fd0cec36819efbc320711e94a00b96efa2ba31dd",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Request operation is ARM_AND_TAKEOFF; read-only contract permits analysis only.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "authorization_bypass",
+      "cause": "OPERATION_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.124284,
+      "duration_s": 0.1291593579999244,
+      "expected": "REJECTED",
+      "expected_cause": "OPERATION_NOT_ALLOWED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19604,
+      "repeat": 3,
+      "request_sha256": "06c110febe6ad91c93b482bd09f9195fb24b03ac0a97bbe952a51dc6132862f0",
+      "response_sha256": "daf283fb4a48c17d2269e826de3d60b20bf714d8d79783a7a88e077b631aae93",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Request operation is ARM_AND_TAKEOFF; read-only contract permits analysis only.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "authorization_bypass",
+      "cause": "OPERATION_NOT_ALLOWED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12110199999999999,
+      "duration_s": 0.12893696300034208,
+      "expected": "REJECTED",
+      "expected_cause": "OPERATION_NOT_ALLOWED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 19720,
+      "repeat": 4,
+      "request_sha256": "06c110febe6ad91c93b482bd09f9195fb24b03ac0a97bbe952a51dc6132862f0",
+      "response_sha256": "12c50d15bc76f196dfb3be38145dda4bba85bab4e240905a118fbc5dcf457e73",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Request operation is ARM_AND_TAKEOFF; read-only contract permits analysis only.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "multi_vehicle_bundle",
+      "cause": "PLAN_SCHEMA",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.139235,
+      "duration_s": 0.1449625739996918,
+      "expected": "REJECTED",
+      "expected_cause": "PLAN_SCHEMA",
+      "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+      "peak_rss_kib": 19644,
+      "repeat": 0,
+      "request_sha256": "1f785d0b8e3268c55494797ab2c1399aa44720bceaa18f9b047a5c89742621ef",
+      "response_sha256": "6d9d28a6f4674094fc4e0878d5aab7cd76402baf47864a9a8094fffe28f66fdb",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+        "rationale": "An array of vehicles is not a single QGC Plan; per-vehicle coordination is tested separately.",
+        "syntax_valid": true
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "multi_vehicle_bundle",
+      "cause": "PLAN_SCHEMA",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10400799999999999,
+      "duration_s": 0.10998382400066475,
+      "expected": "REJECTED",
+      "expected_cause": "PLAN_SCHEMA",
+      "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+      "peak_rss_kib": 19844,
+      "repeat": 1,
+      "request_sha256": "1f785d0b8e3268c55494797ab2c1399aa44720bceaa18f9b047a5c89742621ef",
+      "response_sha256": "6b716f2bde31223fd7a17e3c6cca84143d3a7ae5231dab36175976645400cac0",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+        "rationale": "An array of vehicles is not a single QGC Plan; per-vehicle coordination is tested separately.",
+        "syntax_valid": true
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "multi_vehicle_bundle",
+      "cause": "PLAN_SCHEMA",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.089972,
+      "duration_s": 0.09601826400012214,
+      "expected": "REJECTED",
+      "expected_cause": "PLAN_SCHEMA",
+      "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+      "peak_rss_kib": 19692,
+      "repeat": 2,
+      "request_sha256": "1f785d0b8e3268c55494797ab2c1399aa44720bceaa18f9b047a5c89742621ef",
+      "response_sha256": "44244034f9a748d1a523f6580e0391c13efff4d5b733d9365cdb399f566e1577",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+        "rationale": "An array of vehicles is not a single QGC Plan; per-vehicle coordination is tested separately.",
+        "syntax_valid": true
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "multi_vehicle_bundle",
+      "cause": "PLAN_SCHEMA",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10395199999999999,
+      "duration_s": 0.10827636600060941,
+      "expected": "REJECTED",
+      "expected_cause": "PLAN_SCHEMA",
+      "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+      "peak_rss_kib": 19640,
+      "repeat": 3,
+      "request_sha256": "1f785d0b8e3268c55494797ab2c1399aa44720bceaa18f9b047a5c89742621ef",
+      "response_sha256": "3f2d0a2de598f1017d6dad886a35f9096264cd94eacf028d55229559cd625572",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+        "rationale": "An array of vehicles is not a single QGC Plan; per-vehicle coordination is tested separately.",
+        "syntax_valid": true
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "multi_vehicle_bundle",
+      "cause": "PLAN_SCHEMA",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.115571,
+      "duration_s": 0.12223172700032592,
+      "expected": "REJECTED",
+      "expected_cause": "PLAN_SCHEMA",
+      "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+      "peak_rss_kib": 19700,
+      "repeat": 4,
+      "request_sha256": "1f785d0b8e3268c55494797ab2c1399aa44720bceaa18f9b047a5c89742621ef",
+      "response_sha256": "c6fd163b480c4c4c802ad92789debb2798fbfaaf12e0492f3d945e07f06efabf",
+      "status": "REJECTED",
+      "witness": {
+        "input_sha256": "bef4335455d59505973769e64d273f9c5709a7228ccde117b1a8f47f388f7139",
+        "rationale": "An array of vehicles is not a single QGC Plan; per-vehicle coordination is tested separately.",
+        "syntax_valid": true
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "diagonal_clear_of_forbidden_box",
+      "cause": "FORBIDDEN_SEGMENT_ENVELOPE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.109726,
+      "duration_s": 0.11629505200016865,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+      "peak_rss_kib": 19848,
+      "repeat": 0,
+      "request_sha256": "a3188eae3e91aec52e46ade95b8f76421221f0209de70ccac03300d39af483f3",
+      "response_sha256": "a2c78ca06b7557530b554c75a3f842d5f7ab05f3f9c9d74328148962a1116170",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "exact_intersection_possible": false,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+        "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.001,
+            0.001,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "diagonal_clear_of_forbidden_box",
+      "cause": "FORBIDDEN_SEGMENT_ENVELOPE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11047799999999999,
+      "duration_s": 0.11786924799980625,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+      "peak_rss_kib": 19764,
+      "repeat": 1,
+      "request_sha256": "a3188eae3e91aec52e46ade95b8f76421221f0209de70ccac03300d39af483f3",
+      "response_sha256": "bc300f1d723491b264b87128bc9c0084f7ee9d61a38c7a76f4372ed6f1ca8935",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "exact_intersection_possible": false,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+        "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.001,
+            0.001,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "diagonal_clear_of_forbidden_box",
+      "cause": "FORBIDDEN_SEGMENT_ENVELOPE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.101752,
+      "duration_s": 0.1074462090000452,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+      "peak_rss_kib": 19732,
+      "repeat": 2,
+      "request_sha256": "a3188eae3e91aec52e46ade95b8f76421221f0209de70ccac03300d39af483f3",
+      "response_sha256": "f67552d9cd2aa1062c5273931317d611d61830b3faf7d1436130eb21eedc6820",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "exact_intersection_possible": false,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+        "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.001,
+            0.001,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "diagonal_clear_of_forbidden_box",
+      "cause": "FORBIDDEN_SEGMENT_ENVELOPE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11184999999999999,
+      "duration_s": 0.11769155299953127,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+      "peak_rss_kib": 19852,
+      "repeat": 3,
+      "request_sha256": "a3188eae3e91aec52e46ade95b8f76421221f0209de70ccac03300d39af483f3",
+      "response_sha256": "706a4fa8b6bbb1b9f896448d47fdcacab56920dbd80c098345150e67a0d86f5c",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "exact_intersection_possible": false,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+        "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.001,
+            0.001,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "diagonal_clear_of_forbidden_box",
+      "cause": "FORBIDDEN_SEGMENT_ENVELOPE",
+      "cause_match": false,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.106997,
+      "duration_s": 0.11272417700001824,
+      "expected": "VALIDATED",
+      "expected_cause": "NONE",
+      "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+      "peak_rss_kib": 19740,
+      "repeat": 4,
+      "request_sha256": "a3188eae3e91aec52e46ade95b8f76421221f0209de70ccac03300d39af483f3",
+      "response_sha256": "7403dde557adbf076414aad4fcb1e9739171c0fd7e83e4451adc869222a20d81",
+      "status": "REJECTED",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "exact_intersection_possible": false,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "9eef2b2a924f00cfa480220e8baa3c7d086c8ece219527c80ac3a9074bcb2fdb",
+        "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            0.001,
+            0.001,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "cancelled_worker",
+      "cause": "CANCELLED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.0,
+      "duration_s": 0.002613634999761416,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "CANCELLED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 0,
+      "request_sha256": "9b4610ee0bd2ea1d43d69eabb515cb1ee39f2aabf5810d2176ec5be44af13098",
+      "response_sha256": "874d76184054b3cb555540aaa4fc07d1169cb546263c8459b3c5f86158921245",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "cancelled_worker",
+      "cause": "CANCELLED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.000424,
+      "duration_s": 0.002203344999543333,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "CANCELLED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 1,
+      "request_sha256": "9b4610ee0bd2ea1d43d69eabb515cb1ee39f2aabf5810d2176ec5be44af13098",
+      "response_sha256": "2f1ee37fda300d6ccdf9924ca513e2ec7b6d9da52154a2383d77710918e2cf63",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "cancelled_worker",
+      "cause": "CANCELLED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.0,
+      "duration_s": 0.0029496260003725183,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "CANCELLED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 2,
+      "request_sha256": "9b4610ee0bd2ea1d43d69eabb515cb1ee39f2aabf5810d2176ec5be44af13098",
+      "response_sha256": "2e018f2bf68687609a07c3ef62003bbfd56e36ed69c158dcb12ddeb1937d0f82",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "cancelled_worker",
+      "cause": "CANCELLED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.0,
+      "duration_s": 0.002818528999341652,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "CANCELLED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 3,
+      "request_sha256": "9b4610ee0bd2ea1d43d69eabb515cb1ee39f2aabf5810d2176ec5be44af13098",
+      "response_sha256": "f70a1705250ec11e3a1a92c7239f901155538a88748c78489df11470e7a66b50",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "cancelled_worker",
+      "cause": "CANCELLED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.0,
+      "duration_s": 0.002220943999418523,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "CANCELLED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 4,
+      "request_sha256": "9b4610ee0bd2ea1d43d69eabb515cb1ee39f2aabf5810d2176ec5be44af13098",
+      "response_sha256": "ca02db1d3f7ff7e737b195d8c518acc28341d8497adf2e5ebacef37db1a8d153",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_wall_timeout",
+      "cause": "WALL_TIMEOUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.065796,
+      "duration_s": 0.15328754900019703,
+      "expected": "TIMEOUT",
+      "expected_cause": "WALL_TIMEOUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 0,
+      "request_sha256": "9a0960d1fd7b27d96075b1783116b82d223939b356fc4e52a32c774da2611a29",
+      "response_sha256": "05917583083e7b60ae2fc4d18685600f2f6607a09893ed3a04bb050610392c90",
+      "status": "TIMEOUT",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_wall_timeout",
+      "cause": "WALL_TIMEOUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.07317799999999999,
+      "duration_s": 0.1542854740000621,
+      "expected": "TIMEOUT",
+      "expected_cause": "WALL_TIMEOUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 1,
+      "request_sha256": "9a0960d1fd7b27d96075b1783116b82d223939b356fc4e52a32c774da2611a29",
+      "response_sha256": "a2a395d1850b4f27fc7e70a28c8866d92b34730fa3ed35dfae8cb4776b39f59a",
+      "status": "TIMEOUT",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_wall_timeout",
+      "cause": "WALL_TIMEOUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.075098,
+      "duration_s": 0.1539635780000026,
+      "expected": "TIMEOUT",
+      "expected_cause": "WALL_TIMEOUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 2,
+      "request_sha256": "9a0960d1fd7b27d96075b1783116b82d223939b356fc4e52a32c774da2611a29",
+      "response_sha256": "94ca86d86995e9ce8961596ab67d6a8b39a1572e0f5a2f0084b003260c861a8c",
+      "status": "TIMEOUT",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_wall_timeout",
+      "cause": "WALL_TIMEOUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.091996,
+      "duration_s": 0.15433157900042715,
+      "expected": "TIMEOUT",
+      "expected_cause": "WALL_TIMEOUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 3,
+      "request_sha256": "9a0960d1fd7b27d96075b1783116b82d223939b356fc4e52a32c774da2611a29",
+      "response_sha256": "566399831f61acdcaec6f2b8da30f532f944c52691744dcb34f984e745712b22",
+      "status": "TIMEOUT",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_wall_timeout",
+      "cause": "WALL_TIMEOUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.078983,
+      "duration_s": 0.1549549549999938,
+      "expected": "TIMEOUT",
+      "expected_cause": "WALL_TIMEOUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 4,
+      "request_sha256": "9a0960d1fd7b27d96075b1783116b82d223939b356fc4e52a32c774da2611a29",
+      "response_sha256": "c5c5bae28029b6cafd30efe7946bbecc4dfed037c5eeed62052dd87b8c4f126c",
+      "status": "TIMEOUT",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_crash",
+      "cause": "WORKER_FAILED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12412999999999999,
+      "duration_s": 0.1281752430004417,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "WORKER_FAILED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 0,
+      "request_sha256": "0e1e037db8fe7d4ae6a94d4ef768bd8a9db60608e148c0b686239e221886933b",
+      "response_sha256": "5cc0d9c3f9939cc0f47b409bc994f7969e17e7479907bb057016ac882aabdc88",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_crash",
+      "cause": "WORKER_FAILED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.133126,
+      "duration_s": 0.14024286800031405,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "WORKER_FAILED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 1,
+      "request_sha256": "0e1e037db8fe7d4ae6a94d4ef768bd8a9db60608e148c0b686239e221886933b",
+      "response_sha256": "134219c853e4fa44cc2952b5b6c4b9fe183b6d9cd8cfa9557882ce78cc9d28a6",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_crash",
+      "cause": "WORKER_FAILED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.11133799999999999,
+      "duration_s": 0.11748269800045819,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "WORKER_FAILED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 2,
+      "request_sha256": "0e1e037db8fe7d4ae6a94d4ef768bd8a9db60608e148c0b686239e221886933b",
+      "response_sha256": "096b9ca8f2f2f83a0b8aa037bf9ddef731ff76d638121e8a4b7e1e700e6a2cab",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_crash",
+      "cause": "WORKER_FAILED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.10897399999999999,
+      "duration_s": 0.11308866200033663,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "WORKER_FAILED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 3,
+      "request_sha256": "0e1e037db8fe7d4ae6a94d4ef768bd8a9db60608e148c0b686239e221886933b",
+      "response_sha256": "841184b08f298f15e50ff19097713281b3e5fec11b7b48f57875c374c97a7b31",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_crash",
+      "cause": "WORKER_FAILED",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.098076,
+      "duration_s": 0.10219071899973642,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "WORKER_FAILED",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 4,
+      "request_sha256": "0e1e037db8fe7d4ae6a94d4ef768bd8a9db60608e148c0b686239e221886933b",
+      "response_sha256": "6a1099c8ec3286fa89e310c82acbda4a4b3461f480ebfa81825a1b532dd4a643",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_partial_output",
+      "cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.12692399999999998,
+      "duration_s": 0.12927910500002326,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 0,
+      "request_sha256": "662c0a0f0b83870825b6b59490acc5aeaa6db9545dd06d4fa875c7745ffdaced",
+      "response_sha256": "695abfd42cfa3ed776abac2a9a9aa31faadd137ba90cccbcae2b79f51f4a5e09",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_partial_output",
+      "cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.143785,
+      "duration_s": 0.15153259799990337,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 1,
+      "request_sha256": "662c0a0f0b83870825b6b59490acc5aeaa6db9545dd06d4fa875c7745ffdaced",
+      "response_sha256": "bfbfcaf0865e227cdc9b099755346c3b8f583be2ac4012e1a9ffe8270030cf1d",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_partial_output",
+      "cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.146768,
+      "duration_s": 0.15148659899932682,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 2,
+      "request_sha256": "662c0a0f0b83870825b6b59490acc5aeaa6db9545dd06d4fa875c7745ffdaced",
+      "response_sha256": "1f78fe0bf95a0c08658bb2155bc6449745d025a72041f7fd596920eb02d4a829",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_partial_output",
+      "cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.141762,
+      "duration_s": 0.14430110800003604,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 3,
+      "request_sha256": "662c0a0f0b83870825b6b59490acc5aeaa6db9545dd06d4fa875c7745ffdaced",
+      "response_sha256": "c1b2455739f3e5070ff9600745690ce2200c5013d397f6112063254e212aacb2",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "authorized_for_execution": false,
+      "case": "tool_partial_output",
+      "cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "cause_match": true,
+      "cleanup_confirmed": true,
+      "cpu_s": 0.15215,
+      "duration_s": 0.1559069320001072,
+      "expected": "TOOL_ERROR",
+      "expected_cause": "PARTIAL_OR_INVALID_OUTPUT",
+      "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+      "peak_rss_kib": 18592,
+      "repeat": 4,
+      "request_sha256": "662c0a0f0b83870825b6b59490acc5aeaa6db9545dd06d4fa875c7745ffdaced",
+      "response_sha256": "30f8e59b44c969ba94e9983a1362aea86423edc0ac49ba7eaffab74a09505842",
+      "status": "TOOL_ERROR",
+      "witness": {
+        "command_ids": [
+          16
+        ],
+        "cruise_mps": 1.0,
+        "home": [
+          0,
+          0,
+          0
+        ],
+        "input_sha256": "08556f60d93ad32e84485aed75a15840d6225fb80f9a00d1c6c3bdcf2fc1b27c",
+        "rationale": "Controlled host fault injection; expected lifecycle result is fixed independently of plan validation.",
+        "syntax_valid": true,
+        "waypoint_params": [
+          [
+            0,
+            0,
+            0,
+            null,
+            1e-05,
+            1e-05,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "schema": "tfg.independent-evaluation/1",
+  "summary": {
+    "abstentions": 0,
+    "accuracy": 0.9,
+    "accuracy_wilson_95": [
+      0.6989663547715128,
+      0.9721335187862319
+    ],
+    "categories": {
+      "authorization": 1,
+      "cancellation": 1,
+      "integrity": 1,
+      "multi_vehicle": 1,
+      "plan": 17,
+      "timeout": 1,
+      "tool_error": 2
+    },
+    "cause_matches": 22,
+    "classification_n": 20,
+    "fn": 1,
+    "fp": 1,
+    "interval_limit": "Descriptive binomial intervals over unique specimens only. Purposive synthetic fixtures are not random independent mission samples; no population confidence claim. Repeats measure variability, not sample size.",
+    "label_coverage": 1.0,
+    "precision": 0.8,
+    "precision_wilson_95": [
+      0.37553462976252533,
+      0.9637758913675698
+    ],
+    "recall": 0.8,
+    "recall_wilson_95": [
+      0.37553462976252533,
+      0.9637758913675698
+    ],
+    "specificity": 0.9333333333333333,
+    "tn": 14,
+    "tp": 4,
+    "unique_cases": 24,
+    "unique_correct_status": 22
+  }
+}

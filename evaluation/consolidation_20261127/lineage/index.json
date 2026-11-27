@@ -1,0 +1,1079 @@
+{
+  "interpretation": "Retrospective evidence index, NOT new historical events. Available stages and missing links remain explicit; states are preserved from each source.",
+  "runs": [
+    {
+      "caveat": "PLAN_MISSION_COMPLETED is preserved separately from lifecycle closure outcome; neither is rewritten.",
+      "coverage": {
+        "NOT_RECORDED": 0,
+        "OBSERVED": 7,
+        "PARTIAL": 1,
+        "POSTHOC": 1,
+        "SUMMARY_ONLY": 0
+      },
+      "dossier_id": "dossier-1affdfcfe96ce5d1",
+      "execution_id": "f47a70d4-4dba-4522-aba0-9549ac826958",
+      "id_provenance": "native lifecycle_id",
+      "kind": "RECORDED_GAZEBO_ROVER",
+      "links": [
+        {
+          "basis": "recorded plan_sha256",
+          "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+          "source": "plan",
+          "target": "execution"
+        },
+        {
+          "basis": "matching byte hash; analysis occurred AFTER execution",
+          "causal_preflight": false,
+          "source": "plan",
+          "target": "mcp_analysis"
+        }
+      ],
+      "mission_id": "SUP-20261125T174640Z-37dfa27b50",
+      "original_execution_vehicles": [
+        {
+          "execution": {
+            "counts_as_plan_execution": true,
+            "evidence": {
+              "control": {
+                "path": "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/control-report.json",
+                "sha256": "10e18e95ae9767b43e8b5a37438802ef8752a3552c7c57a7d8efe31d57eda049"
+              },
+              "guid": {
+                "path": "/home/joelm/TFG/rover_demo_evidence/20261124/host-transcripts/f47a70d4-4dba-4522-aba0-9549ac826958/guid-timeout-result.json",
+                "sha256": "ce4e2a6dff135bead290092351abe38053a9d13e0e2a1c334c331ada601afe35"
+              },
+              "operation": {
+                "path": "/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/generated/simulation_lifecycle/f47a70d4-4dba-4522-aba0-9549ac826958/operation.json",
+                "sha256": "9569229df017816f4e670a955a6ddeede126d9baa413663d4a3e0604900b425b"
+              },
+              "trial": {
+                "path": "/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/generated/simulation_lifecycle/f47a70d4-4dba-4522-aba0-9549ac826958/trial-result.json",
+                "sha256": "d5454fb1f5d1c516bdf72ae3160354ab517012d78b6df888ff37f42cdefbb9f3"
+              }
+            },
+            "kind": "PLAN_ROUTE_GUIDED_SEQUENCE",
+            "lifecycle_id": "f47a70d4-4dba-4522-aba0-9549ac826958",
+            "lifecycle_outcome": "CLOSED_INCOMPLETE",
+            "lifecycle_state": "FINISHED",
+            "metrics": {
+              "arrival_errors_m": [
+                0.11171839460528205,
+                0.10967060037806298,
+                0.053836832922103395
+              ],
+              "battery": "NOT_RECORDED",
+              "distance_m": 2.144035641097182,
+              "max_lateral_m": 0.013242575732371337,
+              "max_speed_mps": 0.09493040335552716,
+              "motion_duration_s": 83.63,
+              "waypoints_planned": 3,
+              "waypoints_reached": 3
+            },
+            "reasons": [],
+            "safety_events": [],
+            "state": "COMPLETED",
+            "verdict_source": "PLAN_MISSION_COMPLETED"
+          },
+          "plan_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+          "state": "PLANNED",
+          "strategy": "ROVER_GUIDED_ROUTE",
+          "validation": "VALIDATED",
+          "validation_reasons": [],
+          "vehicle_class": "ArduRover",
+          "vehicle_id": "rover_01",
+          "waypoints": 3
+        }
+      ],
+      "stages": {
+        "decision": {
+          "evidence": [
+            {
+              "bytes": 1167,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/decisions.json",
+              "pointer": null,
+              "sha256": "cd1499c1adb3337a5c8646158d7058cd41a71cd4f4f7270a7bd4bd4e6fed321c"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "execution": {
+          "evidence": [
+            {
+              "bytes": 6005,
+              "meaning": null,
+              "path": "evaluation/rover_plan_route_start_20261126T065054Z/route-record.json",
+              "pointer": null,
+              "sha256": "fdc16c9c7fbc962332db4555ac6bd7dbae3c709e4394a81a7783724d412862c8"
+            },
+            {
+              "bytes": 2824,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/report.json",
+              "pointer": null,
+              "sha256": "e0b5e903bbaa3d4e7f12fb74c1a4ba64a8d4f4a7c9f07a4c390419cdabab9867"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "interpretation": {
+          "evidence": [
+            {
+              "bytes": 2824,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/report.json",
+              "pointer": "/ai",
+              "sha256": "e0b5e903bbaa3d4e7f12fb74c1a4ba64a8d4f4a7c9f07a4c390419cdabab9867",
+              "value": {
+                "model": "eetac-llm",
+                "provider": "eetac",
+                "status": "MODEL_INTENT"
+              }
+            }
+          ],
+          "note": "Recorded AI provenance; no missing model messages or token usage inferred.",
+          "status": "PARTIAL"
+        },
+        "mcp_analysis": {
+          "evidence": [
+            {
+              "bytes": 979,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/recorded-plan-proof/proof.json",
+              "pointer": null,
+              "sha256": "19a29033847a1900613453f611996f9794c45ece53a28e45111b140874ef05e2"
+            }
+          ],
+          "note": "Later read-only analysis of matching plan hash; NOT an original pre-execution MCP validation.",
+          "status": "POSTHOC"
+        },
+        "plan": {
+          "evidence": [
+            {
+              "bytes": 2595,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/rover.plan",
+              "pointer": null,
+              "sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a"
+            },
+            {
+              "bytes": 1346,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/manifest.json",
+              "pointer": null,
+              "sha256": "98e24a7a2046b347c7a8ac94a0420f87162d21f910d660c57de606fb437640c2"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "report": {
+          "evidence": [
+            {
+              "bytes": 2824,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/execution/report.json",
+              "pointer": null,
+              "sha256": "e0b5e903bbaa3d4e7f12fb74c1a4ba64a8d4f4a7c9f07a4c390419cdabab9867"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "request": {
+          "evidence": [
+            {
+              "bytes": 1818,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/request.json",
+              "pointer": null,
+              "sha256": "1b31cdbee9d26d321ec117407a33a63750b2bb9bd16017a942c02e3f812d942c"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "telemetry": {
+          "evidence": [
+            {
+              "bytes": 22545,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/telemetry/rover/metrics.json",
+              "pointer": null,
+              "sha256": "111d5fdac5671c4c1f8ce07c69df23a836a2b39682119d94adfcafb3dbad0762"
+            }
+          ],
+          "note": "Export references original immutable trace SHA; GPS and odometry retain distinct rates.",
+          "status": "OBSERVED"
+        },
+        "validation": {
+          "evidence": [
+            {
+              "bytes": 5646,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/proposal.json",
+              "pointer": null,
+              "sha256": "9c7867cfcbc87bfda05adb1395f455045f8302a84ebb21604b07ad5a0c570584"
+            },
+            {
+              "bytes": 9554,
+              "meaning": null,
+              "path": "evaluation/rover_ai_plan_hermes_eetac_20261125/mission/langgraph-trace.jsonl",
+              "pointer": null,
+              "sha256": "096309f451b53dc528560b802248976989e8438c092e00fa858487a247e2f0a0"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        }
+      },
+      "state": "PLAN_MISSION_COMPLETED",
+      "state_authority": {
+        "bytes": 6005,
+        "meaning": null,
+        "path": "evaluation/rover_plan_route_start_20261126T065054Z/route-record.json",
+        "pointer": "/verdict",
+        "sha256": "fdc16c9c7fbc962332db4555ac6bd7dbae3c709e4394a81a7783724d412862c8",
+        "value": "PLAN_MISSION_COMPLETED"
+      }
+    },
+    {
+      "coverage": {
+        "NOT_RECORDED": 4,
+        "OBSERVED": 3,
+        "PARTIAL": 2,
+        "POSTHOC": 0,
+        "SUMMARY_ONLY": 0
+      },
+      "dossier_id": "dossier-0cc26b86f9fec86e",
+      "execution_id": "tlog-sha256:25ac1ab37cf98191f78501f8a2fde30ee3bda4f475f278779cb850044311eee4:window-1360-1420",
+      "final_armed": true,
+      "id_provenance": "derived dossier ID, no native execution UUID recorded",
+      "kind": "RECORDED_ARDUCOPTER_SITL",
+      "links": [
+        {
+          "basis": "setpoints and observations from the same hash-verified TLOG window",
+          "source": "plan",
+          "target": "telemetry"
+        }
+      ],
+      "stages": {
+        "decision": {
+          "evidence": [
+            {
+              "bytes": 3784,
+              "meaning": null,
+              "path": "evaluation/safeflight_gui_flight_20261126_P1P4/INCIDENT.md",
+              "pointer": null,
+              "sha256": "8405f73f612f10bcd0aa6da4a5c2c32a5b4d17ba4e850afdd109c195ebdf8e97"
+            }
+          ],
+          "note": "Documented history; no structured supervisor decision log.",
+          "status": "PARTIAL"
+        },
+        "execution": {
+          "evidence": [
+            {
+              "bytes": 3784,
+              "meaning": null,
+              "path": "evaluation/safeflight_gui_flight_20261126_P1P4/INCIDENT.md",
+              "pointer": null,
+              "sha256": "8405f73f612f10bcd0aa6da4a5c2c32a5b4d17ba4e850afdd109c195ebdf8e97"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "interpretation": {
+          "evidence": [],
+          "note": "No recorded evidence found in the selected immutable bundle.",
+          "status": "NOT_RECORDED"
+        },
+        "mcp_analysis": {
+          "evidence": [],
+          "note": "No evidence of MCP analysis for this flight.",
+          "status": "NOT_RECORDED"
+        },
+        "plan": {
+          "evidence": [
+            {
+              "bytes": 19945,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/telemetry/copter/metrics.json",
+              "pointer": "/planned_waypoints_wgs84",
+              "sha256": "de4f374f33f5d4c083518bf4b6680b9ae86374fd8e19009948cfc781afc23cb8",
+              "value": [
+                [
+                  -35.3631106,
+                  149.1651976,
+                  5.0
+                ],
+                [
+                  -35.3629426,
+                  149.1651031,
+                  5.0
+                ],
+                [
+                  -35.3625279,
+                  149.1651396,
+                  5.0
+                ],
+                [
+                  -35.3629951,
+                  149.1652319,
+                  5.0
+                ]
+              ]
+            }
+          ],
+          "note": "Observed GUIDED setpoints, not a QGC plan.",
+          "status": "PARTIAL"
+        },
+        "report": {
+          "evidence": [
+            {
+              "bytes": 3784,
+              "meaning": null,
+              "path": "evaluation/safeflight_gui_flight_20261126_P1P4/INCIDENT.md",
+              "pointer": null,
+              "sha256": "8405f73f612f10bcd0aa6da4a5c2c32a5b4d17ba4e850afdd109c195ebdf8e97"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "request": {
+          "evidence": [],
+          "note": "No original operator request text recorded.",
+          "status": "NOT_RECORDED"
+        },
+        "telemetry": {
+          "evidence": [
+            {
+              "bytes": 19945,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/telemetry/copter/metrics.json",
+              "pointer": null,
+              "sha256": "de4f374f33f5d4c083518bf4b6680b9ae86374fd8e19009948cfc781afc23cb8"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "validation": {
+          "evidence": [],
+          "note": "Incident report is not a logged preflight validation chain.",
+          "status": "NOT_RECORDED"
+        }
+      },
+      "state": "INTERRUPTED_WITHOUT_LAND_DISARM",
+      "state_authority": {
+        "bytes": 3784,
+        "meaning": null,
+        "path": "evaluation/safeflight_gui_flight_20261126_P1P4/INCIDENT.md",
+        "pointer": null,
+        "sha256": "8405f73f612f10bcd0aa6da4a5c2c32a5b4d17ba4e850afdd109c195ebdf8e97"
+      }
+    },
+    {
+      "caveat": "Harness telemetry summaries, not a raw MAVLink trace. LAND/DISARM does not demonstrate the unresolved GCS failsafe.",
+      "coverage": {
+        "NOT_RECORDED": 2,
+        "OBSERVED": 3,
+        "PARTIAL": 3,
+        "POSTHOC": 0,
+        "SUMMARY_ONLY": 1
+      },
+      "dossier_id": "dossier-644e9dfdbc284c01",
+      "execution_id": "harness-sha256:33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe:phase-F",
+      "final_armed": false,
+      "id_provenance": "derived ID for phase F; whole report also includes separate T and L flights",
+      "kind": "RECORDED_ARDUCOPTER_SITL_HARNESS",
+      "links": [],
+      "stages": {
+        "decision": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/guard_audit",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": [
+                "AuditEntry(at=214859.421, event='FILTRO INSTALADO', detail='Comandos de control bloqueados salvo permiso expl\u00edcito')",
+                "AuditEntry(at=214860.39, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214862.406, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214864.406, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214866.421, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214868.437, event='BLOQUEADO', detail='COMMAND_LONG:400 (total 1)')",
+                "AuditEntry(at=214868.437, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214870.437, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214871.437, event='RECHAZADO', detail='SESSION: El SYSID escrito no coincide con el veh\u00edculo conectado')",
+                "AuditEntry(at=214871.437, event='RECHAZADO', detail='SESSION: Faltan confirmaciones de la lista SITL')",
+                "AuditEntry(at=214871.437, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+                "AuditEntry(at=214871.437, event='RECHAZADO', detail='TAKEOFF: Altura fuera de rango (1-10 m)')",
+                "AuditEntry(at=214871.437, event='AUTORIZADO', detail='MODE:GUIDED')",
+                "AuditEntry(at=214871.437, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+                "AuditEntry(at=214871.437, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=214872.453, event='ACK', detail='comando 410: FALLIDO')",
+                "AuditEntry(at=214896.203, event='AUTORIZADO', detail='ARM')",
+                "AuditEntry(at=214896.203, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+                "AuditEntry(at=214896.203, event='ACK', detail='comando 400: ACEPTADO')",
+                "AuditEntry(at=214896.453, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+                "AuditEntry(at=214896.453, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+                "AuditEntry(at=214896.453, event='ACK', detail='comando 22: ACEPTADO')",
+                "AuditEntry(at=214924.828, event='SESI\u00d3N SUSPENDIDA', detail='Interfaz cerrada o recargada (close) durante el vuelo')",
+                "AuditEntry(at=214924.828, event='AUTORIZADO', detail='LAND')",
+                "AuditEntry(at=214924.828, event='ENVIADO', detail='LAND (COMMAND_LONG)')",
+                "AuditEntry(at=214924.828, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=214938.578, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+                "AuditEntry(at=214938.578, event='AUTORIZADO', detail='MODE:GUIDED')",
+                "AuditEntry(at=214938.578, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+                "AuditEntry(at=214938.593, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=214938.828, event='AUTORIZADO', detail='ARM')",
+                "AuditEntry(at=214938.828, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+                "AuditEntry(at=214938.843, event='ACK', detail='comando 400: ACEPTADO')",
+                "AuditEntry(at=214939.578, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+                "AuditEntry(at=214939.578, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+                "AuditEntry(at=214939.593, event='ACK', detail='comando 22: ACEPTADO')",
+                "AuditEntry(at=214950.312, event='AUTORIZADO', detail='RTL')",
+                "AuditEntry(at=214950.312, event='ENVIADO', detail='RTL (COMMAND_LONG)')",
+                "AuditEntry(at=214950.312, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=214996.593, event='AUTORIZADO', detail='MODE:GUIDED')",
+                "AuditEntry(at=214996.593, event='ENVIADO', detail='MODE:GUIDED (COMMAND_LONG)')",
+                "AuditEntry(at=214996.593, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=214996.843, event='AUTORIZADO', detail='ARM')",
+                "AuditEntry(at=214996.843, event='ENVIADO', detail='ARM (COMMAND_LONG)')",
+                "AuditEntry(at=214996.843, event='ACK', detail='comando 400: ACEPTADO')",
+                "AuditEntry(at=214997.593, event='AUTORIZADO', detail='TAKEOFF 5.0 m')",
+                "AuditEntry(at=214997.593, event='ENVIADO', detail='TAKEOFF (COMMAND_LONG)')",
+                "AuditEntry(at=214997.593, event='ACK', detail='comando 22: ACEPTADO')",
+                "AuditEntry(at=215005.5, event='SESI\u00d3N SUSPENDIDA', detail='P\u00e9rdida o retraso de heartbeat')",
+                "AuditEntry(at=215029.515, event='RECHAZADO', detail='TAKEOFF: Sesi\u00f3n suspendida (P\u00e9rdida o retraso de heartbeat); solo LAND/RTL')",
+                "AuditEntry(at=215029.515, event='AUTORIZADO', detail='LAND')",
+                "AuditEntry(at=215029.515, event='ENVIADO', detail='LAND (COMMAND_LONG)')",
+                "AuditEntry(at=215031.171, event='ACK', detail='comando 176: ACEPTADO')",
+                "AuditEntry(at=215031.265, event='SESI\u00d3N SITL AUTORIZADA', detail='SIMULACI\u00d3N verificada \u00b7 SYSID 1 COMPID 1 durante 20 min')",
+                "AuditEntry(at=215031.781, event='SESI\u00d3N FINALIZADA', detail=\"Procedencia de simulaci\u00f3n perdida: paquetes desde direcciones no locales ['172.19.196.5']\")",
+                "AuditEntry(at=215031.781, event='RECHAZADO', detail=\"SESSION: No es un simulador verificado: paquetes desde direcciones no locales ['172.19.196.5']\")"
+              ]
+            }
+          ],
+          "note": "Recorded control guard decisions; no inferred mapping between different clocks.",
+          "status": "PARTIAL"
+        },
+        "execution": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/steps/18",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": {
+                "alt": -0.168,
+                "mode": "LAND",
+                "ok": true,
+                "step": "F5 landed and disarmed (autopilot)",
+                "t": 80.85
+              }
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "interpretation": {
+          "evidence": [],
+          "note": "No recorded evidence found in the selected immutable bundle.",
+          "status": "NOT_RECORDED"
+        },
+        "mcp_analysis": {
+          "evidence": [],
+          "note": "This automatic harness did not record an MCP planning analysis.",
+          "status": "NOT_RECORDED"
+        },
+        "plan": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/steps/14",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": {
+                "arrivals": [
+                  {
+                    "alt": 4.977,
+                    "lat": -35.3631386,
+                    "lon": 149.1652374,
+                    "t": 50.05,
+                    "waypoint": 1
+                  },
+                  {
+                    "alt": 4.994,
+                    "lat": -35.3631256,
+                    "lon": 149.1653871,
+                    "t": 54.57,
+                    "waypoint": 2
+                  },
+                  {
+                    "alt": 5.001,
+                    "lat": -35.3632491,
+                    "lon": 149.1654048,
+                    "t": 59.09,
+                    "waypoint": 3
+                  }
+                ],
+                "closest_m": [
+                  0.21,
+                  0.11,
+                  1.45
+                ],
+                "ok": true,
+                "step": "F2 drawn 3-point trajectory followed to the end",
+                "t": 59.09
+              }
+            }
+          ],
+          "note": "Named three-point route and observed arrivals; original planned target coordinates absent.",
+          "status": "PARTIAL"
+        },
+        "report": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": null,
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "request": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/phase",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": "full"
+            }
+          ],
+          "note": "Harness configuration, not an operator natural-language request.",
+          "status": "PARTIAL"
+        },
+        "telemetry": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/flight_metrics",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": {
+                "final_armed": false,
+                "final_mode": "LAND",
+                "max_alt_m": 5.05,
+                "max_ground_speed_mps": 5.54,
+                "path_m": 46.1,
+                "takeoff_target_m": 5.0,
+                "total_s": 67.1,
+                "trajectory_s": 13.4,
+                "waypoint_closest_m": [
+                  0.21,
+                  0.11,
+                  1.45
+                ]
+              }
+            }
+          ],
+          "note": "No raw flight telemetry in this selected bundle.",
+          "status": "SUMMARY_ONLY"
+        },
+        "validation": {
+          "evidence": [
+            {
+              "bytes": 17028,
+              "meaning": null,
+              "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+              "pointer": "/steps/12",
+              "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+              "value": {
+                "autopilots": [
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "board": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "master": "mavudpin_multi",
+                "ok": true,
+                "reasons": [],
+                "senders": [
+                  "('127.0.0.1', 51163)"
+                ],
+                "sim_speedup": 1.0,
+                "step": "F0 isolation: link proves ArduPilot SITL, local senders only, one autopilot",
+                "t": 13.7,
+                "verdict": "SITL_VERIFIED"
+              }
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        }
+      },
+      "state": "LAND_DISARM_CONFIRMED_IN_HARNESS_REPORT",
+      "state_authority": {
+        "bytes": 17028,
+        "meaning": null,
+        "path": "evaluation/safeflight_sitl_20261126T194805Z_full/results.json",
+        "pointer": "/steps/18",
+        "sha256": "33a0de412e23a8219722a1fbf1b087f38b674e56834743ee140823fbff9463fe",
+        "value": {
+          "alt": -0.168,
+          "mode": "LAND",
+          "ok": true,
+          "step": "F5 landed and disarmed (autopilot)",
+          "t": 80.85
+        }
+      }
+    },
+    {
+      "binding_checks": {
+        "analysis_plan_hashes": true,
+        "execution_plan_hashes": true,
+        "interpretation_hash": true,
+        "mission_identity": true,
+        "request_text": true,
+        "telemetry_hashes": true
+      },
+      "coverage": {
+        "NOT_RECORDED": 0,
+        "OBSERVED": 9,
+        "PARTIAL": 0,
+        "POSTHOC": 0,
+        "SUMMARY_ONLY": 0
+      },
+      "dossier_id": "dossier-889f56e6091debb9",
+      "execution_id": "EXE-316b84bd3786",
+      "id_provenance": "native execution_id",
+      "kind": "SIMULATED_ADAPTER",
+      "links": [
+        {
+          "basis": "per-vehicle plan SHA and mission_id",
+          "hashes": {
+            "drone_01": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+            "drone_02": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+            "rover_01": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a"
+          },
+          "source": "plan",
+          "target": "execution"
+        },
+        {
+          "basis": "identical recorded request text",
+          "kind": "DOCUMENT_RELATION",
+          "source": "request",
+          "target": "interpretation"
+        },
+        {
+          "basis": "manifest intent SHA-256",
+          "kind": "DOCUMENT_RELATION",
+          "source": "interpretation",
+          "target": "plan"
+        },
+        {
+          "basis": "manifest/proposal vehicle validation, same mission_id",
+          "kind": "DOCUMENT_RELATION",
+          "source": "plan",
+          "target": "validation"
+        },
+        {
+          "basis": "same per-vehicle plan hashes; primary validation occurred first",
+          "kind": "DOCUMENT_RELATION",
+          "source": "validation",
+          "target": "mcp_analysis"
+        },
+        {
+          "basis": "same mission/plan; no approval is inferred from analysis",
+          "kind": "DOCUMENT_RELATION",
+          "source": "mcp_analysis",
+          "target": "decision"
+        },
+        {
+          "basis": "recorded approval IDs and vehicle hashes in execution decisions",
+          "kind": "DOCUMENT_RELATION",
+          "source": "decision",
+          "target": "execution"
+        },
+        {
+          "basis": "trace hashes in run.json",
+          "kind": "DOCUMENT_RELATION",
+          "source": "execution",
+          "target": "telemetry"
+        },
+        {
+          "basis": "same run.json and exact recorded telemetry hashes",
+          "kind": "DOCUMENT_RELATION",
+          "source": "telemetry",
+          "target": "report"
+        }
+      ],
+      "mission_id": "SUP-20261127T081235Z-2e9b16053d",
+      "recorded_order_note": "Primary supervisor validation preceded the experimental MCP analysis. Document relations below are not newly inferred historical events.",
+      "stages": {
+        "decision": {
+          "evidence": [
+            {
+              "bytes": 5944,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/run.json",
+              "pointer": "/decisions",
+              "sha256": "9e77aa5eaf36e99a160fffaaf25580f689f484a1137022c4c6308a9b2a19bc88",
+              "value": [
+                {
+                  "at": "2026-11-27T08:49:11.719636+00:00",
+                  "decision": "RUN_START",
+                  "dependencies": []
+                },
+                {
+                  "approval_id": "b50941f661e72267",
+                  "at": "2026-11-27T08:49:11.944843+00:00",
+                  "decision": "APPROVAL_ACCEPTED",
+                  "vehicle_id": "drone_01"
+                },
+                {
+                  "approval": "b50941f661e72267",
+                  "at": "2026-11-27T08:49:11.944921+00:00",
+                  "decision": "EXECUTE",
+                  "sysid": 1,
+                  "vehicle_id": "drone_01"
+                },
+                {
+                  "at": "2026-11-27T08:49:11.945116+00:00",
+                  "decision": "RESULT",
+                  "released": true,
+                  "status": "COMPLETED",
+                  "vehicle_id": "drone_01"
+                },
+                {
+                  "approval_id": "8aa40c01f23c4f4b",
+                  "at": "2026-11-27T08:49:11.945238+00:00",
+                  "decision": "APPROVAL_ACCEPTED",
+                  "vehicle_id": "drone_02"
+                },
+                {
+                  "approval": "8aa40c01f23c4f4b",
+                  "at": "2026-11-27T08:49:11.945280+00:00",
+                  "decision": "EXECUTE",
+                  "sysid": 2,
+                  "vehicle_id": "drone_02"
+                },
+                {
+                  "at": "2026-11-27T08:49:11.945451+00:00",
+                  "decision": "RESULT",
+                  "released": true,
+                  "status": "COMPLETED",
+                  "vehicle_id": "drone_02"
+                },
+                {
+                  "approval_id": "e85ce3fe5dfed512",
+                  "at": "2026-11-27T08:49:11.945576+00:00",
+                  "decision": "APPROVAL_ACCEPTED",
+                  "vehicle_id": "rover_01"
+                },
+                {
+                  "approval": "e85ce3fe5dfed512",
+                  "at": "2026-11-27T08:49:11.945646+00:00",
+                  "decision": "EXECUTE",
+                  "sysid": 3,
+                  "vehicle_id": "rover_01"
+                },
+                {
+                  "at": "2026-11-27T08:49:11.945785+00:00",
+                  "decision": "RESULT",
+                  "released": true,
+                  "status": "COMPLETED",
+                  "vehicle_id": "rover_01"
+                },
+                {
+                  "at": "2026-11-27T08:49:11.945830+00:00",
+                  "decision": "RUN_END",
+                  "status": "COMPLETED_SIMULATED_ADAPTERS"
+                }
+              ]
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "execution": {
+          "evidence": [
+            {
+              "bytes": 5944,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/run.json",
+              "pointer": null,
+              "sha256": "9e77aa5eaf36e99a160fffaaf25580f689f484a1137022c4c6308a9b2a19bc88"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "interpretation": {
+          "evidence": [
+            {
+              "bytes": 19573,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/mcp/mission/proposal.json",
+              "pointer": "/intent",
+              "sha256": "a8bb6deffd186149096760f3b2c81c16f002a904c4d90a877fa14917548eb6b1",
+              "value": {
+                "aerial_points": [],
+                "aerial_scope": "PARCEL",
+                "aerial_sectors": 2,
+                "altitude_m": null,
+                "battery_percent": {},
+                "contradictions": [],
+                "drones_requested": 2,
+                "ground_leg_max_m": 1.0,
+                "ground_point_count": 3,
+                "ground_points": [],
+                "ground_speed_mps": 0.1,
+                "named_vehicles": [],
+                "return_to_start": false,
+                "rovers_requested": 1,
+                "schema": "tfg.multiagent.supervisor-intent/1",
+                "source": "DETERMINISTIC",
+                "unsafe_requests": [],
+                "wind_speed_kmh": null
+              }
+            }
+          ],
+          "note": "Deterministic recorded interpretation; no model call claimed.",
+          "status": "OBSERVED"
+        },
+        "mcp_analysis": {
+          "evidence": [
+            {
+              "bytes": 7708,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/mcp/demo.json",
+              "pointer": "/planning/experimental_analysis",
+              "sha256": "00839efc8f269b50ff211adf13f24742f2b4f668b70762ddd4bc963d648eca6f",
+              "value": [
+                {
+                  "advisory": true,
+                  "authorized_for_execution": false,
+                  "backend": "local",
+                  "constraints": {
+                    "battery_percent": 100.0,
+                    "max_speed_mps": 9.722
+                  },
+                  "duration_s": 0.2260475260000021,
+                  "errors": [],
+                  "evidence_dir": "/tmp/tfg-supervisor-mcp-4adx8naa/SUP-20261127T081235Z-2e9b16053d/analysis/analysis-070486f3c77a4c93a83c69daa40e215f",
+                  "input_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+                  "metrics": {
+                    "cpu_s": 0.20917199999999997,
+                    "initialization_s": 0.15120993800019278,
+                    "peak_rss_kib": 113668,
+                    "process_elapsed_s": 0.2117625850000877,
+                    "validation_s": 0.0008842510001159098
+                  },
+                  "mission_id": "SUP-20261127T081235Z-2e9b16053d",
+                  "output_hash": "627c9c9066ca7bb69f2d1cf8c8676b29970b70f9d53d9ead7ec19d3a14a62f1d",
+                  "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+                  "response_sha256": "b49a0bd5bdef0b81a791240567e0c41c2847edcdac3a5765bff415ac31c0e684",
+                  "run_id": "066d00ab-007f-4cc8-a6e6-1d24b8968fd7",
+                  "status": "VALIDATED",
+                  "vehicle_id": "drone_01"
+                },
+                {
+                  "advisory": true,
+                  "authorized_for_execution": false,
+                  "backend": "local",
+                  "constraints": {
+                    "battery_percent": 60.0,
+                    "max_speed_mps": 8.333
+                  },
+                  "duration_s": 0.2134435719999601,
+                  "errors": [],
+                  "evidence_dir": "/tmp/tfg-supervisor-mcp-4adx8naa/SUP-20261127T081235Z-2e9b16053d/analysis/analysis-cd47d7be7e73469b81392b2d011f8a41",
+                  "input_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+                  "metrics": {
+                    "cpu_s": 0.20074599999999998,
+                    "initialization_s": 0.15071065299980546,
+                    "peak_rss_kib": 113668,
+                    "process_elapsed_s": 0.20593619000010221,
+                    "validation_s": 0.0006647129998782475
+                  },
+                  "mission_id": "SUP-20261127T081235Z-2e9b16053d",
+                  "output_hash": "b5df0c06ccdddee334a389d17c8757e8bb556f6bd737177ccd4bf832808a50ac",
+                  "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+                  "response_sha256": "07b440165829968497a95ce7974c63439616057923f7e513c6e61704650d765a",
+                  "run_id": "066d00ab-007f-4cc8-a6e6-1d24b8968fd7",
+                  "status": "VALIDATED",
+                  "vehicle_id": "drone_02"
+                },
+                {
+                  "advisory": true,
+                  "authorized_for_execution": false,
+                  "backend": "local",
+                  "constraints": {
+                    "max_route_m": 3.0,
+                    "max_speed_mps": 0.1
+                  },
+                  "duration_s": 0.1935461729999588,
+                  "errors": [],
+                  "evidence_dir": "/tmp/tfg-supervisor-mcp-4adx8naa/SUP-20261127T081235Z-2e9b16053d/analysis/analysis-ba458189781c4d75a5b3953cab197af9",
+                  "input_sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+                  "metrics": {
+                    "cpu_s": 0.183512,
+                    "initialization_s": 0.1350994859999446,
+                    "peak_rss_kib": 113668,
+                    "process_elapsed_s": 0.1845813410000119,
+                    "validation_s": 0.0004836830003114301
+                  },
+                  "mission_id": "SUP-20261127T081235Z-2e9b16053d",
+                  "output_hash": "818e28ace2301f4e4131a34e0005e37e9b3ee30a248f754790c3c84181a5a857",
+                  "plan_hash": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+                  "response_sha256": "4cafdb46b7ab6583aeb79579f0e7cb850f002d8a73ed5608bf88eeb00d0217c7",
+                  "run_id": "066d00ab-007f-4cc8-a6e6-1d24b8968fd7",
+                  "status": "VALIDATED",
+                  "vehicle_id": "rover_01"
+                }
+              ]
+            }
+          ],
+          "note": "Previously recorded MCP analysis for the same mission and byte hashes, not a new call in this run.",
+          "status": "OBSERVED"
+        },
+        "plan": {
+          "evidence": [
+            {
+              "bytes": 3396,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/mcp/mission/manifest.json",
+              "pointer": null,
+              "sha256": "aaf55829bdd30c9d19066246712dc30d34e9aa52425269abb07c1ec8d88f3615"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "report": {
+          "evidence": [
+            {
+              "bytes": 5944,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/run.json",
+              "pointer": null,
+              "sha256": "9e77aa5eaf36e99a160fffaaf25580f689f484a1137022c4c6308a9b2a19bc88"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "request": {
+          "evidence": [
+            {
+              "bytes": 503,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/mcp/mission/request.json",
+              "pointer": null,
+              "sha256": "16cf6a7ce087c5aee1b6b4330211d5bde5c1195363ff760af1fca48b7402a75a"
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        },
+        "telemetry": {
+          "evidence": [
+            {
+              "bytes": 2802,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/drone_01.trace.jsonl",
+              "pointer": null,
+              "sha256": "f9e45d51eecb314a4f95b0e125dbf2ccc664be0b61f0a3c0ddb73cad90859123"
+            },
+            {
+              "bytes": 3469,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/drone_02.trace.jsonl",
+              "pointer": null,
+              "sha256": "e0aaea4dcc1c26992a4189d8f2fd54ff4395f64db6fc3371b1ba0501b3122b5d"
+            },
+            {
+              "bytes": 2855,
+              "meaning": null,
+              "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/rover_01.trace.jsonl",
+              "pointer": null,
+              "sha256": "865491c9a9b4058ba9f11edef8acc44d4279bd54767e88c7d0eb201318eb3594"
+            }
+          ],
+          "note": "Kinematic samples at 1 Hz; no measured aircraft sensors.",
+          "status": "OBSERVED"
+        },
+        "validation": {
+          "evidence": [
+            {
+              "bytes": 19573,
+              "meaning": null,
+              "path": "evaluation/functional_integration_20261127/mcp/mission/proposal.json",
+              "pointer": "/vehicle_validation",
+              "sha256": "a8bb6deffd186149096760f3b2c81c16f002a904c4d90a877fa14917548eb6b1",
+              "value": {
+                "drone_01": {
+                  "problems": [],
+                  "status": "PASS"
+                },
+                "drone_02": {
+                  "problems": [],
+                  "status": "PASS"
+                },
+                "rover_01": {
+                  "problems": [],
+                  "status": "PASS"
+                }
+              }
+            }
+          ],
+          "note": null,
+          "status": "OBSERVED"
+        }
+      },
+      "state": "COMPLETED_SIMULATED_ADAPTERS",
+      "state_authority": {
+        "bytes": 5944,
+        "meaning": null,
+        "path": "evaluation/consolidation_20261127/reference/coordination/runs/SUP-20261127T081235Z-2e9b16053d__EXE-316b84bd3786/run.json",
+        "pointer": "/global",
+        "sha256": "9e77aa5eaf36e99a160fffaaf25580f689f484a1137022c4c6308a9b2a19bc88",
+        "value": "COMPLETED_SIMULATED_ADAPTERS"
+      }
+    }
+  ],
+  "schema": "tfg.mission-lineage/1",
+  "stages": [
+    "request",
+    "interpretation",
+    "plan",
+    "mcp_analysis",
+    "validation",
+    "decision",
+    "execution",
+    "telemetry",
+    "report"
+  ]
+}

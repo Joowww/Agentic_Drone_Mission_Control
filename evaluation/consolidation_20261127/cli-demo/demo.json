@@ -1,0 +1,64 @@
+{
+  "coordination_cases": 6,
+  "coordination_correct": 6,
+  "historical_execution_dossiers": 4,
+  "integrity_errors": [],
+  "known_findings": [
+    {
+      "case": "copter_missing_land",
+      "expected": "REJECTED",
+      "observed": "VALIDATED",
+      "rationale": "Reference mission policy requires a terminal LAND for an executable Copter mission. This additional requirement is not promised by the advisory structural pilot."
+    },
+    {
+      "case": "diagonal_clear_of_forbidden_box",
+      "expected": "VALIDATED",
+      "observed": "REJECTED",
+      "rationale": "Segment is latitude=longitude from (0,0) to (.001,.001). Forbidden rectangle lat [.00075,.0009], lon [.0001,.0002] cannot intersect that diagonal. Pilot bounding-envelope policy can over-reject."
+    }
+  ],
+  "physical_commands_sent": 0,
+  "runtime_executed": false,
+  "schema": "tfg.experimental-consolidation/1",
+  "scientific_figures": 6,
+  "summary": {
+    "abstentions": 0,
+    "accuracy": 0.9,
+    "accuracy_wilson_95": [
+      0.6989663547715128,
+      0.9721335187862319
+    ],
+    "categories": {
+      "authorization": 1,
+      "cancellation": 1,
+      "integrity": 1,
+      "multi_vehicle": 1,
+      "plan": 17,
+      "timeout": 1,
+      "tool_error": 2
+    },
+    "cause_matches": 22,
+    "classification_n": 20,
+    "fn": 1,
+    "fp": 1,
+    "interval_limit": "Descriptive binomial intervals over unique specimens only. Purposive synthetic fixtures are not random independent mission samples; no population confidence claim. Repeats measure variability, not sample size.",
+    "label_coverage": 1.0,
+    "precision": 0.8,
+    "precision_wilson_95": [
+      0.37553462976252533,
+      0.9637758913675698
+    ],
+    "recall": 0.8,
+    "recall_wilson_95": [
+      0.37553462976252533,
+      0.9637758913675698
+    ],
+    "specificity": 0.9333333333333333,
+    "tn": 14,
+    "tp": 4,
+    "unique_cases": 24,
+    "unique_correct_status": 22
+  },
+  "trials": 24,
+  "unique_reference_cases": 24
+}
