@@ -1,0 +1,41 @@
+{
+  "schema": "tfg.scientific.telemetry-index/1",
+  "sources": [
+    {
+      "vehicle_id": "rover_01",
+      "data_kind": "RECORDED_GAZEBO_ROVER",
+      "file": "rover/metrics.json",
+      "source_sha256": "f15f63311360c92163f1daaedfa52f3d309c277bb3a091de97723e39fe4abe7d",
+      "final_armed": false,
+      "battery_available": false,
+      "historical_controller_context": {
+        "source": "evaluation/rover_plan_route_start_20261126T065054Z/route-record.json",
+        "source_sha256": "fdc16c9c7fbc962332db4555ac6bd7dbae3c709e4394a81a7783724d412862c8",
+        "verdict": "PLAN_MISSION_COMPLETED",
+        "path_m": 2.144035641097182,
+        "arrival_errors_m": [
+          0.11171839460528205,
+          0.10967060037806298,
+          0.053836832922103395
+        ],
+        "note": "Historical controller arrival errors/path, distinct from GPS nearest-sample metrics."
+      }
+    },
+    {
+      "vehicle_id": "copter_01",
+      "data_kind": "RECORDED_ARDUCOPTER_SITL",
+      "file": "copter/metrics.json",
+      "source_sha256": "25ac1ab37cf98191f78501f8a2fde30ee3bda4f475f278779cb850044311eee4",
+      "final_armed": true,
+      "battery_available": true,
+      "historical_incident": "evaluation/safeflight_gui_flight_20261126_P1P4/INCIDENT.md",
+      "mission_completion": "NOT_COMPLETED_IN_HISTORICAL_INCIDENT"
+    },
+    {
+      "data_kind": "SIMULATED_ADAPTER",
+      "file": "simulated_multi/index.json",
+      "physical_execution": false
+    }
+  ],
+  "comparison": "No cross-vehicle or recorded-versus-kinematic tracking comparison; frames, rates and sources differ."
+}

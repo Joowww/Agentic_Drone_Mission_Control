@@ -101,3 +101,11 @@ tras generar cada `.plan`, comparar su huella antes/después, registrar el JSON 
 mantener intactas la validación, autorización y ejecución centrales. Una indisponibilidad
 o un resultado inconsistente debe conservar la misión pendiente de revisión. El
 piloto no añade herramientas a Hermes ni al MCP de producción durante este sprint.
+
+## Integración con el supervisor (27/11/2026)
+
+El piloto ya dispone de integración consultiva, apagada por defecto, con el supervisor, MCP, trazas Opik
+existentes y coordinación determinista. Véase `docs/SUPERVISOR_EXPERIMENTAL_INTEGRATION.md` para instalación
+con el lock integrado, demo stdio real, evaluación A/B/C/D y límites. Los resultados previos de este directorio
+son históricos; la nueva evidencia está en `evaluation/functional_integration_20261127/`.
+OpenSandbox real sigue sin ejecutarse y ningún resultado local se presenta como runtime OpenSandbox.
