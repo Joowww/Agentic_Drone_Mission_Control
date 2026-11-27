@@ -77,7 +77,8 @@ def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
     envelope = dict(common, status=result['status'], duration_s=time.perf_counter()-started,
                     input_sha256=sha, response_sha256=digest((directory / 'response.json').read_bytes()),
                     output_hash=result['output_hash'], evidence_dir=str(directory),
-                    errors=result.get('errors', []), metrics=result.get('metrics', {}))
+                    errors=result.get('errors', []), metrics=result.get('metrics', {}),
+                    assessments=(result.get('analysis')or{}).get('assessments'))
     (directory / 'evidence.json').write_bytes(canonical(envelope))
     if tracer is not None:
         with tracer.span('supervisor', 'tool', 'isolated_plan_analysis', inputs=common) as span:
@@ -114,7 +115,8 @@ def registry_constraints(registry: dict, rover_limits=None) -> dict:
         c = v['constraints']
         if v['role'] == 'drone':
             result[v['vehicle_id']] = {'max_speed_mps': round(c['cruise_speed_kmh']/3.6, 3),
-                                      'battery_percent': c['battery_percent']}
+                                      'battery_percent': c['battery_percent'],
+                                      'completion_policy': {'terminal_commands':[21], 'require_disarm':True}}
         elif rover_limits is not None:
             result[v['vehicle_id']] = {'max_speed_mps': rover_limits.max_speed_mps,
                                       'max_route_m': rover_limits.max_route_length_m}

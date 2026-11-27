@@ -144,11 +144,14 @@ def observe_preflight_report(report_path: Path, *, vehicle_id: str, task_id: str
     criteria = [
         {"id": "mission_readback_match", "result": "not_evaluated",
          "description": "GUIDED executor: no MAVLink mission upload, nothing to read back"},
-        {"id": "all_waypoints_reached", "result": "pass" if checks.get("all_waypoints_reached") else "fail",
+        {"id": "all_waypoints_reached", "result": "pass" if checks.get("all_waypoints_reached") is True else "fail",
          "measured": observed, "threshold": expected, "unit": "wp"},
-        {"id": "mission_end_reached", "result": "pass" if checks.get("landed_and_disarmed") and
-         checks.get("return_home_reached") else "fail", "description": "returned, landed and disarmed"},
-        {"id": "no_failsafe", "result": "pass" if checks.get("no_failure_or_recovery") else "fail"}]
+        {"id": "mission_end_reached", "result": "pass" if checks.get("landed_and_disarmed") is True and
+         checks.get("return_home_reached") is True else "fail", "description": "returned, landed and disarmed"},
+        {"id": "no_failsafe", "result": "pass" if checks.get("no_failure_or_recovery") is True else "fail"}]
+    if status=='COMPLETED' and any(c['result']=='fail' for c in criteria):
+        # Preserve the original report on disk; this new interpretation cannot certify a safe mission end.
+        status='FAILED'
     metrics = {}
     try:
         t0 = datetime.fromisoformat(report["execution_started_at"])

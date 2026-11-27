@@ -44,7 +44,7 @@ def test_schema_and_injection(mutate,code):
 @pytest.mark.parametrize('c,code',[
  ({'battery_percent':5},'BATTERY_INSUFFICIENT'),({'wind_mps':15},'WIND_EXCESSIVE'),
  ({'max_items':2},'ITEM_COUNT'),({'bbox':[0,0,1,1]},'OUTSIDE_BOUNDS'),
- ({'forbidden_boxes':[[-36,149,-35,150]]},'FORBIDDEN_SEGMENT_ENVELOPE'),
+ ({'forbidden_boxes':[[-36,149,-35,150]]},'FORBIDDEN_SEGMENT_INTERSECTION'),
  ({'max_route_m':1},'ROUTE_DISTANCE_LIMIT'),({'max_items':999999},'CONSTRAINT_RANGE'),
  ({'allow_commands':True},'CONSTRAINT_SCHEMA'),({'wind_mps':True},'CONTEXT_RANGE')])
 def test_experimental_constraints(c,code):

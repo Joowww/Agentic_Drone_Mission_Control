@@ -132,12 +132,13 @@ def test_modified_plan_is_refused(mission, tmp_path):
     assert r["vehicles"]["rover_01"]["status"] == "BLOCKED_DEPENDENCY"
 
 
-def test_only_real_sitl_evidence_can_be_plainly_completed(mission):
+def test_real_sitl_label_without_observations_cannot_complete(mission):
     class FakeRealLabel(mv.DeterministicSimAdapter):
-        data_kind = "REAL_SITL"     # an adapter claiming real evidence: the run is COMPLETED only then
+        data_kind = "REAL_SITL"     # A label is not evidence of LAND/RTL and DISARM.
     ex = mv.new_execution_id()
     r = mv.run_mission(mission, FakeRealLabel(), approvals(mission, ex), execution_id=ex)
-    assert r["global"] == "COMPLETED"
+    assert r["global"] == "INCOMPLETE"
+    assert r["vehicles"]["drone_01"]["result"]["completion"]["status"]=="NOT_CONFIRMED"
     ex = mv.new_execution_id()
     assert mv.run_mission(mission, mv.DeterministicSimAdapter(), approvals(mission, ex),
                           execution_id=ex)["global"] == "COMPLETED_SIMULATED_ADAPTERS"

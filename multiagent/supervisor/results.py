@@ -32,15 +32,24 @@ SF_STATUS = {"COMPLETED": "completed", "FAILED": "failed", "ABORTED": "aborted",
 CLASS_NAMES = {"ArduCopter": "ArduCopter", "ArduRover": "ArduRover"}
 
 
+def completion_criteria_pass(criteria):
+    for name in ('all_waypoints_reached','mission_end_reached'):
+        found=[c for c in criteria if c.get('id')==name]
+        if len(found)!=1 or found[0].get('result')!='pass':return False
+    return True
+
+
 def safeflight_result(obs: dict, vehicle: dict, *, plan_name: str, run_id: str, group_id: str, created_at: str,
                       producer: dict, environment: dict, evidence: list[dict]) -> dict:
     if obs["execution_status"] not in SF_STATUS:
         raise ValueError("a SafeFlight result describes an execution; this vehicle did not execute")
+    if obs['execution_status']=='COMPLETED' and not completion_criteria_pass(obs['criteria']):
+        obs=dict(obs,execution_status='FAILED',failure_reason='COMPLETION_UNCONFIRMED: required end evidence absent or failed')
     synthetic = obs["data_kind"] != "REAL_SITL"
     criteria = obs["criteria"]
     failed = [c["id"] for c in criteria if c["result"] == "fail"]
     mandatory = {"mission_readback_match", "all_waypoints_reached", "mission_end_reached"}
-    unevaluated = [c["id"] for c in criteria if c["id"] in mandatory and c["result"] != "pass"]
+    unevaluated = sorted(mandatory-{c["id"] for c in criteria if c["result"] == "pass"})
     if obs["execution_status"] != "COMPLETED" or failed:
         verdict = {"result": "fail", "reasons": [r for r in [obs.get("failure_reason")] if r]
                    + [f"criterion {c} failed" for c in failed] or ["execution not completed"]}
@@ -125,6 +134,8 @@ def load_key_file(path: Path) -> bytes:
 def vehicle_result(vehicle: dict, *, validation: str, approval: dict | None, gate: dict | None, obs: dict | None,
                    errors: list[str], safeflight: dict | None) -> dict:
     executed = obs is not None and obs["execution_status"] in SF_STATUS
+    state=obs['execution_status'] if obs else 'NOT_EXECUTED'
+    if state=='COMPLETED'and not completion_criteria_pass(obs.get('criteria')or[]):state='COMPLETION_UNCONFIRMED'
     return {"schema": VEHICLE_SCHEMA, "vehicle_id": vehicle["vehicle_id"], "vehicle_class": vehicle["vehicle_class"],
             "task_id": vehicle["task_id"], "mandatory": vehicle.get("mandatory", True),
             "plan": vehicle["plan"], "validation": validation,
@@ -132,8 +143,8 @@ def vehicle_result(vehicle: dict, *, validation: str, approval: dict | None, gat
                          "approval_id": (approval or {}).get("approval_id"),
                          "source": (approval or {}).get("source")},
             "gate": gate, "execution": {
-                "state": obs["execution_status"] if obs else "NOT_EXECUTED",
-                "confirmed": bool(executed), "data_kind": obs["data_kind"] if obs else None,
+                "state": state, "observed_state": obs["execution_status"] if obs else None,
+                "confirmed": bool(executed), "completion_confirmed": state=="COMPLETED", "data_kind": obs["data_kind"] if obs else None,
                 "executor": obs["executor"] if obs else None,
                 "physical_effect": bool(obs and obs.get("physical_effect"))},
             "metrics": (obs or {}).get("metrics") or {}, "criteria": (obs or {}).get("criteria") or [],
@@ -147,7 +158,9 @@ def global_status(vehicles: list[dict], *, planning_status: str) -> str:
     states = [v["execution"]["state"] for v in mandatory]
     kinds = {v["execution"]["data_kind"] for v in mandatory if v["execution"]["confirmed"]}
     clean = lambda v: not any(c["result"] == "fail" for c in v["criteria"])  # noqa: E731
-    if all(s == "COMPLETED" for s in states) and all(clean(v) for v in mandatory):
+    def completion_supported(v):
+        return v['execution']['confirmed'] and completion_criteria_pass(v['criteria'])
+    if mandatory and all(s == "COMPLETED" for s in states) and all(clean(v) and completion_supported(v) for v in mandatory):
         return "COMPLETED" if kinds == {"REAL_SITL"} else "COMPLETED_TEST_DOUBLE"
     if any(s in ("FAILED", "ABORTED", "TIMEOUT") for s in states):
         return "PARTIAL" if any(s == "COMPLETED" for s in states) else "FAILED"
@@ -157,6 +170,8 @@ def global_status(vehicles: list[dict], *, planning_status: str) -> str:
         return "EXECUTION_BLOCKED"
     if any(v["execution"]["state"] == "READY_TO_REQUEST_EXECUTION" for v in mandatory):
         return "READY_TO_REQUEST_EXECUTION"
+    if any(v["execution"]["confirmed"]for v in mandatory):
+        return "EXECUTION_COMPLETION_UNCONFIRMED"
     if all(v["approval"]["status"] == "APPROVED" for v in mandatory):
         return "APPROVED_NOT_EXECUTED"
     return "PLANNED_PENDING_APPROVAL"
@@ -173,6 +188,7 @@ def global_result(*, manifest: dict | None, mission_id: str, planning_status: st
                           "validation": v["validation"], "approval": v["approval"]["status"],
                           "execution_state": v["execution"]["state"],
                           "execution_confirmed": v["execution"]["confirmed"],
+                          "completion_confirmed": v["execution"].get("completion_confirmed", False),
                           "data_kind": v["execution"]["data_kind"], "errors": v["errors"],
                           "metrics": v["metrics"]} for v in vehicles],
             "reasons": reasons, "decisions_sha256": decisions_sha256, "trace_sha256": trace_sha256,
