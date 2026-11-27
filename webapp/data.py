@@ -243,15 +243,21 @@ def pipeline_detail(identifier):
     if not PIPELINE_ID.fullmatch(identifier):raise KeyError(identifier)
     d=PIPELINES/identifier
     if not (d/'pipeline.json').is_file()or not (d/'artifacts.json').is_file():raise KeyError(identifier)
-    report=_json(d/'pipeline.json');artifacts=_json(d/'artifacts.json')
-    return dict(id=identifier,report=report,artifacts=sorted(artifacts['files']))
+    import hashlib
+    if not d.resolve().is_relative_to(PIPELINES.resolve()):raise KeyError(identifier)
+    raw=(d/'pipeline.json').read_bytes();artifacts=_json(d/'artifacts.json')
+    if artifacts.get('schema')!='tfg.pipeline-artifacts/1'or not isinstance(artifacts.get('files'),dict):raise KeyError(identifier)
+    if hashlib.sha256(raw).hexdigest()!=artifacts['files'].get('pipeline.json'):raise KeyError('report changed')
+    return dict(id=identifier,report=json.loads(raw),artifacts=sorted(artifacts['files']))
 
 
 def pipelines():
     result=[]
     for d in sorted(PIPELINES.iterdir())if PIPELINES.is_dir()else[]:
         if d.is_dir()and PIPELINE_ID.fullmatch(d.name)and(d/'pipeline.json').is_file()and(d/'artifacts.json').is_file():
-            r=_json(d/'pipeline.json');result.append(dict(id=d.name,status=r['status'],mission_id=r.get('mission_id'),
+            try:r=pipeline_detail(d.name)['report']
+            except(KeyError,ValueError,OSError):continue
+            result.append(dict(id=d.name,status=r['status'],mission_id=r.get('mission_id'),
                 run_id=r['run_id'],data_kind=r['data_kind'],interpretation=r['interpretation']))
     return result
 

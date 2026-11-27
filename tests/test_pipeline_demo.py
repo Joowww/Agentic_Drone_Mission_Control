@@ -54,4 +54,15 @@ def test_viewer_uses_manifest_and_rejects_mutated_evidence(nominal,monkeypatch):
         with pytest.raises(urllib.error.HTTPError):urllib.request.urlopen(base+'/api/experiments/nominal/artifact/..%2F..%2Fetc%2Fpasswd')
         with pytest.raises(urllib.error.HTTPError)as error:urllib.request.urlopen(urllib.request.Request(base+'/api/experiments',data=b'{}'))
         assert error.value.code==405
+        report=out/'pipeline.json';original=report.read_bytes()
+        try:
+            report.write_bytes(original+b' ')
+            with pytest.raises(urllib.error.HTTPError)as changed:urllib.request.urlopen(base+'/api/experiments/nominal')
+            assert changed.value.code==404 and data.pipelines()==[]
+        finally:report.write_bytes(original)
+        artifact=out/'fleet/bindings.json';original=artifact.read_bytes()
+        try:
+            artifact.write_bytes(original+b' ')
+            with pytest.raises(urllib.error.HTTPError):urllib.request.urlopen(base+'/api/experiments/nominal/artifact/fleet/bindings.json')
+        finally:artifact.write_bytes(original)
     finally:srv.shutdown();srv.server_close()
