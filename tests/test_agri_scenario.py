@@ -1322,6 +1322,8 @@ REAL_3_CAPTURE = "container-copies/tmp/tfg_rover_xrce_capture/4ac58516-8fad-457e
 
 
 def _real_capture():
+    if not REAL_3.is_dir():
+        pytest.skip("requires the original gitignored passive /3 capture; no recorded facts are fabricated")
     from tools.rover_passive_journal import analyze_capture
     return {"value": analyze_capture(REAL_3, REAL_3_CAPTURE), "source": "REAL passive capture 4ac58516 (test)"}
 

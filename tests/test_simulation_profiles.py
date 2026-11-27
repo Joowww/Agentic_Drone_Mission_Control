@@ -51,7 +51,7 @@ def _assert_popen(source, root, profile=TWO_DRONES):
             snapshot=lambda: {}, remembered_identities=set, select_owned=lambda *a: {},
             unattributed_auxiliaries=lambda *a: [], subprocess=SimpleNamespace(Popen=popen, DEVNULL=-3, STDOUT=-2),
             read_process=lambda pid: SimpleNamespace(identity=(pid, 17), start_ticks=17),
-            save_state=save,
+            save_state=save, passive_context=lambda: None,
         )
         # Fresh temporary log avoids the unrelated existing-log rotation branch.
         (root/'launch.log').unlink(missing_ok=True)
@@ -76,11 +76,11 @@ def _assert_popen(source, root, profile=TWO_DRONES):
         assert len(roots) == 1
         namespace['LAUNCHES'] = ast.literal_eval(roots[0])
         recognizes = _function(source, 'is_project_launch', namespace)
-        assert recognizes(SimpleNamespace(argv=tuple(command)))
-        assert not recognizes(SimpleNamespace(argv=('ros2', 'launch', 'other_package', command[3])))
+        assert recognizes(SimpleNamespace(argv=tuple(command), tagged=False, profile_tag=None, passive_session_id=None))
+        assert not recognizes(SimpleNamespace(argv=('ros2', 'launch', 'other_package', command[3]), tagged=False, profile_tag=None, passive_session_id=None))
         assert kwargs['env']['TFG_SIM_PROJECT'] == 'offline-project'
         assert kwargs['start_new_session'] is True
-        save.assert_called_once_with({(123, 17)})
+        save.assert_called_once_with({(123, 17)}, passive=None, deployment=None)
 
 
 # This executable only records arguments and returns synthetic data. It never
