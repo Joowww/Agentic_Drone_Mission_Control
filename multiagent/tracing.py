@@ -15,6 +15,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
+import math
 from pathlib import Path
 import re
 import time
@@ -42,7 +43,7 @@ def redact(value, *, depth=0):
     if isinstance(value, str):
         cleaned = SECRET_VALUE.sub("[REDACTED]", value)
         return cleaned if len(cleaned) <= MAX_STRING else cleaned[:MAX_STRING] + f"...[{len(cleaned)} chars]"
-    if isinstance(value, float) and value != value:
+    if isinstance(value, float) and not math.isfinite(value):
         return None
     if value is None or isinstance(value, (bool, int, float)):
         return value
@@ -77,6 +78,7 @@ class Tracer:
             record.update(status="ERROR", error=redact(f"{type(exc).__name__}: {exc}"))
             raise
         finally:
+            record["ended_utc"] = datetime.now(timezone.utc).isoformat()
             record["duration_s"] = time.perf_counter() - started
             record["duration_clock"] = "PERF_COUNTER_THIS_PROCESS"
             self._stack.pop()

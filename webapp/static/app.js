@@ -77,8 +77,8 @@ async function openMission(id) {
   $('title').innerHTML = `<a href="#" id="back">← volver</a> · ${rep.mission_id}`;
   $('back').onclick = (e) => { e.preventDefault(); playing = false; $('detail').hidden = true; $('list').hidden = false; };
   $('summary').textContent = rep.summary_es;
-  $('vehicles').innerHTML = '<tr><th>Vehículo</th><th>Clase</th><th>Validación</th><th>Estado</th></tr>' + rep.vehicles.map(v =>
-    `<tr><td>${v.vehicle_id}</td><td>${v.vehicle_class || '—'}</td><td>${v.validation}</td><td>${(v.execution || {}).state || v.state}</td></tr>`).join('');
+  $('vehicles').innerHTML = '<tr><th>Vehículo</th><th>Clase</th><th>Validación</th><th>Estado</th><th>Duración / recorrido</th><th>Análisis aislado</th></tr>' + rep.vehicles.map(v =>
+    `<tr><td>${v.vehicle_id}</td><td>${v.vehicle_class || '—'}</td><td>${v.validation}</td><td>${(v.execution || {}).state || v.state}</td><td>${v.execution?.metrics?.duration_s ?? '—'} s / ${v.execution?.metrics?.path_m ?? '—'} m</td><td>${v.execution?.metrics?.analysis_status ?? '—'}</td></tr>`).join('');
   const runs = Object.entries(d.executed_by || {});
   $('reportlinks').innerHTML = `<a href="/api/missions/${id}/report.md" target="_blank">informe (Markdown)</a> · ` +
     `<a href="/api/missions/${id}/report.json" target="_blank">informe (JSON)</a>` +

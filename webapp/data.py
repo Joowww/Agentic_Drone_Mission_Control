@@ -142,7 +142,12 @@ def run_detail(rid: str) -> dict:
     report = {"mission_id": f"RUN {run['mission_id']} · {run['execution_id']}", "global": run["global"], "summary_es": summary,
               "vehicles": [{"vehicle_id": k, "vehicle_class": (v.get("binding") or {}).get("vehicle_class"),
                             "validation": "VALIDATED" if v["status"] != "REFUSED" else "REFUSED", "state": v["status"],
-                            "execution": {"state": v["status"]}} for k, v in run["vehicles"].items()],
+                            "execution": {"state": v["status"], "metrics": {
+                                "duration_s": (v.get("result") or {}).get("duration_s"),
+                                "path_m": (v.get("result") or {}).get("path_m"),
+                                "wall_duration_s": v.get("wall_duration_s"), "samples": v.get("samples"),
+                                "analysis_status": (v.get("experimental_analysis") or {}).get("status")}}}
+                           for k, v in run["vehicles"].items()],
               "decisions": run["decisions"]}
     return {"id": rid, "report": report, "planned_routes": routes, "replay": None, "executed_by": None, "run": run}
 

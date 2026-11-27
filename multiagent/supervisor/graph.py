@@ -109,7 +109,9 @@ class ExecState(TypedDict, total=False):
 class Supervisor:
     """One supervisor per scenario. ``plan`` -> mission dir; ``execute`` and ``ingest_report`` act on that dir."""
 
-    def __init__(self, scenario_path: Path | str, *, out_root: Path | str):
+    def __init__(self, scenario_path: Path | str, *, out_root: Path | str, analysis_config=None):
+        from .sandbox_analysis import AnalysisConfig
+        self.analysis_config = analysis_config or AnalysisConfig()
         self.scenario_path = Path(scenario_path)
         self.scenario = sc.load_scenario(self.scenario_path)
         self.context = load_context(sc.resolve(self.scenario.context_path))
@@ -457,7 +459,7 @@ class Supervisor:
         for vid, f in files.items():
             f["header"] = pl.plan_header((mdir / f["plan_path"]).read_bytes())
             self.tracer.validation(SUPERVISOR, f"plan_file:{vid}", f["verify"]["status"],
-                                   {"sha256": f["plan_sha256"], "header": f["header"]})
+                                   {"vehicle_id": vid, "plan_hash": f["plan_sha256"], "header": f["header"]})
         return {"files": files}
 
     def orchestrator_proposal(self, state) -> dict:
@@ -498,7 +500,8 @@ class Supervisor:
                 f["hermes_validation"] = (rec or {}).get("hermes_validation")
                 f["sitl_binding"] = (rec or {}).get("sitl_binding")
             per[vid] = {"status": "PASS" if not problems else "FAIL", "problems": problems}
-            self.tracer.validation(SUPERVISOR, f"vehicle_validation:{vid}", per[vid]["status"], problems)
+            self.tracer.validation(SUPERVISOR, f"vehicle_validation:{vid}", per[vid]["status"],
+                                   {"vehicle_id": vid, "plan_hash": f["plan_sha256"], "problems": problems})
         glob = val.validate_global(plan=plan, registry=self.registry,
                                    separation_policy=self.context.separation_policy, files=files)
         self.tracer.validation(SUPERVISOR, "global_validation", glob["status"],
@@ -574,7 +577,10 @@ class Supervisor:
         return {"status": status, "reasons": reasons}
 
     def _write_trace(self, mdir: Path):
+        from .events import write_events
         self.tracer.write(mdir / "trace" / "trace.jsonl")
+        anchor = write_events(mdir / "trace" / "events.jsonl", self.tracer.records)
+        pl.write_json(mdir / "trace" / "events-integrity.json", anchor)
         try:
             dry = opik_dry_run(self.tracer.records, "tfg-multiagent-supervisor")
         except Exception as exc:  # noqa: BLE001 - Opik is optional; the local trace is the record
@@ -598,12 +604,31 @@ class Supervisor:
                                                                 "intent_provenance": intent_provenance})
         self.tracer = Tracer(mission_id=mission_id, data_kind="SYNTHETIC")
         self._artifacts, self._objectives, self._adapted = {"plans": {}, "missions": {}}, [], None
-        with self.tracer.span(SUPERVISOR, "agent", "mission", inputs={"text": text}) as span:
+        with self.tracer.span(SUPERVISOR, "agent", "mission", inputs={"text": text},
+                              model={k: (intent_provenance or {}).get(k) for k in ('provider', 'model', 'run_id')}
+                              if intent_provenance else None) as span:
             final = self.planning_graph.invoke({"text": text, "model_intent": model_intent, "mission_id": mission_id},
                                                {"recursion_limit": 60})
             self.tracer.output(span, {"status": final["status"]})
+        analysis = []
+        if self.analysis_config.enabled and (self.mission_dir / "manifest.json").exists():
+            from .sandbox_analysis import analyze_mission, registry_constraints
+            try:
+                analysis = analyze_mission(self.mission_dir, config=self.analysis_config,
+                                           run_id=self.tracer.run_id, tracer=self.tracer,
+                                           constraints_by_vehicle=registry_constraints(self.registry, self.scenario.rover_limits))
+            except Exception as exc:
+                from multiagent.tracing import redact
+                analysis = [{"status": "TOOL_ERROR", "errors": [redact(str(exc))],
+                             "authorized_for_execution": False, "advisory": True}]
+            pl.write_json(self.mission_dir / "analysis" / "summary.json", analysis)
         self._write_trace(self.mission_dir)
-        return {"mission_id": mission_id, "mission_dir": str(self.mission_dir), "status": final["status"],
+        global_path = self.mission_dir / 'results' / 'global_result.json'
+        if global_path.exists():
+            global_result = json.loads(global_path.read_bytes())
+            global_result['trace_sha256'] = self.tracer.summary()['trace_sha256']
+            pl.write_json(global_path, global_result)
+        return {"experimental_analysis": analysis, "run_id": self.tracer.run_id, "mission_id": mission_id, "mission_dir": str(self.mission_dir), "status": final["status"],
                 "reasons": final.get("reasons") or []}
 
     # ================================================================== execution graph
