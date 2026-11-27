@@ -333,7 +333,7 @@ def example_case(now_utc):
     from reporting import agri_scenario_summary as summary
     from tools import agri_ground_demo as demo, agri_scenario_flow as flow
     sequence, _ = flow.archived_sequence(flow.ARCHIVE)
-    binding = summary._bind_expected(*summary.record_associations(flow.BINDING_RECORD))
+    binding = flow.archived_bindings(flow.ARCHIVE, flow.BINDING_RECORD)
     view = demo.synthetic_views(sequence, binding)['base']  # SYNTHETIC re-identified copy of the H2 record
     start, transform, observed = example_inputs(now_utc)
     mission_id, sequence_id = binding['drone_01']['mission_id'], view['scenario']['sequence']['sequence_id']

@@ -453,3 +453,27 @@ def test_distribution_check_detects_a_tampered_evidence_copy(tmp_path):
     archive = _copy_archive(tmp_path)
     (archive / "sequence/plan.json").write_text("{}")
     assert dist._manifest_problems(archive, "SHA256SUMS") == ["archive: sequence/plan.json"]
+
+
+def test_conserved_bindings_never_read_the_ignored_local_store(monkeypatch):
+    from tools import virtual_preflight_jobs as jobs
+    original=jobs.read_mission_input
+    reads=[]
+    def checked(path):
+        path=Path(path).resolve()
+        assert not path.is_relative_to((ROOT/'missions/generated').resolve())
+        reads.append(path)
+        return original(path)
+    monkeypatch.setattr(summary,'read_mission_input',checked)
+    bound=flow.archived_bindings()
+    assert set(bound)=={'drone_01','drone_02'}
+    assert sum(path.is_relative_to(flow.ARCHIVE.resolve())for path in reads)==2
+    assert all(v['mission_sha256']for v in bound.values())
+
+
+def test_conserved_bindings_refuse_altered_mission_bytes(tmp_path):
+    archive=_copy_archive(tmp_path)
+    mission=archive/'sequence/mission_1.json'
+    mission.write_bytes(mission.read_bytes()+b' ')
+    with pytest.raises(flow.SourceUnavailable,match='ARCHIVE_COPY_MISMATCH'):
+        flow.archived_bindings(archive=archive)

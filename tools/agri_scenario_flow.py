@@ -180,6 +180,14 @@ class QuerySources:
                 "acceptance": record.get("acceptance"), "reason": record.get("reason")}
 
 
+def archived_bindings(archive=ARCHIVE, binding_record=BINDING_RECORD):
+    """Bind the reviewed H1 identities to verified conserved mission bytes, never the local store."""
+    archived_sequence(Path(archive))
+    associations, expected, _, _ = QuerySources(source='archive', archive=archive,
+                                               binding_record=binding_record).artifacts({})
+    return summary._bind_expected(associations, expected)
+
+
 class PersistentDemoExecutor(demo.TestDoubleGroundExecutor):
     """The labelled TEST_DOUBLE executor with its jobs persisted next to the demo, so a restarted flow meets the
     same executor state (as a separate real executor would) and is never admitted twice."""
