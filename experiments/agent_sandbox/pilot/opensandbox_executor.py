@@ -34,7 +34,7 @@ class OpenSandboxExecutor:
     def __init__(self,deployment=None,*,api_key='local-experiment-no-credentials',_factory=None):
         self.deployment=deployment;self.api_key=api_key;self.factory=_factory
 
-    async def run(self,request):
+    async def run(self,request,*,_probe=False):
         start=time.perf_counter(); sandbox=None
         result=dict(schema='tfg.sandbox.response/1',status='SANDBOX_UNAVAILABLE',sandbox_id=None,
                     authorized_for_execution=False,plan_hash=request.get('plan_hash'),metrics={},
@@ -56,9 +56,9 @@ class OpenSandboxExecutor:
                 t=time.perf_counter()
                 sandbox=await factory(image=self.deployment.image,entrypoint=['/bin/sleep','120'],
                     timeout=timedelta(seconds=120),ready_timeout=timedelta(seconds=15),
-                    resource={'cpu':'1','memory':'256Mi'},volumes=[],env={'HOME':'/nonexistent','LANG':'C.UTF-8'},
+                    resource={'cpu':'1','memory':'256Mi','disk':'256M'},volumes=[],env={'HOME':'/nonexistent','LANG':'C.UTF-8'},
                     metadata={'experiment':'tfg-agent-sandbox','physical_execution':'forbidden'},
-                    network_policy=NetworkPolicy(default_action='deny',egress=[]),secure_access=True,
+                    network_policy=NetworkPolicy(default_action='deny',egress=[]),secure_access=False,
                     connection_config=ConnectionConfig(domain=urlsplit(self.deployment.endpoint).netloc,protocol='http',
                         api_key=self.api_key,disable_metrics=True,enable_tracing=False,use_server_proxy=True,request_timeout=timedelta(seconds=10)))
                 result['sandbox_id']=sandbox.id
@@ -71,7 +71,7 @@ class OpenSandboxExecutor:
                 await sandbox.files.write_files(entries)
                 # Fixed argv; no plan strings, paths, shell text or commands supplied by the caller.
                 t=time.perf_counter()
-                execution=await sandbox.commands.run(['/usr/bin/python3','-I','-S','-B',target+'worker.py',target],
+                execution=await sandbox.commands.run(['/usr/bin/python3','-I','-S','-B',target+'worker.py',target]+(['probe']if _probe else []),
                     opts=RunCommandOpts(timeout=timedelta(seconds=timeout),uid=65534,gid=65534,working_directory=target,
                                         envs={'HOME':'/nonexistent','LANG':'C.UTF-8'}))
                 result['runtime_executed']=self.factory is None
@@ -82,6 +82,12 @@ class OpenSandboxExecutor:
                 # Worker file size is bounded by RLIMIT_FSIZE; request still limits transfer to <=128 KiB.
                 raw=await sandbox.files.read_bytes(target+'result.json',limit=131072)
                 output=strict_json(raw)
+                if _probe:
+                    required={'environment_scrubbed','outside_read','home_read','traversal','outside_write','new_file','network_tcp','network_udp_dds','docker_socket','existing_device','hardware','fork','exec'}
+                    checks=output.get('probe',{})
+                    passed=set(checks)==required and all(v is True for v in checks.values())
+                    result.update(status='PROBE_PASSED'if passed else 'TOOL_ERROR',probe=output,errors=[]if passed else ['ISOLATION_PROBE_FAILED'])
+                    return result
                 if (output.get('plan_hash') is not None and output.get('plan_hash')!=digest(base64.b64decode(request['input_b64']))) or output.get('status') not in ('VALIDATED','REJECTED') or output.get('authorized_for_execution') is not False or (output.get('status')=='VALIDATED' and output.get('plan_hash')!=request['plan_hash']):
                     result.update(status='TOOL_ERROR',errors=['REMOTE_OUTPUT_HASH_OR_SCHEMA']);return result
                 result.update(status=output['status'],errors=output['errors'],analysis=output)

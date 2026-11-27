@@ -41,7 +41,8 @@ def test_actual_sdk_models_and_adapter_lifecycle_offline():
     r=asyncio.run(OpenSandboxExecutor(d,_factory=factory).run(request))
     assert r['status']=='VALIDATED' and r['runtime_executed'] is False
     assert saved['network_policy'].default_action=='deny' and saved['volumes']==[]
-    assert saved['resource']=={'cpu':'1','memory':'256Mi'}
+    assert saved['resource']=={'cpu':'1','memory':'256Mi','disk':'256M'}
+    assert saved['secure_access']is False  # pinned upstream Docker runtime rejects secureAccess
     assert saved['argv'][0]=='/usr/bin/python3'
     assert saved['killed'] and saved['closed'] and r['cleanup_confirmed']
 
