@@ -68,3 +68,11 @@ Clon local de `integration/tfg-2026-11-25` (`231391bd4`), venv nuevo desde PyPI 
 Worktree limpio de `integration/tfg-2026-11-25` en `c8e409ed1`: **3624 pasan, 0 fallan, 796 omitidas** (mismos
 motivos que arriba). Incluye el coordinador 2+1, el visor con ejecuciones multivehículo y las revisiones de
 fuentes. Salida completa: `/home/joelm/TFG/test_runs/unified_20261127.txt`.
+
+## Corrección (27/11): qué cubre esta batería
+
+La «batería completa» de arriba es la **selección de cinco patrones** del comando de «Cómo repetirlo»
+(`test_supervisor_*`, `test_webapp_viewer`, `test_multiagent_*`, `test_qgroundcontrol_*`, `test_rover_*`; ≈ 4420
+pruebas), no todo `tests/` (≈ 6830). Con todo `tests/`, `cc6cd73a0` da 23 fallos y 42 errores en siete archivos fuera
+de esa selección; diagnóstico por causa raíz en `docs/multivehicle-sitl-validation-2026-11-27.md` §5. Los resultados
+anteriores no se modifican: solo se corrige su alcance.
