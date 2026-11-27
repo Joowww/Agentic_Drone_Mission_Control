@@ -239,16 +239,21 @@ PIPELINES = Path(os.environ.get('TFG_PIPELINE_ROOT', Path.home() / 'tfg-pipeline
 PIPELINE_ID = re.compile(r'^[A-Za-z0-9_-]{1,100}$')
 
 
-def pipeline_detail(identifier):
+def _pipeline_bundle(identifier):
+    from multiagent.supervisor.evidence_bundle import VerifiedBundle
     if not PIPELINE_ID.fullmatch(identifier):raise KeyError(identifier)
     d=PIPELINES/identifier
-    if not (d/'pipeline.json').is_file()or not (d/'artifacts.json').is_file():raise KeyError(identifier)
-    import hashlib
     if not d.resolve().is_relative_to(PIPELINES.resolve()):raise KeyError(identifier)
-    raw=(d/'pipeline.json').read_bytes();artifacts=_json(d/'artifacts.json')
-    if artifacts.get('schema')!='tfg.pipeline-artifacts/1'or not isinstance(artifacts.get('files'),dict):raise KeyError(identifier)
-    if hashlib.sha256(raw).hexdigest()!=artifacts['files'].get('pipeline.json'):raise KeyError('report changed')
-    return dict(id=identifier,report=json.loads(raw),artifacts=sorted(artifacts['files']))
+    try:
+        bundle=VerifiedBundle(d);report=bundle.json('pipeline.json')
+        if not isinstance(report,dict)or not {'status','run_id','data_kind','interpretation'}<=set(report):raise ValueError('report schema')
+    except(ValueError,OSError):raise KeyError(identifier)from None
+    return bundle,report
+
+
+def pipeline_detail(identifier):
+    bundle,report=_pipeline_bundle(identifier)
+    return dict(id=identifier,report=report,artifacts=sorted(bundle.files))
 
 
 def pipelines():
@@ -263,11 +268,70 @@ def pipelines():
 
 
 def pipeline_artifact(identifier,relative):
-    import hashlib
-    detail=pipeline_detail(identifier)
-    if relative not in detail['artifacts']:raise KeyError(relative)
-    base=(PIPELINES/identifier).resolve();p=(base/relative).resolve()
-    if not p.is_relative_to(base)or not p.is_file():raise KeyError(relative)
-    raw=p.read_bytes();expected=_json(base/'artifacts.json')['files'][relative]
-    if hashlib.sha256(raw).hexdigest()!=expected:raise KeyError('artifact changed')
-    return raw
+    bundle,_=_pipeline_bundle(identifier)
+    return bundle.read(relative)
+
+
+def pipeline_view(identifier):
+    """Verified read model for plans, samples and source events; never interprets them as commands."""
+    import csv
+    import io
+    import math
+    from multiagent.supervisor.evidence_bundle import VerifiedBundle
+    bundle,report=_pipeline_bundle(identifier)
+    prefix='source/'if report['data_kind']=='OFFLINE_REPLAY'and'source/pipeline.json'in bundle.files else''
+    execution=report.get('execution',report.get('recorded_execution'))or{}
+    manifest_name=prefix+'mission/manifest.json'
+    manifest=bundle.json(manifest_name)if manifest_name in bundle.files else{'vehicles':[]}
+    result=dict(vehicles=[],events=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
+                authority_granted=False,commands_sent=0,data_kind=report['data_kind'],recorded=bool(prefix))
+    mirror_name='fleet-v2/snapshot.json'
+    mirror=bundle.json(mirror_name)if mirror_name in bundle.files else{}
+    if not manifest['vehicles']and report.get('telemetry_source'):
+        source_path=report['telemetry_source'];metrics=bundle.json(source_path+'/metrics.json')
+        from multiagent.supervisor.fleet_replay import read_samples
+        rows=read_samples(bundle.read(source_path+'/trajectory.csv'));step=max(1,math.ceil(len(rows)/600));shown=rows[::step]
+        if rows and shown[-1]!=rows[-1]:shown.append(rows[-1])
+        session=bundle.json('fleet-v2/session.json');vid=metrics['vehicle_id'];binding=session['bindings'][vid]
+        result['recorded']=True
+        result['vehicles'].append(dict(vehicle_id=vid,sysid=binding['sysid'],plan_id=None,plan_hash=None,plan_path=None,
+            state=report['recorded_result'],source_data_kind=binding['source_data_kind'],planned=[],executed=shown,
+            total_samples=len(rows),shown_samples=len(shown),released=None,current_waypoint=(rows[-1].get('waypoint_index')if rows else None),
+            latest=rows[-1]if rows else{},recorded_connected=mirror.get(vid,{}).get('recorded_connected'),
+            final_armed_summary=metrics.get('final_armed'),sample_clock=binding['sample_clock']))
+        result['gaps']+=['No .plan recorded; GUIDED setpoints are not a generated .plan','No per-sample channels are inferred from summary values']
+    for vehicle in manifest['vehicles']:
+        vid=vehicle['vehicle_id'];plan=vehicle['plan'];path=prefix+'mission/'+plan['path'];points=[]
+        value=bundle.json(path)
+        for item in value.get('mission',{}).get('items',[]):
+            params=item.get('params',[])
+            if item.get('command')not in(16,21,22)or len(params)!=7:continue
+            lat,lon,alt=params[4:]
+            if any(type(n)not in(int,float)or not math.isfinite(n)for n in(lat,lon,alt)):continue
+            if not(-90<=lat<=90 and -180<=lon<=180)or(lat==0 and lon==0):continue
+            points.append(dict(latitude_deg=lat,longitude_deg=lon,relative_height_m=alt))
+        csvname=prefix+'telemetry/'+vid+'/trajectory.csv';samples=[];total=0
+        if csvname in bundle.files:
+            from multiagent.supervisor.fleet_replay import read_samples
+            rows=read_samples(bundle.read(csvname));total=len(rows);step=max(1,math.ceil(total/600))
+            samples=rows[::step]
+            if rows and samples[-1]!=rows[-1]:samples.append(rows[-1])
+        observed=(execution.get('vehicles')or{}).get(vid,{})
+        result['vehicles'].append(dict(vehicle_id=vid,sysid=(observed.get('binding')or{}).get('sysid'),
+            plan_id='sha256:'+plan['sha256'],plan_hash=plan['sha256'],plan_path=path,
+            state=observed.get('status','NOT_EXECUTED'),source_data_kind=observed.get('data_kind',report.get('source_data_kind',report['data_kind'])),
+            planned=points,executed=samples,total_samples=total,shown_samples=len(samples),released=observed.get('released'),
+            current_waypoint=(samples[-1].get('waypoint_index')if samples else None),latest=samples[-1]if samples else{},
+            recorded_connected=mirror.get(vid,{}).get('recorded_connected'),final_armed_summary=(observed.get('result')or{}).get('final_armed'),
+            sample_clock=mirror.get(vid,{}).get('sample_clock','MODEL_SECONDS'if observed.get('data_kind')=='SIMULATED_ADAPTER'else'SOURCE_SECONDS')))
+        if not samples:result['gaps'].append(vid+': no executed trajectory recorded')
+    events_name=prefix+'fleet/messages.jsonl'
+    if events_name in bundle.files:
+        for line in bundle.read(events_name).decode().splitlines():
+            event=json.loads(line)
+            if event['type']in{'EXECUTION_EVENT','ERROR'}:result['events'].append(event)
+    for name in bundle.files:
+        if name.startswith(prefix+'mission/analysis/')and name.endswith('/response.json'):
+            result['validations'].append(dict(artifact=name,result=bundle.json(name)))
+    if not execution:result['gaps'].append('No execution evidence: a valid plan does not complete a mission')
+    return result

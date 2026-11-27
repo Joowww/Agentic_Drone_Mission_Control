@@ -10,12 +10,44 @@ async function openRun(id) {
   const d = await get('/api/experiments/' + encodeURIComponent(id)), r = d.report;
   node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? 'Sin misión generada'} · ${r.status}`;
   node('kind').textContent = `${r.data_kind} · ${r.interpretation} · comandos físicos: ${r.physical_commands_sent} · Opik remoto: ${r.opik_remote_sent}`;
-  node('request').textContent = r.stages.find(s => s.stage === 'request_received')?.request ?? 'No registrado';
+  node('request').textContent = (r.recorded_stages ?? r.stages).find(s => s.stage === 'request_received')?.request ?? 'No registrado';
   table('stages', ['Etapa','Estado','Tiempo s','Motivo / comprobación'], r.stages.map(s => [s.stage,s.status,s.duration_s,JSON.stringify(s.reason ?? s.statuses ?? s.source ?? '')]));
-  table('vehicles', ['Vehículo','SYSID','Estado','Hash plan','Tiempo modelo s','Liberado'],Object.entries(r.execution?.vehicles ?? {}).map(([v,x]) => [v,x.binding?.sysid,x.status,x.plan_sha256,x.result?.duration_s,x.released]));
+  table('vehicles', ['Vehículo','SYSID','Estado','Hash plan','Tiempo modelo s','Liberado'],Object.entries((r.execution ?? r.recorded_execution)?.vehicles ?? {}).map(([v,x]) => [v,x.binding?.sysid,x.status,x.plan_sha256,x.result?.duration_s,x.released]));
   node('errors').textContent = JSON.stringify(r.errors, null, 2); node('correlation').textContent = JSON.stringify(r.correlation ?? {run_id:r.run_id}, null, 2);
   node('files').replaceChildren(...d.artifacts.map(f => {const li = document.createElement('li'), a = text('a',f); a.href = '/api/experiments/' + encodeURIComponent(id) + '/artifact/' + f.split('/').map(encodeURIComponent).join('/');a.target='_blank';li.append(a);return li;}));
   node('limits').replaceChildren(...r.limitations.map(v => text('li',v)));
+  const view = await get('/api/experiments/' + encodeURIComponent(id) + '/view');
+  plot(view.vehicles);
+  table('channels',['Vehículo','Posición WGS84','Altura relativa m','Velocidad m/s','Modo','Waypoint','Conexión histórica','Armado al final (resumen)','Reloj'],view.vehicles.map(v=>[v.vehicle_id,
+    v.latest.latitude_deg!==undefined?`${v.latest.latitude_deg}, ${v.latest.longitude_deg}`:null,v.latest.relative_height_m,v.latest.speed_mps,v.latest.mode,
+    v.current_waypoint,v.recorded_connected,v.final_armed_summary,v.sample_clock]));
+  table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
+  node('decisions').textContent=JSON.stringify(view.decisions,null,2);
+  node('validations').textContent=JSON.stringify(view.validations,null,2);
+  node('gaps').replaceChildren(...view.gaps.map(g=>text('li',g)));
   history.replaceState(null,'','?run=' + encodeURIComponent(id));
 }
-get('/api/experiments').then(runs => {node('runs').replaceChildren(...runs.map(r => {const b=text('button',`${r.id} · ${r.status} · ${r.data_kind}`);b.onclick=()=>openRun(r.id);return b;}));const id=new URLSearchParams(location.search).get('run');if(id) return openRun(id);}).catch(e=>node('runs').textContent=e.message);
+get('/api/experiments').then(runs => {node('runs').replaceChildren(...runs.map(r => {const b=text('button',`${r.id} · ${r.status} · ${r.data_kind}`);b.onclick=()=>openRun(r.id).catch(e=>node('errors').textContent=e.message);return b;}));const id=new URLSearchParams(location.search).get('run');if(id) return openRun(id);}).catch(e=>node('runs').textContent=e.message);
+
+function plot(vehicles) {
+  const svg=node('trajectory');svg.replaceChildren();node('legend').replaceChildren();
+  const points=vehicles.flatMap(v=>[...v.planned,...v.executed]).filter(p=>Number.isFinite(p.longitude_deg)&&Number.isFinite(p.latitude_deg));
+  if(!points.length){node('legend').append(text('li','No hay coordenadas registradas'));return;}
+  const lat0=points.reduce((s,p)=>s+p.latitude_deg,0)/points.length;
+  const cos=Math.cos(lat0*Math.PI/180);
+  const xs=points.map(p=>p.longitude_deg*cos),ys=points.map(p=>p.latitude_deg);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const scale=Math.min(700/Math.max(maxX-minX,1e-8),280/Math.max(maxY-minY,1e-8));
+  const colors=['#65d6ad','#f0b85b','#9cb9ff','#eb8ca8'];
+  vehicles.forEach((v,i)=>{
+    const color=colors[i%colors.length];
+    for(const [name,dashed] of [['planned',true],['executed',false]]){
+      const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+      path.setAttribute('points',v[name].filter(p=>Number.isFinite(p.longitude_deg)&&Number.isFinite(p.latitude_deg)).map(p=>`${30+(p.longitude_deg*cos-minX)*scale},${310-(p.latitude_deg-minY)*scale}`).join(' '));
+      path.setAttribute('fill','none');path.setAttribute('stroke',color);path.setAttribute('stroke-width',dashed?'2':'3');
+      if(dashed)path.setAttribute('stroke-dasharray','7 5');svg.append(path);
+    }
+    const item=text('li',`${v.vehicle_id} · SYSID ${v.sysid ?? 'no registrado'} · ${v.source_data_kind} · ${v.state} · ${v.shown_samples}/${v.total_samples} muestras · waypoint actual: ${v.current_waypoint ?? 'no registrado'}`);
+    item.style.color=color;node('legend').append(item);
+  });
+}
