@@ -20,12 +20,15 @@ authorisations on the simulation host; see docs/NEXT_INCREMENT_2DRONES_ROVER.md)
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import math
 from pathlib import Path
 import uuid
+import os
+import re
+import copy
 import time
 
 from multiagent.tracing import Tracer, opik_dry_run, redact
@@ -44,6 +47,8 @@ BASELINE_FLEET = {
 }
 
 
+_EXPECTED_FLEET={vid:tuple(sorted(b.items()))for vid,b in BASELINE_FLEET.items()}
+
 class RunRefused(PermissionError):
     pass
 
@@ -57,20 +62,38 @@ def _sha(data: bytes) -> str:
 
 
 # --------------------------------------------------------------------------------------------- approvals
-def approve(mission_id: str, vehicle_id: str, plan_sha256: str, execution_id: str, operator: str) -> dict:
+def approve(mission_id: str, vehicle_id: str, plan_sha256: str, execution_id: str, operator: str, *, valid_for_s=300, now=None) -> dict:
     """Operator approval for ONE vehicle, ONE plan, ONE execution. Never created by an adapter or a model."""
-    body = {"mission_id": mission_id, "vehicle_id": vehicle_id, "plan_sha256": plan_sha256,
-            "execution_id": execution_id, "operator": operator, "issued_at": _utc()}
+    now=now or datetime.now(timezone.utc)
+    if not operator or type(valid_for_s)not in(int,float)or not math.isfinite(valid_for_s)or not 0<valid_for_s<=3600:raise ValueError('identified operator and bounded validity required')
+    body = {"schema":"tfg.adapter-approval/2", "source":"OFFLINE_FIXTURE_ONLY", "mission_id": mission_id, "vehicle_id": vehicle_id, "plan_sha256": plan_sha256,
+            "execution_id": execution_id, "operator": operator, "issued_at": now.isoformat(),
+            "expires_at":(now+timedelta(seconds=valid_for_s)).isoformat()}
     body["approval_id"] = _sha(json.dumps(body, sort_keys=True).encode())[:16]
     return body
 
 
-def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id) -> list[str]:
+def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id, manifest=None, now=None) -> list[str]:
     if not approval:
         return ["NO_APPROVAL"]
+    now=now or datetime.now(timezone.utc)
+    from . import approval as security
+    if approval.get('schema')==security.SCHEMA:
+        if manifest is None:return ['MANIFEST_REQUIRED']
+        errors=security.check(approval,manifest,vehicle_id,now=now,mode='OFFLINE_TEST',session_id=execution_id,
+            plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=(security.entry(manifest,vehicle_id).get('mission_json')or{}).get('sha256'))
+        return errors
+    errors=[]
+    body={k:v for k,v in approval.items()if k!='approval_id'}
+    if approval.get('schema')!='tfg.adapter-approval/2' or approval.get('source')!='OFFLINE_FIXTURE_ONLY':errors.append('LEGACY_OR_UNSUPPORTED_APPROVAL')
+    if approval.get('approval_id')!=_sha(json.dumps(body,sort_keys=True).encode())[:16]:errors.append('APPROVAL_TAMPERED')
+    try:
+        issued=datetime.fromisoformat(approval['issued_at']);expires=datetime.fromisoformat(approval['expires_at'])
+        if not issued<=now<=expires:errors.append('APPROVAL_EXPIRED_OR_NOT_YET_VALID')
+    except (KeyError,ValueError,TypeError):errors.append('APPROVAL_TIME_INVALID')
     expected = {"mission_id": mission_id, "vehicle_id": vehicle_id, "plan_sha256": plan_sha256,
                 "execution_id": execution_id}
-    return [f"APPROVAL_{k.upper()}_MISMATCH" for k, v in expected.items() if approval.get(k) != v]
+    return errors+[f"APPROVAL_{k.upper()}_MISMATCH" for k, v in expected.items() if approval.get(k) != v]
 
 
 # ---------------------------------------------------------------------------------------------- routing
@@ -78,7 +101,7 @@ class Router:
     """The only path from the coordinator to a vehicle: a packet must name the SYSID of the vehicle it is for."""
 
     def __init__(self, bindings: dict):
-        self.bindings, self.delivered, self.refused = bindings, [], []
+        self.bindings, self.delivered, self.refused = copy.deepcopy(bindings), [], []
 
     def send(self, vehicle_id: str, packet: dict):
         b = self.bindings.get(vehicle_id)
@@ -112,10 +135,21 @@ class DeterministicSimAdapter:
     """Kinematic replay of a .plan (1 Hz samples, constant speed). Not physics, not SITL: SIMULATED_ADAPTER."""
     data_kind = "SIMULATED_ADAPTER"
 
-    def __init__(self, failures: dict | None = None, leak: set | None = None, cancel=None):
+    def __init__(self, failures: dict | None = None, leak: set | None = None, cancel=None, link_loss=None, delays=None):
         # failures: {vehicle_id: (step_index, reason)}; leak: vehicles whose session is never released
+        self.link_loss=dict(link_loss or {});self.delays=dict(delays or {});self._deadline=None
         self.cancel = cancel
         self.failures, self.leak, self.sessions = dict(failures or {}), set(leak or ()), {}
+
+    def budget(self,phase,vehicle_id,seconds):
+        self._deadline=time.perf_counter()+seconds
+        delay=self.delays.get((vehicle_id,phase),0)
+        if delay:
+            time.sleep(min(delay,seconds))
+            if delay>=seconds:raise TimeoutError('STATE_TIMEOUT_'+phase.upper())
+
+    def _check_deadline(self):
+        if self._deadline is not None and time.perf_counter()>self._deadline:raise TimeoutError('STATE_TIMEOUT_EXECUTE')
 
     def open(self, vehicle_id: str, binding: dict, execution_id: str) -> dict:
         self.sessions[vehicle_id] = {"execution_id": execution_id, "sysid": binding["sysid"], "open": True}
@@ -130,6 +164,7 @@ class DeterministicSimAdapter:
             return {"status":"CANCELLED", "trace":[], "events":[], "path_m":0.0,
                     "duration_s":0.0, "final_armed":False}
         router.send(vehicle_id, {"target_sysid": binding["sysid"], "command": "ARM_AND_START"})
+        events.append({"t":0.0,"type":"MODEL_STATE","label":"ARMED","armed":True})
         for i, (kind, tlat, tlon, talt) in enumerate(route["steps"]):
             if self.cancel is not None and self.cancel.is_set():
                 return {"status": "CANCELLED", "failure": "COOPERATIVE_CANCEL", "trace": trace,
@@ -143,6 +178,11 @@ class DeterministicSimAdapter:
             d = math.hypot((tlat - lat) * 111319.5, (tlon - lon) * 111319.5 * math.cos(math.radians(lat)))
             n = max(1, int(math.ceil(max(d, abs(talt - alt)) / max(route["speed"], 0.1))))
             for k in range(1, n + 1):
+                self._check_deadline()
+                if vehicle_id in self.link_loss and t+k>=self.link_loss[vehicle_id]:
+                    events.append({'t':t+k,'type':'COMMUNICATION_LOST','label':'SIMULATED_LINK_LOSS'})
+                    return dict(status='COMMUNICATION_LOST',failure='SIMULATED_LINK_LOSS',trace=trace,events=events,
+                                path_m=path,duration_s=t+k,final_armed=True)
                 if self.cancel is not None and self.cancel.is_set():
                     return {"status":"CANCELLED", "failure":"COOPERATIVE_CANCEL", "trace":trace,
                             "events":events, "path_m":path, "duration_s":trace[-1]['t'] if trace else t,
@@ -155,6 +195,7 @@ class DeterministicSimAdapter:
             path += d
             lat, lon, alt = tlat, tlon, talt
             events.append({"t": t, "type": "STEP", "label": f"{kind} {i + 1} reached"})
+        events.append({"t":t,"type":"MODEL_STATE","label":"STOPPED_DISARMED","armed":False,"stopped":True})
         return {"status": "COMPLETED", "trace": trace, "events": events, "path_m": round(path, 1),
                 "duration_s": t, "final_armed": False}
 
@@ -162,7 +203,7 @@ class DeterministicSimAdapter:
         s = self.sessions.get(vehicle_id)
         if s and vehicle_id not in self.leak:
             s["open"] = False
-        return {"vehicle_id": vehicle_id, "released": bool(s) and not s["open"]}
+        return {"vehicle_id": vehicle_id, "released": s is None or not s["open"]}
 
 
 # ------------------------------------------------------------------------------------------- coordinator
@@ -187,8 +228,21 @@ _USED_EXECUTIONS: set = set()
 
 
 def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: str, out_root: Path | None = None,
-                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None) -> dict:
+                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None) -> dict:
     mission_dir = Path(mission_dir)
+    if adapter.data_kind!='SIMULATED_ADAPTER':raise RunRefused('UNACCREDITED_BACKEND: coordinator admission is simulated-only')
+    if not re.fullmatch(r'EXE-[A-Za-z0-9_-]{1,100}',execution_id):raise RunRefused('EXECUTION_ID_FORMAT')
+    timeouts=dict(open_s=1.0,execute_s=5.0,close_s=1.0)|dict(timeouts or {})
+    fleet=copy.deepcopy(fleet)
+    if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=60 for v in timeouts.values()):raise RunRefused('INVALID_TIMEOUTS')
+    for vid,binding in fleet.items():
+        if vid not in _EXPECTED_FLEET or tuple(sorted(binding.items()))!=_EXPECTED_FLEET[vid]:raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED')
+    if out_root:
+        claims=Path(out_root)/'.execution-claims';claims.mkdir(parents=True,exist_ok=True)
+        try:
+            fd=os.open(claims/(execution_id+'.json'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,'w')as f:json.dump({'execution_id':execution_id,'state':'CLAIMED'},f)
+        except FileExistsError:raise RunRefused('EXECUTION_ID_ALREADY_USED')from None
     if cancel is not None and isinstance(adapter, DeterministicSimAdapter):
         adapter.cancel = cancel
     if execution_id in _USED_EXECUTIONS:
@@ -218,7 +272,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             except Exception as exc:
                 rec['experimental_analysis'] = dict(status='TOOL_ERROR', errors=[redact(str(exc))],
                                                     authorized_for_execution=False)
-        if cancel is not None and cancel.is_set():
+        if (cancel is not None and cancel.is_set())or vid in (cancel_vehicles or set()):
             rec['status'] = 'CANCELLED'
             run.decide('CANCELLED', vehicle_id=vid, status='CANCELLED')
             continue
@@ -238,29 +292,46 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             continue
         if vid.startswith("rover"):
             drones = [r for k, r in run.vehicles.items() if not k.startswith("rover")]
-            if not drones or any(r["status"] not in ("COMPLETED",) for r in drones):
+            if not drones or any(r["status"] != "COMPLETED" or not r.get("released",True) for r in drones):
                 rec["status"] = "BLOCKED_DEPENDENCY"
                 run.decide("ROVER_NOT_RELEASED", vehicle_id=vid,
                            drones={r["vehicle_id"]: r["status"] for r in drones})
                 continue
         problems = check_approval(approvals.get(vid), mission_id=run.mission_id, vehicle_id=vid,
-                                  plan_sha256=v["plan"]["sha256"], execution_id=execution_id)
+                                  plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest)
         if problems:
             rec["status"] = "REFUSED"
             run.decide("APPROVAL_REFUSED", vehicle_id=vid, problems=problems)
             continue
         wall_started = time.perf_counter()
         try:
+            if out_root:
+                claims=Path(out_root)/'.approval-claims';claims.mkdir(exist_ok=True)
+                aid=_sha(str(approvals[vid]['approval_id']).encode())
+                try:
+                    fd=os.open(claims/aid,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+                    with os.fdopen(fd,'w')as f:f.write(execution_id)
+                except FileExistsError:raise RunRefused('APPROVAL_ALREADY_CONSUMED')from None
+            phase_started=time.perf_counter()
+            if hasattr(adapter,'budget'):adapter.budget('open',vid,timeouts['open_s'])
             adapter.open(vid, bindings[vid], execution_id)
+            if time.perf_counter()-phase_started>timeouts['open_s']:raise TimeoutError('STATE_TIMEOUT_OPEN')
             run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=approvals[vid]["approval_id"])
             run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
+            phase_started=time.perf_counter()
+            if hasattr(adapter,'budget'):adapter.budget('execute',vid,timeouts['execute_s'])
             result = adapter.execute(vid, bindings[vid], plan_bytes, router)
+            if time.perf_counter()-phase_started>timeouts['execute_s']:raise TimeoutError('STATE_TIMEOUT_EXECUTE')
         except Exception as exc:
-            result = {"status": "FAILED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
-            run.decide("ADAPTER_ERROR", vehicle_id=vid, status="FAILED", error=result["failure"])
+            result = {"status": "TIMEOUT" if isinstance(exc,TimeoutError) else "FAILED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
+            run.decide("ADAPTER_ERROR", vehicle_id=vid, status=result["status"], error=result["failure"])
         finally:
             try:
+                phase_started=time.perf_counter()
+                # Always attempt release; a slow close is reported as unverified.
                 closed = adapter.close(vid)
+                if time.perf_counter()-phase_started>timeouts['close_s']or adapter.delays.get((vid,'close'),0)>=timeouts['close_s']:
+                    closed={'released':False}
             except Exception as exc:
                 closed = {"released": False}
                 run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
@@ -285,7 +356,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
     elif all(s == "COMPLETED" for s in statuses):
         real = all(r.get("data_kind") == "REAL_SITL" for r in run.vehicles.values())
         overall = "COMPLETED" if real else "COMPLETED_SIMULATED_ADAPTERS"
-    elif "FAILED" in statuses:
+    elif any(s in ("FAILED","TIMEOUT","COMMUNICATION_LOST")for s in statuses):
         overall = "FAILED"
     else:
         overall = "INCOMPLETE"
@@ -293,6 +364,10 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
     out = {"schema": SCHEMA, "execution_id": execution_id, "mission_id": run.mission_id, "global": overall,
            "data_kind": getattr(adapter, "data_kind", None), "vehicles": {}, "decisions": run.decisions,
            "run_id": execution_id, "dependencies": manifest.get("dependencies", []),
+           "timeouts_s":timeouts,"execution_backend":"DETERMINISTIC_ADAPTER_NO_SITL",
+           "replay_protection":"PERSISTENT_CLAIMS"if out_root else"PROCESS_ONLY",
+           "failure_vehicles":[vid for vid,v in run.vehicles.items()if v['status']not in ('COMPLETED','PENDING')or not v.get('released',True)],
+           "root_failure_vehicles":[vid for vid,v in run.vehicles.items()if v['status']not in ('COMPLETED','PENDING','BLOCKED_DEPENDENCY')or not v.get('released',True)],
            "commands_delivered": len(router.delivered), "commands_refused": router.refused}
     if out_root:
         d = Path(out_root) / f"{run.mission_id}__{execution_id}"

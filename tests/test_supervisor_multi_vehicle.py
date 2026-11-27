@@ -136,9 +136,8 @@ def test_real_sitl_label_without_observations_cannot_complete(mission):
     class FakeRealLabel(mv.DeterministicSimAdapter):
         data_kind = "REAL_SITL"     # A label is not evidence of LAND/RTL and DISARM.
     ex = mv.new_execution_id()
-    r = mv.run_mission(mission, FakeRealLabel(), approvals(mission, ex), execution_id=ex)
-    assert r["global"] == "INCOMPLETE"
-    assert r["vehicles"]["drone_01"]["result"]["completion"]["status"]=="NOT_CONFIRMED"
+    with pytest.raises(mv.RunRefused,match="UNACCREDITED_BACKEND"):
+        mv.run_mission(mission, FakeRealLabel(), approvals(mission, ex), execution_id=ex)
     ex = mv.new_execution_id()
     assert mv.run_mission(mission, mv.DeterministicSimAdapter(), approvals(mission, ex),
                           execution_id=ex)["global"] == "COMPLETED_SIMULATED_ADAPTERS"
