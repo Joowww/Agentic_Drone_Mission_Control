@@ -1,10 +1,10 @@
 # Demo: misión conjunta de 2 drones y 1 rover en ArduPilot SITL (guion para Toni y Juan)
 
 ≈ 25 min. Todo en simulación, en un contenedor sin red. Ningún paso toca hardware. Si algo falla en directo, se
-enseña la ejecución ya registrada (`EXE-0c16b23d00c1`) en el visor.
+enseña la ejecución ya registrada (`EXE-d068372b60b9`) en el visor.
 
 ```bash
-W=/home/joelm/TFG/Agentic_Drone_Mission_Control_multivehicle; PY=/home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python; OUT=$HOME/tfg-supervisor-runs/out
+W=/home/joelm/TFG/Agentic_Drone_Mission_Control_candidate; PY=/home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python; OUT=$HOME/tfg-supervisor-runs/out
 TEXT="Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
 ```
 
@@ -45,9 +45,11 @@ Abrir http://127.0.0.1:8765
     ```bash
     cd $W && bash tools/multivehicle_sitl/run_mission.sh $M joelm drone_01,drone_02,rover_01 --parallel-drones
     ```
-    Los dos drones despegan a la vez. El rover espera.
-12. **Liberación del rover.** Solo cuando ambos drones han aterrizado y desarmado (estados observados, no
-    supuestos). Resultado esperado: `"global": "COMPLETED"`.
+    Los dos drones despegan a la vez. El rover se admite mientras tanto en **solo lectura**
+    (`PREADMISSION_STARTED`: identidad, procedencia SITL, GPS y EKF; nada de ARM ni movimiento) y espera.
+12. **Liberación del rover.** Solo cuando ambos drones han aterrizado y desarmado y el contrato de finalización los
+    confirma (`CONFIRMED_OBSERVATIONS`, a partir del informe con hash que el coordinador relee). Resultado esperado:
+    `"global": "COMPLETED"`. Mostrar `run.json` → `speed_compliance: WITHIN_LIMIT` por vehículo.
 13. **Visor.** Recargar: la nueva fila `RUN SUP-… · EXE-…` con «SITL real». Rutas planificadas (discontinuas) y
     recorridas (posiciones del autopiloto), por vehículo: modo final, distancia, altitud y velocidad máximas,
     errores de llegada, hashes del `tlog`.
@@ -55,10 +57,14 @@ Abrir http://127.0.0.1:8765
     - `EXE-c1b508836e62`: dron congelado → `LINK_LOST`, rover bloqueado, el otro dron termina; al volver, su
       autopiloto hace RTL solo.
     - `EXE-f94c6caa37fc`: el supervisor deja de enviar heartbeat → failsafe GCS → RTL; el supervisor no lo anula.
-    - `EXE-0bf9c9952ed7`: el supervisor se cae → ambos drones vuelven y aterrizan solos.
-15. **Métricas de evaluación.** De `EXE-0c16b23d00c1`: errores de llegada 0,73–0,95 m (drones) y 0,55–0,60 m (rover),
-    aterrizaje a 0,03 / 0,06 m del punto del plan, velocidades máximas 3,44 / 2,83 / 0,49 m/s frente a 3,33 / 2,78 /
-    0,5, latencia de comandos 0–35 ms, RTF 1,000 frente a 0,24–0,41 de Gazebo.
+    - `EXE-b92190fd22b7`: el supervisor se cae → queda `run.partial.json`; `sitl_recover` lo reconstruye
+      (drones INTERRUPTED, rover NOT_STARTED); los drones vuelven y aterrizan solos (observador pasivo). Nunca
+      aparece como COMPLETED.
+15. **Métricas de evaluación.** De `EXE-d068372b60b9` (28/11, rama candidata): errores de llegada 0,66–0,99 m
+    (drones) y 0,58–0,60 m (rover), aterrizaje a 0,034 / 0,046 m del punto del plan, velocidades máximas
+    3,12 / 2,55 / 0,44 m/s frente a los límites absolutos 3,33 / 2,78 / 0,5 (`WITHIN_LIMIT`), finalización de los
+    drones `CONFIRMED_OBSERVATIONS` por el contrato de observaciones, rover listo al terminar el segundo dron
+    (pre-admisión de solo lectura), RTF 1,000 frente a 0,24–0,41 de Gazebo.
 
 ## Parada
 ```bash

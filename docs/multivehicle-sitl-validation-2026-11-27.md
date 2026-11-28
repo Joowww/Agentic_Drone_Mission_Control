@@ -1,5 +1,10 @@
 # Validación multivehículo en ArduPilot SITL (27/11/2026)
 
+> **Corrección (28/11):** `EXE-0c16b23d00c1` **no** respetó los límites absolutos de velocidad de los drones
+> (3,44 > 3,33 y 2,83 > 2,78 m/s); solo quedó dentro de la tolerancia de 1,2 × límite + 0,2 m/s. La ejecución que sí
+> los respeta, con la consigna al 90 % y el contrato de finalización de staging, es `EXE-d068372b60b9`; ver
+> `docs/staging-candidate-integration-2026-11-28.md`.
+
 Rama `feature/multivehicle-sitl-validation` (desde `cc6cd73a0`, worktree `Agentic_Drone_Mission_Control_multivehicle`).
 Nada fusionado ni publicado. Evidencias: `evaluation/multivehicle_sitl_runs/` (README, `ANNOTATIONS.json`, `SHA256SUMS`).
 
@@ -34,7 +39,7 @@ terrestres a 0,5 m/s, con dependencia aire → tierra (el rover solo se libera s
 | | drone_01 | drone_02 | rover_01 |
 |---|---|---|---|
 | Errores de llegada | 0,760 / 0,945 m (tol. 1 m) | 0,826 / 0,733 m | 0,546 / 0,562 / 0,596 m (tol. 0,6 m) |
-| Velocidad máx / límite del plan | 3,44 / 3,33 m/s (aprox. al aterrizaje) | 2,83 / 2,78 m/s | 0,49 / 0,50 m/s |
+| Velocidad máx / límite del plan | 3,44 / 3,33 m/s (aprox. al aterrizaje) — **supera el límite** | 2,83 / 2,78 m/s — **supera el límite** | 0,49 / 0,50 m/s |
 | Aterrizaje respecto al punto del plan | 0,03 m | 0,06 m | — (HOLD + DISARM) |
 | Altitud máx | 5,06 m | 5,05 m | — |
 | Final | desarmado, LAND | desarmado, LAND | parado, HOLD, desarmado |
