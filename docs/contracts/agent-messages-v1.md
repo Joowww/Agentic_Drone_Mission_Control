@@ -15,13 +15,19 @@ existente sigue siendo el único coordinador global; no se añade otro controlad
 | in_reply_to | Mensaje anterior de la misma tarea/vehículo, o null |
 | plan_sha256 | Hash de bytes QGC cuando ya se ha generado el archivo; null antes. No sustituir por un hash de propuesta |
 | timestamp | UTC de emisión del mensaje, no un evento de vuelo inferido |
-| decision_kind | DETERMINISTIC_RULES en este incremento |
+| decision_kind | DETERMINISTIC_RULES; la inferencia opcional distingue MODEL_OUTPUT, SYNTHETIC_MODEL_FIXTURE y MODEL_INFERENCE_ERROR |
 | payload | Datos de tarea, propuesta, hallazgos, decisión o resultado registrado |
 | execution_authorized, commands_sent | Siempre false y 0 |
 
 Tipos: TASK_DELEGATED, PLAN_PROPOSAL, VALIDATION_RESPONSE,
 CLARIFICATION_REQUEST, REPLAN_PROPOSAL, REVISION_REQUEST, ERROR_REPORT,
 INDIVIDUAL_STATE, EXECUTION_RESULT, TASK_CLOSED y SUPERVISOR_DECISION.
+
+La extensión generativa opt-in añade MODEL_PROPOSAL y MODEL_PROPOSAL_REJECTED.
+Los mensajes enlazan `call_id` con `mission/inference/calls.jsonl`; su validación
+de formato no implica aceptación de la misión ni autoridad operacional. Los
+lectores estrictos anteriores deben actualizar su catálogo para estas
+conversaciones; los mensajes históricos conservan su esquema y bytes.
 
 La delegación aérea incluye sector, perfil individual, batería declarada y límites,
 y fingerprints de los modelos de contexto, sitio y flota realmente usados. La

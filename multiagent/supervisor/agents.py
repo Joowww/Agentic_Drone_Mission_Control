@@ -38,8 +38,9 @@ def _objectives(points: list[str]) -> list[AerialObjective]:
 
 
 class DroneAgent(SpecialistMemory):
-    def __init__(self, vehicle_id: str):
+    def __init__(self, vehicle_id: str, *, inference=None):
         super().__init__(vehicle_id, 'DroneAgent')
+        self.inference = inference
 
     def handle_task(self, task, *, exchange, **inputs):
         """Evaluate this vehicle, retain its task, and independently recommend a conservative alternative."""
@@ -53,10 +54,21 @@ class DroneAgent(SpecialistMemory):
             raise ValueError('DELEGATED_AERIAL_CONSTRAINT_BINDING')
         if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
         exchange.check_budget()
+        sector = copy.deepcopy(task['payload']['sector'])
+        model_suggestion = None
+        if self.inference and self.inference.enabled:
+            model_suggestion = self.inference.propose(self.name, task['task_id'], dict(points=sector['points'],
+                phase='AERIAL_TASK_INTERPRETATION', constraints=payload['profile'],
+                point_coordinates={p:[inputs['site'].point(p).x_m,inputs['site'].point(p).y_m] for p in sector['points']}),
+                vehicle_id=self.vehicle_id, revision=task['revision'], exchange=exchange, reply_to=task['message_id'])
+            if model_suggestion.action in {'CLARIFY', 'REJECT', 'REASSIGN'}:
+                raise ValueError('MODEL_AERIAL_PROPOSAL_REQUIRES_NEW_ASSIGNMENT_OR_CLARIFICATION')
+            if model_suggestion.action == 'REORDER':
+                sector['points'] = model_suggestion.point_sequence
         with exchange.tracer.span(self.name, 'tool', 'specialist:aerial_feasibility',
                 inputs={'vehicle_id': self.vehicle_id, 'task_id': task['task_id'],
                         'input_sha256': digest(task['payload'])}) as span:
-            result = self.propose(task['payload']['sector'], **inputs)
+            result = self.propose(sector, **inputs)
             exchange.tracer.output(span, result)
         exchange.check_budget()
         self.proposed(task, result)
@@ -106,8 +118,9 @@ class DroneAgent(SpecialistMemory):
 
 
 class RoverAgent(SpecialistMemory):
-    def __init__(self, vehicle_id: str):
+    def __init__(self, vehicle_id: str, *, inference=None):
         super().__init__(vehicle_id, 'RoverAgent')
+        self.inference = inference
 
     def check_dependencies(self, required, observed):
         """A plan is allowed to depend on a future event; execution remains blocked until it is evidenced."""
@@ -123,6 +136,14 @@ class RoverAgent(SpecialistMemory):
             raise ValueError('DELEGATED_GROUND_CONSTRAINT_BINDING')
         if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
         exchange.check_budget()
+        if self.inference and self.inference.enabled:
+            interpretation = self.inference.propose(self.name, task['task_id'], dict(points=payload['points'],
+                phase='GROUND_TASK_INTERPRETATION', limits=payload['limits'], dependencies=payload.get('dependencies', []),
+                instruction='KEEP the delegated order for the first validation. A separate revision is required to apply an alternative.'),
+                vehicle_id=self.vehicle_id, revision=task['revision'], exchange=exchange, reply_to=task['message_id'])
+            if interpretation.action not in {'KEEP', 'REORDER'}:
+                raise ValueError('MODEL_GROUND_TASK_REQUIRES_CLARIFICATION')
+            # Alternatives at intake are proposals only; the first validation preserves the delegated task.
         dependency=self.check_dependencies(payload.get('dependencies', []), payload.get('observed', {}))
         self.tasks[task['task_id']]['dependency']=dependency
         exchange.reply(task,self,'INDIVIDUAL_STATE',dependency)
@@ -135,6 +156,25 @@ class RoverAgent(SpecialistMemory):
         proposal=exchange.reply(task,self,'PLAN_PROPOSAL',route)
         geometric={f['kind'] for f in route['findings']} & {'ROUTE_NOT_FEASIBLE','LEG_TOO_LONG','ROUTE_TOO_LONG','BATTERY_INSUFFICIENT'}
         if route['status']=='INFEASIBLE' and geometric and payload['ordering']=='AS_GIVEN' and not payload['fixed_order']:
+            if self.inference and self.inference.enabled:
+                if not self.inference.config.generative_replanning:
+                    return route, proposal
+                suggestion = self.inference.propose(self.name, task['task_id'], dict(points=payload['points'],
+                    phase='GROUND_REPLAN_AFTER_VALIDATION_FAILURE', failed_constraints=route['findings'],
+                    limits=payload['limits'], start=[inputs['site'].point(route['start_point']).x_m,inputs['site'].point(route['start_point']).y_m],
+                    point_coordinates={p:[inputs['site'].point(p).x_m,inputs['site'].point(p).y_m] for p in payload['points']}),
+                    vehicle_id=self.vehicle_id, revision=task['revision'], exchange=exchange, reply_to=task['message_id'])
+                if suggestion.action != 'REORDER':
+                    exchange.reply(task,self,'CLARIFICATION_REQUEST',dict(reason='MODEL_DID_NOT_PROPOSE_GROUND_ALTERNATIVE'))
+                    return route,proposal
+                alternative = self.propose(suggestion.point_sequence, ordering='AS_GIVEN', **inputs)
+                exchange.reply(task,self,'REPLAN_PROPOSAL',dict(action='REORDER_GROUND_ROUTE',ordering='AS_GIVEN',
+                    model_points=suggestion.point_sequence, candidate=alternative,candidate_sha256=digest(alternative),
+                    model_call_id=self.inference.records[-1]['call_id'],
+                    limits_changed=False,objectives_removed=False,original_findings=route['findings'],
+                    proposal_source='MODEL_OUTPUT_REVALIDATED' if self.inference.records[-1].get('data_kind')=='MODEL_OUTPUT' else 'SYNTHETIC_MODEL_FIXTURE_REVALIDATED'))
+                self.responses[task['message_id']] = copy.deepcopy((route,proposal))
+                return route,proposal
             # The specialist evaluates its alternative, rather than leaving the choice to a central script.
             with exchange.tracer.span(self.name,'tool','specialist:alternative_ground_order',
                     inputs={'vehicle_id':self.vehicle_id,'task_id':task['task_id']}) as span:

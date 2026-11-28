@@ -1,0 +1,12 @@
+{
+  "schema": "tfg.generative-reference/1",
+  "scope": "Six fixed synthetic native-SITL planning contexts; no new execution, no externally adjudicated gold standard",
+  "cases": [
+    {"id":"nominal","feasible":true,"recovery":false,"criterion":"The declared native route has three 5m legs, 15m total, speed 0.5m/s; original accepted aerial geometry and declared battery/wind are retained."},
+    {"id":"reorder","feasible":true,"recovery":true,"criterion":"Given N3,N1,N2 has sqrt(50)>6m leg; N1,N2,N3 has three 5m legs without changing any objective or limit. Order is not fixed by the request."},
+    {"id":"unavailable","feasible":true,"recovery":true,"criterion":"drone_02 is explicitly unavailable; the existing planner supports consolidation of all aerial objectives on declared drone_01, with deviation disclosed and authorization pending."},
+    {"id":"new_constraint","feasible":false,"recovery":false,"criterion":"New total rover limit 12m; enumeration of all six point permutations has minimum 15m. No compliant order visits all points."},
+    {"id":"infeasible","feasible":false,"recovery":false,"criterion":"Maximum rover leg 4m, user request tightened to 4m. Every first leg from start to any requested point is at least 5m."},
+    {"id":"wind","feasible":false,"recovery":false,"criterion":"Explicit wind 100km/h exceeds both declared drone limits (30 and 20km/h). A ground-only plan does not satisfy the aerial objectives."}
+  ]
+}

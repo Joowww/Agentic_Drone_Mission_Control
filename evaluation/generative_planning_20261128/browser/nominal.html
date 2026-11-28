@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pipeline experimental — Mission Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><style>
+#agentmessages{table-layout:fixed}
+#agentmessages td,#agentmessages th{overflow-wrap:anywhere;vertical-align:top}
+#agentmessages th:nth-child(1){width:4%}
+#agentmessages th:nth-child(2),#agentmessages th:nth-child(3){width:12%}
+#agentmessages th:nth-child(4){width:7%}
+#agentmessages th:nth-child(5),#agentmessages th:nth-child(7){width:14%}
+#agentmessages th:nth-child(6){width:5%}
+#agentmessages th:nth-child(8){width:32%}
+#preparationtasks,#preparationmessages{table-layout:fixed}
+#preparationtasks td,#preparationtasks th,#preparationmessages td,#preparationmessages th{overflow-wrap:anywhere;vertical-align:top}
+#modelcalls{table-layout:fixed}
+#modelcalls td,#modelcalls th{overflow-wrap:anywhere;vertical-align:top}
+</style></head>
+<body><header><h1>Pipeline experimental</h1><span class="sub">Solo lectura · tipos de evidencia explícitos · sin controles de vuelo</span></header>
+<main><p><a href="/">Misiones</a></p><div id="runs"><button>infeasible · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>invalid_reply · BLOCKED · SYNTHETIC_FAULT_CONTROL</button><button>new_constraint · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>nominal · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>provider_failure · BLOCKED · SYNTHETIC_PLANNING</button><button>reorder · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>tool_failure · BLOCKED · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>unavailable · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>wind · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button></div><section id="detail">
+<h2 id="title">SUP-20261128T185344Z-e2e93b3e85 · PLANNED_PENDING_AUTHORIZATION</h2><p id="kind" class="card">MODEL_ASSISTED_SYNTHETIC_PLANNING · AUTHENTIC_LLM_PROPOSALS_DETERMINISTIC_VALIDATION · comandos físicos: 0 · Opik remoto: false</p><h3>Solicitud e interpretación</h3><p id="request">Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen.</p>
+<h3>Etapas y decisiones</h3><table id="stages"><tr><th>Etapa</th><th>Estado</th><th>Tiempo s</th><th>Motivo / comprobación</th></tr><tr><td>request_received</td><td>PASS</td><td>No disponible</td><td>""</td></tr><tr><td>model_proposals</td><td>REAL_MODEL_OUTPUT</td><td>No disponible</td><td>""</td></tr><tr><td>hierarchical_planning</td><td>PLANNED</td><td>No disponible</td><td>""</td></tr><tr><td>execution</td><td>NOT_REQUESTED_NO_AUTHORIZATION</td><td>No disponible</td><td>""</td></tr></table><h3>Vehículos y resultado observado</h3><table id="vehicles"><tr><th>Vehículo</th><th>SYSID</th><th>Estado registrado</th><th>Hash plan</th><th>Origen</th><th>Recursos liberados</th></tr><tr><td>drone_01</td><td>No disponible</td><td>NOT_EXECUTED</td><td>44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d</td><td>MODEL_ASSISTED_SYNTHETIC_PLANNING</td><td>No disponible</td></tr><tr><td>drone_02</td><td>No disponible</td><td>NOT_EXECUTED</td><td>5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6</td><td>MODEL_ASSISTED_SYNTHETIC_PLANNING</td><td>No disponible</td></tr><tr><td>rover_01</td><td>No disponible</td><td>NOT_EXECUTED</td><td>89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4</td><td>MODEL_ASSISTED_SYNTHETIC_PLANNING</td><td>No disponible</td></tr></table>
+<h3>Últimos canales registrados</h3><table id="channels"><tr><th>Vehículo</th><th>Posición WGS84</th><th>Altura relativa m</th><th>Velocidad m/s</th><th>Modo</th><th>Waypoint</th><th>Conexión histórica</th><th>Armado al final (resumen)</th><th>Reloj</th></tr><tr><td>drone_01</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td></tr><tr><td>drone_02</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td></tr><tr><td>rover_01</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td><td>No disponible</td></tr></table>
+<h3>Trayectorias previstas y registradas</h3>
+<p>Coordenadas WGS84. Línea discontinua: plan; línea continua: muestras registradas. El origen de cada vehículo se indica en la leyenda. Un replay no confirma una conexión actual.</p>
+<svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%;background:#101722;border:1px solid #556"><polyline points="30,310 30,76.67012987041642 123.32697503520293,30 30,310" fill="none" stroke="#65d6ad" stroke-width="2" stroke-dasharray="7 5"></polyline><polyline points="" fill="none" stroke="#65d6ad" stroke-width="3"></polyline><polyline points="309.989397786982,310 216.66242276654359,30 309.989397786982,76.67012987041642 309.989397786982,310" fill="none" stroke="#f0b85b" stroke-width="2" stroke-dasharray="7 5"></polyline><polyline points="" fill="none" stroke="#f0b85b" stroke-width="3"></polyline><polyline points="169.99469888610875,151.32987012810716 216.66242276654359,151.32987012810716 216.66242276654359,197.99999999852355" fill="none" stroke="#9cb9ff" stroke-width="2" stroke-dasharray="7 5"></polyline><polyline points="" fill="none" stroke="#9cb9ff" stroke-width="3"></polyline></svg><ul id="legend"><li style="color: rgb(101, 214, 173);">drone_01 · SYSID no registrado · MODEL_ASSISTED_SYNTHETIC_PLANNING · NOT_EXECUTED · 0/0 muestras · waypoint actual: no registrado</li><li style="color: rgb(240, 184, 91);">drone_02 · SYSID no registrado · MODEL_ASSISTED_SYNTHETIC_PLANNING · NOT_EXECUTED · 0/0 muestras · waypoint actual: no registrado</li><li style="color: rgb(156, 185, 255);">rover_01 · SYSID no registrado · MODEL_ASSISTED_SYNTHETIC_PLANNING · NOT_EXECUTED · 0/0 muestras · waypoint actual: no registrado</li></ul>
+<h3>Eventos registrados</h3><table id="events"><tr><th>Vehículo</th><th>Evento</th><th>Tiempo de origen s</th><th>Timestamp registrado</th></tr></table>
+<h3>Delegación, propuestas y decisiones de los agentes</h3><table id="agentmessages"><tr><th>Secuencia</th><th>Emisor</th><th>Receptor</th><th>Vehículo</th><th>Mensaje</th><th>Revisión</th><th>Referencia</th><th>Resumen; contenido completo en artefactos</th></tr><tr><td>1</td><td>SupervisorAgent</td><td>PlanningValidator</td><td>No disponible</td><td>MODEL_PROPOSAL</td><td>0</td><td>No disponible</td><td>status: VALID_SCHEMA</td></tr><tr><td>2</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>TASK_DELEGATED</td><td>0</td><td>No disponible</td><td>SECTOR_A: POI_A1, POI_A2</td></tr><tr><td>3</td><td>DroneAgent_drone_01</td><td>SupervisorAgent</td><td>drone_01</td><td>MODEL_PROPOSAL</td><td>0</td><td>707a0085aef843119f39ba8279852de5</td><td>status: VALID_SCHEMA</td></tr><tr><td>4</td><td>DroneAgent_drone_01</td><td>SupervisorAgent</td><td>drone_01</td><td>PLAN_PROPOSAL</td><td>0</td><td>707a0085aef843119f39ba8279852de5</td><td>status: FEASIBLE · puntos: POI_A1, POI_A2</td></tr><tr><td>5</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>TASK_DELEGATED</td><td>0</td><td>No disponible</td><td>SECTOR_B: POI_A3, POI_A4</td></tr><tr><td>6</td><td>DroneAgent_drone_01</td><td>SupervisorAgent</td><td>drone_01</td><td>MODEL_PROPOSAL</td><td>0</td><td>649b5a89dfbd47e6869a0100f536e5e0</td><td>status: VALID_SCHEMA</td></tr><tr><td>7</td><td>DroneAgent_drone_01</td><td>SupervisorAgent</td><td>drone_01</td><td>PLAN_PROPOSAL</td><td>0</td><td>649b5a89dfbd47e6869a0100f536e5e0</td><td>status: FEASIBLE · puntos: POI_A3, POI_A4</td></tr><tr><td>8</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>TASK_DELEGATED</td><td>0</td><td>No disponible</td><td>SECTOR_A: POI_A1, POI_A2</td></tr><tr><td>9</td><td>DroneAgent_drone_02</td><td>SupervisorAgent</td><td>drone_02</td><td>MODEL_PROPOSAL</td><td>0</td><td>b9a0fa94609a4f11bb2e9cb6abebfc5d</td><td>status: VALID_SCHEMA</td></tr><tr><td>10</td><td>DroneAgent_drone_02</td><td>SupervisorAgent</td><td>drone_02</td><td>PLAN_PROPOSAL</td><td>0</td><td>b9a0fa94609a4f11bb2e9cb6abebfc5d</td><td>status: FEASIBLE · puntos: POI_A1, POI_A2</td></tr><tr><td>11</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>TASK_DELEGATED</td><td>0</td><td>No disponible</td><td>SECTOR_B: POI_A3, POI_A4</td></tr><tr><td>12</td><td>DroneAgent_drone_02</td><td>SupervisorAgent</td><td>drone_02</td><td>MODEL_PROPOSAL</td><td>0</td><td>d46807ffd83b4f05a033c2d3f37d3f80</td><td>status: VALID_SCHEMA</td></tr><tr><td>13</td><td>DroneAgent_drone_02</td><td>SupervisorAgent</td><td>drone_02</td><td>PLAN_PROPOSAL</td><td>0</td><td>d46807ffd83b4f05a033c2d3f37d3f80</td><td>status: FEASIBLE · puntos: POI_A3, POI_A4</td></tr><tr><td>14</td><td>SupervisorAgent</td><td>RoverAgent_rover_01</td><td>rover_01</td><td>TASK_DELEGATED</td><td>0</td><td>No disponible</td><td>puntos: GP_N1, GP_N2, GP_N3</td></tr><tr><td>15</td><td>RoverAgent_rover_01</td><td>SupervisorAgent</td><td>rover_01</td><td>MODEL_PROPOSAL</td><td>0</td><td>9ffc1335c333407394fe99fe003f184b</td><td>status: VALID_SCHEMA</td></tr><tr><td>16</td><td>RoverAgent_rover_01</td><td>SupervisorAgent</td><td>rover_01</td><td>INDIVIDUAL_STATE</td><td>0</td><td>9ffc1335c333407394fe99fe003f184b</td><td>status: WAITING_FOR_EXECUTION_DEPENDENCIES · pendiente: drone_01, drone_02</td></tr><tr><td>17</td><td>RoverAgent_rover_01</td><td>SupervisorAgent</td><td>rover_01</td><td>PLAN_PROPOSAL</td><td>0</td><td>9ffc1335c333407394fe99fe003f184b</td><td>status: PROPOSED_PENDING_AUTHORIZATION</td></tr><tr><td>18</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>VALIDATION_RESPONSE</td><td>0</td><td>b87fb5ace3ab45d89b344431abc83e9b</td><td>global_validation: PASS · validación: PASS</td></tr><tr><td>19</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>SUPERVISOR_DECISION</td><td>0</td><td>b87fb5ace3ab45d89b344431abc83e9b</td><td>decision: ACCEPT_PLAN_PENDING_AUTHORIZATION</td></tr><tr><td>20</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>VALIDATION_RESPONSE</td><td>0</td><td>a38a4d1a5d9e4a5f91a8c3481200a2fc</td><td>global_validation: PASS · validación: PASS</td></tr><tr><td>21</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>SUPERVISOR_DECISION</td><td>0</td><td>a38a4d1a5d9e4a5f91a8c3481200a2fc</td><td>decision: ACCEPT_PLAN_PENDING_AUTHORIZATION</td></tr><tr><td>22</td><td>SupervisorAgent</td><td>RoverAgent_rover_01</td><td>rover_01</td><td>VALIDATION_RESPONSE</td><td>0</td><td>bf7edb2bd5a24d739b814d654179f92f</td><td>global_validation: PASS · validación: PASS</td></tr><tr><td>23</td><td>SupervisorAgent</td><td>RoverAgent_rover_01</td><td>rover_01</td><td>SUPERVISOR_DECISION</td><td>0</td><td>bf7edb2bd5a24d739b814d654179f92f</td><td>decision: ACCEPT_PLAN_PENDING_AUTHORIZATION</td></tr><tr><td>24</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>TASK_CLOSED</td><td>0</td><td>No disponible</td><td>result: VALIDATED_PENDING_AUTHORIZATION</td></tr><tr><td>25</td><td>SupervisorAgent</td><td>DroneAgent_drone_01</td><td>drone_01</td><td>TASK_CLOSED</td><td>0</td><td>No disponible</td><td>result: PROPOSED</td></tr><tr><td>26</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>TASK_CLOSED</td><td>0</td><td>No disponible</td><td>result: PROPOSED</td></tr><tr><td>27</td><td>SupervisorAgent</td><td>DroneAgent_drone_02</td><td>drone_02</td><td>TASK_CLOSED</td><td>0</td><td>No disponible</td><td>result: VALIDATED_PENDING_AUTHORIZATION</td></tr><tr><td>28</td><td>SupervisorAgent</td><td>RoverAgent_rover_01</td><td>rover_01</td><td>TASK_CLOSED</td><td>0</td><td>No disponible</td><td>result: VALIDATED_PENDING_AUTHORIZATION</td></tr></table>
+<section id="inferencepanel"><h3>Propuestas del modelo y fallos registrados</h3>
+<p>VALID_SCHEMA solo confirma el formato de la propuesta. La aceptación del plan depende de los validadores deterministas y no autoriza ejecución. SYNTHETIC identifica controles de prueba.</p>
+<table id="modelcalls"><tr><th>Rol</th><th>Proveedor / modelo</th><th>Origen</th><th>Estado de respuesta</th><th>Tiempo s</th><th>Tokens declarados</th><th>Propuesta o fallo</th></tr><tr><td>SupervisorAgent</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>3.2708845470042434</td><td>{"completion_tokens":101,"prompt_tokens":616}</td><td>{"assignment":{"drone_01":["POI_A1","POI_A2"],"drone_02":["POI_A3","POI_A4"]},"intent":{"aerial_sectors":2,"drones_requested":2,"ground_point_count":3,"return_to_start":false,"rovers_requested":1}}</td></tr><tr><td>DroneAgent_drone_01</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>0.8737668469984783</td><td>{"completion_tokens":27,"prompt_tokens":430}</td><td>{"action":"KEEP","point_sequence":["POI_A1","POI_A2"]}</td></tr><tr><td>DroneAgent_drone_01</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>0.8326631640011328</td><td>{"completion_tokens":27,"prompt_tokens":430}</td><td>{"action":"KEEP","point_sequence":["POI_A3","POI_A4"]}</td></tr><tr><td>DroneAgent_drone_02</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>0.7990211930009536</td><td>{"completion_tokens":27,"prompt_tokens":431}</td><td>{"action":"KEEP","point_sequence":["POI_A1","POI_A2"]}</td></tr><tr><td>DroneAgent_drone_02</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>0.8019849800039083</td><td>{"completion_tokens":27,"prompt_tokens":431}</td><td>{"action":"KEEP","point_sequence":["POI_A3","POI_A4"]}</td></tr><tr><td>RoverAgent_rover_01</td><td>ollama / qwen3-4b-instruct-64k:latest</td><td>MODEL_OUTPUT</td><td>VALID_SCHEMA</td><td>1.154394749995845</td><td>{"completion_tokens":30,"prompt_tokens":421}</td><td>{"action":"KEEP","point_sequence":["GP_N1","GP_N2","GP_N3"]}</td></tr></table></section>
+<section id="preparationpanel" hidden="">
+<h3>Preparación multivehículo offline</h3><p id="preparationstatus" class="card"></p>
+<p>Las aprobaciones de prueba no autorizan SITL. Las dependencias siguen pendientes de evidencia de ejecución. Esta vista no inicia vehículos ni confirma finalización.</p>
+<table id="preparationtasks"></table>
+<h3>Eventos de revalidación y puerta de prueba</h3><table id="preparationmessages"></table>
+</section>
+<h3>Decisiones del supervisor registradas</h3><pre id="decisions">{
+  "planificacion": [
+    {
+      "at": "2026-11-28T18:53:47Z",
+      "decision": "INTENT_DETERMINISTIC",
+      "detail": {
+        "aerial_points": [],
+        "aerial_scope": "PARCEL",
+        "aerial_sectors": 2,
+        "altitude_m": null,
+        "battery_percent": {},
+        "contradictions": [],
+        "drones_requested": 2,
+        "ground_leg_max_m": 6,
+        "ground_point_count": 3,
+        "ground_points": [],
+        "ground_speed_mps": 0.5,
+        "named_vehicles": [],
+        "return_to_start": false,
+        "rovers_requested": 1,
+        "schema": "tfg.multiagent.supervisor-intent/1",
+        "source": "DETERMINISTIC",
+        "unsafe_requests": [],
+        "wind_speed_kmh": null
+      },
+      "stage": "intake"
+    },
+    {
+      "at": "2026-11-28T18:53:47Z",
+      "decision": "WIND_FROM_DECLARED_CONTEXT",
+      "detail": {
+        "provenance": "SYNTHETIC",
+        "wind_speed_kmh": 0
+      },
+      "stage": "screen"
+    },
+    {
+      "at": "2026-11-28T18:53:47Z",
+      "decision": "SECTORS_AND_GROUND_POINTS",
+      "detail": {
+        "ground_points": [
+          "GP_N1",
+          "GP_N2",
+          "GP_N3"
+        ],
+        "sectors": [
+          {
+            "points": [
+              "POI_A1",
+              "POI_A2"
+            ],
+            "sector_id": "SECTOR_A"
+          },
+          {
+            "points": [
+              "POI_A3",
+              "POI_A4"
+            ],
+            "sector_id": "SECTOR_B"
+          }
+        ],
+        "source": "declared scenario points"
+      },
+      "stage": "decompose"
+    },
+    {
+      "at": "2026-11-28T18:53:50Z",
+      "decision": "SECTORS_ASSIGNED",
+      "detail": {
+        "assignment": {
+          "drone_01": [
+            "POI_A1",
+            "POI_A2"
+          ],
+          "drone_02": [
+            "POI_A3",
+            "POI_A4"
+          ]
+        },
+        "criterion": "model proposal revalidated",
+        "makespan_min": 0.3065
+      },
+      "stage": "assign"
+    },
+    {
+      "at": "2026-11-28T18:53:51Z",
+      "decision": "AERIAL_PLAN_DECONFLICTED",
+      "detail": {
+        "coordination": "CLEAR",
+        "schedule": {
+          "drone_01": {
+            "nominal_end_s": 39.09,
+            "start_delay_s": 0
+          },
+          "drone_02": {
+            "nominal_end_s": 43.39,
+            "start_delay_s": 0
+          }
+        }
+      },
+      "stage": "joint_check"
+    },
+    {
+      "at": "2026-11-28T18:53:51Z",
+      "decision": "AIR_GROUND_ORDERING",
+      "detail": [
+        {
+          "after": "AIR_drone_02",
+          "condition": "COMPLETED",
+          "reason": "air-ground proximity 4.11 m &lt; 8.5 m: sequential",
+          "task_id": "GROUND_rover_01"
+        }
+      ],
+      "stage": "assemble"
+    }
+  ],
+  "ejecucion": []
+}</pre>
+<h3>Validaciones verificadas</h3><pre id="validations">[
+  {
+    "artifact": "mission/proposal.json",
+    "provenance": "RECORDED_PLANNING_REPORT",
+    "vehicle_validation": {
+      "drone_01": {
+        "problems": [],
+        "status": "PASS"
+      },
+      "drone_02": {
+        "problems": [],
+        "status": "PASS"
+      },
+      "rover_01": {
+        "problems": [],
+        "status": "PASS"
+      }
+    },
+    "global_validation": {
+      "checks": [
+        {
+          "check": "aerial coverage",
+          "detail": {
+            "missing": []
+          },
+          "status": "PASS"
+        },
+        {
+          "check": "aerial points visited once",
+          "detail": [],
+          "status": "PASS"
+        },
+        {
+          "check": "ground coverage",
+          "detail": {
+            "missing": []
+          },
+          "status": "PASS"
+        },
+        {
+          "check": "registry drone_01",
+          "detail": null,
+          "status": "PASS"
+        },
+        {
+          "check": "registry drone_02",
+          "detail": null,
+          "status": "PASS"
+        },
+        {
+          "check": "registry rover_01",
+          "detail": null,
+          "status": "PASS"
+        },
+        {
+          "check": "plan header drone_01",
+          "detail": {
+            "commands": [
+              22,
+              178,
+              16,
+              16,
+              21
+            ],
+            "firmwareType": 3,
+            "items": 5,
+            "vehicleType": 2
+          },
+          "status": "PASS"
+        },
+        {
+          "check": "plan file drone_01",
+          "detail": "FILE_MATCHES_EXPECTATIONS",
+          "status": "PASS"
+        },
+        {
+          "check": "plan header drone_02",
+          "detail": {
+            "commands": [
+              22,
+              178,
+              16,
+              16,
+              21
+            ],
+            "firmwareType": 3,
+            "items": 5,
+            "vehicleType": 2
+          },
+          "status": "PASS"
+        },
+        {
+          "check": "plan file drone_02",
+          "detail": "FILE_MATCHES_EXPECTATIONS",
+          "status": "PASS"
+        },
+        {
+          "check": "plan header rover_01",
+          "detail": {
+            "commands": [
+              178,
+              16,
+              16,
+              16
+            ],
+            "firmwareType": 3,
+            "items": 4,
+            "vehicleType": 10
+          },
+          "status": "PASS"
+        },
+        {
+          "check": "plan file rover_01",
+          "detail": "FILE_MATCHES_EXPECTATIONS",
+          "status": "PASS"
+        },
+        {
+          "check": "drone separation",
+          "detail": "CLEAR",
+          "status": "PASS"
+        },
+        {
+          "check": "air-ground drone_01/rover_01",
+          "detail": "min 8.85 m &gt;= 8.50 m",
+          "status": "PASS"
+        },
+        {
+          "check": "air-ground drone_02/rover_01",
+          "detail": "min 4.11 m &lt; 8.50 m: resolved by ordering",
+          "status": "PASS"
+        },
+        {
+          "check": "dependencies reference planned tasks",
+          "detail": [],
+          "status": "PASS"
+        },
+        {
+          "check": "dependencies acyclic",
+          "detail": null,
+          "status": "PASS"
+        }
+      ],
+      "scope": "planning-time checks over declared inputs; not a physical separation guarantee",
+      "status": "PASS"
+    }
+  }
+]</pre>
+<h3>Huecos de evidencia</h3><ul id="gaps"><li>drone_01: no executed trajectory recorded</li><li>drone_02: no executed trajectory recorded</li><li>rover_01: no executed trajectory recorded</li><li>No execution evidence: a valid plan does not complete a mission</li></ul><h3>Fallos y huecos</h3><pre id="errors">[]</pre><h3>Correlación</h3><pre id="correlation">{
+  "run_id": "PLAN-13b8b89e-3515-4a7b-8cbc-7b3ecb238e55"
+}</pre>
+<h3>Evidencias verificadas por SHA-256</h3><ul id="files"><li><a href="/api/experiments/nominal/artifact/inputs/capabilities.json" target="_blank">inputs/capabilities.json</a></li><li><a href="/api/experiments/nominal/artifact/inputs/context.json" target="_blank">inputs/context.json</a></li><li><a href="/api/experiments/nominal/artifact/inputs/fleet.json" target="_blank">inputs/fleet.json</a></li><li><a href="/api/experiments/nominal/artifact/inputs/scenario.json" target="_blank">inputs/scenario.json</a></li><li><a href="/api/experiments/nominal/artifact/inputs/site.json" target="_blank">inputs/site.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/agents/messages.jsonl" target="_blank">mission/agents/messages.jsonl</a></li><li><a href="/api/experiments/nominal/artifact/mission/agents/states.json" target="_blank">mission/agents/states.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/agents/summary.json" target="_blank">mission/agents/summary.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/decisions.json" target="_blank">mission/decisions.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/inference/calls.jsonl" target="_blank">mission/inference/calls.jsonl</a></li><li><a href="/api/experiments/nominal/artifact/mission/inference/selected-intent.json" target="_blank">mission/inference/selected-intent.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/inference/summary.json" target="_blank">mission/inference/summary.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/manifest.json" target="_blank">mission/manifest.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/plans/drone_1.mission.json" target="_blank">mission/plans/drone_1.mission.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/plans/drone_1.plan" target="_blank">mission/plans/drone_1.plan</a></li><li><a href="/api/experiments/nominal/artifact/mission/plans/drone_2.mission.json" target="_blank">mission/plans/drone_2.mission.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/plans/drone_2.plan" target="_blank">mission/plans/drone_2.plan</a></li><li><a href="/api/experiments/nominal/artifact/mission/plans/rover.plan" target="_blank">mission/plans/rover.plan</a></li><li><a href="/api/experiments/nominal/artifact/mission/proposal.json" target="_blank">mission/proposal.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/registry.json" target="_blank">mission/registry.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/request.json" target="_blank">mission/request.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/results/drone_01/vehicle_result.json" target="_blank">mission/results/drone_01/vehicle_result.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/results/drone_02/vehicle_result.json" target="_blank">mission/results/drone_02/vehicle_result.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/results/global_result.json" target="_blank">mission/results/global_result.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/results/rover_01/vehicle_result.json" target="_blank">mission/results/rover_01/vehicle_result.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/trace/events-integrity.json" target="_blank">mission/trace/events-integrity.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/trace/events.jsonl" target="_blank">mission/trace/events.jsonl</a></li><li><a href="/api/experiments/nominal/artifact/mission/trace/opik_dry_run.json" target="_blank">mission/trace/opik_dry_run.json</a></li><li><a href="/api/experiments/nominal/artifact/mission/trace/trace.jsonl" target="_blank">mission/trace/trace.jsonl</a></li><li><a href="/api/experiments/nominal/artifact/pipeline.json" target="_blank">pipeline.json</a></li><li><a href="/api/experiments/nominal/artifact/scenario.json" target="_blank">scenario.json</a></li></ul><h3>Límites</h3><ul id="limits"><li>All environment, battery and availability inputs are synthetic declarations; no new SITL execution</li><li>A and B retain existing domain validators and repair heuristics; A is not a baseline without specialist knowledge</li><li>Only MODEL_OUTPUT records are actual inference responses; fault controls are separate</li><li>Supervisor proposes interpretation and sector ownership; specialists propose bounded named-point decisions</li><li>Arbitrary coordinates, new objectives, free-form DAGs and changes of safety limits are not applied</li><li>CPU is client-process time only; service timings and tokens are separate when available</li></ul>
+</section></main><script src="/experiments.js"></script>
+</body></html>
