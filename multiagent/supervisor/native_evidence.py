@@ -121,12 +121,14 @@ def import_recorded(source,out):
         terminal=steps[-1]if steps else{}
         vehicles.append(dict(vehicle_id=vid,sysid=binding['sysid'],vehicle_class=binding['vehicle_class'],
             original_status=record['status'],plan_sha256=sha(raw),samples=len(rows),sample_clock='PER_VEHICLE_AUTOPILOT_BOOT_SECONDS',
+            recorded_duration_s=result.get('duration_s'),recorded_path_m=result.get('path_m'),
             peak_horizontal_speed_mps=peak,plan_speed_mps=limit,peak_above_nominal_plan_speed=None if limit is None or peak is None else peak>limit,
             adapter_speed_ceiling_mps=None if limit is None else round(limit*1.2+.2,2),
             recorded_waypoint_results=[s for s in steps if s.get('kind')=='WAYPOINT'],recorded_terminal=terminal,
             final_mode=result.get('final_mode'),final_armed=result.get('final_armed'),released=record.get('released'),
             terminal_crosscheck=(result.get('final_armed')is False and terminal.get('disarmed')is True
-                                 and terminal.get('kind')in {'LAND','HOLD+DISARM'}),
+                                 and terminal.get('kind')in {'LAND','HOLD+DISARM'} and bool(rows)
+                                 and rows[-1]['armed']is False and rows[-1]['mode']==(9 if binding['vehicle_class']=='ArduCopter'else 4)),
             transition_modes_observed=[e for e in events_by_vehicle[vid]if e.get('event')=='MODE'],
             source_trace_sha256=sha(trace)))
         bindings[vid]=dict(sysid=binding['sysid'],link_id='native-recorded-'+vid,plan_hash=sha(raw),vehicle_class=binding['vehicle_class'])
@@ -166,12 +168,16 @@ def import_recorded(source,out):
     replay=replay_bundle(archive,out/'replay')
     decisions=run.get('decisions',[]);air_ends=[d['at']for d in decisions if d.get('decision')=='RESULT'and d.get('vehicle_id')in {'drone_01','drone_02'}]
     ground_starts=[d['at']for d in decisions if d.get('decision')=='EXECUTE'and d.get('vehicle_id')=='rover_01']
-    dependency=bool(len(air_ends)==2 and ground_starts and max(air_ends)<min(ground_starts))
+    dependency=bool(len(air_ends)==2 and ground_starts and max(datetime.fromisoformat(t)for t in air_ends)<min(datetime.fromisoformat(t)for t in ground_starts))
+    starts=[datetime.fromisoformat(d['at'])for d in decisions if d.get('decision')=='EXECUTE']
+    ends=[datetime.fromisoformat(d['at'])for d in decisions if d.get('decision')=='RESULT']
     dossier=dict(schema='tfg.native-sitl-dossier/1',mission_id=MISSION,execution_id=EXECUTION,original_global=run['global'],simulator='ARDUPILOT_NATIVE_SITL_NOT_GAZEBO',
         planning='DETERMINISTIC_NO_NEW_HERMES_INFERENCE',analysis='POSTHOC',vehicles=vehicles,decisions=decisions,rover_after_both_drone_results=dependency,
         source_index_sha256=sha(source.index_raw),source_seal_sha256=selection['original_seal_sha256'],annotations=source.json('ANNOTATIONS.json')['runs'].get(EXECUTION),
         replay_status=replay['status'],new_execution=False,commands_sent_by_importer=0,
+        recorded_decision_span_utc_s=(max(ends)-min(starts)).total_seconds()if starts and ends else None,
         limitations=['Peak speeds must be compared separately with nominal plan speed and the recorded adapter tolerance',
+                     'Decision span uses recorded supervisor UTC; per-vehicle duration/path use their recorded definitions and are not summed across parallel vehicles',
                      'Original COMPLETED is a recorded outcome, not a new operational authorization',
                      'No new simulator or vehicle was contacted; raw tlogs and event logs are unchanged copies'])
     save(out/'dossier.json',dossier)
