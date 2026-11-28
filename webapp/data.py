@@ -304,6 +304,21 @@ def pipeline_view(identifier):
         messages=[json.loads(line)for line in bundle.read(conversation).decode().splitlines()]
         if not verify_messages(messages,mission_id=report['mission_id']):raise KeyError('agent conversation integrity')
         result['agent_messages']=messages
+    if 'preparation.json' in bundle.files:
+        preparation=bundle.json('preparation.json')
+        if (preparation.get('schema')!='tfg.agent-executor-preparation/1'
+            or preparation.get('mission_id')!=report['mission_id']
+            or preparation.get('preparation_id')!=report['run_id']
+            or preparation.get('execution_authorized')is not False
+            or preparation.get('commands_sent')!=0):raise KeyError('preparation binding')
+        name='preparation/messages.jsonl'
+        messages=[json.loads(line)for line in bundle.read(name).decode().splitlines()]
+        from multiagent.supervisor.agent_exchange import verify_messages
+        if not verify_messages(messages,mission_id=report['mission_id'],planning_run_id=report['run_id']):raise KeyError('preparation conversation integrity')
+        if any(m.get('execution_id')!=preparation['execution_id'] for m in messages):raise KeyError('preparation execution identity')
+        result['preparation']=preparation
+        result['preparation_messages']=messages
+        result['validations'].append(dict(artifact='preparation.json',result=preparation['validation']))
     mirror_name='fleet-v2/snapshot.json'
     mirror=bundle.json(mirror_name)if mirror_name in bundle.files else{}
     if not manifest['vehicles']and report.get('telemetry_source'):
