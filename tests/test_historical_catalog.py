@@ -28,7 +28,9 @@ def test_altered_or_missing_catalog_is_refused_without_synthesizing_history(tmp_
 
 def test_source_only_distribution_without_private_archive_remains_explicitly_unavailable(monkeypatch):
     monkeypatch.delenv('TFG_PRIVATE_ARCHIVE_CATALOG',raising=False)
-    for field in hist.ARCHIVAL_FIELDS:monkeypatch.delattr(hist,field,raising=False)
+    # Remove only materialized constants. delattr would invoke the lazy reader
+    # and fail while preparing this fixture when the archive is already absent.
+    for field in hist.ARCHIVAL_FIELDS:monkeypatch.delitem(hist.__dict__,field,raising=False)
     monkeypatch.setattr(hist,'ARCHIVE_BLOB','0'*40)
     assert hist.catalog_available()is False
     with pytest.raises(hist.HistoricalEvidenceUnavailable):getattr(hist,next(iter(hist.ARCHIVAL_FIELDS)))
