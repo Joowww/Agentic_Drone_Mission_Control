@@ -39,6 +39,7 @@ GENERATIVE = ROOT / "evaluation/generative_planning_20261128"          # sealed 
 LLM_RUN = ROOT / "evaluation/llm_integration_20261128"                 # integration run of this candidate
 STRATEGY = ROOT / "evaluation/agent_strategy_20261128"                  # extended five-strategy evaluation (sealed)
 OBSERVATION = ROOT / "evaluation/mission_observation_20261128"          # tfg.mission-observation/1 timelines
+ADAPTATION = ROOT / "evaluation/observation_adaptation_20261128"         # observation -> engine -> timeline cycles
 FIGURES = {"benchmark": GENERATIVE / "figures", "strategy": STRATEGY / "analysis/figures"}
 FLIGHT_ID = "EXE-240672bc97e8"
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")
@@ -540,6 +541,7 @@ def _observation_dirs() -> list[Path]:
     """Recorded timelines: the sealed scenarios plus any folder listed in TFG_OBSERVATION_TIMELINES (read-only)."""
     import os
     dirs = sorted(p.parent for p in OBSERVATION.glob("*/timeline.jsonl")) if OBSERVATION.exists() else []
+    dirs += sorted(p.parent for p in ADAPTATION.glob("*/cycle/timeline.jsonl")) if ADAPTATION.exists() else []
     for extra in filter(None, os.environ.get("TFG_OBSERVATION_TIMELINES", "").split(os.pathsep)):
         dirs += sorted(p.parent for p in Path(extra).glob("*/timeline.jsonl"))
     return dirs
@@ -567,14 +569,59 @@ def observation_story(folder: Path) -> dict:
     sc = summary["scenario"]
     banners = {"REPLAY": "Reproducción de eventos registrados: no es una ejecución en directo.",
                "SYNTHETIC": "Escenario declarado (sintético) entregado al Supervisor real ejecutado offline. No hay telemetría real."}
+    adaptation = _adaptation_summary(rows) if sc.get("engine") else None
     return {"id": "obs-" + sc["id"], "title": sc["title"], "mode": sc["mode"], "presentation": "OBSERVATION_TIMELINE",
+            "adaptation": adaptation,
             "banner": f"{banners.get(sc['mode'], '')} Fuente: {sc['source_kind']}. Contrato tfg.mission-observation/1.",
             "status": outcome and outcome["payload"].get("global"), "scenario": sc, "rows": rows, "versions": versions,
             "outcome": outcome, "clock_report": clock, "invalid_events": problems,
             "provenance": summary["provenance"], "kinds": summary["kinds"],
             "timeline_sha256_ok": _sha(folder / "timeline.jsonl") == summary["timeline_sha256"],
-            "verification": {"seals": [seal_status(folder.parent)] if (folder.parent / "SHA256SUMS").exists() else []},
+            "verification": {"seals": [seal_status(d) for d in (folder.parent, folder.parent.parent)
+                                       if (d / "SHA256SUMS").exists()][:1]},
             "sources": {"run": str(folder.relative_to(ROOT)) if ROOT in folder.parents else str(folder)}}
+
+
+def _adaptation_summary(rows: list[dict]) -> dict:
+    """What the engine did, read from its recorded timeline rows (nothing recomputed or inferred)."""
+    inputs = [r for r in rows if r["kind"] in ("VEHICLE_STATE", "VEHICLE_AVAILABILITY") and r["provenance"] != "OFFLINE_REAL_CODE"]
+    analysis = next((r for r in rows if r["kind"] == "MISSION_STATE" and "labels" in r["payload"]), None)
+    outcome = next((r for r in rows if r["kind"] == "OUTCOME"), None)
+    versions = [r for r in rows if r["kind"] == "PLAN_VERSION"]
+    labels = (analysis or {}).get("payload", {}).get("labels", {})
+    return {"observation": [{"vehicle_id": r["vehicle_id"], "provenance": r["provenance"], "fields": {k: v for k, v in r["payload"].items()
+                                                                                                     if k not in ("profile", "derived", "completion_result")},
+                             "derived": r["payload"].get("derived"), "has_completion_result": "completion_result" in r["payload"]} for r in inputs],
+            "affected": {v: l for v, l in labels.items() if l},
+            "completed_tasks": (outcome or {}).get("payload", {}).get("completed_tasks_preserved", []),
+            "pending_tasks": (analysis or {}).get("payload", {}).get("pending_tasks", []),
+            "consulted": sorted({r["recipient"] for r in rows if r["kind"] == "DELIVERY" and r["recipient"]}
+                                | {r["payload"].get("proposed_by") for r in rows if r["kind"] == "REVISION_PROPOSAL"} - {None}),
+            "alternatives": [r["payload"] for r in rows if r["kind"] == "REVISION_PROPOSAL"],
+            "validations": [r["payload"] for r in rows if r["kind"] == "REVISION_DECISION"],
+            "versions": [{"version": v["plan_version"], "mission_id": v["source"]["path"], "manifest_sha256": v["manifest_sha256"],
+                          "plans": v["payload"]["vehicles"], "tasks": v["payload"].get("tasks"),
+                          "superseded_by": v["payload"].get("superseded_by")} for v in versions],
+            "previous_approvals": (outcome or {}).get("payload", {}).get("previous_approvals"),
+            "authorization_required": (outcome or {}).get("authorization_required"),
+            "result": (outcome or {}).get("payload", {}).get("global"), "reason": (outcome or {}).get("payload", {}).get("reason"),
+            "commands_sent": (outcome or {}).get("payload", {}).get("commands_sent")}
+
+
+def adaptation_compare_story() -> dict:
+    """Nominal versus adapted cycle of the same request, side by side (both recorded by the real engine)."""
+    pick = {}
+    for f in _observation_dirs():
+        sc = _load(f / "timeline-summary.json")["scenario"]
+        if sc.get("engine"):
+            pick[sc["case"]] = observation_story(f)
+    cases = [c for c in ("nominal", "A-drone-unavailable", "B-no-viable-option") if c in pick]
+    return {"id": "adapt-compare", "title": "Comparación: misión nominal frente a misiones adaptadas", "mode": "SYNTHETIC",
+            "presentation": "ADAPTATION_COMPARE", "status": "COMPARISON",
+            "banner": "Ciclos registrados del motor de adaptación real con observaciones declaradas y un resultado simulado reproducido. Sin comandos ni SITL.",
+            "cases": [{"case": c, "title": pick[c]["title"], "story_id": pick[c]["id"], **pick[c]["adaptation"]} for c in cases],
+            "verification": {"seals": [seal_status(ADAPTATION)] if (ADAPTATION / "SHA256SUMS").exists() else []},
+            "sources": {"run": str(ADAPTATION.relative_to(ROOT))}}
 
 
 def stories() -> list[dict]:
@@ -598,6 +645,9 @@ def stories() -> list[dict]:
         sc = _load(f / "timeline-summary.json")["scenario"]
         rows.append({"id": "obs-" + sc["id"], "mode": sc["mode"], "presentation": "OBSERVATION_TIMELINE",
                      "title": sc["title"], "status": "TIMELINE"})
+    if ADAPTATION.exists() and any(ADAPTATION.glob("*/cycle/timeline.jsonl")):
+        rows.append({"id": "adapt-compare", "mode": "SYNTHETIC", "presentation": "ADAPTATION_COMPARE",
+                     "title": "Comparación: misión nominal frente a misiones adaptadas", "status": "COMPARISON"})
     demo = {f"real-sitl-{FLIGHT_ID}": "A · Misión heurística: replay del vuelo REAL_SITL",
             "llm-run-nominal": "B · Misión generada con LLM y validada offline",
             "llm-run-reorder": "C · Fallo y replanificación generativa",
@@ -628,6 +678,8 @@ def story(sid: str) -> dict:
         return benchmark_story()
     if sid == "llm-strategy-benchmark":
         return strategy_story()
+    if sid == "adapt-compare":
+        return adaptation_compare_story()
     for f in _observation_dirs():
         if "obs-" + _load(f / "timeline-summary.json")["scenario"]["id"] == sid:
             return observation_story(f)

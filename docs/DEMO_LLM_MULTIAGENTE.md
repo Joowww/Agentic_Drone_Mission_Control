@@ -71,9 +71,29 @@ Capturas de la vista científica: `evaluation/strategy_visual_demo_20261128/capt
 
 ## Ampliación: observación y replanificación durante la ejecución (2 minutos)
 
-En el grupo «Observación y replanificación» del selector:
+En el grupo «Observación y adaptación» del selector:
 - **`[REPLAY] Replay de un fallo de ejecución con replanificación`:** cada fila muestra su papel (evento observado, agente que lo recibe, propuesta, validación, aceptación, versión del plan, autorización y resultado), con su causa enlazada y el historial de versiones v1→v2. Es el adaptador determinista, no SITL.
 - **`[REPLAY] Replay del vuelo REAL_SITL`:** los modos MAVLink leídos del `tlog` y la tabla de correlación temporal, que muestra la divergencia de relojes de WSL2 y por qué solo se usan relojes de pared.
 - **`[SYNTHETIC] Disponibilidad sintética`:** el Supervisor real responde a una pérdida declarada y la línea se detiene en el punto donde se conectará la replanificación dinámica.
 
 Contrato: `docs/contracts/mission-observation-v1.md`.
+
+## Ampliación: adaptación dinámica con el motor real (2 minutos)
+
+En el mismo grupo están las entradas que pasan por el motor `MissionAdaptation` real, a través de
+`tfg.observation-bridge/1`. En las tres, `drone_01` ha ejecutado de verdad su tarea con el adaptador determinista,
+que **no es SITL**. Lo demás es declarado (`SYNTHETIC`), y la banda lo dice así.
+
+| Entrada | Qué enseñar | Resultado |
+|---|---|---|
+| **Comparación: nominal frente a adaptadas** | la tabla nominal/A/B: resultado, plan v2, sustitución de v1, autorización y comandos | `CONTINUE_MONITORING` / `NEW_VERSION_PENDING_REVIEW` / `REJECT_INFEASIBLE`, 0 comandos |
+| **A · drone_02 no disponible** | el panel de 11 puntos: `AIR_drone_01` se conserva; solo se reasignan las tareas pendientes; el RoverAgent espera su dependencia; v2 da a drone_01 POI_A3→POI_A4 y al rover GP_N1→GP_N2→GP_N3; v1 queda sustituida y sus aprobaciones se rechazan (`MANIFEST_SUPERSEDED`) | v2 pendiente de revisión y de una autorización nueva |
+| **B · sin alternativa viable** | el DroneAgent responde `INFEASIBLE` (por debajo de la reserva de batería) | rechazo, sin versión nueva ni comandos; requiere intervención |
+
+Para regenerarlo, con una carpeta nueva:
+
+```bash
+PYTHONPATH=. .venv/bin/python -m multiagent.supervisor.adaptation_scenarios --out /tmp/adapt
+```
+
+Interfaz: `docs/contracts/observation-adaptation-interface-v1.md`.

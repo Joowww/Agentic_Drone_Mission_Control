@@ -99,7 +99,7 @@ conectarla sin cambiar formatos:
    - `PLAN_VERSION`: generado con `plan_versions` sobre el manifiesto nuevo, más `multi_vehicle.supersede(…)` del anterior;
    - `OUTCOME`.
 3. **Directo:** para aceptar `LIVE_MAVLINK` en `deliver`, `review_agent_result` debe admitir un `source_data_kind` vivo. Es una decisión del Supervisor: se deja como un único cambio explícito, no como un alias.
-4. **Visor:** cualquier carpeta con `timeline.jsonl` y `timeline-summary.json`, listada en `TFG_OBSERVATION_TIMELINES` (separadas por `:`), aparece en el grupo «Observación y replanificación» sin tocar el visor.
+4. **Visor:** cualquier carpeta con `timeline.jsonl` y `timeline-summary.json`, listada en `TFG_OBSERVATION_TIMELINES` (separadas por `:`), aparece en el grupo «Observación y adaptación» sin tocar el visor.
 
 El escenario `synthetic-availability` termina exactamente en ese punto: `OUTCOME` con `AWAITING_REPLANNING_LOGIC`.
 

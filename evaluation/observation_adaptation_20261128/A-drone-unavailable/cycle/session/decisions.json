@@ -1,0 +1,96 @@
+[
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.018522+00:00",
+    "commands_sent": 0,
+    "decision": "OBSERVATION_RECEIVED",
+    "decision_sha256": "ab929bdf2fad6b72d9258f5db1ba1c6815e1db8dfc5424110eef5b472fa1f854",
+    "detail": {
+      "input_sha256": "f05414970998023944748825f50afcc7ce58eeaab9a1abb5b2ab84260e26ea98",
+      "source_kind": "SYNTHETIC"
+    },
+    "event_id": "A_drone_unavailable",
+    "execution_authorized": false,
+    "previous_hash": null,
+    "sequence": 1
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.047410+00:00",
+    "commands_sent": 0,
+    "decision": "EVENT_CLASSIFIED",
+    "decision_sha256": "f38532b433c2bd5d5328b75fe79a254216a7c4b4c37363bef546957f2dacacaa",
+    "detail": {
+      "labels": {
+        "drone_01": [],
+        "drone_02": [
+          "VEHICLE_UNAVAILABLE"
+        ],
+        "rover_01": []
+      },
+      "pending_tasks": [
+        "AIR_drone_02",
+        "GROUND_rover_01"
+      ]
+    },
+    "event_id": "A_drone_unavailable",
+    "execution_authorized": false,
+    "previous_hash": "ab929bdf2fad6b72d9258f5db1ba1c6815e1db8dfc5424110eef5b472fa1f854",
+    "sequence": 2
+  },
+  {
+    "agent": "RoverAgent_rover_01",
+    "at": "2026-11-28T21:14:16.051155+00:00",
+    "commands_sent": 0,
+    "decision": "WAITING_FOR_EXECUTION_DEPENDENCIES",
+    "decision_sha256": "7f206630d8e17036c655ba35d42e4dbc1926241d574bf4f7cfa1e5b720627a29",
+    "detail": {
+      "execution_authorized": false,
+      "missing": [
+        "AIR_drone_02"
+      ],
+      "status": "WAITING_FOR_EXECUTION_DEPENDENCIES"
+    },
+    "event_id": "A_drone_unavailable",
+    "execution_authorized": false,
+    "previous_hash": "f38532b433c2bd5d5328b75fe79a254216a7c4b4c37363bef546957f2dacacaa",
+    "sequence": 3
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.072671+00:00",
+    "commands_sent": 0,
+    "decision": "PENDING_TASKS_DELEGATED",
+    "decision_sha256": "ab9ed385fe8d7b7c8268b00515729daaa1edc683d4eecb09ee91dab1e6dcd2ef",
+    "detail": {
+      "mode": "HEURISTIC",
+      "pending_air": [
+        "POI_A3",
+        "POI_A4"
+      ],
+      "pending_ground": [
+        "GP_N1",
+        "GP_N2",
+        "GP_N3"
+      ]
+    },
+    "event_id": "A_drone_unavailable",
+    "execution_authorized": false,
+    "previous_hash": "7f206630d8e17036c655ba35d42e4dbc1926241d574bf4f7cfa1e5b720627a29",
+    "sequence": 4
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.173315+00:00",
+    "commands_sent": 0,
+    "decision": "NEW_VERSION_PENDING_REVIEW",
+    "decision_sha256": "8d35b988e8b2df109d1a9b23158765e5d81082b4a0780d7c21be65dbf8ae3ce2",
+    "detail": {
+      "reason": "REVALIDATED_AND_PREVIOUS_MANIFEST_SUPERSEDED"
+    },
+    "event_id": "A_drone_unavailable",
+    "execution_authorized": false,
+    "previous_hash": "ab9ed385fe8d7b7c8268b00515729daaa1edc683d4eecb09ee91dab1e6dcd2ef",
+    "sequence": 5
+  }
+]

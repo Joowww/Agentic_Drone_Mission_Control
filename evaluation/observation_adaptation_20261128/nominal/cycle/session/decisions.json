@@ -1,0 +1,71 @@
+[
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:15.614735+00:00",
+    "commands_sent": 0,
+    "decision": "OBSERVATION_RECEIVED",
+    "decision_sha256": "274425e6374f4452deaa0ee482abd3b875cf4fd6a763203350c88d94c433739b",
+    "detail": {
+      "input_sha256": "8d4bdd0ad36f5b8d551a9af1578384c9d513dc2b0b667a01a313fea58743c4d4",
+      "source_kind": "SYNTHETIC"
+    },
+    "event_id": "nominal",
+    "execution_authorized": false,
+    "previous_hash": null,
+    "sequence": 1
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:15.639214+00:00",
+    "commands_sent": 0,
+    "decision": "EVENT_CLASSIFIED",
+    "decision_sha256": "cd53f0cb7ca9265590bc23a490403de63c68e68f431b5f127db0b18518a0f0c6",
+    "detail": {
+      "labels": {
+        "drone_01": [],
+        "drone_02": [],
+        "rover_01": []
+      },
+      "pending_tasks": [
+        "AIR_drone_02",
+        "GROUND_rover_01"
+      ]
+    },
+    "event_id": "nominal",
+    "execution_authorized": false,
+    "previous_hash": "274425e6374f4452deaa0ee482abd3b875cf4fd6a763203350c88d94c433739b",
+    "sequence": 2
+  },
+  {
+    "agent": "RoverAgent_rover_01",
+    "at": "2026-11-28T21:14:15.642731+00:00",
+    "commands_sent": 0,
+    "decision": "WAITING_FOR_EXECUTION_DEPENDENCIES",
+    "decision_sha256": "42a5ba180dc328810f9384445c8c94a059053d7685936688aea8047fa0083cee",
+    "detail": {
+      "execution_authorized": false,
+      "missing": [
+        "AIR_drone_02"
+      ],
+      "status": "WAITING_FOR_EXECUTION_DEPENDENCIES"
+    },
+    "event_id": "nominal",
+    "execution_authorized": false,
+    "previous_hash": "cd53f0cb7ca9265590bc23a490403de63c68e68f431b5f127db0b18518a0f0c6",
+    "sequence": 3
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:15.649130+00:00",
+    "commands_sent": 0,
+    "decision": "CONTINUE_MONITORING",
+    "decision_sha256": "ddd4a8708c9a9e8321a3b21fbe7c4b535a9cbb5874c8db87f9bfda001249678c",
+    "detail": {
+      "reason": "NO_ADAPTATION_TRIGGER"
+    },
+    "event_id": "nominal",
+    "execution_authorized": false,
+    "previous_hash": "42a5ba180dc328810f9384445c8c94a059053d7685936688aea8047fa0083cee",
+    "sequence": 4
+  }
+]

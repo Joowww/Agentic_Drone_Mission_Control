@@ -11,10 +11,11 @@ async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error
 async function init() {
   const list = await get("/api/stories");
   const opt = (s) => `<option value="${esc(s.id)}">${s.demo ? esc(s.demo) : `[${esc(s.presentation === "GENERATIVE_PLANNING" ? "LLM" : s.mode)}] ${esc(s.title)}`} — ${esc(s.status)}</option>`;
-  const obs = list.filter((s) => s.presentation === "OBSERVATION_TIMELINE");
+  const OBSP = ["OBSERVATION_TIMELINE", "ADAPTATION_COMPARE"];
+  const obs = list.filter((s) => OBSP.includes(s.presentation));
   $("#pick").innerHTML = `<optgroup label="Demo para Toni">${list.filter((s) => s.demo).map(opt).join("")}</optgroup>
-    <optgroup label="Observación y replanificación (tfg.mission-observation/1)">${obs.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)}</option>`).join("")}</optgroup>
-    <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo && s.presentation !== "OBSERVATION_TIMELINE").map(opt).join("")}</optgroup>`;
+    <optgroup label="Observación y adaptación (tfg.mission-observation/1 + motor de adaptación)">${obs.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)}</option>`).join("")}</optgroup>
+    <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo && !OBSP.includes(s.presentation)).map(opt).join("")}</optgroup>`;
   const want = new URLSearchParams(location.search).get("story");
   if (want) $("#pick").value = want;
   $("#pick").onchange = () => { history.replaceState(null, "", "?story=" + encodeURIComponent($("#pick").value)); load(); };
@@ -40,7 +41,8 @@ async function load() {
     : current.presentation === "GENERATIVE_PLANNING" ? generative(current)
     : current.presentation === "BENCHMARK" ? benchmark(current)
     : current.presentation === "STRATEGY_BENCHMARK" ? strategy(current)
-    : current.presentation === "OBSERVATION_TIMELINE" ? observation(current) : stages(current);
+    : current.presentation === "OBSERVATION_TIMELINE" ? observation(current)
+    : current.presentation === "ADAPTATION_COMPARE" ? adaptCompare(current) : stages(current);
   if (current.trajectories) setupMap(current);
 }
 
@@ -266,7 +268,9 @@ function obsCells(r) {
   if (["MISSION_STATE", "VEHICLE_STATE", "VEHICLE_AVAILABILITY", "EXECUTION_PROBLEM"].includes(r.kind))
     c.observed = `<b class="${r.kind === "EXECUTION_PROBLEM" || p.available === false ? "bad" : ""}">${esc(r.kind)}</b> ${esc(r.vehicle_id || "")}<br>${brief(p)}`;
   if (r.kind === "DELIVERY") c.recipient = `<b>${esc(r.recipient)}</b><br>${esc(p.channel)} → <b>${esc(p.recommendation)}</b>`;
-  if (r.kind === "REVISION_PROPOSAL") c.proposal = `<b>${esc(p.proposed_by)}</b>: ${esc(p.change)}<br>afecta ${esc((p.affected || []).join(", "))} · ${esc(p.reason)}`;
+  if (r.kind === "REVISION_PROPOSAL") c.proposal = `<b>${esc(p.proposed_by)}</b>${p.message_type ? " · " + esc(p.message_type) : ""}${p.task ? " " + esc(p.task) : ""}: ${esc(p.change || p.status || "")}`
+    + (p.points ? `<br>${esc(p.points.join("→"))}` : "") + (p.pending_air ? `<br>pendientes: aéreos ${esc(p.pending_air.join(","))} · terrestres ${esc((p.pending_ground || []).join(","))}` : "")
+    + (p.affected ? `<br>afecta ${esc(p.affected.join(", "))} · ${esc(p.reason)}` : "") + (p.reasons && p.reasons.length ? `<br><span class="bad">${esc(p.reasons.slice(0, 2).join(" · "))}</span>` : "");
   if (r.kind === "REVISION_DECISION") {
     c.validation = esc((p.validators || []).join(" · ")) + `<br>${esc(p.status)}`;
     c.decision = p.accepted ? '<b class="ok">ACEPTADA</b>' : '<b class="bad">RECHAZADA</b>';
@@ -277,9 +281,43 @@ function obsCells(r) {
   return c;
 }
 
+function adaptPanel(a) {
+  if (!a) return "";
+  const appr = a.previous_approvals || {};
+  return `<section class="card"><h2>Ciclo de adaptación (motor real, registrado)</h2><table class="small chain">
+    <tr><td>1 · Observación original</td><td>${a.observation.map((o) => `<span class="cls ${PROV[o.provenance] || "HEURISTIC"}">${esc(o.provenance)}</span> <b>${esc(o.vehicle_id)}</b> ${esc(JSON.stringify(o.fields))}${o.has_completion_result ? " · resultado de ejecución registrado" : ""}${o.derived && Object.keys(o.derived).length ? `<br><span class="muted">derivado: ${esc(JSON.stringify(o.derived))}</span>` : ""}`).join("<br>")}</td></tr>
+    <tr><td>2 · Vehículo afectado</td><td>${esc(JSON.stringify(a.affected))}</td></tr>
+    <tr><td>3 · Tareas completadas / pendientes</td><td class="ok">${esc(a.completed_tasks.join(", ") || "—")}</td></tr>
+    <tr><td></td><td>pendientes: <b>${esc(a.pending_tasks.join(", ") || "—")}</b></td></tr>
+    <tr><td>4 · Supervisor y especialistas consultados</td><td>${esc(a.consulted.join(", "))}</td></tr>
+    <tr><td>5 · Alternativas propuestas</td><td>${a.alternatives.map((p) => `<b>${esc(p.proposed_by)}</b> ${esc(p.message_type || "")} ${esc(p.task || "")} · ${esc(p.status || p.change || "")} ${p.points ? esc(p.points.join("→")) : ""}${p.pending_air ? ` · aéreos pendientes ${esc(p.pending_air.join(","))} · terrestres ${esc((p.pending_ground || []).join(","))}` : ""}${p.reasons && p.reasons.length ? `<br><span class="bad">${esc(p.reasons.slice(0, 2).join(" · "))}</span>` : ""}`).join("<br>")}</td></tr>
+    <tr><td>6 · Validaciones y rechazos</td><td>${a.validations.map((v) => `<span class="${v.accepted ? "ok" : "bad"}">${v.accepted ? "✔" : "✘"} ${esc(v.status)}</span> ${esc(v.by || "")} ${esc(v.task || "")}${v.reason ? " · " + esc(v.reason) : ""}`).join("<br>")}</td></tr>
+    <tr><td>7–8 · Versiones del plan y hashes</td><td>${a.versions.map((v) => `<b>v${v.version}</b> manifiesto <span class="mono">${short(v.manifest_sha256, 16)}</span> · ${Object.entries(v.tasks || {}).map(([k, t]) => `${esc(k)}: ${esc((t.points || []).join("→"))}`).join(" · ")}<br><span class="muted">${Object.entries(v.plans).map(([k, h]) => `${esc(k)} ${short(h, 10)}`).join(" · ")}</span>${v.superseded_by ? ` <span class="bad">· sustituida por ${esc(v.superseded_by)}</span>` : ""}`).join("<br>")}</td></tr>
+    <tr><td>9 · Revocación persistente</td><td>${Object.entries(appr).map(([v, b]) => `${esc(v)}: simulado ${b.SIMULATED_ADAPTER.length ? `<span class="bad">${esc(b.SIMULATED_ADAPTER[0].split(":")[0])}</span>` : '<span class="ok">aún válida (v1 no sustituida)</span>'} · REAL_SITL <span class="bad">${esc((b.REAL_SITL[0] || "").split(":")[0])}</span>`).join("<br>") || "—"}</td></tr>
+    <tr><td>10 · Autorización</td><td>${a.authorization_required ? "<b>nueva autorización independiente necesaria</b> (no se ha emitido ninguna)" : "no se ha generado una versión nueva que autorizar"}</td></tr>
+    <tr><td>11 · Resultado final</td><td><b>${esc(a.result)}</b> · ${esc(a.reason)} · comandos enviados: ${esc(a.commands_sent)}</td></tr></table></section>`;
+}
+
+function adaptCompare(s) {
+  const C = s.cases;
+  const row = (label, f) => `<tr><td>${label}</td>${C.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`;
+  return `<section class="card"><h2>${esc(s.title)}</h2><table class="small"><tr><th></th>${C.map((c) => `<th><a href="?story=${esc(c.story_id)}">${esc(c.title)}</a></th>`).join("")}</tr>
+    ${row("Vehículo afectado", (c) => esc(JSON.stringify(c.affected)))}
+    ${row("Tareas completadas", (c) => esc(c.completed_tasks.join(", ") || "—"))}
+    ${row("Tareas pendientes", (c) => esc(c.pending_tasks.join(", ") || "—"))}
+    ${row("Alternativas", (c) => c.alternatives.map((p) => `${esc(p.proposed_by)}: ${esc(p.status || "delegación")}`).join("<br>") || "—")}
+    ${row("Plan v1 (nominal)", (c) => c.versions[0] ? Object.entries(c.versions[0].tasks || {}).map(([k, t]) => `${esc(k)}: ${esc((t.points || []).join("→"))}`).join("<br>") : "—")}
+    ${row("Plan v2 (adaptado)", (c) => c.versions[1] ? Object.entries(c.versions[1].tasks || {}).map(([k, t]) => `${esc(k)}: ${esc((t.points || []).join("→"))}`).join("<br>") + `<br><span class="mono">${short(c.versions[1].manifest_sha256, 12)}</span>` : "sin versión nueva")}
+    ${row("v1 sustituida", (c) => c.versions[0] && c.versions[0].superseded_by ? '<span class="bad">sí (persistente)</span>' : "no")}
+    ${row("Autorización", (c) => c.authorization_required ? "<b>nueva necesaria</b>" : "—")}
+    ${row("Resultado", (c) => `<b>${esc(c.result)}</b><br>${esc(c.reason)}`)}
+    ${row("Comandos enviados", (c) => esc(c.commands_sent))}</table>
+    <p class="small muted">Fuente ${esc(s.sources.run)} · ${s.verification.seals.map((x) => `sello ${x.verified ? "verificado" : "NO verificado"} (${x.files})`).join("")}</p></section>`;
+}
+
 function observation(s) {
   const vers = s.versions, clock = s.clock_report;
-  return `<section class="card"><h2>${esc(s.title)}</h2>
+  return `${adaptPanel(s.adaptation)}<section class="card"><h2>${esc(s.title)}</h2>
     <p class="small">Procedencia: ${s.provenance.map((p) => `<span class="cls ${PROV[p] || "HEURISTIC"}">${esc(p)}</span>`).join(" ")} ·
       tipos ${esc(JSON.stringify(Object.fromEntries(Object.entries(s.kinds).filter(([, n]) => n))))} ·
       eventos válidos según el contrato: ${Object.keys(s.invalid_events).length ? '<span class="bad">NO</span>' : '<span class="ok">todos</span>'} ·

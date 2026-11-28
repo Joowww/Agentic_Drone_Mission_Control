@@ -1,0 +1,98 @@
+[
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.557353+00:00",
+    "commands_sent": 0,
+    "decision": "OBSERVATION_RECEIVED",
+    "decision_sha256": "7fc76ff4ab5ba71beb675cb325de241fc1eac2daa252be927be5d8fa0fc0cffb",
+    "detail": {
+      "input_sha256": "a771f338ad42e67bcd55c9fe867fdf8b9fafc502a577616e06e6d3f38d5e01d1",
+      "source_kind": "SYNTHETIC"
+    },
+    "event_id": "B_no_viable_option",
+    "execution_authorized": false,
+    "previous_hash": null,
+    "sequence": 1
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.581252+00:00",
+    "commands_sent": 0,
+    "decision": "EVENT_CLASSIFIED",
+    "decision_sha256": "7c2ca75ea0b3878f6f149ad73299643eeffc9694171ab542772850d5685415bf",
+    "detail": {
+      "labels": {
+        "drone_01": [
+          "BATTERY_AT_OR_BELOW_RESERVE"
+        ],
+        "drone_02": [
+          "VEHICLE_UNAVAILABLE"
+        ],
+        "rover_01": []
+      },
+      "pending_tasks": [
+        "AIR_drone_02",
+        "GROUND_rover_01"
+      ]
+    },
+    "event_id": "B_no_viable_option",
+    "execution_authorized": false,
+    "previous_hash": "7fc76ff4ab5ba71beb675cb325de241fc1eac2daa252be927be5d8fa0fc0cffb",
+    "sequence": 2
+  },
+  {
+    "agent": "RoverAgent_rover_01",
+    "at": "2026-11-28T21:14:16.584988+00:00",
+    "commands_sent": 0,
+    "decision": "WAITING_FOR_EXECUTION_DEPENDENCIES",
+    "decision_sha256": "25770a5baa0a39d131c051c965ff301b69e8a68e1c477e94befc9b04b02425a1",
+    "detail": {
+      "execution_authorized": false,
+      "missing": [
+        "AIR_drone_02"
+      ],
+      "status": "WAITING_FOR_EXECUTION_DEPENDENCIES"
+    },
+    "event_id": "B_no_viable_option",
+    "execution_authorized": false,
+    "previous_hash": "7c2ca75ea0b3878f6f149ad73299643eeffc9694171ab542772850d5685415bf",
+    "sequence": 3
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.605404+00:00",
+    "commands_sent": 0,
+    "decision": "PENDING_TASKS_DELEGATED",
+    "decision_sha256": "51cbfee5170b3bea52e13d1e7d298de3f791f7ec46c03e254d8a1d153b0769e1",
+    "detail": {
+      "mode": "HEURISTIC",
+      "pending_air": [
+        "POI_A3",
+        "POI_A4"
+      ],
+      "pending_ground": [
+        "GP_N1",
+        "GP_N2",
+        "GP_N3"
+      ]
+    },
+    "event_id": "B_no_viable_option",
+    "execution_authorized": false,
+    "previous_hash": "25770a5baa0a39d131c051c965ff301b69e8a68e1c477e94befc9b04b02425a1",
+    "sequence": 4
+  },
+  {
+    "agent": "SupervisorAgent",
+    "at": "2026-11-28T21:14:16.655512+00:00",
+    "commands_sent": 0,
+    "decision": "REJECT_INFEASIBLE",
+    "decision_sha256": "6e9454c3f25cf97d3d443ee4e17429104c4762dbb74e616c506ab202f9857552",
+    "detail": {
+      "reason": "SPECIALIST_OR_SUPERVISOR_REFUSAL"
+    },
+    "event_id": "B_no_viable_option",
+    "execution_authorized": false,
+    "previous_hash": "51cbfee5170b3bea52e13d1e7d298de3f791f7ec46c03e254d8a1d153b0769e1",
+    "sequence": 5
+  }
+]

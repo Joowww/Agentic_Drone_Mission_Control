@@ -1,0 +1,110 @@
+[
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "INTENT_DETERMINISTIC",
+    "detail": {
+      "aerial_points": [],
+      "aerial_scope": "PARCEL",
+      "aerial_sectors": 1,
+      "altitude_m": null,
+      "battery_percent": {
+        "drone_01": 80.0
+      },
+      "contradictions": [],
+      "drones_requested": 1,
+      "ground_leg_max_m": null,
+      "ground_point_count": 3,
+      "ground_points": [],
+      "ground_speed_mps": null,
+      "named_vehicles": [],
+      "return_to_start": false,
+      "rovers_requested": 1,
+      "schema": "tfg.multiagent.supervisor-intent/1",
+      "source": "DETERMINISTIC",
+      "unsafe_requests": [],
+      "wind_speed_kmh": null
+    },
+    "stage": "intake"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "WIND_FROM_DECLARED_CONTEXT",
+    "detail": {
+      "provenance": "SYNTHETIC",
+      "wind_speed_kmh": 0.0
+    },
+    "stage": "screen"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "VEHICLE_UNAVAILABLE",
+    "detail": {
+      "reason": "Bound execution observation A_drone_unavailable",
+      "vehicle_id": "drone_02"
+    },
+    "stage": "registry"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "SECTORS_AND_GROUND_POINTS",
+    "detail": {
+      "ground_points": [
+        "GP_N1",
+        "GP_N2",
+        "GP_N3"
+      ],
+      "sectors": [
+        {
+          "points": [
+            "POI_A3",
+            "POI_A4"
+          ],
+          "sector_id": "SECTOR_A"
+        }
+      ],
+      "source": "declared scenario points"
+    },
+    "stage": "decompose"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "SECTORS_ASSIGNED",
+    "detail": {
+      "assignment": {
+        "drone_01": [
+          "POI_A3",
+          "POI_A4"
+        ]
+      },
+      "criterion": "feasible for each drone agent; minimum makespan, then total time",
+      "makespan_min": 0.3028
+    },
+    "stage": "assign"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "AERIAL_PLAN_DECONFLICTED",
+    "detail": {
+      "coordination": "NOT_APPLICABLE",
+      "schedule": {
+        "drone_01": {
+          "start_delay_s": 0.0
+        }
+      }
+    },
+    "stage": "joint_check"
+  },
+  {
+    "at": "2026-11-28T21:14:16Z",
+    "decision": "AIR_GROUND_ORDERING",
+    "detail": [
+      {
+        "after": "AIR_drone_01",
+        "condition": "COMPLETED",
+        "reason": "air-ground proximity 0.00 m < 8.5 m: sequential",
+        "task_id": "GROUND_rover_01"
+      }
+    ],
+    "stage": "assemble"
+  }
+]
