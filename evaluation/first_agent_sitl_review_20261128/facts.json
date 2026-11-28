@@ -1,0 +1,232 @@
+{
+  "mission_id": "SUP-20261128T143626Z-cfd65e71bf",
+  "manifest_sha256": "497b8ba09deaa4993b9377675d1fd2c772073ad37aedbfefe3c609593b15a240",
+  "manifest_file_sha256": "c9882e515230f7f9a02d0c6f6878dfc1860c237cd5ba0ffc9665758ed07496c9",
+  "scenario_id": "sitl_joint_native_v1",
+  "data_kind": "SYNTHETIC",
+  "dependencies": [
+    {
+      "after": "AIR_drone_02",
+      "condition": "COMPLETED",
+      "reason": "air-ground proximity 4.11 m < 8.5 m: sequential",
+      "task_id": "GROUND_rover_01"
+    }
+  ],
+  "execution_order": [
+    "AIR_drone_01",
+    "AIR_drone_02",
+    "GROUND_rover_01"
+  ],
+  "prepared_execution_id": "EXE-240672bc97e8",
+  "agent_journal_files": [
+    "messages.jsonl",
+    "states.json",
+    "summary.json"
+  ],
+  "agent_journal_integrity": "OK",
+  "delegations": [
+    {
+      "to": "DroneAgent_drone_01",
+      "task_id": "AIR_SECTOR_A",
+      "revision": 0
+    },
+    {
+      "to": "DroneAgent_drone_01",
+      "task_id": "AIR_SECTOR_B",
+      "revision": 0
+    },
+    {
+      "to": "DroneAgent_drone_02",
+      "task_id": "AIR_SECTOR_A",
+      "revision": 0
+    },
+    {
+      "to": "DroneAgent_drone_02",
+      "task_id": "AIR_SECTOR_B",
+      "revision": 0
+    },
+    {
+      "to": "RoverAgent_rover_01",
+      "task_id": "GROUND_rover_01",
+      "revision": 0
+    }
+  ],
+  "proposals": [
+    {
+      "from": "DroneAgent_drone_01",
+      "task_id": "AIR_SECTOR_A",
+      "status": "FEASIBLE",
+      "vehicle": "drone_01"
+    },
+    {
+      "from": "DroneAgent_drone_01",
+      "task_id": "AIR_SECTOR_B",
+      "status": "FEASIBLE",
+      "vehicle": "drone_01"
+    },
+    {
+      "from": "DroneAgent_drone_02",
+      "task_id": "AIR_SECTOR_A",
+      "status": "FEASIBLE",
+      "vehicle": "drone_02"
+    },
+    {
+      "from": "DroneAgent_drone_02",
+      "task_id": "AIR_SECTOR_B",
+      "status": "FEASIBLE",
+      "vehicle": "drone_02"
+    },
+    {
+      "from": "RoverAgent_rover_01",
+      "task_id": "GROUND_rover_01",
+      "status": "PROPOSED_PENDING_AUTHORIZATION",
+      "vehicle": "rover_01"
+    }
+  ],
+  "vehicles": {
+    "drone_01": {
+      "vehicle_class": "ArduCopter",
+      "task_id": "AIR_drone_01",
+      "sysid": 1,
+      "endpoint": "tcp:5760",
+      "plan": "plans/drone_1.plan",
+      "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "plan_sha256_on_disk": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "mission_json_sha256": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+      "speed_limit_mps": 3.333,
+      "autopilot_setpoint_mps": 3.0,
+      "home": [
+        -35.36339685,
+        149.16507217,
+        584.0
+      ],
+      "steps": [
+        {
+          "kind": "TAKEOFF",
+          "lat": -35.3633969,
+          "lon": 149.1650722,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3631723,
+          "lon": 149.1650722,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3631273,
+          "lon": 149.1651823,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "LAND",
+          "lat": -35.3633969,
+          "lon": 149.1650722,
+          "alt_m": 0.0
+        }
+      ]
+    },
+    "drone_02": {
+      "vehicle_class": "ArduCopter",
+      "task_id": "AIR_drone_02",
+      "sysid": 2,
+      "endpoint": "tcp:5770",
+      "plan": "plans/drone_2.plan",
+      "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "plan_sha256_on_disk": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "mission_json_sha256": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+      "speed_limit_mps": 2.778,
+      "autopilot_setpoint_mps": 2.5,
+      "home": [
+        -35.36339685,
+        149.16540263,
+        584.0
+      ],
+      "steps": [
+        {
+          "kind": "TAKEOFF",
+          "lat": -35.3633969,
+          "lon": 149.1654026,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3631273,
+          "lon": 149.1652925,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3631723,
+          "lon": 149.1654026,
+          "alt_m": 5.0
+        },
+        {
+          "kind": "LAND",
+          "lat": -35.3633969,
+          "lon": 149.1654026,
+          "alt_m": 0.0
+        }
+      ]
+    },
+    "rover_01": {
+      "vehicle_class": "ArduRover",
+      "task_id": "GROUND_rover_01",
+      "sysid": 3,
+      "endpoint": "tcp:5780",
+      "plan": "plans/rover.plan",
+      "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+      "plan_sha256_on_disk": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+      "mission_json_sha256": null,
+      "speed_limit_mps": 0.5,
+      "autopilot_setpoint_mps": 0.45,
+      "home": [
+        -35.36328905,
+        149.1652374,
+        584.0
+      ],
+      "steps": [
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3632441,
+          "lon": 149.1652374,
+          "alt_m": 0.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.3632441,
+          "lon": 149.1652925,
+          "alt_m": 0.0
+        },
+        {
+          "kind": "WAYPOINT",
+          "lat": -35.363289,
+          "lon": 149.1652925,
+          "alt_m": 0.0
+        }
+      ]
+    }
+  },
+  "dispatch_global": "ALL_VALIDATED_NOT_EXECUTED",
+  "revalidation": "REVALIDATED_PENDING_TEST_APPROVAL",
+  "vs_EXE_d068372b60b9": {
+    "recorded_mission_id": "SUP-20261127T190007Z-6ce40de7ee",
+    "recorded_manifest_sha256": "0e27305d6c17dec9e2ddc3ad0bfbe7b121d4fbb9be81fe7c7ba52c1ea2956de6",
+    "per_vehicle": {
+      "drone_01": {
+        "plan_identical": true,
+        "mission_json_identical": true
+      },
+      "drone_02": {
+        "plan_identical": true,
+        "mission_json_identical": true
+      },
+      "rover_01": {
+        "plan_identical": true,
+        "mission_json_identical": true
+      }
+    },
+    "recorded_mission_has_agent_journal": false
+  }
+}

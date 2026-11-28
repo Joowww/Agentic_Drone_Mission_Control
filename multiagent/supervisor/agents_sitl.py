@@ -297,7 +297,10 @@ def _prepare_real_sitl(out, report, mission, contract):
     work = out / "real-sitl-mission"
     shutil.copytree(mission, work)
     man = _load(work / "manifest.json")
-    approve = [f"PYTHONPATH=$ROOT .venv/bin/python -m multiagent.supervisor approve --mission {work} --vehicle {v['vehicle_id']} "
+    # demo.sh copies the mission OUTSIDE the repository to $OUT/missions/<mission_id>__<execution_id>; the operator
+    # records the approvals THERE (never in this folder, which is review evidence).
+    target = f"${{OUT:-$HOME/tfg-multivehicle-demo-runs}}/missions/{man['mission_id']}__{execution_id}"
+    approve = [f"PYTHONPATH=$ROOT .venv/bin/python -m multiagent.supervisor approve --mission {target} --vehicle {v['vehicle_id']} "
                f"--operator <OPERATOR> --session {execution_id} --mode OPERATIONAL --valid-minutes 30 "
                f"--session-minutes 60 --statement \"APPROVE SITL {man['mission_id']} {v['vehicle_id']}\""
                for v in man["vehicles"]]
