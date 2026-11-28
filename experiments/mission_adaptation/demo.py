@@ -86,12 +86,14 @@ def prove_old_approval_rejected(root,old,records):
     return result
 
 
-def run(out,config=InferenceConfig()):
+def run(out,config=InferenceConfig(),*,already_reserved=0):
+    if type(already_reserved) is not int or not 0 <= already_reserved <= 24:
+        raise ValueError('combined budget offset must be 0..24')
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
     reference=json.loads(REFERENCE.read_bytes());plans.write_json(out/'reference.json',reference)
-    plans.write_json(out/'live-budget.json',dict(attempts=0,cap=24))
+    plans.write_json(out/'live-budget.json',dict(attempts=already_reserved,cap=24))
     source=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        configuration=asdict(config),code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'multiagent/supervisor/planning_inference.py']},
+        configuration=asdict(config),budget_initial_reserved=already_reserved,code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'multiagent/supervisor/planning_inference.py']},
         observation_clock='Synthetic reference clock fixed per case and identical across strategies; not live telemetry',
         provider_mode='REAL_LOCAL_INFERENCE'if config.provider!='none'else'SYNTHETIC_MODEL_CONTROLS_ONLY',commands_sent=0,execution_authorized=False)
     if config.provider=='ollama':
@@ -151,8 +153,8 @@ def run(out,config=InferenceConfig()):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--provider',choices=['none','ollama'],default='none');p.add_argument('--model',default='qwen3-4b-instruct-64k:latest')
-    a=p.parse_args();run(a.out,InferenceConfig(provider=a.provider,model=a.model,retries=0,timeout_s=8,max_calls=8,budget_s=40))
+    p.add_argument('--provider',choices=['none','ollama'],default='none');p.add_argument('--model',default='qwen3-4b-instruct-64k:latest');p.add_argument('--timeout',type=float,default=8);p.add_argument('--already-reserved',type=int,default=0)
+    a=p.parse_args();run(a.out,InferenceConfig(provider=a.provider,model=a.model,retries=0,timeout_s=a.timeout,max_calls=8,budget_s=50 if a.timeout>8 else 40),already_reserved=a.already_reserved)
 
 
 if __name__=='__main__':main()
