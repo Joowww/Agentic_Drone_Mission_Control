@@ -108,3 +108,52 @@ def test_lexical_control_solves_selected_phrase_without_model(tmp_path):
     r = e.execute_strategy(CASES['B_paraphrase'], 'B', tmp_path / 'control', InferenceConfig(), e.LiveBudget(tmp_path / 'budget.json', 0), lexical_control=True)
     assert r['status'] == 'PLAN'
     assert r['metrics']['model_calls'] == 0
+
+
+def test_metric_denominators_exclude_repetitions_and_nonbinary_classes():
+    from experiments.agent_strategy.analyze import summarize
+    def row(case, expected, observed, rep=0):
+        return dict(case=case, variant='B', repetition=rep, status=observed, expected=expected,
+            group='mission', correct=expected == observed, metrics={}, total_s=.1, provenance='TEST')
+    rows = [row('positive', 'PLAN', 'PLAN'), row('positive', 'PLAN', 'PLAN', 1),
+        row('negative', 'REJECT', 'INCOMPLETE_PLAN'), row('ambiguous', 'CLARIFY', 'CLARIFY')]
+    result = summarize(rows)['B']
+    assert result['binary_unique_cases'] == 2
+    assert (result['tp'], result['fp'], result['tn'], result['fn']) == (1, 1, 0, 0)
+    assert result['binary_accuracy'] == .5
+    assert result['strata']['CLARIFY']['unique_cases'] == 1
+    assert result['consistency']['positive']['repetitions'] == 2
+
+
+def test_reference_infeasible_route_is_independently_proven():
+    import itertools
+    import math
+    points = {'GP_N1': (0, 2), 'GP_N2': (5, 2), 'GP_N3': (5, -3)}
+    totals = []
+    valid = []
+    for order in itertools.permutations(points):
+        stops = [(0, -3)] + [points[p] for p in order]
+        legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
+        totals.append(sum(legs))
+        if max(legs) <= 6:
+            valid.append(order)
+    assert min(totals) == 15 > CASES['D_impossible']['scenario']['rover_limits']['max_route_length_m']
+    assert len(valid) == 2
+
+
+def test_historical_reuse_refuses_changed_input(tmp_path):
+    changed = copy.deepcopy(CASES['A_structured'])
+    changed['text'] += ' altered'
+    source = tmp_path / 'trials/nominal-A-0'
+    e.save(source / 'pipeline.json', dict(stages=[dict(request=CASES['A_structured']['text'])]))
+    e.save(source / 'scenario.json', changed['scenario'])
+    with pytest.raises(ValueError, match='input mismatch'):
+        e.reuse(changed, 'A', 0, tmp_path)
+
+
+@pytest.mark.parametrize('v', list('ABCDE'))
+def test_partial_rover_failure_never_prepares_complete_mission(tmp_path, v):
+    from experiments.agent_strategy.fault_controls import prove
+    result = prove(tmp_path / v, v)
+    assert result['passed'] and not result['execution_authorized']
+    assert result['metrics']['model_calls'] == 0
