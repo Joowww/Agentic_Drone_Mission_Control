@@ -35,14 +35,16 @@ def _load(p):
 
 
 def task_snapshot(*, provenance, utc, clock_source, mission_id, execution_id, manifest_sha256, vehicle_id, task_id,
-                  plan_sha256, sequence, fields: dict, derived: dict | None = None, source=None, plan_version=1) -> dict:
+                  plan_sha256, sequence, fields: dict, derived: dict | None = None, source=None, plan_version=1,
+                  evidence: dict | None = None) -> dict:
     unknown = set(fields) - set(FIELDS)
     if unknown:
         raise ValueError(f"not engine observation fields: {sorted(unknown)}")
     return mo.make("VEHICLE_STATE", provenance=provenance, clock=mo.utc_clock(utc, clock_source), mission_id=mission_id,
                    execution_id=execution_id, vehicle_id=vehicle_id, task_id=task_id, plan_sha256=plan_sha256,
                    manifest_sha256=manifest_sha256, plan_version=plan_version, sequence=sequence, source=source,
-                   payload={"profile": PROFILE, **fields, "derived": derived or {}})
+                   payload={"profile": PROFILE, **fields, "derived": derived or {},
+                            **({"observer": evidence} if evidence is not None else {})})
 
 
 def snapshots_from_recorded_run(run_dir: Path, mission_dir: Path, *, seq, root: Path) -> list[dict]:
