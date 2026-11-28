@@ -192,3 +192,45 @@ def test_a_finished_run_replaces_the_partial_record(mission, tmp_path):
                        out_root=tmp_path, rover_profile="SITL_NATIVE")
     run_dir = Path(r["run_dir"])
     assert (run_dir / "run.json").exists() and not (run_dir / "run.partial.json").exists()
+
+
+def test_recovery_after_a_supervisor_crash_never_fabricates_a_completion(mission, tmp_path):
+    from multiagent.supervisor import sitl_recover
+
+    class Dies(mv.DeterministicSimAdapter):
+        def execute(self, vid, binding, plan_bytes, router):
+            if vid == "drone_02":
+                raise SystemExit("supervisor killed")
+            return super().execute(vid, binding, plan_bytes, router)
+    ex = mv.new_execution_id()
+    with pytest.raises(SystemExit):
+        mv.run_mission(mission, Dies(), approvals(mission, ex), execution_id=ex, out_root=tmp_path / "runs",
+                       rover_profile="SITL_NATIVE")
+    run_dir = next((tmp_path / "runs").glob("SUP-*__" + ex))
+    tele = tmp_path / "telemetry" / ex
+    tele.mkdir(parents=True)
+    (tele / "drone_02.events.jsonl").write_text(
+        '{"t": 40.0, "event": "MODE", "custom_mode": 4, "armed": true}\n'
+        '{"t": 55.0, "event": "WAYPOINT", "index": 2, "reached": true}\n{"t": 56.0, "ev')    # cut by the crash
+    obs = tmp_path / "observe"
+    obs.mkdir()
+    (obs / "observer.jsonl").write_text('{"t": 3.1, "event": "MODE", "custom_mode": 6, "armed": true}\n'
+                                        '{"t": 22.0, "event": "MODE", "custom_mode": 6, "armed": false}\n')
+    rec = sitl_recover.recover(run_dir, observers={"drone_02": obs})
+    assert rec["global"] == "INTERRUPTED_SUPERVISOR_LOST"
+    assert rec["vehicles"]["drone_01"]["status"] == "COMPLETED"                 # recorded by the coordinator
+    d2 = rec["vehicles"]["drone_02"]
+    assert d2["status"] == "INTERRUPTED" and d2["status_at_interruption"] == "EXECUTING"
+    assert d2["last_observed"]["mode"] == 4 and d2["last_observed"]["unreadable_lines"] == 1
+    assert d2["after_interruption"]["final"]["armed"] is False                  # landed by itself: still INTERRUPTED
+    assert rec["vehicles"]["rover_01"]["status"] == "NOT_STARTED"
+    assert not (run_dir / "run.json").exists() and (run_dir / "run.recovered.json").exists()
+
+
+def test_recovery_refuses_a_run_that_ended_normally(mission, tmp_path):
+    from multiagent.supervisor import sitl_recover
+    ex = mv.new_execution_id()
+    r = mv.run_mission(mission, mv.DeterministicSimAdapter(), approvals(mission, ex), execution_id=ex,
+                       out_root=tmp_path, rover_profile="SITL_NATIVE")
+    with pytest.raises(SystemExit, match="ended normally"):
+        sitl_recover.recover(Path(r["run_dir"]))

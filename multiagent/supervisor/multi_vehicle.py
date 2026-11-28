@@ -297,7 +297,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             _write_atomic(run_dir / "run.partial.json", {
                 "schema": SCHEMA, "state": "RUNNING_OR_INTERRUPTED", "execution_id": execution_id,
                 "mission_id": run.mission_id, "data_kind": kind, "execution_backend": ACCREDITED_BACKENDS[kind],
-                "updated_at": _utc(), "decisions": run.decisions,
+                "updated_at": _utc(), "planned_vehicles": [x["vehicle_id"] for x in manifest["vehicles"]],
+                "decisions": run.decisions,
                 "vehicles": {k: {x: y for x, y in r.items() if x != "_trace"} for k, r in run.vehicles.items()}})
         run.on_decide = persist
     run.decide("RUN_START", dependencies=manifest.get("dependencies", []), backend=ACCREDITED_BACKENDS[kind],

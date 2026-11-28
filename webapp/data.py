@@ -125,7 +125,7 @@ def _run_dirs():
 
 def _run_dir(rid: str) -> Path:
     for base in _run_dirs():
-        if (base / rid / "run.json").is_file():
+        if _run_file(base / rid):
             return base / rid
     raise KeyError(rid)
 
@@ -136,13 +136,21 @@ def _annotation(run_dir: Path, execution_id: str) -> dict | None:
     return _json(f).get("runs", {}).get(execution_id) if f.is_file() else None
 
 
+def _run_file(d: Path) -> Path | None:
+    """run.json, or run.recovered.json for a run whose supervisor died (rebuilt by sitl_recover, never completed)."""
+    for name in ("run.json", "run.recovered.json"):
+        if (d / name).is_file():
+            return d / name
+    return None
+
+
 def multi_vehicle_runs() -> list[dict]:
     rows = []
     found = {d.name: d for base in reversed(_run_dirs()) if base.is_dir() for d in base.glob("SUP-*__EXE-*")}
     for name in sorted(found, key=lambda n: found[n].stat().st_mtime, reverse=True):
         d = found[name]
-        if RUN_ID.fullmatch(d.name) and (d / "run.json").exists():
-            run = _json(d / "run.json")
+        if RUN_ID.fullmatch(d.name) and _run_file(d):
+            run = _json(_run_file(d))
             rows.append({"id": d.name, "kind": "MULTI_VEHICLE_RUN", "created_at": run["decisions"][0]["at"] if run["decisions"] else None,
                          "vehicles": sorted(run["vehicles"]), "state": run["global"],
                          "android_status": ANDROID_STATUS.get(run["global"], "PENDING"), "data_kind": run["data_kind"],
@@ -198,7 +206,7 @@ def run_detail(rid: str) -> dict:
     if not m:
         raise KeyError(rid)
     run_dir = _run_dir(rid)
-    run = _json(run_dir / "run.json")
+    run = _json(_run_file(run_dir))
     mission = OUT / m.group(1)
     dispatch = pd.dispatch_mission(mission, rover_profile=run.get("rover_profile", "ACCREDITED_GAZEBO"))
     routes = [{"vehicle_id": v["vehicle_id"], "vehicle_class": v.get("vehicle_class"),
