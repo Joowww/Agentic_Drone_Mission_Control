@@ -1,7 +1,10 @@
 # Rama candidata: multivehículo SITL sobre staging (28/11/2026)
 
 Rama `integration/multivehicle-staging-candidate` (worktree `Agentic_Drone_Mission_Control_candidate`), creada desde
-`staging/tfg-experimental-integration` en `f13317fe1` (HEAD comprobado con `git rev-parse`). **No** se ha modificado
+`staging/tfg-experimental-integration` en `f13317fe1` (HEAD comprobado con `git rev-parse`). Durante el trabajo
+staging avanzó a **`6b56ccef5`** (3 commits: observaciones obsoletas en la flota, catálogo de publicación, sellado de
+evidencias); `git merge-tree` sin conflictos, así que la candidata se rebasó sobre `6b56ccef5`. La versión anterior se
+conserva en `integration/multivehicle-staging-candidate-base-f13317fe1`. **No** se ha modificado
 staging, ni la rama unificada, ni `main`; nada publicado.
 
 ## Qué contiene
@@ -11,15 +14,16 @@ sobre staging, más el trabajo del 28/11:
 
 | Commit | Contenido |
 |---|---|
-| `e5ba3e90e` | coordinador: drones en paralelo, rechazo en admisión, perfil `SITL_NATIVE`, persistencia incremental, backend REAL_SITL acreditado |
-| `16041cbc0` | adaptador MAVLink REAL_SITL y herramientas del contenedor aislado |
-| `9e62f4fe5` | informe de finalización para el contrato de staging, pre-admisión del rover, límite de velocidad absoluto |
-| `1762d74e3` | visor con ejecuciones REAL_SITL |
-| `d2ef356a7` | evidencias del 26–27/11 (sin cambios) |
-| `d9f9b8ae6` | documentación del 27/11 |
-| `b8b3952e6` | `sitl_recover`: reconstrucción tras la caída del supervisor |
-| `89ba9c4c5` | evidencias de validación del 28/11 |
-| (este) | documentación, corrección de la velocidad del 27/11 y procedimiento de la demo |
+| `cf41ec5b6` | coordinador: drones en paralelo, rechazo en admisión, perfil `SITL_NATIVE`, persistencia incremental, backend REAL_SITL acreditado |
+| `25f6af656` | adaptador MAVLink REAL_SITL y herramientas del contenedor aislado |
+| `42ae065d3` | informe de finalización para el contrato de staging, pre-admisión del rover, límite de velocidad absoluto |
+| `860e622c8` | visor con ejecuciones REAL_SITL |
+| `26d7600e4` | evidencias del 26–27/11 (sin cambios) |
+| `bf8a0f87a` | documentación del 27/11 |
+| `ca82512c0` | `sitl_recover`: reconstrucción tras la caída del supervisor |
+| `3cd443f80` | evidencias de validación del 28/11 |
+| `c95ff6933` | esta documentación y el procedimiento de la demo |
+| `5144499a4` | corrección de la afirmación de velocidad del 27/11 (archivos nuevos, sin tocar los del 27/11) |
 
 ### Conflictos y cómo se resolvieron
 
@@ -96,25 +100,26 @@ no se ha hecho.
 | Batería | Alcance | Resultado |
 |---|---|---|
 | Dirigida multivehículo | `test_supervisor_sitl_adapter`, `test_supervisor_sitl_native_mission`, `test_supervisor_multi_vehicle`, `test_supervisor_plan_dispatch`, `test_webapp_viewer`, `test_webapp_viewer_sitl_runs` | **83 pasan, 0 fallan** |
-| Completa en clon limpio | todo `tests/` en un clon local nuevo de `89ba9c4c5` (Python 3.12 del `.venv` principal) | **6119 pasan, 812 omitidas, 3 fallan** (21 min) |
+| Completa en clon limpio | todo `tests/` en un clon local nuevo de la candidata rebasada (`5144499a4`, con rama `main`; Python 3.12 del `.venv` principal) | **6124 pasan, 812 omitidas, 2 fallan** (19 min 40 s) |
 
-Los 3 fallos de la completa: las 2 de la política pasiva (decisión pendiente) y
-`test_multiagent_integration_v2_evidence::test_the_adapter_evidence_records_contracts_topics_and_git_relations`, que
-ejecuta `git rev-parse main`: el clon se hizo con `-b <rama>` y no tenía rama local `main`. Con `main` creada en ese
-mismo clon pasa (4/4), igual que en el worktree. Salida completa: `/home/joelm/TFG/test_runs/candidate_full_clean_20261128.txt`.
+Los 2 fallos son los de la política pasiva (decisión pendiente). Salida completa:
+`/home/joelm/TFG/test_runs/candidate_full_clean_6b56_20261128.txt`. (Una corrida previa sobre `f13317fe1`, en un
+clon sin rama local `main`, dio además un fallo de entorno en
+`test_multiagent_integration_v2_evidence`, que ejecuta `git rev-parse main`; con `main` presente pasa.)
 
 ## Integridad
 
 - `evaluation/staging_sprint_20261127/SHA256SUMS` de staging: verificado en la candidata.
 - Los 5 archivos fijados en `historical-integrity.json` de staging: hash idéntico.
 - `evaluation/multivehicle_sitl_runs/SHA256SUMS` (27/11): verificado, sin cambios. `SHA256SUMS.2026-11-28` cubre solo
-  los archivos nuevos (las correcciones van en `README.2026-11-28.md` y `ANNOTATIONS.2026-11-28.json`).
+  los archivos nuevos (las correcciones van en `README.2026-11-28.md` y `ANNOTATIONS.2026-11-28.json`). Verificados de
+nuevo tras el rebase, junto con el `SHA256SUMS` de staging.
 - Los commits de la candidata solo añaden archivos o modifican: coordinador, `plan_dispatch`, visor, `.gitignore` y el
   alcance de `docs/test-environment.md`. Ninguna evidencia histórica modificada.
 
 ## Rollback
 
-La candidata es una rama aparte; staging sigue en `f13317fe1`, la rama multivehículo en `fdb944500`.
+La candidata es una rama aparte; staging no se ha tocado (`6b56ccef5`), la rama multivehículo sigue en `fdb944500`.
 ```bash
 git -C /home/joelm/TFG/Agentic_Drone_Mission_Control worktree remove /home/joelm/TFG/Agentic_Drone_Mission_Control_candidate
 ```
@@ -122,7 +127,8 @@ git -C /home/joelm/TFG/Agentic_Drone_Mission_Control worktree remove /home/joelm
 git -C /home/joelm/TFG/Agentic_Drone_Mission_Control branch -D integration/multivehicle-staging-candidate
 ```
 Para retirar solo una pieza dentro de la candidata: `git revert <commit>` (cada commit es independiente salvo
-`9e62f4fe5`, que depende de `16041cbc0`).
+`42ae065d3`, que depende de `25f6af656`). La versión sobre `f13317fe1` sigue en
+`integration/multivehicle-staging-candidate-base-f13317fe1` (borrar con `git branch -D` cuando no haga falta).
 
 ## Demo
 
