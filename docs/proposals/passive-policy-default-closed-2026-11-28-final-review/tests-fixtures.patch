@@ -1,0 +1,27 @@
+diff --git a/tests/test_rover_demo_target.py b/tests/test_rover_demo_target.py
+index 0984275d6..7a8af9830 100644
+--- a/tests/test_rover_demo_target.py
++++ b/tests/test_rover_demo_target.py
+@@ -10,6 +10,9 @@ from tools import rover_sitl_trial_policy as trial
+ 
+ @pytest.fixture
+ def case(tmp_path,monkeypatch):
++    # Demo admission mechanics are tested with the passive policy explicitly promoted (a reviewed True); the
++    # shipped closed state is tested on its own (test_rover_policy_closed_blocks_routes).
++    monkeypatch.setattr(life,'PASSIVE_SCOPE_POLICY_ENABLED',True)
+     locks=tmp_path/'generated/vehicle_locks';locks.mkdir(parents=True)
+     (tmp_path/'generated/simulation_lifecycle').mkdir()
+     monkeypatch.setattr(life.locks,'LOCK_ROOT',locks)
+diff --git a/tests/test_rover_demo_control.py b/tests/test_rover_demo_control.py
+index b64a4ca38..9cebf384c 100644
+--- a/tests/test_rover_demo_control.py
++++ b/tests/test_rover_demo_control.py
+@@ -17,6 +17,8 @@ from tests.test_rover_navigation import BIND
+ 
+ @pytest.fixture
+ def live(monkeypatch,tmp_path):
++    # Control mechanics with the passive policy explicitly promoted; the shipped closed state is tested separately.
++    monkeypatch.setattr(target.life,'PASSIVE_SCOPE_POLICY_ENABLED',True)
+     process={'pid':42,'boot_id':'synthetic-boot'}
+     before={'engine_id':'engine','container_id':'a'*64,'image_id':target.IMAGE,
+         'name':'/'+target.NAME,'created_at':'2026-11-24T10:00:00Z',
