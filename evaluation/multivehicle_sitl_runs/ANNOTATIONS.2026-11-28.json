@@ -1,0 +1,14 @@
+{
+  "schema": "tfg.run-annotations/1",
+  "note": "Runs of 28/11 on the candidate integration branch (coordinator with accredited REAL_SITL, completion contract, pre-admission, 90 % speed setpoint, incremental persistence). Earlier runs keep their annotations in ANNOTATIONS.json.",
+  "runs": {
+    "EXE-d068372b60b9": {
+      "validity": "VALID",
+      "note": "Validation of the 28/11 changes: 3/3 COMPLETED; both copters CONFIRMED_OBSERVATIONS by the completion contract (hashed report re-read by the coordinator); speeds within the absolute limits (3.12/3.33, 2.55/2.78, 0.44/0.5 m/s, WITHIN_LIMIT); rover pre-admitted read-only while the drones flew and executed 8 ms after the second drone result (42 s before)."
+    },
+    "EXE-b92190fd22b7": {
+      "validity": "EXPERIMENT",
+      "note": "Supervisor crash with incremental persistence: coordinator killed 6 s after drone_02 TAKEOFF. run.partial.json survived; run.recovered.json (sitl_recover): drones INTERRUPTED (their autopilots then did GCS-failsafe RTL and disarmed, attached from the passive observers), rover NOT_STARTED, pre-admitted read-only and disarmed. No run.json, no completion inferred."
+    }
+  }
+}

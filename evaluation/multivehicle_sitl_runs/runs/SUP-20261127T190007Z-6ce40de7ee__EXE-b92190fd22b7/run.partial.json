@@ -1,0 +1,93 @@
+{
+  "schema": "tfg.multiagent.multi-vehicle-run/1",
+  "state": "RUNNING_OR_INTERRUPTED",
+  "execution_id": "EXE-b92190fd22b7",
+  "mission_id": "SUP-20261127T190007Z-6ce40de7ee",
+  "data_kind": "REAL_SITL",
+  "execution_backend": "ARDUPILOT_SITL_NATIVE_ISOLATED",
+  "updated_at": "2026-11-28T08:14:09.351644+00:00",
+  "planned_vehicles": [
+    "drone_01",
+    "drone_02",
+    "rover_01"
+  ],
+  "decisions": [
+    {
+      "at": "2026-11-28T08:13:28.581874+00:00",
+      "decision": "RUN_START",
+      "dependencies": [
+        {
+          "after": "AIR_drone_02",
+          "condition": "COMPLETED",
+          "reason": "air-ground proximity 4.11 m < 8.5 m: sequential",
+          "task_id": "GROUND_rover_01"
+        }
+      ],
+      "backend": "ARDUPILOT_SITL_NATIVE_ISOLATED",
+      "accreditation": {
+        "backend": "ARDUPILOT_SITL",
+        "network_interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "at": "2026-11-28T08:13:28.586978+00:00",
+      "decision": "PREADMISSION_STARTED",
+      "vehicle_id": "rover_01",
+      "read_only": true
+    },
+    {
+      "at": "2026-11-28T08:14:09.235866+00:00",
+      "decision": "APPROVAL_ACCEPTED",
+      "vehicle_id": "drone_01",
+      "approval_id": "1991eaff8b61bd75"
+    },
+    {
+      "at": "2026-11-28T08:14:09.236468+00:00",
+      "decision": "EXECUTE",
+      "vehicle_id": "drone_01",
+      "sysid": 1,
+      "approval": "1991eaff8b61bd75"
+    },
+    {
+      "at": "2026-11-28T08:14:09.351175+00:00",
+      "decision": "APPROVAL_ACCEPTED",
+      "vehicle_id": "drone_02",
+      "approval_id": "21433ecc7b850ba6"
+    },
+    {
+      "at": "2026-11-28T08:14:09.351632+00:00",
+      "decision": "EXECUTE",
+      "vehicle_id": "drone_02",
+      "sysid": 2,
+      "approval": "21433ecc7b850ba6"
+    }
+  ],
+  "vehicles": {
+    "drone_01": {
+      "vehicle_id": "drone_01",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 1,
+        "instance": 0,
+        "namespace": "drone1",
+        "endpoint": "tcp:5760"
+      },
+      "status": "EXECUTING",
+      "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d"
+    },
+    "drone_02": {
+      "vehicle_id": "drone_02",
+      "binding": {
+        "vehicle_class": "ArduCopter",
+        "sysid": 2,
+        "instance": 1,
+        "namespace": "drone2",
+        "endpoint": "tcp:5770"
+      },
+      "status": "EXECUTING",
+      "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6"
+    }
+  }
+}

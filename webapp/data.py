@@ -132,8 +132,11 @@ def _run_dir(rid: str) -> Path:
 
 def _annotation(run_dir: Path, execution_id: str) -> dict | None:
     """Review note of a run (ANNOTATIONS.json next to runs/), shown beside it. run.json is never edited."""
-    f = run_dir.parent.parent / "ANNOTATIONS.json"
-    return _json(f).get("runs", {}).get(execution_id) if f.is_file() else None
+    for f in sorted((run_dir.parent.parent).glob("ANNOTATIONS*.json"), reverse=True):   # newest file first
+        note = _json(f).get("runs", {}).get(execution_id)
+        if note:
+            return note
+    return None
 
 
 def _run_file(d: Path) -> Path | None:

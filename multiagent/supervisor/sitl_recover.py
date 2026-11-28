@@ -84,9 +84,17 @@ def recover(run_dir: Path, telemetry: Path | None = None, observers: dict | None
                 "statustext": [r["text"] for r in rows if r.get("event") == "STATUSTEXT"][-10:],
                 "final": modes[-1] if modes else None}
         vehicles[vid] = out
+    preadmitted = {d.get("vehicle_id") for d in partial["decisions"] if d.get("decision") == "PREADMISSION_STARTED"}
     for vid in partial.get("planned_vehicles", []):
-        vehicles.setdefault(vid, {"vehicle_id": vid, "status": "NOT_STARTED",
-                                  "recovery": "NEVER_REACHED_BY_COORDINATOR"})
+        if vid in vehicles:
+            continue
+        out = {"vehicle_id": vid, "status": "NOT_STARTED", "recovery": "NEVER_REACHED_BY_COORDINATOR",
+               "read_only_preadmission_started": vid in preadmitted}
+        ev = telemetry / f"{vid}.events.jsonl"
+        if ev.exists():                       # a pre-admitted vehicle: its link was open, read-only
+            out["last_observed"] = last_observed(_jsonl(ev))
+            sources[f"telemetry/{ev.name}"] = _sha(ev)
+        vehicles[vid] = out
     record = {"schema": SCHEMA, "global": "INTERRUPTED_SUPERVISOR_LOST", "execution_id": partial["execution_id"],
               "mission_id": partial["mission_id"], "data_kind": partial.get("data_kind"),
               "execution_backend": partial.get("execution_backend"),

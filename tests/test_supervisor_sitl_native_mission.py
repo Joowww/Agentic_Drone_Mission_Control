@@ -224,6 +224,7 @@ def test_recovery_after_a_supervisor_crash_never_fabricates_a_completion(mission
     assert d2["last_observed"]["mode"] == 4 and d2["last_observed"]["unreadable_lines"] == 1
     assert d2["after_interruption"]["final"]["armed"] is False                  # landed by itself: still INTERRUPTED
     assert rec["vehicles"]["rover_01"]["status"] == "NOT_STARTED"
+    assert rec["vehicles"]["rover_01"]["read_only_preadmission_started"] is False
     assert not (run_dir / "run.json").exists() and (run_dir / "run.recovered.json").exists()
 
 
