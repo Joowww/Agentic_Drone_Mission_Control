@@ -117,7 +117,7 @@ class MissionAdaptation:
             'CREATE TABLE journal (n INTEGER PRIMARY KEY, value TEXT NOT NULL, hash TEXT NOT NULL);')
         state = dict(schema='tfg.adaptation-session/1', session_id=uuid.uuid4().hex, strategy=strategy,
             execution_id=execution_id, version=1, mission='versions/v0001/mission', scenario='versions/v0001/scenario.json',
-            manifest_sha256=manifest['manifest_sha256'], last_sequence=0, completion={}, preparation='MONITORING',
+            manifest_sha256=manifest['manifest_sha256'], scenario_sha256=plans.sha256_file(root / 'versions/v0001/scenario.json'), last_sequence=0, completion={}, preparation='MONITORING',
             execution_authorized=False, commands_sent=0)
         db.execute('INSERT INTO state VALUES (1,?)', (json.dumps(state),)); db.commit(); db.close()
         return cls(root)
@@ -235,6 +235,8 @@ class MissionAdaptation:
             raise ValueError('pending recovery required')
         state = self.state
         manifest = self._manifest(state['mission'])
+        if state.get('scenario_sha256') != plans.sha256_file(self.root / state['scenario']):
+            raise ValueError('scenario changed after version checkpoint')
         if (event.mission_id != manifest['mission_id'] or event.manifest_sha256 != manifest['manifest_sha256'] or
             event.execution_id != state['execution_id'] or event.sequence <= state['last_sequence'] or manifest['manifest_sha256'] != state['manifest_sha256']):
             raise ValueError('event mission/execution/version/order binding')
@@ -405,6 +407,7 @@ class MissionAdaptation:
             old_mission=state['mission'], new_version=state['version']+1)
         value['planning_total_s'] = time.perf_counter() - value['_started']
         value['candidate_manifest_sha256'] = candidate_manifest['manifest_sha256']
+        value['candidate_scenario_sha256'] = plans.sha256_file(path / 'scenario.json')
         value['candidate_proposal_sha256'] = plans.sha256_file(candidate / 'proposal.json')
         self._attempt(event.event_id, 'CANDIDATE_READY', value)
         if interrupt:
@@ -437,7 +440,8 @@ class MissionAdaptation:
         new = self._manifest(value['candidate_mission'])
         candidate_file = self.root / value['candidate_mission'] / 'proposal.json'
         p = read_json(candidate_file)
-        if new['manifest_sha256'] != value['candidate_manifest_sha256'] or plans.sha256_file(candidate_file) != value['candidate_proposal_sha256']:
+        if (new['manifest_sha256'] != value['candidate_manifest_sha256'] or plans.sha256_file(candidate_file) != value['candidate_proposal_sha256']
+            or plans.sha256_file(self.root / value['candidate_scenario']) != value['candidate_scenario_sha256']):
             raise ValueError('checkpointed candidate changed')
         if p['status'] != 'PLANNED' or (p.get('authorization') or {}).get('granted') is not False:
             raise ValueError('candidate is not pending independent review')
@@ -447,7 +451,7 @@ class MissionAdaptation:
             raise ValueError('conflicting persistent supersession')
         state = self.state
         state.update(version=value['new_version'], mission=value['candidate_mission'], scenario=value['candidate_scenario'],
-            manifest_sha256=new['manifest_sha256'], completion={})
+            manifest_sha256=new['manifest_sha256'], scenario_sha256=value['candidate_scenario_sha256'], completion={})
         self._state(state)
         plans.write_json_once(self.root / 'versions' / f"v{state['version']:04d}" / 'lineage.json',
             dict(event_id=event_id, previous_manifest_sha256=old['manifest_sha256'], manifest_sha256=new['manifest_sha256'],

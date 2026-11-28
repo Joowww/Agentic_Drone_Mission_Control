@@ -144,7 +144,7 @@ def run(out,config=InferenceConfig(),*,already_reserved=0):
         expected=case.get('expected_by_strategy',{}).get(strategy,case.get('expected'))
         row=dict(**item,expected=expected,correct=result['action']==expected,result=result,observed_driver_s=elapsed,
             recovery=recovery,revocation_verified=bool(checks),
-            provenance='SYNTHETIC_PROVIDER_FAULT_CONTROL'if case.get('fault')else'NEW_REAL_MODEL_RESPONSES'if result['metrics']['model_calls']else'SYNTHETIC_MODEL_CONTROL'if result['metrics']['synthetic_calls']else'DETERMINISTIC_RESPONSE_TO_SYNTHETIC_OBSERVATIONS')
+            provenance='SYNTHETIC_PROVIDER_FAULT_CONTROL'if case.get('fault')else'NEW_REAL_MODEL_RESPONSES'if result['metrics']['model_calls']else'PROVIDER_ERROR_NO_MODEL_RESPONSE'if result['metrics']['provider_errors']else'SYNTHETIC_MODEL_CONTROL'if result['metrics']['synthetic_calls']else'DETERMINISTIC_RESPONSE_TO_SYNTHETIC_OBSERVATIONS')
         rows.append(row);plans.write_json(out/'measurements.partial.json',rows);cycle.close()
         print(json.dumps(dict(case=case['id'],strategy=strategy,action=result['action'],correct=row['correct'])),flush=True)
     plans.write_json(out/'measurements.json',rows)

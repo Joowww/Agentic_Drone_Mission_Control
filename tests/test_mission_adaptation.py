@@ -250,3 +250,24 @@ def test_duplicate_input_json_key_rejected_without_recording(source,tmp_path):
     path=tmp_path/'duplicated.json';path.write_text('{"event_id":"different",'+raw[1:])
     with pytest.raises(ValueError,match='duplicate observation JSON key'):cycle.process(path)
     assert cycle.state['last_sequence']==0
+
+
+def test_wait_then_observed_completion_releases_only_dependency_state(source,tmp_path):
+    cycle=session(tmp_path,source);first=event_for(source[1],'normal')
+    next(o for o in first['observations'] if o['vehicle_id']=='drone_02')['task_state']='RUNNING'
+    assert process(cycle,tmp_path,first)['action']=='WAIT_FOR_DEPENDENCY'
+    second=event_for(source[1],'normal');second.update(event_id='event-2',sequence=2)
+    complete_synthetic_drone(source[1],second,vehicle_id='drone_02')
+    result=process(cycle,tmp_path,second)
+    assert result['action']=='CONTINUE_MONITORING' and not result['execution_authorized']
+    assert cycle.state['version']==1
+    assert cycle.state['completion']['AIR_drone_02']['assessment']['status']=='CONFIRMED_SIMULATED'
+    assert any(x['agent']=='RoverAgent_rover_01' and x['decision']=='DEPENDENCIES_OBSERVED'for x in cycle.export())
+
+
+def test_changed_scenario_cannot_relax_next_version(source,tmp_path):
+    cycle=session(tmp_path,source)
+    path=cycle.root/cycle.state['scenario'];data=json.loads(path.read_bytes())
+    data['rover_limits']['max_leg_length_m']=100.;plans.write_json(path,data)
+    with pytest.raises(ValueError,match='scenario changed'):process(cycle,tmp_path,event_for(source[1]))
+    assert cycle.state['last_sequence']==0
