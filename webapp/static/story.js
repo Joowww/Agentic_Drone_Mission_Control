@@ -29,14 +29,15 @@ async function load() {
   clearInterval(timer);
   current = await get("/api/stories/" + encodeURIComponent($("#pick").value));
   const b = $("#banner");
-  const gen = ["GENERATIVE_PLANNING", "BENCHMARK"].includes(current.presentation);
+  const gen = ["GENERATIVE_PLANNING", "BENCHMARK", "STRATEGY_BENCHMARK"].includes(current.presentation);
   b.className = "banner " + (gen ? current.presentation : current.mode);
   const kind = current.planning_kind ? ` <span class="cls ${esc(current.planning_kind)}">planificación: ${esc(current.planning_kind)}</span>` : "";
   const replay = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? ` <span class="cls REPLAY">REPLAY</span>` : "";
   b.innerHTML = `<span class="ev ${esc(current.mode)}">${esc(current.mode)}</span>${replay}${kind} ${esc(current.banner)}`;
   $("#main").innerHTML = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? flight(current)
     : current.presentation === "GENERATIVE_PLANNING" ? generative(current)
-    : current.presentation === "BENCHMARK" ? benchmark(current) : stages(current);
+    : current.presentation === "BENCHMARK" ? benchmark(current)
+    : current.presentation === "STRATEGY_BENCHMARK" ? strategy(current) : stages(current);
   if (current.trajectories) setupMap(current);
 }
 
@@ -193,7 +194,7 @@ function generative(s) {
 
 function benchmark(s) {
   const t = s.traceability, maxs = Math.max(...s.table.map((r) => r.median_total_s));
-  return `<section class="card"><h2>Resultados (${s.trials} ensayos registrados · casos: ${esc(s.cases.join(", "))})</h2>
+  return `${switcher("llm-benchmark")}<section class="card"><h2>Resultados (${s.trials} ensayos registrados · casos: ${esc(s.cases.join(", "))})</h2>
     <table class="small"><tr><th>Variante</th><th></th><th>aceptados (TP)</th><th>rechazos (TN)</th><th>FN</th><th>exactitud</th><th>recuperación</th><th>respuestas reales</th><th>tokens prompt/salida</th><th>mediana total</th></tr>
     ${s.table.map((r) => `<tr><td><b>${esc(r.variant)}</b></td><td>${esc(r.description)} ${r.actual_model_responses ? '<span class="cls REAL_LLM_INFERENCE">LLM</span>' : '<span class="cls HEURISTIC">HEURISTIC</span>'}</td>
       <td>${r.tp}/9</td><td>${r.tn}/9</td><td class="${r.fn ? "bad" : ""}">${r.fn}</td><td>${(+r.accuracy).toFixed(3)}</td><td>${esc(r.recovery_rate)}</td><td>${r.actual_model_responses}</td><td>${esc(r.prompt_tokens ?? "—")} / ${esc(r.completion_tokens ?? "—")}</td>
@@ -205,7 +206,48 @@ function benchmark(s) {
     <tr><td>Ensayos copiados a la demo</td><td>${t.demo_trial_calls} llamadas, todas presentes en el benchmark: ${t.demo_calls_in_benchmark ? "sí" : "NO"} · hashes de respuesta verificados: ${t.demo_response_hashes_verified ? "sí" : "NO"}</td></tr>
     <tr><td>Archivo completo de los 72 ensayos (fuera de Git)</td><td class="mono">${esc(t.raw_archive.sha256)} · ${esc(t.raw_archive.bytes)} bytes · ${esc(t.raw_archive.trial_count)} ensayos</td></tr>
     <tr><td>Sello</td><td>${s.verification.seals.map((x) => `${esc(x.folder)}: ${x.files} archivos, ${x.verified ? "verificado" : "NO verificado"}`).join("")}</td></tr></table>
-    <p class="small muted">Benchmark ≠ pruebas unitarias: las pruebas comprueban contratos; el benchmark mide comportamiento con respuestas reales.</p></section>`;
+    <p class="small muted">Benchmark ≠ pruebas unitarias: las pruebas comprueban contratos; el benchmark mide comportamiento con respuestas reales.</p></section>
+  ${figures("benchmark", s.figures)}`;
+}
+
+function switcher(active) {
+  const b = (id, label) => id === active ? `<b>${label}</b>` : `<a href="?story=${id}" onclick="event.preventDefault();$('#pick').value='${id}';$('#pick').onchange()">${label}</a>`;
+  return `<section class="card small">Evaluación: ${b("llm-benchmark", "D1 · benchmark anterior (A–D, 6 escenarios, 72 ensayos)")} · ${b("llm-strategy-benchmark", "D2 · evaluación ampliada (A–E, 7 + 2 casos)")}
+    <span class="muted"> — experimentos distintos, con sus propios denominadores; no se suman.</span></section>`;
+}
+
+function figures(which, names) {
+  return names && names.length ? `<section class="card"><h2>Gráficas originales del experimento (sin modificar)</h2>
+    ${names.map((n) => `<figure style="margin:8px 0"><img src="/api/figures/${which}/${encodeURIComponent(n)}" style="max-width:100%;background:#fff;border-radius:6px"><figcaption class="small muted">${esc(n)}</figcaption></figure>`).join("")}</section>` : "";
+}
+
+function strategy(s) {
+  const V = "ABCDE", r = s.responses;
+  const pct = (w) => `[${(+w[0]).toFixed(3)}; ${(+w[1]).toFixed(3)}]`;
+  const cell = (x) => x ? `<td class="${x.correct ? "ok" : "bad"}">${x.correct ? "✔" : "✘"} ${esc(Object.entries(x.observed).map(([k, n]) => k + "×" + n).join(" "))}</td>` : "<td>—</td>";
+  return `${switcher("llm-strategy-benchmark")}
+  <section class="card"><h2>Cinco estrategias (primera repetición de cada caso único)</h2>
+    <table class="small"><tr><th></th><th>Estrategia</th><th>factibles completos</th><th>IC Wilson 95 %</th><th>negativos rechazados</th><th>exactitud binaria</th><th>respuestas Qwen nuevas</th><th>reutilizadas (benchmark anterior)</th><th>tokens entrada/salida</th></tr>
+    ${s.table.map((t) => `<tr><td><b>${t.variant}</b></td><td>${esc(t.description)} ${t.uses_model ? '<span class="cls REAL_LLM_INFERENCE">LLM</span>' : '<span class="cls HEURISTIC">HEURISTIC</span>'}</td>
+      <td><b>${t.plan_correct}/${t.plan_total}</b></td><td>${pct(t.plan_wilson95)}</td><td>${t.reject_correct}/${t.reject_total}</td><td>${(+t.binary_accuracy).toFixed(3)} ${pct(t.binary_wilson95)}</td>
+      <td>${t.new_model_responses}</td><td>${t.reused_model_responses}</td><td>${esc(t.tokens.prompt_tokens)} / ${esc(t.tokens.completion_tokens)}</td></tr>`).join("")}</table>
+    <p class="small">Respuestas reales: ${r.new_real} nuevas + ${r.reused_in_this_matrix} reutilizadas = ${r.in_this_matrix} en esta matriz · ${r.previous_benchmark_real} en el benchmark anterior · <b>${r.distinct_real_overall} distintas en total</b>. ${esc(r.note)}</p>
+    <ul>${s.reading.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card"><h2>Resultado por caso y estrategia (resultados observados en todas las repeticiones; ✔/✘ según el criterio del caso)</h2>
+    <table class="small"><tr><th>Caso</th><th>esperado</th>${[...V].map((v) => `<th>${v}</th>`).join("")}<th>criterio</th></tr>
+    ${[...s.plan_cases, ...s.reject_cases].map((c) => `<tr><td>${esc(c)}</td><td>${esc(s.matrix[c].expected)}</td>${[...V].map((v) => cell(s.matrix[c].results[v])).join("")}<td class="muted">${esc(s.matrix[c].criterion)}</td></tr>`).join("")}</table></section>
+  <section class="card"><h2>Donde el LLM falla y la heurística acierta</h2><table class="small"><tr><th>Caso</th><th>LLM incorrecto</th><th>heurística correcta</th><th>criterio</th></tr>
+    ${s.llm_fails_heuristic_right.map((x) => `<tr><td>${esc(x.case)}</td><td class="bad">${esc(x.llm_wrong.join(", "))}</td><td class="ok">${esc(x.heuristic_right.join(", "))}</td><td>${esc(x.criterion)}</td></tr>`).join("")}</table>
+    <h3>Donde la heurística falla</h3><table class="small"><tr><th>Caso</th><th>heurística incompleta</th><th>correctas</th><th>control léxico sin modelo</th></tr>
+    ${s.heuristic_fails.map((x) => `<tr><td>${esc(x.case)}</td><td class="bad">${esc(x.heuristic_wrong.join(", "))}</td><td class="ok">${esc(x.right.join(", "))}</td>
+      <td>${esc(s.lexical_control.status)} · comprobación externa ${s.lexical_control.external_check.passed ? "superada" : "no superada"} · ${s.lexical_control.total_s.toFixed(3)} s · ${s.lexical_control.model_calls} llamadas al modelo</td></tr>`).join("")}</table>
+    <p class="small"><b>Por eso el 7/7 de la híbrida no demuestra superioridad general:</b> su única ventaja es un caso que una regla determinista también resuelve.</p></section>
+  <section class="card"><h2>Latencia mediana por caso (bloque nuevo, s) y llamadas al modelo</h2>
+    <table class="small"><tr><th>Caso</th>${[...V].map((v) => `<th>${v}</th>`).join("")}</tr>
+    ${s.latency.map((l) => `<tr><td>${esc(l.case)}</td>${[...V].map((v) => `<td>${l[v].median_s.toFixed(3)}${l[v].calls ? ` <span class="cls REAL_LLM_INFERENCE">${l[v].calls}</span>` : ""}</td>`).join("")}</tr>`).join("")}</table>
+    <p class="small muted">Número morado: llamadas al modelo en ese caso. Host compartido; las latencias no aíslan el coste de coordinación.</p></section>
+  ${figures("strategy", s.figures)}
+  <section class="card small">Sello: ${s.verification.seals.map((x) => `${esc(x.folder)}: ${x.files} archivos, ${x.verified ? '<span class="ok">verificado</span>' : '<span class="bad">NO verificado</span>'}`).join("")} · fuente ${esc(s.sources.run)}</section>`;
 }
 
 // ------------------------------------------------------------------------------- recorded integrated-mode runs

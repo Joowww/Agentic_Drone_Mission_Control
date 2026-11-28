@@ -6,7 +6,7 @@ from multiagent.supervisor import mission_story as ms
 
 def test_demo_selection_offers_the_four_academic_cases():
     demo = {r["id"]: r["demo"] for r in ms.stories() if r.get("demo")}
-    assert sorted(v[0] for v in demo.values()) == ["A", "B", "C", "D"]
+    assert sorted(v[0] for v in demo.values()) == ["A", "B", "C", "D", "D"]   # D1 previous, D2 extended
     assert demo["real-sitl-EXE-240672bc97e8"].startswith("A") and demo["llm-benchmark"].startswith("D")
 
 
