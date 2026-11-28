@@ -38,6 +38,7 @@ INTEGRATION = ROOT / "evaluation/agents_sitl_integration_20261128"
 GENERATIVE = ROOT / "evaluation/generative_planning_20261128"          # sealed benchmark + recorded trials
 LLM_RUN = ROOT / "evaluation/llm_integration_20261128"                 # integration run of this candidate
 STRATEGY = ROOT / "evaluation/agent_strategy_20261128"                  # extended five-strategy evaluation (sealed)
+OBSERVATION = ROOT / "evaluation/mission_observation_20261128"          # tfg.mission-observation/1 timelines
 FIGURES = {"benchmark": GENERATIVE / "figures", "strategy": STRATEGY / "analysis/figures"}
 FLIGHT_ID = "EXE-240672bc97e8"
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")
@@ -535,6 +536,47 @@ def strategy_story() -> dict:
                 "(prompt_hash_mismatches); no afecta a las respuestas aceptadas y no se corrige retroactivamente."]}
 
 
+def _observation_dirs() -> list[Path]:
+    """Recorded timelines: the sealed scenarios plus any folder listed in TFG_OBSERVATION_TIMELINES (read-only)."""
+    import os
+    dirs = sorted(p.parent for p in OBSERVATION.glob("*/timeline.jsonl")) if OBSERVATION.exists() else []
+    for extra in filter(None, os.environ.get("TFG_OBSERVATION_TIMELINES", "").split(os.pathsep)):
+        dirs += sorted(p.parent for p in Path(extra).glob("*/timeline.jsonl"))
+    return dirs
+
+
+def observation_story(folder: Path) -> dict:
+    from . import mission_observation as mo
+    events = _jsonl(folder / "timeline.jsonl")
+    summary = _load(folder / "timeline-summary.json")
+    problems = {e["event_id"]: mo.validate(e) for e in events if mo.validate(e)}
+    by_id = {e["event_id"]: e for e in events}
+    rows = []
+    for e in events:
+        p = e["payload"]
+        rows.append({"sequence": e["sequence"], "kind": e["kind"], "provenance": e["provenance"],
+                     "clock": e["clock"], "vehicle_id": e["vehicle_id"], "recipient": e["recipient"],
+                     "plan_version": e["plan_version"], "plan_sha256": e["plan_sha256"],
+                     "manifest_sha256": e["manifest_sha256"], "authorization_required": e["authorization_required"],
+                     "caused_by": e["caused_by"] and {"sequence": by_id.get(e["caused_by"], {}).get("sequence"),
+                                                      "kind": by_id.get(e["caused_by"], {}).get("kind")},
+                     "payload": p, "source": e["source"], "event_id": e["event_id"]})
+    versions = [r for r in rows if r["kind"] == "PLAN_VERSION"]
+    outcome = next((r for r in rows if r["kind"] == "OUTCOME"), None)
+    clock = _load(folder / "clock-report.json") if (folder / "clock-report.json").exists() else None
+    sc = summary["scenario"]
+    banners = {"REPLAY": "Reproducción de eventos registrados: no es una ejecución en directo.",
+               "SYNTHETIC": "Escenario declarado (sintético) entregado al Supervisor real ejecutado offline. No hay telemetría real."}
+    return {"id": "obs-" + sc["id"], "title": sc["title"], "mode": sc["mode"], "presentation": "OBSERVATION_TIMELINE",
+            "banner": f"{banners.get(sc['mode'], '')} Fuente: {sc['source_kind']}. Contrato tfg.mission-observation/1.",
+            "status": outcome and outcome["payload"].get("global"), "scenario": sc, "rows": rows, "versions": versions,
+            "outcome": outcome, "clock_report": clock, "invalid_events": problems,
+            "provenance": summary["provenance"], "kinds": summary["kinds"],
+            "timeline_sha256_ok": _sha(folder / "timeline.jsonl") == summary["timeline_sha256"],
+            "verification": {"seals": [seal_status(folder.parent)] if (folder.parent / "SHA256SUMS").exists() else []},
+            "sources": {"run": str(folder.relative_to(ROOT)) if ROOT in folder.parents else str(folder)}}
+
+
 def stories() -> list[dict]:
     rows = [{"id": f"real-sitl-{FLIGHT_ID}", "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
              "title": "Primera misión de los agentes en ArduPilot SITL (EXE-240672bc97e8)", "status": "COMPLETED"}]
@@ -552,6 +594,10 @@ def stories() -> list[dict]:
     if (STRATEGY / "analysis/strategy-summary.json").exists():
         rows.append({"id": "llm-strategy-benchmark", "mode": "OFFLINE_VALIDATION", "presentation": "STRATEGY_BENCHMARK",
                      "title": "Evaluación ampliada: cinco estrategias", "status": "OBSERVED"})
+    for f in _observation_dirs():
+        sc = _load(f / "timeline-summary.json")["scenario"]
+        rows.append({"id": "obs-" + sc["id"], "mode": sc["mode"], "presentation": "OBSERVATION_TIMELINE",
+                     "title": sc["title"], "status": "TIMELINE"})
     demo = {f"real-sitl-{FLIGHT_ID}": "A · Misión heurística: replay del vuelo REAL_SITL",
             "llm-run-nominal": "B · Misión generada con LLM y validada offline",
             "llm-run-reorder": "C · Fallo y replanificación generativa",
@@ -582,6 +628,9 @@ def story(sid: str) -> dict:
         return benchmark_story()
     if sid == "llm-strategy-benchmark":
         return strategy_story()
+    for f in _observation_dirs():
+        if "obs-" + _load(f / "timeline-summary.json")["scenario"]["id"] == sid:
+            return observation_story(f)
     for gid, folder, origin in _generative_sources():
         if gid == sid:
             return generative_story(folder, sid=sid, origin=origin)

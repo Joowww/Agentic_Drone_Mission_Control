@@ -68,3 +68,12 @@ Capturas reales: `evaluation/llm_visual_demo_20261128/captures/`.
 - corregir el registro de prompts fallidos: en 4 controles de proveedor, el hash guardado corresponde al prompt anterior. No se ha corregido de forma retroactiva y no afecta a las respuestas aceptadas.
 
 Capturas de la vista científica: `evaluation/strategy_visual_demo_20261128/captures/`.
+
+## Ampliación: observación y replanificación durante la ejecución (2 minutos)
+
+En el grupo «Observación y replanificación» del selector:
+- **`[REPLAY] Replay de un fallo de ejecución con replanificación`:** cada fila muestra su papel (evento observado, agente que lo recibe, propuesta, validación, aceptación, versión del plan, autorización y resultado), con su causa enlazada y el historial de versiones v1→v2. Es el adaptador determinista, no SITL.
+- **`[REPLAY] Replay del vuelo REAL_SITL`:** los modos MAVLink leídos del `tlog` y la tabla de correlación temporal, que muestra la divergencia de relojes de WSL2 y por qué solo se usan relojes de pared.
+- **`[SYNTHETIC] Disponibilidad sintética`:** el Supervisor real responde a una pérdida declarada y la línea se detiene en el punto donde se conectará la replanificación dinámica.
+
+Contrato: `docs/contracts/mission-observation-v1.md`.

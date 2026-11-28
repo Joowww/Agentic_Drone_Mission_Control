@@ -11,8 +11,10 @@ async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error
 async function init() {
   const list = await get("/api/stories");
   const opt = (s) => `<option value="${esc(s.id)}">${s.demo ? esc(s.demo) : `[${esc(s.presentation === "GENERATIVE_PLANNING" ? "LLM" : s.mode)}] ${esc(s.title)}`} — ${esc(s.status)}</option>`;
+  const obs = list.filter((s) => s.presentation === "OBSERVATION_TIMELINE");
   $("#pick").innerHTML = `<optgroup label="Demo para Toni">${list.filter((s) => s.demo).map(opt).join("")}</optgroup>
-    <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo).map(opt).join("")}</optgroup>`;
+    <optgroup label="Observación y replanificación (tfg.mission-observation/1)">${obs.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)}</option>`).join("")}</optgroup>
+    <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo && s.presentation !== "OBSERVATION_TIMELINE").map(opt).join("")}</optgroup>`;
   const want = new URLSearchParams(location.search).get("story");
   if (want) $("#pick").value = want;
   $("#pick").onchange = () => { history.replaceState(null, "", "?story=" + encodeURIComponent($("#pick").value)); load(); };
@@ -37,7 +39,8 @@ async function load() {
   $("#main").innerHTML = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? flight(current)
     : current.presentation === "GENERATIVE_PLANNING" ? generative(current)
     : current.presentation === "BENCHMARK" ? benchmark(current)
-    : current.presentation === "STRATEGY_BENCHMARK" ? strategy(current) : stages(current);
+    : current.presentation === "STRATEGY_BENCHMARK" ? strategy(current)
+    : current.presentation === "OBSERVATION_TIMELINE" ? observation(current) : stages(current);
   if (current.trajectories) setupMap(current);
 }
 
@@ -248,6 +251,53 @@ function strategy(s) {
     <p class="small muted">Número morado: llamadas al modelo en ese caso. Host compartido; las latencias no aíslan el coste de coordinación.</p></section>
   ${figures("strategy", s.figures)}
   <section class="card small">Sello: ${s.verification.seals.map((x) => `${esc(x.folder)}: ${x.files} archivos, ${x.verified ? '<span class="ok">verificado</span>' : '<span class="bad">NO verificado</span>'}`).join("")} · fuente ${esc(s.sources.run)}</section>`;
+}
+
+// ------------------------------------------------------------------------------------- observation timelines
+const PROV = {LIVE_MAVLINK: "REAL_SITL", REPLAY_RECORDED_SITL: "REPLAY", REPLAY_RECORDED_SIMULATED: "REPLAY",
+  OFFLINE_REAL_CODE: "HEURISTIC", SYNTHETIC: "SYNTHETIC_MODEL_FIXTURE"};
+const COLS = [["observed", "Evento observado"], ["recipient", "Agente que lo recibe"], ["proposal", "Propuesta de replanificación"],
+  ["validation", "Validación"], ["decision", "Aceptación / rechazo"], ["plan", "Plan (versión, id, hash)"],
+  ["auth", "Autorización"], ["outcome", "Resultado final"]];
+
+function obsCells(r) {
+  const p = r.payload, c = {};
+  const brief = (o) => esc(Object.entries(o).filter(([k, v]) => v != null && !["completion_confirmed"].includes(k)).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "));
+  if (["MISSION_STATE", "VEHICLE_STATE", "VEHICLE_AVAILABILITY", "EXECUTION_PROBLEM"].includes(r.kind))
+    c.observed = `<b class="${r.kind === "EXECUTION_PROBLEM" || p.available === false ? "bad" : ""}">${esc(r.kind)}</b> ${esc(r.vehicle_id || "")}<br>${brief(p)}`;
+  if (r.kind === "DELIVERY") c.recipient = `<b>${esc(r.recipient)}</b><br>${esc(p.channel)} → <b>${esc(p.recommendation)}</b>`;
+  if (r.kind === "REVISION_PROPOSAL") c.proposal = `<b>${esc(p.proposed_by)}</b>: ${esc(p.change)}<br>afecta ${esc((p.affected || []).join(", "))} · ${esc(p.reason)}`;
+  if (r.kind === "REVISION_DECISION") {
+    c.validation = esc((p.validators || []).join(" · ")) + `<br>${esc(p.status)}`;
+    c.decision = p.accepted ? '<b class="ok">ACEPTADA</b>' : '<b class="bad">RECHAZADA</b>';
+  }
+  if (r.kind === "PLAN_VERSION") c.plan = `<b>v${r.plan_version}</b> · manifiesto <span class="mono">${short(r.manifest_sha256, 12)}</span><br>${Object.entries(p.vehicles).map(([v, h]) => `${esc(v)} <span class="mono">${short(h, 8)}</span>`).join("<br>")}${p.superseded_by ? `<br><span class="bad">sustituida por ${esc(p.superseded_by)} (${esc(p.supersession_reason)})</span>` : ""}`;
+  if (r.authorization_required != null) c.auth = r.authorization_required ? '<b>nueva autorización necesaria</b>' : "no necesaria";
+  if (r.kind === "OUTCOME") c.outcome = `<b>${esc(p.global)}</b>${p.basis ? "<br>" + esc(p.basis) : ""}${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ""}`;
+  return c;
+}
+
+function observation(s) {
+  const vers = s.versions, clock = s.clock_report;
+  return `<section class="card"><h2>${esc(s.title)}</h2>
+    <p class="small">Procedencia: ${s.provenance.map((p) => `<span class="cls ${PROV[p] || "HEURISTIC"}">${esc(p)}</span>`).join(" ")} ·
+      tipos ${esc(JSON.stringify(Object.fromEntries(Object.entries(s.kinds).filter(([, n]) => n))))} ·
+      eventos válidos según el contrato: ${Object.keys(s.invalid_events).length ? '<span class="bad">NO</span>' : '<span class="ok">todos</span>'} ·
+      hash de la línea temporal: ${s.timeline_sha256_ok ? '<span class="ok">verificado</span>' : '<span class="bad">NO coincide</span>'} ·
+      ${s.verification.seals.map((x) => `sello ${x.verified ? '<span class="ok">verificado</span>' : '<span class="bad">NO</span>'} (${x.files})`).join("")} · fuente ${esc(s.sources.run)}</p></section>
+  <section class="card"><h2>Línea temporal correlacionada</h2>
+    <p class="small muted">Cada fila es un registro tfg.mission-observation/1; la columna indica su papel. «causa» enlaza con el evento que lo provocó. Reloj: UTC de pared (tlog, decisiones, mensajes); nunca el reloj monotónico del adaptador.</p>
+    <div><table class="small"><tr><th>#</th><th>UTC</th><th>procedencia</th><th>causa</th>${COLS.map(([, t]) => `<th>${t}</th>`).join("")}</tr>
+    ${s.rows.map((r) => { const c = obsCells(r); return `<tr><td>${r.sequence}</td><td class="mono" style="white-space:nowrap">${esc(String(r.clock.utc || "").slice(11, 23))}<br><span class="muted" style="font-size:10px">${esc(r.clock.source.toLowerCase())}</span></td>
+      <td><span class="cls ${PROV[r.provenance] || "HEURISTIC"}">${esc(r.provenance)}</span></td><td>${r.caused_by && r.caused_by.sequence ? `#${r.caused_by.sequence} ${esc(r.caused_by.kind)}` : ""}</td>
+      ${COLS.map(([k]) => `<td>${c[k] || ""}</td>`).join("")}</tr>`; }).join("")}</table></div></section>
+  <section class="card"><h2>Historial de versiones del plan</h2><table class="small"><tr><th>Versión</th><th>Misión</th><th>Manifiesto</th><th>Planes</th><th>Sustituida por</th><th>Aprobaciones anteriores válidas</th></tr>
+    ${vers.map((v) => `<tr><td><b>v${v.plan_version}</b></td><td>${esc((v.source || {}).path)}</td><td class="mono">${short(v.manifest_sha256, 16)}</td>
+      <td>${Object.entries(v.payload.vehicles).map(([k, h]) => `${esc(k)} <span class="mono">${short(h, 10)}</span>`).join("<br>")}</td>
+      <td class="${v.payload.superseded_by ? "bad" : ""}">${esc(v.payload.superseded_by || "—")}</td><td>${v.payload.previous_approvals_valid === false ? "no (versión nueva)" : "—"}</td></tr>`).join("")}</table></section>
+  ${clock ? `<section class="card"><h2>Correlación temporal (WSL2)</h2><p class="small">${esc(clock.method)}. ${esc(clock.rule)}.</p>
+    <table class="small"><tr><th>Vehículo</th><th>pares</th><th>tramo reloj adaptador (s)</th><th>tramo reloj de pared (s)</th><th>divergencia (s)</th><th>ratio</th></tr>
+    ${Object.entries(clock.vehicles).map(([v, x]) => `<tr><td>${esc(v)}</td><td>${x.pairs}</td><td>${x.adapter_span_s}</td><td>${x.wall_span_s}</td><td class="bad">${x.divergence_s}</td><td>${x.rate_ratio}</td></tr>`).join("")}</table></section>` : ""}`;
 }
 
 // ------------------------------------------------------------------------------- recorded integrated-mode runs
