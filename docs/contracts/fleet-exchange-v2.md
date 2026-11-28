@@ -34,7 +34,10 @@ La entrada NDJSON utiliza `consume_json`: máximo 16 KiB por registro, sin clave
 repetidas ni NaN/Infinity. Los duplicados idénticos son idempotentes. Colisiones,
 secuencias discontinuas, muestras/eventos desordenados y sobres obsoletos se
 rechazan sin mutar el estado. La ventana por defecto es 5 s, futuro máximo 0,5 s.
-Los rechazos nunca ejecutan comandos ni conceden autoridad.
+En telemetría actual, un `source_timestamp_utc` registrado también debe estar
+dentro de esa ventana; renovar el sobre no renueva una observación antigua.
+ARM/DISARM y telemetría de armado comparten orden temporal. Un `connected=false`
+explícito se conserva. Los rechazos nunca ejecutan comandos ni conceden autoridad.
 
 ## Ciclo de vida para un productor externo
 
@@ -49,7 +52,7 @@ Los rechazos nunca ejecutan comandos ni conceden autoridad.
 | Cierre | RESOURCES_CLOSED después de liberar los recursos propios; RESOURCES_UNVERIFIED si no puede demostrarse |
 | Informe | END_STATE con resultado y confirmación, conservando estados incompletos y fallidos |
 
-Una confirmación de final v2 necesita inicio, autorización reflejada vigente,
+Una confirmación de final v2 necesita plan_id y plan_hash asignados, inicio, autorización reflejada vigente,
 secuencia terminal y cierre de recursos. Un error, cancelación, timeout o pérdida
 de comunicación impide completar esa misma ejecución: una recuperación debe tener
 una nueva identidad y su autorización correspondiente. Un STATE de monitorización

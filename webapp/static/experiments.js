@@ -11,12 +11,13 @@ async function openRun(id) {
   node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? 'Sin misión generada'} · ${r.status}`;
   node('kind').textContent = `${r.data_kind} · ${r.interpretation} · comandos físicos: ${r.physical_commands_sent} · Opik remoto: ${r.opik_remote_sent}`;
   node('request').textContent = (r.recorded_stages ?? r.stages).find(s => s.stage === 'request_received')?.request ?? 'No registrado';
-  table('stages', ['Etapa','Estado','Tiempo s','Motivo / comprobación'], r.stages.map(s => [s.stage,s.status,s.duration_s,JSON.stringify(s.reason ?? s.statuses ?? s.source ?? '')]));
-  table('vehicles', ['Vehículo','SYSID','Estado','Hash plan','Tiempo modelo s','Liberado'],Object.entries((r.execution ?? r.recorded_execution)?.vehicles ?? {}).map(([v,x]) => [v,x.binding?.sysid,x.status,x.plan_sha256,x.result?.duration_s,x.released]));
+  table('stages', ['Etapa','Estado','Tiempo s','Motivo / comprobación'], [...(r.recorded_stages ?? []).map(s=>({...s,stage:'Registrado: '+s.stage})),...r.stages].map(s => [s.stage,s.status,s.duration_s,JSON.stringify(s.reason ?? s.statuses ?? s.source ?? '')]));
   node('errors').textContent = JSON.stringify(r.errors, null, 2); node('correlation').textContent = JSON.stringify(r.correlation ?? {run_id:r.run_id}, null, 2);
   node('files').replaceChildren(...d.artifacts.map(f => {const li = document.createElement('li'), a = text('a',f); a.href = '/api/experiments/' + encodeURIComponent(id) + '/artifact/' + f.split('/').map(encodeURIComponent).join('/');a.target='_blank';li.append(a);return li;}));
   node('limits').replaceChildren(...r.limitations.map(v => text('li',v)));
   const view = await get('/api/experiments/' + encodeURIComponent(id) + '/view');
+  table('vehicles',['Vehículo','SYSID','Estado registrado','Hash plan','Origen','Recursos liberados'],view.vehicles.map(v=>[v.vehicle_id,v.sysid,
+    v.source_data_kind==='SIMULATED_ADAPTER'&&v.state==='COMPLETED'?'COMPLETED_SIMULATED_ADAPTERS':v.state,v.plan_hash,v.source_data_kind,v.released]));
   plot(view.vehicles);
   table('channels',['Vehículo','Posición WGS84','Altura relativa m','Velocidad m/s','Modo','Waypoint','Conexión histórica','Armado al final (resumen)','Reloj'],view.vehicles.map(v=>[v.vehicle_id,
     v.latest.latitude_deg!==undefined?`${v.latest.latitude_deg}, ${v.latest.longitude_deg}`:null,v.latest.relative_height_m,v.latest.speed_mps,v.latest.mode,

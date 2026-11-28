@@ -86,7 +86,7 @@ def closed_failed(failed,monkeypatch,tmp_path):
 def test_failed_start_protected_success_is_classified_without_rewriting_history(closed_failed):
     records,_,_=closed_failed;before=copy.deepcopy(records)
     result=p.classify_last_session(**records)
-    assert result['start_outcome']=='FAILED_START_INFRASTRUCTURE_CLOSED',result
+    assert result.get('start_outcome')=='FAILED_START_INFRASTRUCTURE_CLOSED',result
     assert result['infrastructure_closure']=='VERIFIED_FROM_RECORDS'
     assert result['pointer_classification']==d.CLASS and result['status']=='BLOCKED'
     assert records==before and records['start_operation']['state']=='UNCONFIRMED'
