@@ -12,11 +12,13 @@ Sectors: the parcel's DECLARED survey points are split into k contiguous groups 
 balanced sizes. Deterministic; it never adds a point.
 """
 from __future__ import annotations
+import copy
 
 from multiagent.contracts import AerialObjective
 from multiagent.drone_agent import plan_aerial
 from multiagent.integrated_mission import pinned_allocator
 from multiagent.supervisor.rover_route import plan_rover_route
+from multiagent.supervisor.agent_exchange import SpecialistMemory, digest
 
 
 def split_sectors(site, points: list[str], k: int) -> list[dict]:
@@ -35,10 +37,34 @@ def _objectives(points: list[str]) -> list[AerialObjective]:
     return [AerialObjective(objective_id=f"A_{p}", point_id=p) for p in points]
 
 
-class DroneAgent:
+class DroneAgent(SpecialistMemory):
     def __init__(self, vehicle_id: str):
-        self.vehicle_id = vehicle_id
-        self.name = f"DroneAgent_{vehicle_id}"
+        super().__init__(vehicle_id, 'DroneAgent')
+
+    def handle_task(self, task, *, exchange, **inputs):
+        """Evaluate this vehicle, retain its task, and independently recommend a conservative alternative."""
+        if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
+        exchange.check_budget()
+        with exchange.tracer.span(self.name, 'tool', 'specialist:aerial_feasibility',
+                inputs={'vehicle_id': self.vehicle_id, 'task_id': task['task_id'],
+                        'input_sha256': digest(task['payload'])}) as span:
+            result = self.propose(task['payload']['sector'], **inputs)
+            exchange.tracer.output(span, result)
+        exchange.check_budget()
+        self.proposed(task, result)
+        proposal = exchange.reply(task, self, 'PLAN_PROPOSAL', result)
+        if result['status']=='FEASIBLE' and task['payload'].get('available_drones',0)<task['payload'].get('sector_count',0):
+            exchange.reply(task,self,'REPLAN_PROPOSAL',dict(action='REASSIGN_SECTOR',sector=task['payload']['sector'],
+                           reason='MORE_SECTORS_THAN_AVAILABLE_VEHICLES',limits_changed=False,objectives_removed=False))
+        if result['status'] != 'FEASIBLE':
+            # Reassignment preserves every objective. The receiving vehicle must independently validate it.
+            reasons = ' '.join(result['reasons']).upper()
+            action = 'REQUEST_CLARIFICATION' if any(k in reasons for k in ('UNKNOWN', 'ALTITUDE', 'NOT_DECLARED')) else 'REASSIGN_SECTOR'
+            exchange.reply(task, self, 'CLARIFICATION_REQUEST' if action=='REQUEST_CLARIFICATION' else 'REPLAN_PROPOSAL',
+                           dict(action=action, sector=task['payload']['sector'], exclude_vehicle=self.vehicle_id,
+                                reasons=result['reasons'], limits_changed=False, objectives_removed=False))
+        self.responses[task['message_id']]=copy.deepcopy((result,proposal))
+        return result, proposal
 
     def propose(self, sector: dict, *, context, site, fleet, wind_speed_kmh: float, battery_percent: dict,
                 altitude_m: float | None, tracer=None) -> dict:
@@ -71,10 +97,46 @@ class DroneAgent:
         return out
 
 
-class RoverAgent:
+class RoverAgent(SpecialistMemory):
     def __init__(self, vehicle_id: str):
-        self.vehicle_id = vehicle_id
-        self.name = f"RoverAgent_{vehicle_id}"
+        super().__init__(vehicle_id, 'RoverAgent')
+
+    def check_dependencies(self, required, observed):
+        """A plan is allowed to depend on a future event; execution remains blocked until it is evidenced."""
+        missing = [v for v in required if not (observed.get(v, {}).get('completion_confirmed') is True
+                   and observed[v].get('status')=='COMPLETED')]
+        return dict(status='WAITING_FOR_EXECUTION_DEPENDENCIES' if missing else 'DEPENDENCIES_OBSERVED',
+                    missing=missing, execution_authorized=False)
+
+    def handle_task(self, task, *, exchange, **inputs):
+        if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
+        exchange.check_budget()
+        payload=task['payload']
+        dependency=self.check_dependencies(payload.get('dependencies', []), payload.get('observed', {}))
+        self.tasks[task['task_id']]['dependency']=dependency
+        exchange.reply(task,self,'INDIVIDUAL_STATE',dependency)
+        with exchange.tracer.span(self.name, 'tool', 'specialist:ground_feasibility',
+                inputs={'vehicle_id':self.vehicle_id,'task_id':task['task_id'],'input_sha256':digest(payload)}) as span:
+            route=self.propose(payload['points'],ordering=payload['ordering'],**inputs)
+            exchange.tracer.output(span,route)
+        exchange.check_budget()
+        self.proposed(task,route)
+        proposal=exchange.reply(task,self,'PLAN_PROPOSAL',route)
+        geometric={f['kind'] for f in route['findings']} & {'ROUTE_NOT_FEASIBLE','LEG_TOO_LONG','ROUTE_TOO_LONG','BATTERY_INSUFFICIENT'}
+        if route['status']=='INFEASIBLE' and geometric and payload['ordering']=='AS_GIVEN' and not payload['fixed_order']:
+            # The specialist evaluates its alternative, rather than leaving the choice to a central script.
+            with exchange.tracer.span(self.name,'tool','specialist:alternative_ground_order',
+                    inputs={'vehicle_id':self.vehicle_id,'task_id':task['task_id']}) as span:
+                alternative=self.propose(payload['points'],ordering='MIN_MAX_LEG',**inputs)
+                exchange.tracer.output(span,alternative)
+            exchange.check_budget()
+            exchange.reply(task,self,'REPLAN_PROPOSAL',dict(action='REORDER_GROUND_ROUTE',ordering='MIN_MAX_LEG',
+                           candidate=alternative,candidate_sha256=digest(alternative),limits_changed=False,
+                           objectives_removed=False,original_findings=route['findings']))
+        elif route['status'] in {'NEEDS_CLARIFICATION','PENDING_PARAMETERS'}:
+            exchange.reply(task,self,'CLARIFICATION_REQUEST',dict(findings=route['findings']))
+        self.responses[task['message_id']]=copy.deepcopy((route,proposal))
+        return route,proposal
 
     def propose(self, points: list[str], *, context, site, fleet, limits, return_to_start: bool,
                 ordering: str = "AS_GIVEN", tracer=None) -> dict:
