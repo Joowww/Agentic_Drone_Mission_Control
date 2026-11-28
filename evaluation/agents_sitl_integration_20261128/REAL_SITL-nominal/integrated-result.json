@@ -1,0 +1,270 @@
+{
+  "schema": "tfg.agents-sitl-integrated/1",
+  "mode": "REAL_SITL",
+  "scenario": "nominal",
+  "started_at": "2026-11-28T14:32:45.375017+00:00",
+  "stages": [
+    {
+      "stage": "request",
+      "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen.",
+      "source": "operator text (fixed demo request)"
+    },
+    {
+      "stage": "planning",
+      "label": "initial",
+      "mission_id": "SUP-20261128T143245Z-9d6f7c06a4",
+      "status": "PLANNED",
+      "reasons": [],
+      "agents": [
+        "DroneAgent_drone_01",
+        "DroneAgent_drone_02",
+        "RoverAgent_rover_01",
+        "SupervisorAgent"
+      ],
+      "messages": {
+        "TASK_DELEGATED": 5,
+        "PLAN_PROPOSAL": 5,
+        "INDIVIDUAL_STATE": 1,
+        "VALIDATION_RESPONSE": 3,
+        "SUPERVISOR_DECISION": 3,
+        "TASK_CLOSED": 5
+      },
+      "revision_requests": [],
+      "proposals": [
+        {
+          "from": "DroneAgent_drone_01",
+          "task_id": "AIR_SECTOR_A",
+          "revision": 0,
+          "type": "PLAN_PROPOSAL",
+          "status": "FEASIBLE"
+        },
+        {
+          "from": "DroneAgent_drone_01",
+          "task_id": "AIR_SECTOR_B",
+          "revision": 0,
+          "type": "PLAN_PROPOSAL",
+          "status": "FEASIBLE"
+        },
+        {
+          "from": "DroneAgent_drone_02",
+          "task_id": "AIR_SECTOR_A",
+          "revision": 0,
+          "type": "PLAN_PROPOSAL",
+          "status": "FEASIBLE"
+        },
+        {
+          "from": "DroneAgent_drone_02",
+          "task_id": "AIR_SECTOR_B",
+          "revision": 0,
+          "type": "PLAN_PROPOSAL",
+          "status": "FEASIBLE"
+        },
+        {
+          "from": "RoverAgent_rover_01",
+          "task_id": "GROUND_rover_01",
+          "revision": 0,
+          "type": "PLAN_PROPOSAL",
+          "status": "PROPOSED_PENDING_AUTHORIZATION"
+        }
+      ]
+    },
+    {
+      "stage": "validation",
+      "status": "REVALIDATED_PENDING_TEST_APPROVAL",
+      "meaning": "PLAN_VALIDATED_NOT_AUTHORIZED",
+      "executor_contract": {
+        "mission_id": "SUP-20261128T143245Z-9d6f7c06a4",
+        "manifest_sha256": "7e780f08749b2e26665c321c9b4ea487e42b7f7634b4bdc37401d80e25f608e7",
+        "dependencies": [
+          {
+            "after": "AIR_drone_02",
+            "condition": "COMPLETED",
+            "reason": "air-ground proximity 4.11 m < 8.5 m: sequential",
+            "task_id": "GROUND_rover_01"
+          }
+        ],
+        "execution_order": [
+          "AIR_drone_01",
+          "AIR_drone_02",
+          "GROUND_rover_01"
+        ],
+        "dispatch_global": "ALL_VALIDATED_NOT_EXECUTED",
+        "vehicles": {
+          "drone_01": {
+            "vehicle_class": "ArduCopter",
+            "task_id": "AIR_drone_01",
+            "sysid": 1,
+            "endpoint": "tcp:5760",
+            "fleet_identity_matches": true,
+            "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+            "plan_sha256_on_disk": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+            "speed_mps": 3.333,
+            "steps": [
+              "TAKEOFF",
+              "WAYPOINT",
+              "WAYPOINT",
+              "LAND"
+            ],
+            "max_altitude_m": 5.0,
+            "validated": "VALIDATED"
+          },
+          "drone_02": {
+            "vehicle_class": "ArduCopter",
+            "task_id": "AIR_drone_02",
+            "sysid": 2,
+            "endpoint": "tcp:5770",
+            "fleet_identity_matches": true,
+            "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+            "plan_sha256_on_disk": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+            "speed_mps": 2.778,
+            "steps": [
+              "TAKEOFF",
+              "WAYPOINT",
+              "WAYPOINT",
+              "LAND"
+            ],
+            "max_altitude_m": 5.0,
+            "validated": "VALIDATED"
+          },
+          "rover_01": {
+            "vehicle_class": "ArduRover",
+            "task_id": "GROUND_rover_01",
+            "sysid": 3,
+            "endpoint": "tcp:5780",
+            "fleet_identity_matches": true,
+            "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+            "plan_sha256_on_disk": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+            "speed_mps": 0.5,
+            "steps": [
+              "WAYPOINT",
+              "WAYPOINT",
+              "WAYPOINT"
+            ],
+            "max_altitude_m": 0.0,
+            "validated": "VALIDATED"
+          }
+        },
+        "contract_ok": true
+      }
+    },
+    {
+      "stage": "operational_preparation",
+      "execution_id": "EXE-b4a5a7fcdbb1",
+      "mission_copy": "real-sitl-mission",
+      "approvals_required": "approval.OPERATIONAL records (OPERATOR_CLI) bound to this execution ID",
+      "approval_commands": [
+        "PYTHONPATH=$ROOT .venv/bin/python -m multiagent.supervisor approve --mission evaluation/agents_sitl_integration_20261128/REAL_SITL-nominal/real-sitl-mission --vehicle drone_01 --operator <OPERATOR> --session EXE-b4a5a7fcdbb1 --mode OPERATIONAL --valid-minutes 30 --session-minutes 60 --statement \"APPROVE SITL SUP-20261128T143245Z-9d6f7c06a4 drone_01\"",
+        "PYTHONPATH=$ROOT .venv/bin/python -m multiagent.supervisor approve --mission evaluation/agents_sitl_integration_20261128/REAL_SITL-nominal/real-sitl-mission --vehicle drone_02 --operator <OPERATOR> --session EXE-b4a5a7fcdbb1 --mode OPERATIONAL --valid-minutes 30 --session-minutes 60 --statement \"APPROVE SITL SUP-20261128T143245Z-9d6f7c06a4 drone_02\"",
+        "PYTHONPATH=$ROOT .venv/bin/python -m multiagent.supervisor approve --mission evaluation/agents_sitl_integration_20261128/REAL_SITL-nominal/real-sitl-mission --vehicle rover_01 --operator <OPERATOR> --session EXE-b4a5a7fcdbb1 --mode OPERATIONAL --valid-minutes 30 --session-minutes 60 --statement \"APPROVE SITL SUP-20261128T143245Z-9d6f7c06a4 rover_01\""
+      ],
+      "run_command": "EXECUTION_ID=EXE-b4a5a7fcdbb1 tools/multivehicle_sitl/demo.sh evaluation/agents_sitl_integration_20261128/REAL_SITL-nominal/real-sitl-mission <OPERATOR>",
+      "admission_requirements": "on the bound link of this process:\n  identity     heartbeat from the bound SYSID, MAV_TYPE of the vehicle class, ArduPilot autopilot (3), MAV_SYSID param\n  provenance   SITL: AUTOPILOT_VERSION board/vendor/product/uid all zero and SIM_SPEEDUP present; data_kind REAL_SITL\n  state        disarmed; pre-arm healthy; GPS fix >= 3D; HOME_POSITION known; EKF horizontal position valid\n  safety       FS_GCS_ENABLE read (reported as observed, never changed by the supervisor)\n  currency     last heartbeat younger than MAX_HEARTBEAT_AGE_S on this process' monotonic clock, same execution ID",
+      "admission_without_live_sitl": {
+        "drone_01": [
+          "NO_ADMISSION_OBSERVATION"
+        ],
+        "drone_02": [
+          "NO_ADMISSION_OBSERVATION"
+        ],
+        "rover_01": [
+          "NO_ADMISSION_OBSERVATION"
+        ]
+      }
+    }
+  ],
+  "inference": "DETERMINISTIC_AND_HEURISTIC_AGENTS_NO_LLM",
+  "commands_sent_by_agents": 0,
+  "status": "NOT_ADMITTED_NO_LIVE_OBSERVATIONS",
+  "execution_started": false,
+  "commands_sent": 0,
+  "mission_id": "SUP-20261128T143245Z-9d6f7c06a4",
+  "prepared_execution_id": "EXE-b4a5a7fcdbb1",
+  "evidence_sha256": {
+    "plan-1/artifacts.json": "2243587594bbe287212e120537a0104ef958edf4e423d007bad5a477e1d82788",
+    "plan-1/inputs/capabilities.json": "111bda162ff29e16f52215309d4bb15c6eec6addedd689edcbfa1314ab980163",
+    "plan-1/inputs/context.json": "3d592b3828c78280ffcde8a90180f9ea2ff5a28990e553f2b876132528e55dd0",
+    "plan-1/inputs/fleet.json": "405c48dd077b491242970c8f882ecf272cdceb843b46da9008289d0fbfdb6e0f",
+    "plan-1/inputs/scenario.json": "7637b66f74f54a6e2532936dff960869f06cdff0c123651794f7a6a5a531f42c",
+    "plan-1/inputs/site.json": "510745615e2d2bffd59f170746d451ed3b80ea3ef09c7e3d8c6c9bac46688985",
+    "plan-1/mission/agents/messages.jsonl": "47e6dbf0aeb02df41396ac228ee50ea17e7a03e73b4b323c211974bd8924ebb0",
+    "plan-1/mission/agents/states.json": "d3467ae5e257692356483ffc02ddff97c9ab648b732a4c8daf7e227637bd53ce",
+    "plan-1/mission/agents/summary.json": "832998608e7bbe31c8032759dfc4a786d236a4ef94e7a4af4321a44e93c3ef00",
+    "plan-1/mission/decisions.json": "41e5c5808e9f00744f52bdebd2a97a9d2a44d127a36b074541c321e87f2f2357",
+    "plan-1/mission/manifest.json": "5889df0b1837e9c17c94005dc61afba3becfc1abf49252e30078b5741618d9ed",
+    "plan-1/mission/plans/drone_1.mission.json": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+    "plan-1/mission/plans/drone_1.plan": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+    "plan-1/mission/plans/drone_2.mission.json": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+    "plan-1/mission/plans/drone_2.plan": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+    "plan-1/mission/plans/rover.plan": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+    "plan-1/mission/proposal.json": "c0532e9373b5b5c0a4182281836a196dbef378300ac3b6d12a433128c4cb2685",
+    "plan-1/mission/registry.json": "90d85917cd33815b6fb8b5851b8178a88189c8f5eb4e9cb11557244d3d0d40ce",
+    "plan-1/mission/request.json": "966d79f19aea15e72d1982edb2583f0c53ae25af1cbf4836ee18bdeffd473601",
+    "plan-1/mission/results/drone_01/vehicle_result.json": "e1991e899fa79ba7f671614a439da13f46ae0b36367f9b96412df3a1adb1939f",
+    "plan-1/mission/results/drone_02/vehicle_result.json": "3f73c26f3bafdf02629093cdb8377912fc3d129f9e0a0530350710bf61b73ed6",
+    "plan-1/mission/results/global_result.json": "4bb6f6da8b87164b14baaac33ccf5c05b47d171e10abb85db090af83cd2e1a77",
+    "plan-1/mission/results/rover_01/vehicle_result.json": "f88c7739c74dd2c911845168d60fe8003a8be34c121863b635b24a571fa140a1",
+    "plan-1/mission/trace/events-integrity.json": "e50d595b462c747a9b1f57d3e603e382b88e1aa1ff2ce14bc0ab2da03f1ce098",
+    "plan-1/mission/trace/events.jsonl": "62162ed01a304e96c3cbbe96e1f93be1616d05839a53b6cc4f629774e98cc02b",
+    "plan-1/mission/trace/opik_dry_run.json": "9c95eff5980f62c19410e2d06904e82f79c3eea2a3a021d37b715af80fa9f712",
+    "plan-1/mission/trace/trace.jsonl": "30a1a34ce918670209ee3bee489ddf4fc82a18a0fc167f83249b253a424b2ffc",
+    "plan-1/pipeline.json": "e29377c4208480611c18b2a29dede4709faadba14989f5d80bbd322d3ffc3015",
+    "real-sitl-mission/agents/messages.jsonl": "47e6dbf0aeb02df41396ac228ee50ea17e7a03e73b4b323c211974bd8924ebb0",
+    "real-sitl-mission/agents/states.json": "d3467ae5e257692356483ffc02ddff97c9ab648b732a4c8daf7e227637bd53ce",
+    "real-sitl-mission/agents/summary.json": "832998608e7bbe31c8032759dfc4a786d236a4ef94e7a4af4321a44e93c3ef00",
+    "real-sitl-mission/decisions.json": "41e5c5808e9f00744f52bdebd2a97a9d2a44d127a36b074541c321e87f2f2357",
+    "real-sitl-mission/manifest.json": "5889df0b1837e9c17c94005dc61afba3becfc1abf49252e30078b5741618d9ed",
+    "real-sitl-mission/plans/drone_1.mission.json": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+    "real-sitl-mission/plans/drone_1.plan": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+    "real-sitl-mission/plans/drone_2.mission.json": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+    "real-sitl-mission/plans/drone_2.plan": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+    "real-sitl-mission/plans/rover.plan": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+    "real-sitl-mission/proposal.json": "c0532e9373b5b5c0a4182281836a196dbef378300ac3b6d12a433128c4cb2685",
+    "real-sitl-mission/registry.json": "90d85917cd33815b6fb8b5851b8178a88189c8f5eb4e9cb11557244d3d0d40ce",
+    "real-sitl-mission/request.json": "966d79f19aea15e72d1982edb2583f0c53ae25af1cbf4836ee18bdeffd473601",
+    "real-sitl-mission/results/drone_01/vehicle_result.json": "e1991e899fa79ba7f671614a439da13f46ae0b36367f9b96412df3a1adb1939f",
+    "real-sitl-mission/results/drone_02/vehicle_result.json": "3f73c26f3bafdf02629093cdb8377912fc3d129f9e0a0530350710bf61b73ed6",
+    "real-sitl-mission/results/global_result.json": "4bb6f6da8b87164b14baaac33ccf5c05b47d171e10abb85db090af83cd2e1a77",
+    "real-sitl-mission/results/rover_01/vehicle_result.json": "f88c7739c74dd2c911845168d60fe8003a8be34c121863b635b24a571fa140a1",
+    "real-sitl-mission/trace/events-integrity.json": "e50d595b462c747a9b1f57d3e603e382b88e1aa1ff2ce14bc0ab2da03f1ce098",
+    "real-sitl-mission/trace/events.jsonl": "62162ed01a304e96c3cbbe96e1f93be1616d05839a53b6cc4f629774e98cc02b",
+    "real-sitl-mission/trace/opik_dry_run.json": "9c95eff5980f62c19410e2d06904e82f79c3eea2a3a021d37b715af80fa9f712",
+    "real-sitl-mission/trace/trace.jsonl": "30a1a34ce918670209ee3bee489ddf4fc82a18a0fc167f83249b253a424b2ffc",
+    "scenarios/sitl_joint_native_v1.json": "7637b66f74f54a6e2532936dff960869f06cdff0c123651794f7a6a5a531f42c",
+    "validation/artifacts.json": "b0d1cbd276e8541bdce2a3315af48bb1a11c1bdea62d0fdff3c9bc22d85d4ea6",
+    "validation/inputs/capabilities.json": "111bda162ff29e16f52215309d4bb15c6eec6addedd689edcbfa1314ab980163",
+    "validation/inputs/context.json": "3d592b3828c78280ffcde8a90180f9ea2ff5a28990e553f2b876132528e55dd0",
+    "validation/inputs/fleet.json": "405c48dd077b491242970c8f882ecf272cdceb843b46da9008289d0fbfdb6e0f",
+    "validation/inputs/scenario.json": "7637b66f74f54a6e2532936dff960869f06cdff0c123651794f7a6a5a531f42c",
+    "validation/inputs/site.json": "510745615e2d2bffd59f170746d451ed3b80ea3ef09c7e3d8c6c9bac46688985",
+    "validation/mission/agents/messages.jsonl": "47e6dbf0aeb02df41396ac228ee50ea17e7a03e73b4b323c211974bd8924ebb0",
+    "validation/mission/agents/states.json": "d3467ae5e257692356483ffc02ddff97c9ab648b732a4c8daf7e227637bd53ce",
+    "validation/mission/agents/summary.json": "832998608e7bbe31c8032759dfc4a786d236a4ef94e7a4af4321a44e93c3ef00",
+    "validation/mission/decisions.json": "41e5c5808e9f00744f52bdebd2a97a9d2a44d127a36b074541c321e87f2f2357",
+    "validation/mission/manifest.json": "5889df0b1837e9c17c94005dc61afba3becfc1abf49252e30078b5741618d9ed",
+    "validation/mission/plans/drone_1.mission.json": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+    "validation/mission/plans/drone_1.plan": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+    "validation/mission/plans/drone_2.mission.json": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+    "validation/mission/plans/drone_2.plan": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+    "validation/mission/plans/rover.plan": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+    "validation/mission/proposal.json": "c0532e9373b5b5c0a4182281836a196dbef378300ac3b6d12a433128c4cb2685",
+    "validation/mission/registry.json": "90d85917cd33815b6fb8b5851b8178a88189c8f5eb4e9cb11557244d3d0d40ce",
+    "validation/mission/request.json": "966d79f19aea15e72d1982edb2583f0c53ae25af1cbf4836ee18bdeffd473601",
+    "validation/mission/results/drone_01/vehicle_result.json": "e1991e899fa79ba7f671614a439da13f46ae0b36367f9b96412df3a1adb1939f",
+    "validation/mission/results/drone_02/vehicle_result.json": "3f73c26f3bafdf02629093cdb8377912fc3d129f9e0a0530350710bf61b73ed6",
+    "validation/mission/results/global_result.json": "4bb6f6da8b87164b14baaac33ccf5c05b47d171e10abb85db090af83cd2e1a77",
+    "validation/mission/results/rover_01/vehicle_result.json": "f88c7739c74dd2c911845168d60fe8003a8be34c121863b635b24a571fa140a1",
+    "validation/mission/trace/events-integrity.json": "e50d595b462c747a9b1f57d3e603e382b88e1aa1ff2ce14bc0ab2da03f1ce098",
+    "validation/mission/trace/events.jsonl": "62162ed01a304e96c3cbbe96e1f93be1616d05839a53b6cc4f629774e98cc02b",
+    "validation/mission/trace/opik_dry_run.json": "9c95eff5980f62c19410e2d06904e82f79c3eea2a3a021d37b715af80fa9f712",
+    "validation/mission/trace/trace.jsonl": "30a1a34ce918670209ee3bee489ddf4fc82a18a0fc167f83249b253a424b2ffc",
+    "validation/pipeline.json": "1e4af88a4f460d195fc73b99e90778810b2587f6f0c396423bc2d7ae71768f99",
+    "validation/preparation/events-integrity.json": "683170e6913d36ca0632df302d818387f020566be5df9289305124eab6832702",
+    "validation/preparation/events.jsonl": "e42a042b2bb5ca896f75c298c9d6901cbfd18687145d5c76b24d5c0540e29dbd",
+    "validation/preparation/messages.jsonl": "895ec55121d657da1cea6e1749e0c82fd3742dc0c46c765a7e8b1784310969d0",
+    "validation/preparation/opik_dry_run.json": "fd0f45c8bbd639e477b80c0afa3c0aaed541226804300bc2e94668b77afa4a10",
+    "validation/preparation/trace.jsonl": "86710e5854e4c2498561b194ba7f6054a3fb3be7a93f66bcb2977724df2f1c40",
+    "validation/preparation.json": "cc04c2641b504b3bd87ffab596aa0ffda82417ebfea3f182db57d81dd90321ea",
+    "validation/source-index.json": "bf584a29be705b2b43dcccbef4d48604feef1f590ee98463a37c62604c710b2a",
+    "validation/source-pipeline.json": "e29377c4208480611c18b2a29dede4709faadba14989f5d80bbd322d3ffc3015"
+  }
+}

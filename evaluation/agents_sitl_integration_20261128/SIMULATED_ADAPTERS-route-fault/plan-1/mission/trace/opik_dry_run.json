@@ -1,0 +1,3186 @@
+{
+  "bodies": {
+    "spans": [
+      {
+        "spans": [
+          {
+            "end_time": "2026-11-28T14:32:38.611931Z",
+            "id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "input": {
+              "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
+            },
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.26949152200177195,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [
+                "global_result",
+                "mission_orchestrator"
+              ],
+              "tfg_status": "OK"
+            },
+            "name": "hermes_supervisor:agent:mission",
+            "output": {
+              "status": "PLANNED"
+            },
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.342439Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.351576Z",
+            "id": "01a22292-88c9-7b08-bb4c-e2244a2b4051",
+            "input": {
+              "model_intent": null,
+              "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
+            },
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.006438612999772886,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "hermes_supervisor:agent:intake",
+            "output": {
+              "aerial_points": [],
+              "aerial_scope": "PARCEL",
+              "aerial_sectors": 2,
+              "altitude_m": null,
+              "battery_percent": {},
+              "contradictions": [],
+              "drones_requested": 2,
+              "ground_leg_max_m": 6.0,
+              "ground_point_count": 3,
+              "ground_points": [],
+              "ground_speed_mps": 0.5,
+              "named_vehicles": [],
+              "return_to_start": false,
+              "rovers_requested": 1,
+              "schema": "tfg.multiagent.supervisor-intent/1",
+              "source": "DETERMINISTIC",
+              "unsafe_requests": [],
+              "wind_speed_kmh": null
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.345137Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.352194Z",
+            "id": "01a22292-88d0-7599-962f-7f9d622a2f35",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.623999747214839e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [
+                "safety_validation"
+              ],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:unsafe_request_screen",
+            "output": [],
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.352185Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.352248Z",
+            "id": "01a22292-88d0-73c3-80fd-c957e33d1bb5",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 1.4651999663328752e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "INFO"
+            },
+            "name": "hermes_supervisor:validation:screen:WIND_FROM_DECLARED_CONTEXT",
+            "output": {
+              "provenance": "SYNTHETIC",
+              "wind_speed_kmh": 0.0
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.352233Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.352936Z",
+            "id": "01a22292-88d0-7045-847b-d2d0361ffea8",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 1.621000046725385e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:registry",
+            "output": {
+              "drones": [
+                "drone_01",
+                "drone_02"
+              ],
+              "rover": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.352920Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.353613Z",
+            "id": "01a22292-88d1-7208-810b-44d5ed467904",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.8263999411137775e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "INFO"
+            },
+            "name": "hermes_supervisor:validation:decompose:SECTORS_AND_GROUND_POINTS",
+            "output": {
+              "ground_points": [
+                "GP_N1",
+                "GP_N2",
+                "GP_N3"
+              ],
+              "sectors": [
+                {
+                  "points": [
+                    "POI_A1",
+                    "POI_A2"
+                  ],
+                  "sector_id": "SECTOR_A"
+                },
+                {
+                  "points": [
+                    "POI_A3",
+                    "POI_A4"
+                  ],
+                  "sector_id": "SECTOR_B"
+                }
+              ],
+              "source": "declared scenario points"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.353585Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.425965Z",
+            "id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "input": {
+              "drones": [
+                "drone_01",
+                "drone_02"
+              ],
+              "sectors": [
+                {
+                  "points": [
+                    "POI_A1",
+                    "POI_A2"
+                  ],
+                  "sector_id": "SECTOR_A"
+                },
+                {
+                  "points": [
+                    "POI_A3",
+                    "POI_A4"
+                  ],
+                  "sector_id": "SECTOR_B"
+                }
+              ]
+            },
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.07173437199890031,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "hermes_supervisor:agent:delegate_drones",
+            "output": null,
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.354231Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.354931Z",
+            "id": "01a22292-88d2-7898-8ccd-1ed5ce6da5e8",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.905099821276963e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_DELEGATED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "863e6690eb5f4275b53ba470de187d78",
+              "message_sha256": "12bb71ca47daf0e34392df09df9d548d92d7e281138c0f9ae54d459b5c540df4",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "altitude_m": null,
+                "available_drones": 2,
+                "battery_percent": 100.0,
+                "input_fingerprints": {
+                  "context": "c9fadbfcd800f4f6f6e70a37529881bc1afec6da928500d4a1d5403844a77b4f",
+                  "fleet": "2b0c60ddec32420bf08a14c5a1d585e628eb84a280faa0766be7a28ce38430a7",
+                  "site": "f4e837a1740a6369dfbacfdb675b4110be783c7130a8664287eb2ffb053f8472"
+                },
+                "profile": {
+                  "available": true,
+                  "battery_percent": 100.0,
+                  "consumption_percent_per_minute": 0.8,
+                  "cruise_speed_kmh": 35.0,
+                  "max_wind_kmh": 30.0,
+                  "provenance": "SYNTHETIC",
+                  "sensors": [
+                    "rgb"
+                  ],
+                  "survey_speed_kmh": 12.0,
+                  "takeoff_point": "TAKEOFF_1",
+                  "vehicle_id": "drone_01"
+                },
+                "provenance": "DECLARED_NOT_LIVE_TELEMETRY",
+                "sector": {
+                  "points": [
+                    "POI_A1",
+                    "POI_A2"
+                  ],
+                  "sector_id": "SECTOR_A"
+                },
+                "sector_count": 2,
+                "wind_speed_kmh": 0.0
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 1,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.354702+00:00",
+              "type": "TASK_DELEGATED",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.354842Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.372192Z",
+            "id": "01a22292-88d3-719b-a067-6de9fc66fe7e",
+            "input": {
+              "input_sha256": "3a2aa1a97b3ed42a3704b01586946620c8bb58522d73814cef87df20712f2753",
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.016638476998195983,
+              "tfg_execution": "TOOL_CALL",
+              "tfg_kind": "tool",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_01:tool:specialist:aerial_feasibility",
+            "output": {
+              "agent": "DroneAgent_drone_01",
+              "checks": {
+                "errors": [],
+                "execution_status": "APPROVED",
+                "failure_reasons": [],
+                "mission_status": "FEASIBLE"
+              },
+              "flight_minutes": 0.2348,
+              "length_m": 67.803,
+              "mission_sha256": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+              "points": [
+                "POI_A1",
+                "POI_A2"
+              ],
+              "reasons": [],
+              "sector_id": "SECTOR_A",
+              "status": "FEASIBLE",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.355554Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "tool"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.372134Z",
+            "id": "01a22292-88e4-70bb-8a2d-ac234356dde0",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.286000017193146e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "DroneAgent_drone_01:validation:sector:SECTOR_A",
+            "output": {
+              "flight_minutes": 0.2348,
+              "points": [
+                "POI_A1",
+                "POI_A2"
+              ],
+              "reasons": []
+            },
+            "parent_span_id": "01a22292-88d3-719b-a067-6de9fc66fe7e",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.372111Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.372449Z",
+            "id": "01a22292-88e4-7388-9cf4-91671c2e69ee",
+            "input": {
+              "in_reply_to": "863e6690eb5f4275b53ba470de187d78",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.837299952167086e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_01:agent:message:PLAN_PROPOSAL",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "863e6690eb5f4275b53ba470de187d78",
+              "message_id": "3fb1d2c7422c4895b1e575cffd9b9eb7",
+              "message_sha256": "88786694167723ba532bc6591770ca0a689fde3d37c1f1d8508b9b0be7327a96",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "agent": "DroneAgent_drone_01",
+                "checks": {
+                  "errors": [],
+                  "execution_status": "APPROVED",
+                  "failure_reasons": [],
+                  "mission_status": "FEASIBLE"
+                },
+                "flight_minutes": 0.2348,
+                "length_m": 67.803,
+                "mission_sha256": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52",
+                "points": [
+                  "POI_A1",
+                  "POI_A2"
+                ],
+                "reasons": [],
+                "sector_id": "SECTOR_A",
+                "status": "FEASIBLE",
+                "vehicle_id": "drone_01"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "DroneAgent_drone_01",
+              "sequence": 2,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.372271+00:00",
+              "type": "PLAN_PROPOSAL",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.372381Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.373145Z",
+            "id": "01a22292-88e5-7e94-8e82-99eb7ba89909",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.977899778983556e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_DELEGATED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "41021216b80f44faafab2702924e9175",
+              "message_sha256": "7c5799cf5b3bca77f612786c43d1dce8fcee2749a7cf07f44cca13bc12fa6ef5",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "altitude_m": null,
+                "available_drones": 2,
+                "battery_percent": 100.0,
+                "input_fingerprints": {
+                  "context": "c9fadbfcd800f4f6f6e70a37529881bc1afec6da928500d4a1d5403844a77b4f",
+                  "fleet": "2b0c60ddec32420bf08a14c5a1d585e628eb84a280faa0766be7a28ce38430a7",
+                  "site": "f4e837a1740a6369dfbacfdb675b4110be783c7130a8664287eb2ffb053f8472"
+                },
+                "profile": {
+                  "available": true,
+                  "battery_percent": 100.0,
+                  "consumption_percent_per_minute": 0.8,
+                  "cruise_speed_kmh": 35.0,
+                  "max_wind_kmh": 30.0,
+                  "provenance": "SYNTHETIC",
+                  "sensors": [
+                    "rgb"
+                  ],
+                  "survey_speed_kmh": 12.0,
+                  "takeoff_point": "TAKEOFF_1",
+                  "vehicle_id": "drone_01"
+                },
+                "provenance": "DECLARED_NOT_LIVE_TELEMETRY",
+                "sector": {
+                  "points": [
+                    "POI_A3",
+                    "POI_A4"
+                  ],
+                  "sector_id": "SECTOR_B"
+                },
+                "sector_count": 2,
+                "wind_speed_kmh": 0.0
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 3,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.372928+00:00",
+              "type": "TASK_DELEGATED",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.373055Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.389465Z",
+            "id": "01a22292-88e5-73f2-a922-dc78cb26a57c",
+            "input": {
+              "input_sha256": "efe464bf07c970ec5d247160c57d681c0e136df98098ed8e46ed12cee0048bed",
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.01581612899826723,
+              "tfg_execution": "TOOL_CALL",
+              "tfg_kind": "tool",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_01:tool:specialist:aerial_feasibility",
+            "output": {
+              "agent": "DroneAgent_drone_01",
+              "checks": {
+                "errors": [],
+                "execution_status": "APPROVED",
+                "failure_reasons": [],
+                "mission_status": "FEASIBLE"
+              },
+              "flight_minutes": 0.3028,
+              "length_m": 86.287,
+              "mission_sha256": "0ecfd6af98bcfa23ccbeec9aa9f6ed387291f2eb38c09051cc5cd5adeecfd572",
+              "points": [
+                "POI_A3",
+                "POI_A4"
+              ],
+              "reasons": [],
+              "sector_id": "SECTOR_B",
+              "status": "FEASIBLE",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.373649Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "tool"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.389371Z",
+            "id": "01a22292-88f5-7c7d-b213-b5297e67a163",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.9981001211563125e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "DroneAgent_drone_01:validation:sector:SECTOR_B",
+            "output": {
+              "flight_minutes": 0.3028,
+              "points": [
+                "POI_A3",
+                "POI_A4"
+              ],
+              "reasons": []
+            },
+            "parent_span_id": "01a22292-88e5-73f2-a922-dc78cb26a57c",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.389321Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.389724Z",
+            "id": "01a22292-88f5-79c5-b431-60f91178a13d",
+            "input": {
+              "in_reply_to": "41021216b80f44faafab2702924e9175",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.8788998760283e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_01:agent:message:PLAN_PROPOSAL",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "41021216b80f44faafab2702924e9175",
+              "message_id": "9a97d2c5eac04aceb51932c60e3b48ee",
+              "message_sha256": "3f7d5c5a4995b109fa5e407ed5ff6948de3c5db5fc2994cf3621441157d967f3",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "agent": "DroneAgent_drone_01",
+                "checks": {
+                  "errors": [],
+                  "execution_status": "APPROVED",
+                  "failure_reasons": [],
+                  "mission_status": "FEASIBLE"
+                },
+                "flight_minutes": 0.3028,
+                "length_m": 86.287,
+                "mission_sha256": "0ecfd6af98bcfa23ccbeec9aa9f6ed387291f2eb38c09051cc5cd5adeecfd572",
+                "points": [
+                  "POI_A3",
+                  "POI_A4"
+                ],
+                "reasons": [],
+                "sector_id": "SECTOR_B",
+                "status": "FEASIBLE",
+                "vehicle_id": "drone_01"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "DroneAgent_drone_01",
+              "sequence": 4,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.389546+00:00",
+              "type": "PLAN_PROPOSAL",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.389655Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.390445Z",
+            "id": "01a22292-88f6-73a0-8be9-98458b65f4d9",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 9.133700223173946e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_DELEGATED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "078def3daaf24410b82551c04ee85a65",
+              "message_sha256": "5aca5c2e0cded61d3a00dfb14077c448d375ef7ebd9d80f42b8aba67f73ab057",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "altitude_m": null,
+                "available_drones": 2,
+                "battery_percent": 60.0,
+                "input_fingerprints": {
+                  "context": "c9fadbfcd800f4f6f6e70a37529881bc1afec6da928500d4a1d5403844a77b4f",
+                  "fleet": "2b0c60ddec32420bf08a14c5a1d585e628eb84a280faa0766be7a28ce38430a7",
+                  "site": "f4e837a1740a6369dfbacfdb675b4110be783c7130a8664287eb2ffb053f8472"
+                },
+                "profile": {
+                  "available": true,
+                  "battery_percent": 60.0,
+                  "consumption_percent_per_minute": 1.2,
+                  "cruise_speed_kmh": 30.0,
+                  "max_wind_kmh": 20.0,
+                  "provenance": "SYNTHETIC",
+                  "sensors": [
+                    "multispectral"
+                  ],
+                  "survey_speed_kmh": 10.0,
+                  "takeoff_point": "TAKEOFF_2",
+                  "vehicle_id": "drone_02"
+                },
+                "provenance": "DECLARED_NOT_LIVE_TELEMETRY",
+                "sector": {
+                  "points": [
+                    "POI_A1",
+                    "POI_A2"
+                  ],
+                  "sector_id": "SECTOR_A"
+                },
+                "sector_count": 2,
+                "wind_speed_kmh": 0.0
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 5,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.390233+00:00",
+              "type": "TASK_DELEGATED",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.390354Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.407488Z",
+            "id": "01a22292-88f7-7976-a7fe-adb1f2a9bd63",
+            "input": {
+              "input_sha256": "9e9c245098cccd40bd2a6b1e9378de5f7984a5d1de538899bde4d7225eb0827f",
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.01647409100041841,
+              "tfg_execution": "TOOL_CALL",
+              "tfg_kind": "tool",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_02:tool:specialist:aerial_feasibility",
+            "output": {
+              "agent": "DroneAgent_drone_02",
+              "checks": {
+                "errors": [],
+                "execution_status": "APPROVED",
+                "failure_reasons": [],
+                "mission_status": "FEASIBLE"
+              },
+              "flight_minutes": 0.3731,
+              "length_m": 86.287,
+              "mission_sha256": "2485c2504169a50bba6c75b177cd8150722ce72ffa26ae8c1a50a9e1886bab93",
+              "points": [
+                "POI_A1",
+                "POI_A2"
+              ],
+              "reasons": [],
+              "sector_id": "SECTOR_A",
+              "status": "FEASIBLE",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.391014Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "tool"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.407430Z",
+            "id": "01a22292-8907-7812-8687-0fb30ca9bea8",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.202900213887915e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "DroneAgent_drone_02:validation:sector:SECTOR_A",
+            "output": {
+              "flight_minutes": 0.3731,
+              "points": [
+                "POI_A1",
+                "POI_A2"
+              ],
+              "reasons": []
+            },
+            "parent_span_id": "01a22292-88f7-7976-a7fe-adb1f2a9bd63",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.407408Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.407740Z",
+            "id": "01a22292-8907-7a8c-ad43-fc9ae8d6f751",
+            "input": {
+              "in_reply_to": "078def3daaf24410b82551c04ee85a65",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.826900062151253e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_02:agent:message:PLAN_PROPOSAL",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "078def3daaf24410b82551c04ee85a65",
+              "message_id": "b085c07c060c4765aa0ad452b871d5d4",
+              "message_sha256": "e59ef9c1843a7cfb630a0eab52de40af740d237e7448354df89512a1a9159989",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "agent": "DroneAgent_drone_02",
+                "checks": {
+                  "errors": [],
+                  "execution_status": "APPROVED",
+                  "failure_reasons": [],
+                  "mission_status": "FEASIBLE"
+                },
+                "flight_minutes": 0.3731,
+                "length_m": 86.287,
+                "mission_sha256": "2485c2504169a50bba6c75b177cd8150722ce72ffa26ae8c1a50a9e1886bab93",
+                "points": [
+                  "POI_A1",
+                  "POI_A2"
+                ],
+                "reasons": [],
+                "sector_id": "SECTOR_A",
+                "status": "FEASIBLE",
+                "vehicle_id": "drone_02"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "DroneAgent_drone_02",
+              "sequence": 6,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.407565+00:00",
+              "type": "PLAN_PROPOSAL",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.407672Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.408409Z",
+            "id": "01a22292-8908-745d-930c-75ffcf8c5da5",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.0001005850026558619,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_DELEGATED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "69bedd4114cc44a89f89688520ee038b",
+              "message_sha256": "df41359632313cc13e0f7aba763a5451c85e77581ff9d9d22a646d41b6661856",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "altitude_m": null,
+                "available_drones": 2,
+                "battery_percent": 60.0,
+                "input_fingerprints": {
+                  "context": "c9fadbfcd800f4f6f6e70a37529881bc1afec6da928500d4a1d5403844a77b4f",
+                  "fleet": "2b0c60ddec32420bf08a14c5a1d585e628eb84a280faa0766be7a28ce38430a7",
+                  "site": "f4e837a1740a6369dfbacfdb675b4110be783c7130a8664287eb2ffb053f8472"
+                },
+                "profile": {
+                  "available": true,
+                  "battery_percent": 60.0,
+                  "consumption_percent_per_minute": 1.2,
+                  "cruise_speed_kmh": 30.0,
+                  "max_wind_kmh": 20.0,
+                  "provenance": "SYNTHETIC",
+                  "sensors": [
+                    "multispectral"
+                  ],
+                  "survey_speed_kmh": 10.0,
+                  "takeoff_point": "TAKEOFF_2",
+                  "vehicle_id": "drone_02"
+                },
+                "provenance": "DECLARED_NOT_LIVE_TELEMETRY",
+                "sector": {
+                  "points": [
+                    "POI_A3",
+                    "POI_A4"
+                  ],
+                  "sector_id": "SECTOR_B"
+                },
+                "sector_count": 2,
+                "wind_speed_kmh": 0.0
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 7,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.408191+00:00",
+              "type": "TASK_DELEGATED",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.408308Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.425601Z",
+            "id": "01a22292-8908-7904-b557-870b2ea1827d",
+            "input": {
+              "input_sha256": "2996d751e2c41b4a3a5aa8c9c28bba758978336d2af8e48a4fa39872756c1387",
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.016677858999173623,
+              "tfg_execution": "TOOL_CALL",
+              "tfg_kind": "tool",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_02:tool:specialist:aerial_feasibility",
+            "output": {
+              "agent": "DroneAgent_drone_02",
+              "checks": {
+                "errors": [],
+                "execution_status": "APPROVED",
+                "failure_reasons": [],
+                "mission_status": "FEASIBLE"
+              },
+              "flight_minutes": 0.3065,
+              "length_m": 67.803,
+              "mission_sha256": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+              "points": [
+                "POI_A3",
+                "POI_A4"
+              ],
+              "reasons": [],
+              "sector_id": "SECTOR_B",
+              "status": "FEASIBLE",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.408923Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "tool"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.425540Z",
+            "id": "01a22292-8919-7453-b974-f950f18d6e78",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 3.283600017311983e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "DroneAgent_drone_02:validation:sector:SECTOR_B",
+            "output": {
+              "flight_minutes": 0.3065,
+              "points": [
+                "POI_A3",
+                "POI_A4"
+              ],
+              "reasons": []
+            },
+            "parent_span_id": "01a22292-8908-7904-b557-870b2ea1827d",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.425507Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.425873Z",
+            "id": "01a22292-8919-7dca-a113-71f485ee35a4",
+            "input": {
+              "in_reply_to": "69bedd4114cc44a89f89688520ee038b",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "DroneAgent_drone_02",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.909999865456484e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "DroneAgent_drone_02:agent:message:PLAN_PROPOSAL",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "69bedd4114cc44a89f89688520ee038b",
+              "message_id": "e555ef6cb8a3450d84cde4d6bc6cef91",
+              "message_sha256": "3a94171e06b07d1add1b4dedd4711a939ae88fad91449c85272b83d36f31582c",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "agent": "DroneAgent_drone_02",
+                "checks": {
+                  "errors": [],
+                  "execution_status": "APPROVED",
+                  "failure_reasons": [],
+                  "mission_status": "FEASIBLE"
+                },
+                "flight_minutes": 0.3065,
+                "length_m": 67.803,
+                "mission_sha256": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70",
+                "points": [
+                  "POI_A3",
+                  "POI_A4"
+                ],
+                "reasons": [],
+                "sector_id": "SECTOR_B",
+                "status": "FEASIBLE",
+                "vehicle_id": "drone_02"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "DroneAgent_drone_02",
+              "sequence": 8,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.425682+00:00",
+              "type": "PLAN_PROPOSAL",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88d2-7aea-a55d-d9e70c22763f",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.425804Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.426572Z",
+            "id": "01a22292-891a-7d21-9dfb-784898e6faaf",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.566599869169295e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "INFO"
+            },
+            "name": "hermes_supervisor:validation:assign:SECTORS_ASSIGNED",
+            "output": {
+              "assignment": {
+                "drone_01": [
+                  "POI_A1",
+                  "POI_A2"
+                ],
+                "drone_02": [
+                  "POI_A3",
+                  "POI_A4"
+                ]
+              },
+              "criterion": "feasible for each drone agent; minimum makespan, then total time",
+              "makespan_min": 0.3065
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.426546Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.430061Z",
+            "id": "01a22292-891b-7c45-89fc-b3058715bfaf",
+            "input": {
+              "ordering": "AS_GIVEN",
+              "points": [
+                "GP_N1",
+                "GP_N2",
+                "GP_N3"
+              ],
+              "rover": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.0029017039996688254,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "hermes_supervisor:agent:delegate_rover",
+            "output": null,
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.427159Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.427860Z",
+            "id": "01a22292-891b-7ce2-8632-232a46710065",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.614199759904295e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_DELEGATED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "8715a17b573b4eab8bbde45559778a45",
+              "message_sha256": "e1fe67083d8c6b1d4c145362ffbac621cde2a068380e03524809754d0eb0f308",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "dependencies": [
+                  "drone_01",
+                  "drone_02"
+                ],
+                "fixed_order": false,
+                "input_fingerprints": {
+                  "context": "c9fadbfcd800f4f6f6e70a37529881bc1afec6da928500d4a1d5403844a77b4f",
+                  "fleet": "2b0c60ddec32420bf08a14c5a1d585e628eb84a280faa0766be7a28ce38430a7",
+                  "site": "f4e837a1740a6369dfbacfdb675b4110be783c7130a8664287eb2ffb053f8472"
+                },
+                "limits": {
+                  "battery_percent": 100.0,
+                  "consumption_percent_per_km": 10.0,
+                  "max_leg_length_m": 6.0,
+                  "max_route_length_m": 20.0,
+                  "max_speed_mps": 0.5,
+                  "minimum_battery_reserve_percent": 20.0,
+                  "provenance": "ARDUROVER_NATIVE_GUIDED",
+                  "timeout_margin_factor": 2.0
+                },
+                "observed": {},
+                "ordering": "AS_GIVEN",
+                "points": [
+                  "GP_N1",
+                  "GP_N2",
+                  "GP_N3"
+                ],
+                "return_to_start": false
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "RoverAgent_rover_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 9,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.427654+00:00",
+              "type": "TASK_DELEGATED",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-891b-7c45-89fc-b3058715bfaf",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.427774Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.428580Z",
+            "id": "01a22292-891c-76e3-b8b9-50db46120444",
+            "input": {
+              "in_reply_to": "8715a17b573b4eab8bbde45559778a45",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "RoverAgent_rover_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 5.1123999583069235e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "RoverAgent_rover_01:agent:message:INDIVIDUAL_STATE",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "8715a17b573b4eab8bbde45559778a45",
+              "message_id": "489ad3ef4d7a4c348d8de2a909d4cc81",
+              "message_sha256": "4d741686ac41b091a106c12c63bbf0ac0ea68bcfd69de8c584bb1ec2445da034",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "execution_authorized": false,
+                "missing": [
+                  "drone_01",
+                  "drone_02"
+                ],
+                "status": "WAITING_FOR_EXECUTION_DEPENDENCIES"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "RoverAgent_rover_01",
+              "sequence": 10,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.428449+00:00",
+              "type": "INDIVIDUAL_STATE",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-891b-7c45-89fc-b3058715bfaf",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.428529Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.429147Z",
+            "id": "01a22292-891c-79f3-8a41-d045c1a3a388",
+            "input": {
+              "input_sha256": "d7c29b643ef8560f7a6e9c39b6dd8e911661fb1224377e5fe0c90d9e14880859",
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "RoverAgent_rover_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.0004780929994012695,
+              "tfg_execution": "TOOL_CALL",
+              "tfg_kind": "tool",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "RoverAgent_rover_01:tool:specialist:ground_feasibility",
+            "output": {
+              "agent": "RoverAgent_rover_01",
+              "availability": "DECLARED_SYNTHETIC",
+              "commands_sent": 0,
+              "energy": {
+                "basis": "declared linear model (ARDUROVER_NATIVE_GUIDED); not a measured discharge",
+                "remaining_percent": 99.85,
+                "required_percent": 0.15,
+                "reserve_percent": 20.0,
+                "status": "PASS"
+              },
+              "estimated_duration_s": 30.0,
+              "findings": [],
+              "frame_transform_to_rover": "NOT_APPLIED: the rover executor owns the site->odometry conversion",
+              "kind": "GROUND_ROUTE",
+              "legs": [
+                {
+                  "failed_checks": [],
+                  "from": "ROVER_START",
+                  "length_m": 5.0,
+                  "status": "PASS",
+                  "to": "GP_N1"
+                },
+                {
+                  "failed_checks": [],
+                  "from": "GP_N1",
+                  "length_m": 5.0,
+                  "status": "PASS",
+                  "to": "GP_N2"
+                },
+                {
+                  "failed_checks": [],
+                  "from": "GP_N2",
+                  "length_m": 5.0,
+                  "status": "PASS",
+                  "to": "GP_N3"
+                }
+              ],
+              "length_m": 15.0,
+              "movement_authorized": false,
+              "ordering": "AS_GIVEN",
+              "point_sequence": [
+                "GP_N1",
+                "GP_N2",
+                "GP_N3"
+              ],
+              "return_to_start": false,
+              "speed_limit_mps": 0.5,
+              "start": {
+                "latitude": -35.36328904933525,
+                "longitude": 149.1652374,
+                "waypoint_id": "ROVER_START",
+                "x_m": 0.0,
+                "y_m": -3.0
+              },
+              "start_point": "ROVER_START",
+              "state": "PENDING_AUTHORIZATION",
+              "status": "PROPOSED_PENDING_AUTHORIZATION",
+              "task_id": "GROUND_rover_01",
+              "timeout_s": 60.0,
+              "vehicle_id": "rover_01",
+              "waypoints": [
+                {
+                  "latitude": -35.3632441337765,
+                  "longitude": 149.1652374,
+                  "waypoint_id": "GP_N1",
+                  "x_m": 0.0,
+                  "y_m": 2.0
+                },
+                {
+                  "latitude": -35.3632441337765,
+                  "longitude": 149.16529247738862,
+                  "waypoint_id": "GP_N2",
+                  "x_m": 5.0,
+                  "y_m": 2.0
+                },
+                {
+                  "latitude": -35.36328904933525,
+                  "longitude": 149.16529247738862,
+                  "waypoint_id": "GP_N3",
+                  "x_m": 5.0,
+                  "y_m": -3.0
+                }
+              ]
+            },
+            "parent_span_id": "01a22292-891b-7c45-89fc-b3058715bfaf",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.428669Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "tool"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.428816Z",
+            "id": "01a22292-891c-772f-852c-2290fb8665e0",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "rover_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 7.2740003815852106e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "rover_agent:validation:ground_leg:rover_01:ROVER_START->GP_N1",
+            "output": [],
+            "parent_span_id": "01a22292-891c-79f3-8a41-d045c1a3a388",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.428809Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.428897Z",
+            "id": "01a22292-891c-7670-b915-73c9dc14a165",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "rover_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.234000466065481e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "rover_agent:validation:ground_leg:rover_01:GP_N1->GP_N2",
+            "output": [],
+            "parent_span_id": "01a22292-891c-79f3-8a41-d045c1a3a388",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.428891Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.428970Z",
+            "id": "01a22292-891c-7cb4-9696-8acdb63f20e6",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "rover_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.2350009102374315e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "rover_agent:validation:ground_leg:rover_01:GP_N2->GP_N3",
+            "output": [],
+            "parent_span_id": "01a22292-891c-79f3-8a41-d045c1a3a388",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.428964Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.429046Z",
+            "id": "01a22292-891d-71dc-a6f1-5082cd18c0bd",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "RoverAgent_rover_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 1.568999869050458e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PROPOSED_PENDING_AUTHORIZATION"
+            },
+            "name": "RoverAgent_rover_01:validation:ground_route:AS_GIVEN",
+            "output": {
+              "findings": [],
+              "length_m": 15.0,
+              "sequence": [
+                "GP_N1",
+                "GP_N2",
+                "GP_N3"
+              ]
+            },
+            "parent_span_id": "01a22292-891c-79f3-8a41-d045c1a3a388",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.429030Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.429591Z",
+            "id": "01a22292-891d-7d7f-b9d1-d4b32a585af5",
+            "input": {
+              "in_reply_to": "8715a17b573b4eab8bbde45559778a45",
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "RoverAgent_rover_01",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 0.00013570699957199395,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "RoverAgent_rover_01:agent:message:PLAN_PROPOSAL",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "8715a17b573b4eab8bbde45559778a45",
+              "message_id": "3ba00ab4fd55430f8745b8e526cda91f",
+              "message_sha256": "17671434eee40703cbd41b862399e49567cd450685b4e72a8dba668cfa12cdef",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "agent": "RoverAgent_rover_01",
+                "availability": "DECLARED_SYNTHETIC",
+                "commands_sent": 0,
+                "energy": {
+                  "basis": "declared linear model (ARDUROVER_NATIVE_GUIDED); not a measured discharge",
+                  "remaining_percent": 99.85,
+                  "required_percent": 0.15,
+                  "reserve_percent": 20.0,
+                  "status": "PASS"
+                },
+                "estimated_duration_s": 30.0,
+                "findings": [],
+                "frame_transform_to_rover": "NOT_APPLIED: the rover executor owns the site->odometry conversion",
+                "kind": "GROUND_ROUTE",
+                "legs": [
+                  {
+                    "failed_checks": [],
+                    "from": "ROVER_START",
+                    "length_m": 5.0,
+                    "status": "PASS",
+                    "to": "GP_N1"
+                  },
+                  {
+                    "failed_checks": [],
+                    "from": "GP_N1",
+                    "length_m": 5.0,
+                    "status": "PASS",
+                    "to": "GP_N2"
+                  },
+                  {
+                    "failed_checks": [],
+                    "from": "GP_N2",
+                    "length_m": 5.0,
+                    "status": "PASS",
+                    "to": "GP_N3"
+                  }
+                ],
+                "length_m": 15.0,
+                "movement_authorized": false,
+                "ordering": "AS_GIVEN",
+                "point_sequence": [
+                  "GP_N1",
+                  "GP_N2",
+                  "GP_N3"
+                ],
+                "return_to_start": false,
+                "speed_limit_mps": 0.5,
+                "start": {
+                  "latitude": -35.36328904933525,
+                  "longitude": 149.1652374,
+                  "waypoint_id": "ROVER_START",
+                  "x_m": 0.0,
+                  "y_m": -3.0
+                },
+                "start_point": "ROVER_START",
+                "state": "PENDING_AUTHORIZATION",
+                "status": "PROPOSED_PENDING_AUTHORIZATION",
+                "task_id": "GROUND_rover_01",
+                "timeout_s": 60.0,
+                "vehicle_id": "rover_01",
+                "waypoints": [
+                  {
+                    "latitude": -35.3632441337765,
+                    "longitude": 149.1652374,
+                    "waypoint_id": "GP_N1",
+                    "x_m": 0.0,
+                    "y_m": 2.0
+                  },
+                  {
+                    "latitude": -35.3632441337765,
+                    "longitude": 149.16529247738862,
+                    "waypoint_id": "GP_N2",
+                    "x_m": 5.0,
+                    "y_m": 2.0
+                  },
+                  {
+                    "latitude": -35.36328904933525,
+                    "longitude": 149.16529247738862,
+                    "waypoint_id": "GP_N3",
+                    "x_m": 5.0,
+                    "y_m": -3.0
+                  }
+                ]
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "SupervisorAgent",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "RoverAgent_rover_01",
+              "sequence": 11,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.429265+00:00",
+              "type": "PLAN_PROPOSAL",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-891b-7c45-89fc-b3058715bfaf",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.429455Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.550939Z",
+            "id": "01a22292-8996-73fc-ad0e-4e9157667131",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "drone_swarm_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.899100218201056e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [
+                "swarm_coordination"
+              ],
+              "tfg_status": "CLEAR"
+            },
+            "name": "drone_swarm_agent:validation:deconfliction:CHOSEN",
+            "output": {
+              "conflicts": [],
+              "schedule": {
+                "drone_01": {
+                  "nominal_end_s": 39.09,
+                  "start_delay_s": 0.0
+                },
+                "drone_02": {
+                  "nominal_end_s": 43.39,
+                  "start_delay_s": 0.0
+                }
+              }
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.550910Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.551214Z",
+            "id": "01a22292-8997-7c16-9c59-94ef9fee8c46",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "drone_swarm_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.171700180042535e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "drone_swarm_agent:validation:mission:drone_01",
+            "output": {
+              "export": {
+                "items": 5,
+                "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+                "profile": "QGC_PLAN_ARDUCOPTER_V2",
+                "status": "GENERATED"
+              },
+              "mission_sha256": "4d4648018a8b214f39f7bfa0ee393ba1191b0cbea2defd640477e079f988df52"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.551192Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.551504Z",
+            "id": "01a22292-8997-7808-a90c-9bc5bfcc7c40",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "drone_swarm_agent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.1510000806301832e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FEASIBLE"
+            },
+            "name": "drone_swarm_agent:validation:mission:drone_02",
+            "output": {
+              "export": {
+                "items": 5,
+                "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+                "profile": "QGC_PLAN_ARDUCOPTER_V2",
+                "status": "GENERATED"
+              },
+              "mission_sha256": "77055bcf6c6e42880be4c24d1e1a7ee369516cc62f653da9bcd83a4df0a94a70"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.551482Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.551814Z",
+            "id": "01a22292-8997-78e5-b804-d48fad51f2ae",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.317200051038526e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "INFO"
+            },
+            "name": "hermes_supervisor:validation:joint_check:AERIAL_PLAN_DECONFLICTED",
+            "output": {
+              "coordination": "CLEAR",
+              "schedule": {
+                "drone_01": {
+                  "nominal_end_s": 39.09,
+                  "start_delay_s": 0.0
+                },
+                "drone_02": {
+                  "nominal_end_s": 43.39,
+                  "start_delay_s": 0.0
+                }
+              }
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.551791Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.552775Z",
+            "id": "01a22292-8998-7b23-94a5-8609286d317a",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.0470000890782103e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "INFO"
+            },
+            "name": "hermes_supervisor:validation:assemble:AIR_GROUND_ORDERING",
+            "output": [
+              {
+                "after": "AIR_drone_02",
+                "condition": "COMPLETED",
+                "reason": "air-ground proximity 4.11 m < 8.5 m: sequential",
+                "task_id": "GROUND_rover_01"
+              }
+            ],
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.552755Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.558967Z",
+            "id": "01a22292-899e-7c41-8d01-df7c7768fe9d",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.8783997549908236e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FILE_MATCHES_EXPECTATIONS"
+            },
+            "name": "hermes_supervisor:validation:plan_file:drone_01",
+            "output": {
+              "header": {
+                "commands": [
+                  22,
+                  178,
+                  16,
+                  16,
+                  21
+                ],
+                "firmwareType": 3,
+                "items": 5,
+                "vehicleType": 2
+              },
+              "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.558938Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.559096Z",
+            "id": "01a22292-899f-75fc-84f7-869db6977b0d",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.348400084883906e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FILE_MATCHES_EXPECTATIONS"
+            },
+            "name": "hermes_supervisor:validation:plan_file:drone_02",
+            "output": {
+              "header": {
+                "commands": [
+                  22,
+                  178,
+                  16,
+                  16,
+                  21
+                ],
+                "firmwareType": 3,
+                "items": 5,
+                "vehicleType": 2
+              },
+              "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.559073Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.559214Z",
+            "id": "01a22292-899f-7d8e-bdf9-5b9892a2bdb0",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.379500074312091e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "FILE_MATCHES_EXPECTATIONS"
+            },
+            "name": "hermes_supervisor:validation:plan_file:rover_01",
+            "output": {
+              "header": {
+                "commands": [
+                  178,
+                  16,
+                  16,
+                  16
+                ],
+                "firmwareType": 3,
+                "items": 4,
+                "vehicleType": 10
+              },
+              "plan_hash": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.559190Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.571673Z",
+            "id": "01a22292-89ab-7c0f-a340-1f67d5819049",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 2.1405998268164694e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:vehicle_validation:drone_01",
+            "output": {
+              "plan_hash": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "problems": [],
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.571652Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.571710Z",
+            "id": "01a22292-89ab-7a0c-aa6e-c5487c7d6ca8",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 1.1533997167134658e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:vehicle_validation:drone_02",
+            "output": {
+              "plan_hash": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "problems": [],
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.571698Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.571731Z",
+            "id": "01a22292-89ab-7033-9d98-de24b84b667a",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 9.871000656858087e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:vehicle_validation:rover_01",
+            "output": {
+              "plan_hash": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "problems": [],
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.571721Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.571972Z",
+            "id": "01a22292-89ab-7c9c-8d2c-3ff72135cb99",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 6.442998710554093e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PASS"
+            },
+            "name": "hermes_supervisor:validation:global_validation",
+            "output": [],
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.571966Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.572199Z",
+            "id": "01a22292-89ac-7a83-80ce-7d4077de6036",
+            "input": {
+              "in_reply_to": "3fb1d2c7422c4895b1e575cffd9b9eb7",
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 5.579999924520962e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:VALIDATION_RESPONSE",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "3fb1d2c7422c4895b1e575cffd9b9eb7",
+              "message_id": "0672c46dd6784558b0d971848ce44078",
+              "message_sha256": "448d96d9e4f1d39a0ca09b675cbdf737e00184f4eef970f8341e11ec1f28b512",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "global_validation": "PASS",
+                "proposal_sha256": "35db0feded9df90265486bf99ef7b9cc6495124b43852d051ca7a4f3ece4f1fa",
+                "validator": "existing_primary_and_global_validators",
+                "vehicle_validation": {
+                  "problems": [],
+                  "status": "PASS"
+                }
+              },
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 12,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.572052+00:00",
+              "type": "VALIDATION_RESPONSE",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.572143Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.572374Z",
+            "id": "01a22292-89ac-7008-b1ac-2c4af88b46d0",
+            "input": {
+              "in_reply_to": "3fb1d2c7422c4895b1e575cffd9b9eb7",
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.883799920207821e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:SUPERVISOR_DECISION",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "3fb1d2c7422c4895b1e575cffd9b9eb7",
+              "message_id": "196b208e0bdf41f3bf5184fb5ad1559a",
+              "message_sha256": "b21d3b7bfa079a2d73c8768bdd92906028bb5cb2bef8e924c756cf5c9fa62cd5",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "decision": "ACCEPT_PLAN_PENDING_AUTHORIZATION",
+                "evidence": {
+                  "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+                  "validation_message_id": "0672c46dd6784558b0d971848ce44078"
+                }
+              },
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 13,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.572254+00:00",
+              "type": "SUPERVISOR_DECISION",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.572325Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.572578Z",
+            "id": "01a22292-89ac-7ef3-bc29-b5a1ba4b5767",
+            "input": {
+              "in_reply_to": "e555ef6cb8a3450d84cde4d6bc6cef91",
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 5.361800140235573e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:VALIDATION_RESPONSE",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "e555ef6cb8a3450d84cde4d6bc6cef91",
+              "message_id": "c66a22ee7e514baaa53c5cfa8b1cf1fa",
+              "message_sha256": "3e4068672939812874efe8a4e82b06089cc9c21da4b4e9197fc7d5fce3eee71b",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "global_validation": "PASS",
+                "proposal_sha256": "14c10266faadce200d7fae6516aa0cde77c22a79d06e46567be53e91b443a7cc",
+                "validator": "existing_primary_and_global_validators",
+                "vehicle_validation": {
+                  "problems": [],
+                  "status": "PASS"
+                }
+              },
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 14,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.572452+00:00",
+              "type": "VALIDATION_RESPONSE",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.572524Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.572743Z",
+            "id": "01a22292-89ac-7813-9f12-30259a57aca9",
+            "input": {
+              "in_reply_to": "e555ef6cb8a3450d84cde4d6bc6cef91",
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.831800106330775e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:SUPERVISOR_DECISION",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "e555ef6cb8a3450d84cde4d6bc6cef91",
+              "message_id": "59263d9858184a4ea4640ab4ca262ca7",
+              "message_sha256": "86aaa89ad8f02b7c6c3522b865e71f97ffbed11819e280c41b866bc98f74ce07",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "decision": "ACCEPT_PLAN_PENDING_AUTHORIZATION",
+                "evidence": {
+                  "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+                  "validation_message_id": "c66a22ee7e514baaa53c5cfa8b1cf1fa"
+                }
+              },
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 15,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.572629+00:00",
+              "type": "SUPERVISOR_DECISION",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.572695Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.572974Z",
+            "id": "01a22292-89ac-79f6-8930-faf82730ec83",
+            "input": {
+              "in_reply_to": "3ba00ab4fd55430f8745b8e526cda91f",
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 5.361800140235573e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:VALIDATION_RESPONSE",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "3ba00ab4fd55430f8745b8e526cda91f",
+              "message_id": "4a80947f55fd4d909cecd92e512a9f4a",
+              "message_sha256": "ade985fe907231107452a79c093ebc31c7d5e41b2e62bb3afebd7ad7dde5c4e0",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "global_validation": "PASS",
+                "proposal_sha256": "bc47ec83cf3337b07b5c4645a99f4834e4f0e5d1102ae0b4ef179941515e992f",
+                "validator": "existing_primary_and_global_validators",
+                "vehicle_validation": {
+                  "problems": [],
+                  "status": "PASS"
+                }
+              },
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "RoverAgent_rover_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 16,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.572848+00:00",
+              "type": "VALIDATION_RESPONSE",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.572920Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.573200Z",
+            "id": "01a22292-89ad-7fa4-885b-97183abdf3c9",
+            "input": {
+              "in_reply_to": "3ba00ab4fd55430f8745b8e526cda91f",
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.946099943481386e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:SUPERVISOR_DECISION",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": "3ba00ab4fd55430f8745b8e526cda91f",
+              "message_id": "42b073e20c134e24bc8b6044ad15cb89",
+              "message_sha256": "74aae85732d5bf8e1d5ab0a1f22d42306792cc5e4b500039369e14c615a2eba9",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "decision": "ACCEPT_PLAN_PENDING_AUTHORIZATION",
+                "evidence": {
+                  "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+                  "validation_message_id": "4a80947f55fd4d909cecd92e512a9f4a"
+                }
+              },
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "RoverAgent_rover_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 17,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.573069+00:00",
+              "type": "SUPERVISOR_DECISION",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.573151Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.578560Z",
+            "id": "01a22292-89b2-7389-92b4-03728c3dc19f",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 9.974999557016417e-06,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "PLANNED"
+            },
+            "name": "hermes_supervisor:validation:finalize",
+            "output": [],
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.578550Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.578754Z",
+            "id": "01a22292-89b2-7785-8dac-f959206683bd",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.862999776378274e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_CLOSED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "60330d57f7f64808941efd668fed260a",
+              "message_sha256": "ef16e03f2ccd80899aa5849cca3ecf393b88bde83c3d97da90123fe76b1c06d9",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "mission_completed": false,
+                "result": "VALIDATED_PENDING_AUTHORIZATION",
+                "scope": "PLANNING_ONLY"
+              },
+              "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 18,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.578615+00:00",
+              "type": "TASK_CLOSED",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.578705Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.578911Z",
+            "id": "01a22292-89b2-7a4e-b09e-2f406cb4368f",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.509700011112727e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_CLOSED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "af4bd5938e6f4d06949c232a8e131d31",
+              "message_sha256": "ac8366463eb126a3fbd55482f2605a6ede49540c05ddcf272a89a9af6cd21ca0",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "mission_completed": false,
+                "result": "PROPOSED",
+                "scope": "PLANNING_ONLY"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 19,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.578800+00:00",
+              "type": "TASK_CLOSED",
+              "vehicle_id": "drone_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.578866Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.579058Z",
+            "id": "01a22292-89b3-7948-b1fd-3db1c4f2001b",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "AIR_SECTOR_A",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.4161999539937824e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_CLOSED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "e46da85fa4ef488c83cbf75bf98c1f7c",
+              "message_sha256": "bcf986186685bc1a52722278a310cb97c7f910a94e92d59db6e08ebde5ea11ba",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "mission_completed": false,
+                "result": "PROPOSED",
+                "scope": "PLANNING_ONLY"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 20,
+              "task_id": "AIR_SECTOR_A",
+              "timestamp": "2026-11-28T14:32:38.578953+00:00",
+              "type": "TASK_CLOSED",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.579014Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.579209Z",
+            "id": "01a22292-89b3-7112-bad6-35a189818373",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "revision": 0,
+              "task_id": "AIR_SECTOR_B",
+              "vehicle_id": "drone_02"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.55129993497394e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_CLOSED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "04a90707f40a4dee9c8f9f61f785cb80",
+              "message_sha256": "5d815ad93ae65bf3dd0e82c486d856ca479e80d189f35e99e4ed7ac01b90707c",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "mission_completed": false,
+                "result": "VALIDATED_PENDING_AUTHORIZATION",
+                "scope": "PLANNING_ONLY"
+              },
+              "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "DroneAgent_drone_02",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 21,
+              "task_id": "AIR_SECTOR_B",
+              "timestamp": "2026-11-28T14:32:38.579101+00:00",
+              "type": "TASK_CLOSED",
+              "vehicle_id": "drone_02"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.579163Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T14:32:38.579430Z",
+            "id": "01a22292-89b3-7119-a9f2-0de40fc5c966",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "revision": 0,
+              "task_id": "GROUND_rover_01",
+              "vehicle_id": "rover_01"
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.914999954053201e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:TASK_CLOSED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "DETERMINISTIC_RULES",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "fa440190e82f4610897b0b2ac5a01120",
+              "message_sha256": "c2424af0cf7a7d80d5ac7d2978ea2f15c8c5d4d9136d540022e391c645baa9ff",
+              "mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "payload": {
+                "mission_completed": false,
+                "result": "VALIDATED_PENDING_AUTHORIZATION",
+                "scope": "PLANNING_ONLY"
+              },
+              "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+              "planning_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "recipient": "RoverAgent_rover_01",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 22,
+              "task_id": "GROUND_rover_01",
+              "timestamp": "2026-11-28T14:32:38.579252+00:00",
+              "type": "TASK_CLOSED",
+              "vehicle_id": "rover_01"
+            },
+            "parent_span_id": "01a22292-88c6-7a96-b7d4-b572b37eb6cb",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.579381Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ],
+            "trace_id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "type": "general"
+          }
+        ]
+      }
+    ],
+    "traces": [
+      {
+        "traces": [
+          {
+            "end_time": "2026-11-28T14:32:38.611931Z",
+            "id": "01a22292-88c6-7325-870c-f4aed9f0093e",
+            "input": {
+              "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
+            },
+            "metadata": {
+              "tfg_agent_metrics": {
+                "drone_swarm_agent": {
+                  "agent_span_s": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0,
+                  "unresolved_deconfliction": 0
+                },
+                "mission_orchestrator": {
+                  "agent_span_s": 0,
+                  "gates_accepted": 0,
+                  "gates_rejected": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "revision_requests": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0
+                },
+                "rover_agent": {
+                  "agent_span_s": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0
+                }
+              },
+              "tfg_cost": "UNKNOWN",
+              "tfg_data_kind": "synthetic_fixture",
+              "tfg_experiment": null,
+              "tfg_experiment_id": null,
+              "tfg_generation": null,
+              "tfg_mission_id": "SUP-20261128T143238Z-aaf1dba8a7",
+              "tfg_model": null,
+              "tfg_payload_verification": "UNVERIFIED_AGAINST_OPIK_SERVICE",
+              "tfg_prompt": {
+                "sha256": null,
+                "template_id": null
+              },
+              "tfg_resources": {
+                "gpu_memory": "NOT_MEASURED"
+              },
+              "tfg_run_id": "9c5c132c-d668-4157-a7d0-0dc1dea23c54",
+              "tfg_send_status": "DRY_RUN_NOT_SENT",
+              "tfg_spans": 57,
+              "tfg_stages_not_executed": [
+                "drone_swarm_agent",
+                "llm_interpretation",
+                "objective_allocation",
+                "rover_agent"
+              ],
+              "tfg_validators": [
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "unsafe_request_screen",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "screen:WIND_FROM_DECLARED_CONTEXT",
+                  "status": "INFO"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "registry",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "decompose:SECTORS_AND_GROUND_POINTS",
+                  "status": "INFO"
+                },
+                {
+                  "agent": "DroneAgent_drone_01",
+                  "name": "sector:SECTOR_A",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "DroneAgent_drone_01",
+                  "name": "sector:SECTOR_B",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "DroneAgent_drone_02",
+                  "name": "sector:SECTOR_A",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "DroneAgent_drone_02",
+                  "name": "sector:SECTOR_B",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "assign:SECTORS_ASSIGNED",
+                  "status": "INFO"
+                },
+                {
+                  "agent": "rover_agent",
+                  "name": "ground_leg:rover_01:ROVER_START->GP_N1",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "rover_agent",
+                  "name": "ground_leg:rover_01:GP_N1->GP_N2",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "rover_agent",
+                  "name": "ground_leg:rover_01:GP_N2->GP_N3",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "RoverAgent_rover_01",
+                  "name": "ground_route:AS_GIVEN",
+                  "status": "PROPOSED_PENDING_AUTHORIZATION"
+                },
+                {
+                  "agent": "drone_swarm_agent",
+                  "name": "deconfliction:CHOSEN",
+                  "status": "CLEAR"
+                },
+                {
+                  "agent": "drone_swarm_agent",
+                  "name": "mission:drone_01",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "drone_swarm_agent",
+                  "name": "mission:drone_02",
+                  "status": "FEASIBLE"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "joint_check:AERIAL_PLAN_DECONFLICTED",
+                  "status": "INFO"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "assemble:AIR_GROUND_ORDERING",
+                  "status": "INFO"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "plan_file:drone_01",
+                  "status": "FILE_MATCHES_EXPECTATIONS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "plan_file:drone_02",
+                  "status": "FILE_MATCHES_EXPECTATIONS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "plan_file:rover_01",
+                  "status": "FILE_MATCHES_EXPECTATIONS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "vehicle_validation:drone_01",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "vehicle_validation:drone_02",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "vehicle_validation:rover_01",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "global_validation",
+                  "status": "PASS"
+                },
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "finalize",
+                  "status": "PLANNED"
+                }
+              ]
+            },
+            "name": "multiagent:mission",
+            "output": {
+              "status": "PLANNED"
+            },
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T14:32:38.342439Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "synthetic"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "destination": {
+    "key": "opik:-/tfg-multiagent-supervisor",
+    "platform": "opik",
+    "project": "tfg-multiagent-supervisor",
+    "workspace": null
+  },
+  "errors": [],
+  "paths": {
+    "spans": "/v1/private/spans/batch",
+    "traces": "/v1/private/traces/batch"
+  },
+  "send": "not implemented here: use observability.opik_export.send with its gate, after authorization",
+  "status": "DRY_RUN_NOT_SENT",
+  "trace_kinds": [
+    "synthetic_fixture"
+  ]
+}

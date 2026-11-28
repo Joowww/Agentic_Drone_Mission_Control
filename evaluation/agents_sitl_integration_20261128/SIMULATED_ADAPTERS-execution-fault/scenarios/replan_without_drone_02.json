@@ -1,0 +1,38 @@
+{
+  "schema": "tfg.multiagent.supervisor-scenario/1",
+  "scenario_id": "replan_without_drone_02",
+  "provenance": "SYNTHETIC",
+  "description": "Two ArduCopter and one ArduRover on ArduPilot SITL with its native physics (no Gazebo). Rover limits sized for ArduRover's own GUIDED navigation: 0.5 m/s, legs <= 6 m, route <= 20 m. Synthetic declarations.",
+  "context_path": "multiagent/fixtures/sitl_joint_native_v1.context.json",
+  "evidence_path": "multiagent/fixtures/supervisor/capability_evidence.json",
+  "parcel": {
+    "parcel_id": "JOINT_DEMO_AREA",
+    "aerial_survey_points": [
+      "POI_A1",
+      "POI_A2",
+      "POI_A3",
+      "POI_A4"
+    ],
+    "ground_visit_points": [
+      "GP_N1",
+      "GP_N2",
+      "GP_N3"
+    ]
+  },
+  "rover_limits": {
+    "max_speed_mps": 0.5,
+    "max_leg_length_m": 6.0,
+    "max_route_length_m": 20.0,
+    "timeout_margin_factor": 2.0,
+    "battery_percent": 100.0,
+    "consumption_percent_per_km": 10.0,
+    "minimum_battery_reserve_percent": 20.0,
+    "provenance": "ARDUROVER_NATIVE_GUIDED"
+  },
+  "availability_overrides": {
+    "drone_02": {
+      "available": false,
+      "reason": "FAILED observed in EXE-36202982c4cb"
+    }
+  }
+}
