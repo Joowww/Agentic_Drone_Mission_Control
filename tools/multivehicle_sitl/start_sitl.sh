@@ -19,7 +19,7 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "image $IMAGE missing" >
 if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then echo "$NAME exists; docker stop $NAME first" >&2; exit 2; fi
 home() { python3 -c "import json,sys;h=json.load(open(sys.argv[1]))['mission']['plannedHomePosition'];print(f'{h[0]},{h[1]},{h[2]},0')" "$1"; }
 H1=$(home "$MISSION/plans/drone_1.plan"); H2=$(home "$MISSION/plans/drone_2.plan"); H3=$(home "$MISSION/plans/rover.plan")
-# Speed limit of each autopilot = the effective speed of its validated plan (last DO_CHANGE_SPEED item, otherwise
+# Speed setpoint of each autopilot = 90 % of the effective speed limit of its validated plan (last DO_CHANGE_SPEED item, otherwise
 # cruiseSpeed), in m/s: copter WP_SPD (ArduPilot >= 4.7), rover WP_SPEED (CRUISE_SPEED/CRUISE_THROTTLE are the throttle
 # feedforward calibration pair and stay at their defaults). The adapter re-reads these
 # values before arming and refuses the vehicle if any is above the plan.
@@ -28,7 +28,7 @@ import json,sys
 m=json.load(open(sys.argv[1]))['mission']; s=float(m.get('cruiseSpeed') or 1.0)
 for it in m['items']:
     if it.get('command')==178 and it['params'][1] and it['params'][1]>0: s=float(it['params'][1])
-print(round(s,3))" "$1"; }
+print(round(s*0.9,3))" "$1"; }   # configured at 90 % of the plan's limit (SPEED_SETPOINT_FRACTION)
 S1=$(speed "$MISSION/plans/drone_1.plan"); S2=$(speed "$MISSION/plans/drone_2.plan"); S3=$(speed "$MISSION/plans/rover.plan")
 LAUNCH='
 set -e

@@ -69,6 +69,8 @@ class _Vehicle:
         self.version = None
         self.home = None
         self.gps_fix = None
+        self.landed_state = None      # EXTENDED_SYS_STATE.landed_state (1 = ON_GROUND), the autopilot's own judgement
+        self.landed_log = []
         self.ekf_flags = None
         self.texts = []
         self.modes = []
@@ -123,6 +125,10 @@ class _Vehicle:
                 self.ekf_flags = m.flags
             elif ty == "HOME_POSITION":
                 self.home = m
+            elif ty == "EXTENDED_SYS_STATE":
+                if m.landed_state != self.landed_state:
+                    self.landed_log.append(self.log("LANDED_STATE", landed_state=m.landed_state))
+                self.landed_state = m.landed_state
             elif ty == "GPS_RAW_INT":
                 self.gps_fix = m.fix_type
             elif ty == "STATUSTEXT":
@@ -137,6 +143,9 @@ class _Vehicle:
                 if n % 5 == 0:
                     # read-only telemetry request (all streams, 5 Hz): with no other GCS nothing is streamed otherwise
                     self.mav.mav.request_data_stream_send(self.binding["sysid"], 1, 0, 5, 1)
+                    # EXTENDED_SYS_STATE (landed state) is not in those streams: ask for it at 10 Hz
+                    # (MAV_CMD_SET_MESSAGE_INTERVAL; telemetry rate only), so ON_GROUND is seen before the disarm
+                    self.mav.mav.command_long_send(self.binding["sysid"], 1, 511, 0, 245, 100000, 0, 0, 0, 0, 0)
             except Exception:
                 pass
             n += 1
@@ -146,6 +155,8 @@ class _Vehicle:
     def wait(self, pred, timeout, period=0.1):
         end = time.monotonic() + timeout
         while time.monotonic() < end:
+            if not self.running:
+                raise AdapterRefused(f"{self.vid}: connection closed")
             if pred():
                 return True
             if time.monotonic() - self.last_hb > 3.0 and self.last_hb:
@@ -181,6 +192,9 @@ class _Vehicle:
             self.events.close()
 
 
+# The plan's speed is an absolute limit. The autopilot is configured and commanded at SPEED_SETPOINT_FRACTION of it,
+# so that its controller overshoot stays below the limit; every leg records whether the limit itself was respected.
+SPEED_SETPOINT_FRACTION = 0.9
 # Measured horizontal speed may exceed the commanded limit briefly (controller overshoot, GPS noise): tolerated up to
 # 20 % + 0.2 m/s. Anything above fails the vehicle with SPEED_LIMIT_EXCEEDED.
 SPEED_MARGIN, SPEED_SLACK_MPS = 1.2, 0.2
@@ -199,9 +213,50 @@ class MavlinkSitlAdapter:
         self.arrival_copter_m, self.arrival_rover_m = arrival_m
         self.vehicles: dict[str, _Vehicle] = {}
         self.hooks = dict(hooks or {})   # {vehicle_id: callable(vehicle, step_index)} test-only fault injection
+        self.evidence_root = self.out_dir     # completion reports are written (and re-read by hash) under here
+        self.context: dict = {}
+        self._pre: dict = {}
 
-    # ------------------------------------------------------------------ open
+    def accreditation(self) -> dict:
+        """Proof the coordinator requires before admitting REAL_SITL: this process sees only loopback."""
+        net = Path("/sys/class/net")
+        return {"backend": "ARDUPILOT_SITL", "network_interfaces": sorted(os.listdir(net)) if net.is_dir() else None}
+
+    def bind_context(self, vid, *, mission_id, execution_id):
+        self.context[vid] = {"mission_id": mission_id, "execution_id": execution_id}
+
+    # ------------------------------------------------------------------ admission
+    def preadmit(self, vid, binding, execution_id):
+        """Start the read-only admission now (e.g. the rover while the drones fly). Only heartbeats and read requests
+        are sent; ARM and every movement command stay in execute(), after the coordinator's dependency check."""
+        state = {"error": None, "done": threading.Event()}
+
+        def run():
+            try:
+                self._admit(vid, binding, execution_id)
+            except Exception as exc:
+                state["error"] = exc
+            finally:
+                state["done"].set()
+        self._pre[vid] = state
+        threading.Thread(target=run, daemon=True).start()
+
     def open(self, vid, binding, execution_id):
+        pre = self._pre.pop(vid, None)
+        if pre is None:
+            return self._admit(vid, binding, execution_id)
+        if not pre["done"].wait(self.prearm_timeout_s + 120):
+            raise AdapterRefused(f"{vid}: read-only pre-admission did not finish")
+        if pre["error"] is not None:
+            raise pre["error"]
+        v = self.vehicles[vid]
+        # the admission is older than this call: it must still hold (link alive, still disarmed, same identity)
+        if time.monotonic() - v.last_hb > 3.0 or v.armed() or v.hb.get_srcSystem() != binding["sysid"]:
+            raise AdapterRefused(f"{vid}: pre-admission no longer valid (link, armed state or identity changed)")
+        v.log("ADMISSION_REUSED", admitted_s_ago=round(time.monotonic() - v.admitted_at, 1))
+        return {"vehicle_id": vid, "sysid": binding["sysid"], "preadmitted": True}
+
+    def _admit(self, vid, binding, execution_id):
         v = _Vehicle(vid, binding, self.out_dir / execution_id, self.mavutil)
         self.vehicles[vid] = v
         try:
@@ -210,6 +265,8 @@ class MavlinkSitlAdapter:
             expected = MAV_TYPE[binding["vehicle_class"]]
             if v.hb.type != expected or v.hb.autopilot != 3:
                 raise AdapterRefused(f"{vid}: heartbeat type {v.hb.type}/autopilot {v.hb.autopilot}, expected {expected}/3")
+            if v.armed():
+                raise AdapterRefused(f"{vid}: already armed before admission")
             mav = self.mavutil.mavlink
             last_request = [0.0]
 
@@ -248,6 +305,7 @@ class MavlinkSitlAdapter:
             v.log("ADMITTED", sysid=binding["sysid"], type=v.hb.type, board=ids, sim_speedup=v.params["SIM_SPEEDUP"],
                   gps_fix=v.gps_fix, home=[v.home.latitude / 1e7, v.home.longitude / 1e7],
                   fs_gcs_enable=v.params.get("FS_GCS_ENABLE"))
+            v.admitted_at = time.monotonic()
         except Exception:
             v.close()
             raise
@@ -346,7 +404,8 @@ class MavlinkSitlAdapter:
             leg_vmax = round(max((s["speed"] for s in leg), default=0.0), 2)
             rec = {"step": i + 1, "kind": label, "target": [lat_t, lon_t, alt_t], "closest_m": round(best, 3),
                    "tolerance_m": tol, "reached": reached, "max_speed_mps": leg_vmax,
-                   "speed_limit_mps": route["speed"], "t": round(time.monotonic() - v.t0, 2)}
+                   "speed_limit_mps": route["speed"], "within_absolute_limit": leg_vmax <= route["speed"],
+                   "t": round(time.monotonic() - v.t0, 2)}
             v.log(label, index=i + 1, closest_m=round(best, 3), reached=reached)
             if failure is None and not reached:
                 failure = f"{label.lower().replace('_', ' ')} {i + 1} not reached (closest {best:.2f} m)"
@@ -364,7 +423,8 @@ class MavlinkSitlAdapter:
             if not set_mode("GUIDED"):
                 return fail("GUIDED not confirmed")
             if route["speed"]:
-                ok, ack, l = v.command(router, mav.MAV_CMD_DO_CHANGE_SPEED, 1, route["speed"], -1, label="SPEED")
+                setpoint = round(route["speed"] * SPEED_SETPOINT_FRACTION, 3)
+                ok, ack, l = v.command(router, mav.MAV_CMD_DO_CHANGE_SPEED, 1, setpoint, -1, label="SPEED")
                 latencies.append({"command": "SPEED", "latency_s": l, "accepted": ok})
             refusals = []
             for attempt in range(3):
@@ -433,11 +493,46 @@ class MavlinkSitlAdapter:
                     return fail("rover stop/DISARM not observed")
             elif v.armed():
                 return fail("copter still armed at the end of the plan")
-            return self._result(v, "COMPLETED", steps_out, latencies, t_start)
+            out = self._result(v, "COMPLETED", steps_out, latencies, t_start)
+            if not rover:
+                out["completion_report"] = self._completion_report(v, vid, plan_bytes, steps_out, modes)
+            return out
         except AdapterRefused as exc:
             return fail(str(exc))
         except Exception as exc:                    # any unexpected error still leaves the vehicle in a safe state
             return fail(f"ADAPTER_ERROR: {type(exc).__name__}: {exc}")
+
+    def _completion_report(self, v, vid, plan_bytes, steps, modes):
+        """tfg.copter-completion-evidence/1, built only from what the autopilot reported (modes, armed state,
+        EXTENDED_SYS_STATE landed state) and the per-waypoint arrivals. Written under evidence_root and referenced by
+        path + SHA-256; the coordinator re-reads it and judges completion with its own contract."""
+        import hashlib
+        names = {n: k for k, n in (ROVER_MODES if v.binding["vehicle_class"] == "ArduRover" else COPTER_MODES).items()}
+        ctx = self.context.get(vid, {})
+        events, armed = [], None
+        for rec in sorted(v.modes + v.landed_log, key=lambda r: r["t"]):
+            if rec["event"] == "MODE":
+                events.append({"t_s": rec["t"], "kind": "MODE", "mode": names.get(rec["custom_mode"], str(rec["custom_mode"]))})
+                if rec["armed"] != armed:
+                    events.append({"t_s": rec["t"], "kind": "ARMED", "armed": rec["armed"]})
+                    armed = rec["armed"]
+            else:
+                events.append({"t_s": rec["t"], "kind": "LANDED", "on_ground": rec["landed_state"] == 1,
+                               "landed_state": rec["landed_state"]})
+        wps = [s for s in steps if s.get("kind") == "WAYPOINT"]
+        if wps and all(s["reached"] for s in wps):
+            events.append({"t_s": wps[-1]["t"], "kind": "WAYPOINTS_REACHED", "all_reached": True, "count": len(wps)})
+        events.sort(key=lambda e: e["t_s"])
+        report = {"schema": "tfg.copter-completion-evidence/1", "data_kind": "REAL_SITL",
+                  "mission_id": ctx.get("mission_id"), "vehicle_id": vid, "execution_id": ctx.get("execution_id"),
+                  "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(), "events": events,
+                  "final_state": {"t_s": round(time.monotonic() - v.t0, 3), "on_ground": v.landed_state == 1,
+                                  "armed": v.armed(), "mode": names.get(v.mode(), str(v.mode()))},
+                  "source": "MAVLink HEARTBEAT, EXTENDED_SYS_STATE and position arrivals of this autopilot"}
+        rel = Path(ctx.get("execution_id") or "unbound") / f"{vid}.completion.json"
+        raw = (json.dumps(report, indent=2) + "\n").encode()
+        (self.evidence_root / rel).write_bytes(raw)
+        return {"path": str(rel), "sha256": hashlib.sha256(raw).hexdigest()}
 
     def _result(self, v, status, steps, latencies, t_start, failure=None):
         trace = v.trace
@@ -450,7 +545,9 @@ class MavlinkSitlAdapter:
                 "path_m": round(path, 1), "duration_s": round(time.monotonic() - t_start, 1),
                 "max_alt_m": round(max((s["alt"] for s in trace), default=0.0), 2),
                 "max_speed_mps": round(max((s["speed"] for s in trace), default=0.0), 2),
-                "final_armed": v.armed(), "final_mode": v.mode()}
+                "final_armed": v.armed(), "final_mode": v.mode(),
+                "speed_compliance": ("WITHIN_LIMIT" if all(s.get("within_absolute_limit", True) for s in steps)
+                                     else "EXCEEDED_WITHIN_TOLERANCE")}
 
     def close(self, vid):
         v = self.vehicles.get(vid)

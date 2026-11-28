@@ -3,7 +3,7 @@
 Vertical slice: mission dir (manifest + one .plan per vehicle) -> per-vehicle approval -> ordered execution through
 adapters -> per-vehicle observation -> global result -> exported run (decisions, traces, hashes) for the viewer.
 
-Guarantees enforced here (tests/test_supervisor_multi_vehicle.py):
+Guarantees enforced here (tests/test_supervisor_multi_vehicle.py, tests/test_supervisor_sitl_native_mission.py):
   * identity: each vehicle has its own binding (vehicle id, class, SYSID, instance, endpoint) from the 2+1 baseline;
     every command goes through ``Router.send``, which refuses a packet whose target SYSID is not the bound vehicle's;
   * approvals are bound to (mission, vehicle, plan SHA-256, execution id) and are single-use per execution;
@@ -378,6 +378,19 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"],
                    failure=result.get("failure"))
 
+    preadmitted = set()
+    if parallel_drones and hasattr(adapter, "preadmit"):
+        # Read-only admission of the rover while the drones fly (only for a validated plan with a valid approval).
+        # ARM and every movement stay behind the dependency check below; a blocked rover is released at the end.
+        for v in order:
+            vid = v["vehicle_id"]
+            if (vid.startswith("rover") and vid in bindings and approvals.get(vid) is not None
+                    and dispatch[vid]["stages"]["VALIDATED"] == "VALIDATED"
+                    and not check_approval(approvals[vid], mission_id=run.mission_id, vehicle_id=vid,
+                                           plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest)):
+                adapter.preadmit(vid, bindings[vid], execution_id)
+                preadmitted.add(vid)
+                run.decide("PREADMISSION_STARTED", vehicle_id=vid, read_only=True)
     for v in order:
         vid = v["vehicle_id"]
         if vid.startswith("rover") and pending:
@@ -433,6 +446,15 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         execute_vehicle(vid, rec, plan_bytes)
     if pending:
         flush_parallel()
+    for vid in sorted(preadmitted):
+        rec = run.vehicles.get(vid)
+        if rec is not None and "released" not in rec:          # pre-admitted but never executed (blocked, refused)
+            try:
+                rec["released"] = adapter.close(vid)["released"]
+            except Exception as exc:
+                rec["released"] = False
+                run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
+            run.decide("PREADMISSION_RELEASED", vehicle_id=vid, released=rec["released"])
     statuses = [r["status"] for r in run.vehicles.values()]
     released = all(r.get("released", True) for r in run.vehicles.values())
     if not released:
