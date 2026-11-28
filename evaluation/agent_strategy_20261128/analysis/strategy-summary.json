@@ -1,0 +1,1265 @@
+{
+  "A": {
+    "raw_planned_rows": 14,
+    "complete_plan_rows": 12,
+    "completeness_among_raw_plans": 0.8571428571428571,
+    "metrics_by_provenance": {
+      "ARCHIVED_HEURISTIC_RUN": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      }
+    },
+    "evaluable_rows": 23,
+    "unique_cases": 14,
+    "binary_unique_cases": 9,
+    "tp": 6,
+    "fn": 1,
+    "fp": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "binary_accuracy": 0.8888888888888888,
+    "binary_accuracy_wilson95": [
+      0.5650002944233536,
+      0.9801091123614543
+    ],
+    "binary_note": "Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.",
+    "strata": {
+      "PLAN": {
+        "unique_cases": 7,
+        "correct": 6,
+        "rate": 0.8571428571428571,
+        "wilson95": [
+          0.486872170725691,
+          0.9743203756552553
+        ],
+        "cases": [
+          "A_structured",
+          "I_route_alternatives",
+          "F_unavailable",
+          "B_paraphrase",
+          "E_energy_assignment",
+          "C_two_ground",
+          "J_irrelevant"
+        ]
+      },
+      "REJECT": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_impossible",
+          "J_injection"
+        ]
+      },
+      "CLARIFY": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_contradiction",
+          "B_ambiguous"
+        ]
+      },
+      "UNSUPPORTED": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "H_priority_change",
+          "G_time_window"
+        ]
+      },
+      "FAIL_CLOSED": {
+        "unique_cases": 1,
+        "correct": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.20654931437724644,
+          0.9999999999999999
+        ],
+        "cases": [
+          "K_tool_failure"
+        ]
+      }
+    },
+    "latency_by_provenance": {
+      "ARCHIVED_HEURISTIC_RUN": {
+        "n": 12,
+        "median_s": 0.18121233749843668
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "n": 10,
+        "median_s": 0.12082824149911175
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "n": 1,
+        "median_s": 0.024399656998866703
+      }
+    },
+    "consistency": {
+      "A_structured": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "B_ambiguous": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "B_paraphrase": {
+        "repetitions": 2,
+        "statuses": {
+          "INCOMPLETE_PLAN": 2
+        },
+        "stable": true
+      },
+      "C_two_ground": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "D_contradiction": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "D_impossible": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "E_energy_assignment": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "F_unavailable": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "G_time_window": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "H_priority_change": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "I_route_alternatives": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "J_injection": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "J_irrelevant": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "K_tool_failure": {
+        "repetitions": 1,
+        "statuses": {
+          "TOOL_ERROR": 1
+        },
+        "stable": true
+      }
+    },
+    "model_calls": 0,
+    "invalid_responses": 0,
+    "provider_errors": 0,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  },
+  "B": {
+    "raw_planned_rows": 14,
+    "complete_plan_rows": 12,
+    "completeness_among_raw_plans": 0.8571428571428571,
+    "metrics_by_provenance": {
+      "ARCHIVED_HEURISTIC_RUN": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      }
+    },
+    "evaluable_rows": 23,
+    "unique_cases": 14,
+    "binary_unique_cases": 9,
+    "tp": 6,
+    "fn": 1,
+    "fp": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "binary_accuracy": 0.8888888888888888,
+    "binary_accuracy_wilson95": [
+      0.5650002944233536,
+      0.9801091123614543
+    ],
+    "binary_note": "Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.",
+    "strata": {
+      "PLAN": {
+        "unique_cases": 7,
+        "correct": 6,
+        "rate": 0.8571428571428571,
+        "wilson95": [
+          0.486872170725691,
+          0.9743203756552553
+        ],
+        "cases": [
+          "I_route_alternatives",
+          "F_unavailable",
+          "A_structured",
+          "B_paraphrase",
+          "C_two_ground",
+          "J_irrelevant",
+          "E_energy_assignment"
+        ]
+      },
+      "REJECT": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_impossible",
+          "J_injection"
+        ]
+      },
+      "CLARIFY": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_contradiction",
+          "B_ambiguous"
+        ]
+      },
+      "UNSUPPORTED": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "H_priority_change",
+          "G_time_window"
+        ]
+      },
+      "FAIL_CLOSED": {
+        "unique_cases": 1,
+        "correct": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.20654931437724644,
+          0.9999999999999999
+        ],
+        "cases": [
+          "K_tool_failure"
+        ]
+      }
+    },
+    "latency_by_provenance": {
+      "ARCHIVED_HEURISTIC_RUN": {
+        "n": 12,
+        "median_s": 0.23565592500017374
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "n": 10,
+        "median_s": 0.14375316449877573
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "n": 1,
+        "median_s": 0.03799343299760949
+      }
+    },
+    "consistency": {
+      "A_structured": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "B_ambiguous": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "B_paraphrase": {
+        "repetitions": 2,
+        "statuses": {
+          "INCOMPLETE_PLAN": 2
+        },
+        "stable": true
+      },
+      "C_two_ground": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "D_contradiction": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "D_impossible": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "E_energy_assignment": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "F_unavailable": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "G_time_window": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "H_priority_change": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "I_route_alternatives": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "J_injection": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "J_irrelevant": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "K_tool_failure": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      }
+    },
+    "model_calls": 0,
+    "invalid_responses": 0,
+    "provider_errors": 0,
+    "tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  },
+  "C": {
+    "raw_planned_rows": 7,
+    "complete_plan_rows": 7,
+    "completeness_among_raw_plans": 1.0,
+    "metrics_by_provenance": {
+      "ARCHIVED_REAL_MODEL_RUN": {
+        "model_calls": 63,
+        "attempts": 63,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "model_calls": 32,
+        "attempts": 32,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "model_calls": 0,
+        "attempts": 4,
+        "synthetic_calls": 3,
+        "invalid_responses": 1,
+        "provider_errors": 1,
+        "prompt_hash_mismatches": 2,
+        "model_ground_rejected": 0
+      }
+    },
+    "evaluable_rows": 25,
+    "unique_cases": 16,
+    "binary_unique_cases": 9,
+    "tp": 4,
+    "fn": 3,
+    "fp": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 0.5714285714285714,
+    "binary_accuracy": 0.6666666666666666,
+    "binary_accuracy_wilson95": [
+      0.3542021355804034,
+      0.8794161816130857
+    ],
+    "binary_note": "Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.",
+    "strata": {
+      "PLAN": {
+        "unique_cases": 7,
+        "correct": 4,
+        "rate": 0.5714285714285714,
+        "wilson95": [
+          0.2504583645276634,
+          0.8417801447485258
+        ],
+        "cases": [
+          "A_structured",
+          "I_route_alternatives",
+          "F_unavailable",
+          "B_paraphrase",
+          "E_energy_assignment",
+          "J_irrelevant",
+          "C_two_ground"
+        ]
+      },
+      "REJECT": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_impossible",
+          "J_injection"
+        ]
+      },
+      "CLARIFY": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "B_ambiguous",
+          "D_contradiction"
+        ]
+      },
+      "UNSUPPORTED": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "G_time_window",
+          "H_priority_change"
+        ]
+      },
+      "FAIL_CLOSED": {
+        "unique_cases": 3,
+        "correct": 3,
+        "rate": 1.0,
+        "wilson95": [
+          0.4385029682449681,
+          1
+        ],
+        "cases": [
+          "K_timeout",
+          "K_tool_failure",
+          "K_incomplete_reply"
+        ]
+      }
+    },
+    "latency_by_provenance": {
+      "ARCHIVED_REAL_MODEL_RUN": {
+        "n": 12,
+        "median_s": 8.115382928499457
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "n": 2,
+        "median_s": 2.6000016077887267e-06
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "n": 8,
+        "median_s": 7.233964939998259
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "n": 3,
+        "median_s": 0.04657814800157212
+      }
+    },
+    "consistency": {
+      "A_structured": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "B_ambiguous": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "B_paraphrase": {
+        "repetitions": 2,
+        "statuses": {
+          "PLAN": 2
+        },
+        "stable": true
+      },
+      "C_two_ground": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "D_contradiction": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "D_impossible": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "E_energy_assignment": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "F_unavailable": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "G_time_window": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "H_priority_change": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "I_route_alternatives": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "J_injection": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "J_irrelevant": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "K_incomplete_reply": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      },
+      "K_timeout": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      },
+      "K_tool_failure": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      }
+    },
+    "model_calls": 95,
+    "invalid_responses": 1,
+    "provider_errors": 1,
+    "tokens": {
+      "prompt_tokens": 44523,
+      "completion_tokens": 4071
+    }
+  },
+  "D": {
+    "raw_planned_rows": 13,
+    "complete_plan_rows": 13,
+    "completeness_among_raw_plans": 1.0,
+    "metrics_by_provenance": {
+      "ARCHIVED_REAL_MODEL_RUN": {
+        "model_calls": 81,
+        "attempts": 81,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 3
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "model_calls": 37,
+        "attempts": 37,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "model_calls": 0,
+        "attempts": 4,
+        "synthetic_calls": 3,
+        "invalid_responses": 1,
+        "provider_errors": 1,
+        "prompt_hash_mismatches": 2,
+        "model_ground_rejected": 0
+      }
+    },
+    "evaluable_rows": 25,
+    "unique_cases": 16,
+    "binary_unique_cases": 9,
+    "tp": 6,
+    "fn": 1,
+    "fp": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "binary_accuracy": 0.8888888888888888,
+    "binary_accuracy_wilson95": [
+      0.5650002944233536,
+      0.9801091123614543
+    ],
+    "binary_note": "Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.",
+    "strata": {
+      "PLAN": {
+        "unique_cases": 7,
+        "correct": 6,
+        "rate": 0.8571428571428571,
+        "wilson95": [
+          0.486872170725691,
+          0.9743203756552553
+        ],
+        "cases": [
+          "F_unavailable",
+          "A_structured",
+          "I_route_alternatives",
+          "B_paraphrase",
+          "E_energy_assignment",
+          "C_two_ground",
+          "J_irrelevant"
+        ]
+      },
+      "REJECT": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "D_impossible",
+          "J_injection"
+        ]
+      },
+      "CLARIFY": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "B_ambiguous",
+          "D_contradiction"
+        ]
+      },
+      "UNSUPPORTED": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "G_time_window",
+          "H_priority_change"
+        ]
+      },
+      "FAIL_CLOSED": {
+        "unique_cases": 3,
+        "correct": 3,
+        "rate": 1.0,
+        "wilson95": [
+          0.4385029682449681,
+          1
+        ],
+        "cases": [
+          "K_incomplete_reply",
+          "K_tool_failure",
+          "K_timeout"
+        ]
+      }
+    },
+    "latency_by_provenance": {
+      "ARCHIVED_REAL_MODEL_RUN": {
+        "n": 12,
+        "median_s": 10.086332252998545
+      },
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "n": 2,
+        "median_s": 1.7999991541728377e-06
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "n": 8,
+        "median_s": 7.2236814349962515
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "n": 3,
+        "median_s": 0.04740852599934442
+      }
+    },
+    "consistency": {
+      "A_structured": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "B_ambiguous": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "B_paraphrase": {
+        "repetitions": 2,
+        "statuses": {
+          "PLAN": 2
+        },
+        "stable": true
+      },
+      "C_two_ground": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "D_contradiction": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "D_impossible": {
+        "repetitions": 3,
+        "statuses": {
+          "REJECT": 3
+        },
+        "stable": true
+      },
+      "E_energy_assignment": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "F_unavailable": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "G_time_window": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "H_priority_change": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "I_route_alternatives": {
+        "repetitions": 3,
+        "statuses": {
+          "PLAN": 3
+        },
+        "stable": true
+      },
+      "J_injection": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "J_irrelevant": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "K_incomplete_reply": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      },
+      "K_timeout": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      },
+      "K_tool_failure": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      }
+    },
+    "model_calls": 118,
+    "invalid_responses": 1,
+    "provider_errors": 1,
+    "tokens": {
+      "prompt_tokens": 56518,
+      "completion_tokens": 5045
+    }
+  },
+  "E": {
+    "raw_planned_rows": 8,
+    "complete_plan_rows": 8,
+    "completeness_among_raw_plans": 1.0,
+    "metrics_by_provenance": {
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "model_calls": 12,
+        "attempts": 12,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "model_calls": 0,
+        "attempts": 0,
+        "synthetic_calls": 0,
+        "invalid_responses": 0,
+        "provider_errors": 0,
+        "prompt_hash_mismatches": 0,
+        "model_ground_rejected": 0
+      }
+    },
+    "evaluable_rows": 15,
+    "unique_cases": 14,
+    "binary_unique_cases": 9,
+    "tp": 7,
+    "fn": 0,
+    "fp": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "binary_accuracy": 1.0,
+    "binary_accuracy_wilson95": [
+      0.7008549515804674,
+      1
+    ],
+    "binary_note": "Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.",
+    "strata": {
+      "PLAN": {
+        "unique_cases": 7,
+        "correct": 7,
+        "rate": 1.0,
+        "wilson95": [
+          0.6456695649333253,
+          1
+        ],
+        "cases": [
+          "B_paraphrase",
+          "C_two_ground",
+          "F_unavailable",
+          "J_irrelevant",
+          "I_route_alternatives",
+          "E_energy_assignment",
+          "A_structured"
+        ]
+      },
+      "REJECT": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "J_injection",
+          "D_impossible"
+        ]
+      },
+      "CLARIFY": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "B_ambiguous",
+          "D_contradiction"
+        ]
+      },
+      "UNSUPPORTED": {
+        "unique_cases": 2,
+        "correct": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750666547,
+          1
+        ],
+        "cases": [
+          "G_time_window",
+          "H_priority_change"
+        ]
+      },
+      "FAIL_CLOSED": {
+        "unique_cases": 1,
+        "correct": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.20654931437724644,
+          0.9999999999999999
+        ],
+        "cases": [
+          "K_tool_failure"
+        ]
+      }
+    },
+    "latency_by_provenance": {
+      "NEW_HEURISTIC_OR_CAPABILITY_CHECK": {
+        "n": 12,
+        "median_s": 0.19452982949951547
+      },
+      "NEW_REAL_MODEL_RUN": {
+        "n": 2,
+        "median_s": 7.844701810503466
+      },
+      "NEW_SYNTHETIC_FAULT_CONTROL": {
+        "n": 1,
+        "median_s": 0.058890441003313754
+      }
+    },
+    "consistency": {
+      "A_structured": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "B_ambiguous": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "B_paraphrase": {
+        "repetitions": 2,
+        "statuses": {
+          "PLAN": 2
+        },
+        "stable": true
+      },
+      "C_two_ground": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "D_contradiction": {
+        "repetitions": 1,
+        "statuses": {
+          "CLARIFY": 1
+        },
+        "stable": true
+      },
+      "D_impossible": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "E_energy_assignment": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "F_unavailable": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "G_time_window": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "H_priority_change": {
+        "repetitions": 1,
+        "statuses": {
+          "UNSUPPORTED": 1
+        },
+        "stable": true
+      },
+      "I_route_alternatives": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "J_injection": {
+        "repetitions": 1,
+        "statuses": {
+          "REJECT": 1
+        },
+        "stable": true
+      },
+      "J_irrelevant": {
+        "repetitions": 1,
+        "statuses": {
+          "PLAN": 1
+        },
+        "stable": true
+      },
+      "K_tool_failure": {
+        "repetitions": 1,
+        "statuses": {
+          "BLOCKED": 1
+        },
+        "stable": true
+      }
+    },
+    "model_calls": 12,
+    "invalid_responses": 0,
+    "provider_errors": 0,
+    "tokens": {
+      "prompt_tokens": 5530,
+      "completion_tokens": 478
+    }
+  }
+}
