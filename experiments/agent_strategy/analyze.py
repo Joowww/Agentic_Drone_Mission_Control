@@ -98,7 +98,14 @@ def summarize(rows):
         for provenance in sorted({r['provenance'] for r in subset}):
             group = [r for r in subset if r['provenance'] == provenance and r['total_s'] is not None]
             latency[provenance] = dict(n=len(group), median_s=statistics.median(r['total_s'] for r in group) if group else None)
-        result[variant] = dict(evaluable_rows=len(subset), unique_cases=len(first), binary_unique_cases=len(binary), tp=tp, fn=fn, fp=fp, tn=tn,
+        raw_planned = sum(r.get('raw_status') == 'PLANNED' for r in subset)
+        complete = sum(r['status'] == 'PLAN' for r in subset)
+        metrics_by_provenance = {}
+        for provenance in sorted({r['provenance'] for r in subset}):
+            group = [r for r in subset if r['provenance'] == provenance]
+            metrics_by_provenance[provenance] = {k: sum(r['metrics'].get(k, 0) for r in group) for k in ('model_calls', 'attempts', 'synthetic_calls', 'invalid_responses', 'provider_errors', 'prompt_hash_mismatches', 'model_ground_rejected')}
+        result[variant] = dict(raw_planned_rows=raw_planned, complete_plan_rows=complete, completeness_among_raw_plans=complete / raw_planned if raw_planned else None,
+            metrics_by_provenance=metrics_by_provenance, evaluable_rows=len(subset), unique_cases=len(first), binary_unique_cases=len(binary), tp=tp, fn=fn, fp=fp, tn=tn,
             precision=tp / (tp + fp) if tp + fp else None, recall=tp / (tp + fn) if tp + fn else None,
             binary_accuracy=(tp + tn) / len(binary) if binary else None, binary_accuracy_wilson95=wilson(tp + tn, len(binary)),
             binary_note='Descriptive fixed-fixture PLAN/REJECT mixture, not a representative population estimate; other classes separate.',
@@ -115,7 +122,7 @@ def figures(rows, out):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     out.mkdir(parents=True, exist_ok=True)
-    cases = list(dict.fromkeys(r['case'] for r in rows))
+    cases = sorted({r['case'] for r in rows})
     by = {(r['case'], r['variant']): r for r in sorted(rows, key=lambda x: x['repetition'], reverse=True)}
     matrix = [[1 if by[c, v]['correct'] else 0 if by[c, v]['correct'] is not None else .5 for v in 'ABCDE'] for c in cases]
     fig, ax = plt.subplots(figsize=(8, 9))
@@ -124,8 +131,8 @@ def figures(rows, out):
         for j, v in enumerate('ABCDE'):
             ax.text(j, i, by[c, v]['status'].replace('INCOMPLETE_PLAN', 'INCOMPLETE'), ha='center', va='center', fontsize=7)
     ax.set(xticks=range(5), xticklabels=list('ABCDE'), yticks=range(len(cases)), yticklabels=cases,
-        title='Resultados por contrato (verde correcto, rojo discrepancia, amarillo no aplicable)')
-    fig.tight_layout(); fig.savefig(out / 'contract-results.png', dpi=160); plt.close(fig)
+        title='Resultado respecto al contrato esperado\nVerde: coincide; rojo: discrepancia; amarillo: no aplicable')
+    fig.tight_layout(); fig.savefig(out / 'contract-results.png', dpi=160); fig.savefig(out / 'contract-results.pdf', metadata={'CreationDate': None}); plt.close(fig)
     # Avoid incompatible old/new paired timing claims: show only newly run supported mission cases.
     fresh = [r for r in rows if not r['reused'] and r['group'] == 'mission' and r['total_s'] is not None and r['expected'] != 'UNSUPPORTED']
     fig, ax = plt.subplots(figsize=(10, 5))
@@ -133,7 +140,7 @@ def figures(rows, out):
         group = [r for r in fresh if r['variant'] == v]
         ax.scatter([r['case'] for r in group], [r['total_s'] for r in group], label=v, alpha=.8)
     ax.set(yscale='log', ylabel='Latencia total observada (s, log)', title='Bloque nuevo: puntos descriptivos, sin mezclar latencias históricas')
-    ax.tick_params(axis='x', rotation=40); ax.legend(title='Estrategia'); fig.tight_layout(); fig.savefig(out / 'new-latency.png', dpi=160); plt.close(fig)
+    ax.tick_params(axis='x', rotation=40); ax.legend(title='Estrategia'); fig.tight_layout(); fig.savefig(out / 'new-latency.png', dpi=160); fig.savefig(out / 'new-latency.pdf', metadata={'CreationDate': None}); plt.close(fig)
     positive = [c for c in cases if by[c, 'A']['expected'] == 'PLAN']
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, field, label in zip(axes, ['ground_route_m', 'aerial_makespan_s'], ['Ruta rover declarada (m)', 'Makespan aéreo declarado (s)']):
@@ -142,7 +149,35 @@ def figures(rows, out):
             ax.scatter(good, [by[c, v]['metrics'][field] for c in good], label=v, alpha=.7)
         ax.set_ylabel(label); ax.tick_params(axis='x', rotation=55)
     axes[1].legend(); fig.suptitle('Calidad del plan: solo planes completos, comparación dentro del mismo caso')
-    fig.tight_layout(); fig.savefig(out / 'plan-quality.png', dpi=160); plt.close(fig)
+    fig.tight_layout(); fig.savefig(out / 'plan-quality.png', dpi=160); fig.savefig(out / 'plan-quality.pdf', metadata={'CreationDate': None}); plt.close(fig)
+
+
+def matched_new_cases(rows):
+    cases = sorted({r['case'] for r in rows if not r['reused'] and r['variant'] == 'D' and r['group'] == 'mission' and r['expected'] != 'UNSUPPORTED'})
+    table = []
+    for case in cases:
+        item = dict(case=case)
+        for variant in 'ABCDE':
+            group = [r for r in rows if r['case'] == case and r['variant'] == variant and r['total_s'] is not None]
+            item[variant + '_median_s'] = statistics.median(r['total_s'] for r in group) if group else None
+            item[variant + '_calls'] = sum(r['metrics'].get('model_calls', 0) for r in group)
+            item[variant + '_outcomes'] = sorted({r['status'] for r in group})
+        table.append(item)
+    return table
+
+
+def agent_costs(rows):
+    matched = {x['case'] for x in matched_new_cases(rows)}
+    result = []
+    for row in rows:
+        if row['case'] not in matched:
+            continue
+        sessions = row.get('sessions') or [dict(metrics=row['metrics'])]
+        for index, session in enumerate(sessions):
+            for agent, costs in session['metrics'].get('agent_times', {}).items():
+                result.append(dict(case=row['case'], variant=row['variant'], repetition=row['repetition'], session=index,
+                    agent=agent, scope='Cumulative spans per kind, may nest; do not sum agent_span_s with child spans', **costs))
+    return result
 
 
 def analyze(run, out, old=None):
@@ -150,6 +185,10 @@ def analyze(run, out, old=None):
     rows = read(run / 'measurements.json')
     summary = summarize(rows)
     save(out / 'strategy-summary.json', summary)
+    save(out / 'new-matched-cases.json', matched_new_cases(rows))
+    csv_file(out / 'new-matched-cases.csv', matched_new_cases(rows))
+    csv_file(out / 'new-agent-costs.csv', agent_costs(rows))
+    save(out / 'new-agent-costs.json', agent_costs(rows))
     save(out / 'measurements.json', rows)
     csv_file(out / 'measurements.csv', [{**{k: v for k, v in r.items() if k not in {'metrics', 'sessions'}}, **r['metrics']} for r in rows])
     reference = read(run / 'reference.json')
