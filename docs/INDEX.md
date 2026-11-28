@@ -182,3 +182,5 @@ Etiquetas de esta página:
 - [Demo jerárquica, límites de autonomía y comparación reproducible](HIERARCHICAL_AGENTS.md).
 - [Inspección del estado previo del sprint](AGENT_ARCHITECTURE_BASELINE_2026-11-28.md).
 - [Conversación de tareas y propuestas v1](contracts/agent-messages-v1.md).
+- [Adaptador offline hacia el ejecutor multivehículo, autorización de prueba y pendientes para SITL](AGENT_EXECUTOR_PREPARATION.md).
+- [Demostración, regresiones y evidencias de preparación multivehículo](../evaluation/agent_executor_preparation_20261128/REPORT.md).
