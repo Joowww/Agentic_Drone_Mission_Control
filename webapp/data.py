@@ -374,8 +374,42 @@ def pipeline_view(identifier):
     execution=report.get('execution',report.get('recorded_execution'))or{}
     manifest_name=prefix+'mission/manifest.json'
     manifest=bundle.json(manifest_name)if manifest_name in bundle.files else{'vehicles':[]}
-    result=dict(vehicles=[],events=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
+    result=dict(vehicles=[],events=[],agent_messages=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
                 authority_granted=False,commands_sent=0,data_kind=report['data_kind'],recorded=bool(prefix))
+    request_path=prefix+'mission/request.json'
+    if request_path in bundle.files:
+        request=bundle.json(request_path)
+        if isinstance(request.get('text'),str):
+            result['recorded_request']=dict(text=request['text'],artifact=request_path,source='CONSERVED_REQUEST_FILE')
+    decisions_path=prefix+'mission/decisions.json'
+    if decisions_path in bundle.files:result['planning_decisions']=bundle.json(decisions_path)
+    proposal_path=prefix+'mission/proposal.json'
+    if proposal_path in bundle.files:
+        proposal=bundle.json(proposal_path)
+        if proposal.get('vehicle_validation')is not None:
+            result['validations'].append(dict(artifact=proposal_path,provenance='RECORDED_PLANNING_REPORT',
+                vehicle_validation=proposal['vehicle_validation'],global_validation=proposal.get('global_validation')))
+    conversation=prefix+'mission/agents/messages.jsonl'
+    if conversation in bundle.files:
+        from multiagent.supervisor.agent_exchange import verify_messages
+        messages=[json.loads(line)for line in bundle.read(conversation).decode().splitlines()]
+        if not verify_messages(messages,mission_id=report['mission_id']):raise KeyError('agent conversation integrity')
+        result['agent_messages']=messages
+    if 'preparation.json' in bundle.files:
+        preparation=bundle.json('preparation.json')
+        if (preparation.get('schema')!='tfg.agent-executor-preparation/1'
+            or preparation.get('mission_id')!=report['mission_id']
+            or preparation.get('preparation_id')!=report['run_id']
+            or preparation.get('execution_authorized')is not False
+            or preparation.get('commands_sent')!=0):raise KeyError('preparation binding')
+        name='preparation/messages.jsonl'
+        messages=[json.loads(line)for line in bundle.read(name).decode().splitlines()]
+        from multiagent.supervisor.agent_exchange import verify_messages
+        if not verify_messages(messages,mission_id=report['mission_id'],planning_run_id=report['run_id']):raise KeyError('preparation conversation integrity')
+        if any(m.get('execution_id')!=preparation['execution_id'] for m in messages):raise KeyError('preparation execution identity')
+        result['preparation']=preparation
+        result['preparation_messages']=messages
+        result['validations'].append(dict(artifact='preparation.json',result=preparation['validation']))
     mirror_name='fleet-v2/snapshot.json'
     mirror=bundle.json(mirror_name)if mirror_name in bundle.files else{}
     if not manifest['vehicles']and report.get('telemetry_source'):
@@ -414,7 +448,7 @@ def pipeline_view(identifier):
             planned=points,executed=samples,total_samples=total,shown_samples=len(samples),released=observed.get('released'),
             current_waypoint=(samples[-1].get('waypoint_index')if samples else None),latest=samples[-1]if samples else{},
             recorded_connected=mirror.get(vid,{}).get('recorded_connected'),final_armed_summary=(observed.get('result')or{}).get('final_armed'),
-            sample_clock=mirror.get(vid,{}).get('sample_clock','MODEL_SECONDS'if observed.get('data_kind')=='SIMULATED_ADAPTER'else'SOURCE_SECONDS')))
+            sample_clock=mirror.get(vid,{}).get('sample_clock',('MODEL_SECONDS'if observed.get('data_kind')=='SIMULATED_ADAPTER'else'SOURCE_SECONDS')if total else None)))
         if not samples:result['gaps'].append(vid+': no executed trajectory recorded')
     events_name=prefix+'fleet/messages.jsonl'
     if events_name in bundle.files:
@@ -422,7 +456,7 @@ def pipeline_view(identifier):
             event=json.loads(line)
             if event['type']in{'EXECUTION_EVENT','ERROR'}:result['events'].append(event)
     for name in bundle.files:
-        if name.startswith(prefix+'mission/analysis/')and name.endswith('/response.json'):
+        if name.startswith((prefix+'mission/analysis/',prefix+'mcp/'))and name.endswith('/response.json'):
             result['validations'].append(dict(artifact=name,result=bundle.json(name)))
     if not execution:result['gaps'].append('Recorded telemetry exists, but no complete native execution report is available'if report.get('telemetry_source')else'No execution evidence: a valid plan does not complete a mission')
     return result
