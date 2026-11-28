@@ -65,6 +65,7 @@ def run(system,**kwargs):
 
 def test_prepare_is_independent_one_shot_and_preserves_history(system,tmp_path):
     docker,scope,_=system;audit=tmp_path/'prior-audit.json';audit.write_bytes(b'unchanged')
+    policy_source=Path(life.__file__).read_bytes();policy_before=life.PASSIVE_SCOPE_POLICY_ENABLED
     result=run(system)
     assert result['status']=='PREPARED' and docker.starts==1 and audit.read_bytes()==b'unchanged'
     assert not (locks.LOCK_ROOT/'lifecycle.json').exists()
@@ -72,7 +73,9 @@ def test_prepare_is_independent_one_shot_and_preserves_history(system,tmp_path):
     assert operation['kind']==prep.OPERATION and operation['movement_authorized'] is False
     assert [p['role'] for p in operation['attributed_processes']]==['CONTAINER_INIT','READ_ONLY_OBSERVER']
     assert run(system)['status']=='BLOCKED' and docker.starts==1
-    assert not life.PASSIVE_SCOPE_POLICY_ENABLED
+    # Preparation is independent of the passive policy: it neither activates nor changes it, whatever its value
+    # (21/11: written while False; the policy was later promoted by its own protected review).
+    assert life.PASSIVE_SCOPE_POLICY_ENABLED is policy_before and Path(life.__file__).read_bytes()==policy_source
 
 
 @pytest.mark.parametrize('change',['authorization','expired','boot','code','scope_extra','checks'])
