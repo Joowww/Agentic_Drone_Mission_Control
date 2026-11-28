@@ -326,7 +326,8 @@ def test_existing_submetre_planning_is_rejected_for_native_without_rewriting_it(
     assert (tmp_path / 'native/mission/plans/rover.plan').read_bytes() == before
 
 
-def test_candidate_approval_mode_gap_is_reproduced_without_any_backend(demonstration, candidate, monkeypatch):
+def test_approval_mode_follows_the_accredited_backend_and_fixtures_never_reach_real_sitl(demonstration, candidate, monkeypatch):
+    """Closes the gap this test used to reproduce: the executor now derives the approval mode from the backend."""
     man = load(demonstration / 'success/mission/manifest.json'); v = man['vehicles'][0]
     record = load(demonstration / 'test-fixtures/success-approvals.json')[v['vehicle_id']]
     original = approval.check; modes = []
@@ -334,10 +335,18 @@ def test_candidate_approval_mode_gap_is_reproduced_without_any_backend(demonstra
         modes.append(kwargs['mode'])
         return original(*args, **kwargs)
     monkeypatch.setattr(approval, 'check', inspect)
-    assert candidate.check_approval(record, manifest=man, mission_id=man['mission_id'], vehicle_id=v['vehicle_id'],
-        plan_sha256=v['plan']['sha256'], execution_id=record['session']['session_id'],
-        now=datetime.fromisoformat(record['approved_at_utc'])) == []
-    assert modes == ['OFFLINE_TEST']  # No backend parameter exists here to distinguish REAL_SITL.
+    args = dict(manifest=man, mission_id=man['mission_id'], vehicle_id=v['vehicle_id'], plan_sha256=v['plan']['sha256'],
+                execution_id=record['session']['session_id'], now=datetime.fromisoformat(record['approved_at_utc']))
+    assert candidate.check_approval(record, **args) == []                                   # default: simulated adapter
+    assert candidate.check_approval(record, backend='SIMULATED_ADAPTER', **args) == []
+    real = candidate.check_approval(record, backend='REAL_SITL', **args)
+    assert 'FIXTURE_APPROVAL_NOT_ACCEPTED_IN_OPERATIONAL_MODE' in real
+    assert modes == ['OFFLINE_TEST', 'OFFLINE_TEST', 'OPERATIONAL']
+    # relabelling the fixture as an operator record breaks its own digest
+    forged = dict(record, source='OPERATOR_CLI')
+    assert any(r.startswith('TAMPERED') for r in candidate.check_approval(forged, backend='REAL_SITL', **args))
+    for backend in ('REPLAY', 'OFFLINE_VALIDATION', 'REAL_SITL_UNACCREDITED'):
+        assert candidate.check_approval(record, backend=backend, **args)[0].startswith('BACKEND_NOT_ADMITTED_FOR_APPROVAL')
 
 
 def test_viewer_http_api_exposes_offline_stages_and_cannot_execute(demonstration, monkeypatch):

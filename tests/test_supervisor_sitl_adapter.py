@@ -315,7 +315,7 @@ def test_cli_refuses_outside_an_isolated_namespace(monkeypatch, tmp_path, capsys
     (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
     monkeypatch.setattr(sitl_run, "network_isolated", lambda: (False, ["eth0", "lo"]))
     assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
-                          "--approve", "APPROVE SITL SUP-x"]) == 3
+                          "--approve", "APPROVE SITL SUP-x", "--execution-id", "EXE-000000000001"]) == 3
     assert "REFUSED" in capsys.readouterr().out
 
 
@@ -324,7 +324,7 @@ def test_cli_refuses_an_approval_for_another_mission(monkeypatch, tmp_path, caps
     (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
     monkeypatch.setattr(sitl_run, "network_isolated", lambda: (True, ["lo"]))
     assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
-                          "--approve", "APPROVE SITL SUP-other"]) == 3
+                          "--approve", "APPROVE SITL SUP-other", "--execution-id", "EXE-000000000001"]) == 3
     assert "does not name this mission" in capsys.readouterr().out
 
 

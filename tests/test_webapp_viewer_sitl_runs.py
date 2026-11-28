@@ -37,8 +37,8 @@ def test_real_sitl_runs_show_evidence_tracks_metrics_and_annotations(tmp_path, m
     man = json.loads((mission / "manifest.json").read_bytes())
     sitl = tmp_path / "multivehicle_sitl_runs"
     ex = mv.new_execution_id()
-    ap = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], ex, "op")
-          for v in man["vehicles"]}
+    from tests.sitl_operator_approvals import operator_records
+    ap = operator_records(mission, ex)
     run = mv.run_mission(mission, RecordedSitl(), ap, execution_id=ex, out_root=sitl / "runs",
                          parallel_drones=True, rover_profile="SITL_NATIVE")
     (sitl / "telemetry" / ex).mkdir(parents=True)

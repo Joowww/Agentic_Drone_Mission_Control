@@ -20,13 +20,16 @@ TEXT = ('Planifica una inspección de la zona con dos drones y un rover. Divide 
         'rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen.')
 
 
-def planning_bundle(out, scenario_path=SCENARIO, *, replan=True, text=TEXT):
+def planning_bundle(out, scenario_path=SCENARIO, *, replan=True, text=TEXT, session=None):
     """Call the existing Supervisor with stateful specialists. Preserve its complete new mission directory."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     supervisor = Supervisor(scenario_path, out_root=out / 'generated', coordination_config=CoordinationConfig(enabled=True, replan=replan))
     result = supervisor.plan(text)
     shutil.move(result['mission_dir'], out / 'mission')
+    supervisor.mission_dir = out / 'mission'
+    if session is not None:
+        session['supervisor'] = supervisor   # keeps the stateful specialists for execution feedback
     (out / 'generated').rmdir()
     inputs = out / 'inputs'; inputs.mkdir()
     paths = dict(scenario=Path(scenario_path), context=scenario.resolve(supervisor.scenario.context_path),

@@ -308,6 +308,13 @@ class MavlinkSitlAdapter:
                         and (v.gps_fix or 0) >= 3 and v.home is not None and ekf_ok)   # 0x10 POS_HORIZ_ABS, 0x400 UNINITIALIZED
             if not v.wait(ready_to_arm, self.prearm_timeout_s, 0.5):
                 raise AdapterRefused(f"{vid}: autopilot not ready to arm (pre-arm/GPS/home)")
+            from multiagent.supervisor import admission
+            now = time.monotonic()
+            obs = admission.observation(vid, binding, v, execution_id=execution_id, observed_monotonic=now)
+            problems = admission.check(obs, vehicle_id=vid, binding=binding, execution_id=execution_id, now_monotonic=now)
+            v.log("ADMISSION_OBSERVATION", **{k: x for k, x in obs.items() if k != "schema"}, problems=problems)
+            if problems:
+                raise AdapterRefused(f"{vid}: admission observation refused: {problems}")
             v.log("ADMITTED", sysid=binding["sysid"], type=v.hb.type, board=ids, sim_speedup=v.params["SIM_SPEEDUP"],
                   gps_fix=v.gps_fix, home=[v.home.latitude / 1e7, v.home.longitude / 1e7],
                   fs_gcs_enable=v.params.get("FS_GCS_ENABLE"))
