@@ -100,7 +100,7 @@ def test_integrated_mode_runs_keep_their_own_labels():
     assert rows[FLIGHT]["mode"] == "REAL_SITL"
     seen = {}
     for sid, r in rows.items():
-        if sid == FLIGHT:
+        if sid == FLIGHT or r["presentation"] != "RECORDED_INTEGRATED_RUN":
             continue
         s = ms.story(sid)
         seen[s["mode"]] = s["banner"]
