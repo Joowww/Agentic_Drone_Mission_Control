@@ -147,7 +147,19 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     fleet = Fleet.model_validate(_json(raw, 'inputs/fleet.json'))
     messages, summary = _journal(bundle, raw, manifest, context, site, fleet)
     request = _json(raw, 'mission/request.json')
-    intent, _, reasons = scenario.reconcile(request['text'], request.get('model_intent'), sc)
+    model_intent = request.get('model_intent')
+    if 'mission/inference/selected-intent.json' in raw:
+        from .planning_inference import SupervisorSuggestion
+        selected = _json(raw,'mission/inference/selected-intent.json')
+        calls = [json.loads(line) for line in raw['mission/inference/calls.jsonl'].decode().splitlines()]
+        call = next((c for c in calls if c['call_id']==selected['call_id']),None)
+        require(call is not None and call['role']=='SupervisorAgent' and call['task_id']=='INTAKE'
+            and call['mission_id']==manifest['mission_id'] and call['planning_run_id']==summary['planning_run_id']
+            and call['status']=='VALID_SCHEMA' and plans.sha256_bytes(call['raw_text'].encode())==call['response_sha256'], 'MODEL_INTENT_EVIDENCE_BINDING')
+        actual = SupervisorSuggestion.model_validate(json.loads(call['raw_text'])).intent.model_dump(exclude_none=True)
+        require(actual==selected['model_intent'], 'MODEL_INTENT_EVIDENCE_BINDING')
+        model_intent = actual
+    intent, _, reasons = scenario.reconcile(request['text'], model_intent, sc)
     intent = intent.model_dump(by_alias=True)
     require(not reasons and not intent['unsafe_requests'] and not intent['contradictions'], 'REQUEST_NOT_ACCEPTABLE')
     require(intent == proposal['intent'] and plans.digest(intent) == manifest['intent_sha256'], 'INTENT_BINDING')
@@ -178,9 +190,17 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     limits = limits.model_copy(update=tightened)
     ground = plan['ground_task']
     ordering = ground['ordering']
+    ground_points = expected_ground
+    revisions = [m for m in messages if m['vehicle_id']=='rover_01' and m['type']=='REVISION_REQUEST']
+    if revisions and revisions[-1]['payload']['points'] != expected_ground:
+        revised_points = revisions[-1]['payload']['points']
+        candidates = [m for m in messages if m['type']=='REPLAN_PROPOSAL' and m['sender']=='RoverAgent_rover_01'
+            and m['payload'].get('model_points')==revised_points and m['payload']['candidate']['status']=='PROPOSED_PENDING_AUTHORIZATION']
+        require(not intent['ground_points'] and sorted(revised_points)==sorted(expected_ground) and bool(candidates), 'MODEL_GROUND_REVISION_BINDING')
+        ground_points = revised_points
     require(ordering in {'AS_GIVEN', 'MIN_MAX_LEG'} and (not intent['ground_points'] or ordering == 'AS_GIVEN'), 'GROUND_ORDER_BINDING')
     fresh_ground = plan_rover_route(site=site, fleet=fleet, context=context, limits=limits, rover_id='rover_01',
-        points=expected_ground, return_to_start=bool(intent['return_to_start']), ordering=ordering)
+        points=ground_points, return_to_start=bool(intent['return_to_start']), ordering=ordering)
     require(ground.get('agent') == 'RoverAgent_rover_01' and
         {k: v for k, v in fresh_ground.items() if k != 'agent'} == {k: v for k, v in ground.items() if k != 'agent'}
         and fresh_ground['status'] == 'PROPOSED_PENDING_AUTHORIZATION', 'GROUND_REVALIDATION')
@@ -210,12 +230,12 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
             and delegation['revision'] == message['revision'], 'AGENT_DELEGATION_BINDING')
         if vid == 'rover_01':
             require(proposed['payload'] == ground and message['task_id'] == v['task_id']
-                and delegation['payload']['points'] == expected_ground and delegation['payload']['limits'] == limits.model_dump(),
+                and delegation['payload']['points'] == ground_points and delegation['payload']['limits'] == limits.model_dump(),
                 'GROUND_AGENT_PROPOSAL_BINDING')
         else:
             aerial_task = next(t for t in air_tasks if t['vehicle_id'] == vid)
             require(proposed['payload']['points'] == aerial_task['poi_sequence']
-                and delegation['payload']['sector']['points'] == aerial_task['poi_sequence']
+                and sorted(delegation['payload']['sector']['points']) == sorted(aerial_task['poi_sequence'])
                 and message['task_id'] == 'AIR_' + delegation['payload']['sector']['sector_id']
                 and proposed['payload']['vehicle_id'] == vid, 'AIR_AGENT_PROPOSAL_BINDING')
         require(v['validation'] == 'PASS', 'MANIFEST_VALIDATION_REJECTED')
@@ -274,7 +294,7 @@ def prepare(source, out, *, execution_id, fixture_approvals=None, now=None):
         try:
             require(source_report.get('execution_authorized') is False and source_report.get('physical_commands_sent') == 0,
                 'SOURCE_AUTHORITY')
-            require(source_report.get('status') == 'PLANNED', 'SOURCE_PLANNING_NOT_ACCEPTED')
+            require(source_report.get('status') in {'PLANNED','PLANNED_PENDING_AUTHORIZATION'}, 'SOURCE_PLANNING_NOT_ACCEPTED')
             manifest, translations, checks = _revalidate(bundle, raw, out / 'mission', exchange, execution_id)
             now = now or datetime.now(timezone.utc)
             require(set(fixture_approvals or {}) <= set(FLEET), 'APPROVAL_UNKNOWN_VEHICLE')

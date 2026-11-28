@@ -11,6 +11,8 @@
 #agentmessages th:nth-child(8){width:32%}
 #preparationtasks,#preparationmessages{table-layout:fixed}
 #preparationtasks td,#preparationtasks th,#preparationmessages td,#preparationmessages th{overflow-wrap:anywhere;vertical-align:top}
+#modelcalls{table-layout:fixed}
+#modelcalls td,#modelcalls th{overflow-wrap:anywhere;vertical-align:top}
 </style></head>
 <body><header><h1>Pipeline experimental</h1><span class="sub">Solo lectura · tipos de evidencia explícitos · sin controles de vuelo</span></header>
 <main><p><a href="/">Misiones</a></p><div id="runs"></div><section id="detail" hidden>
@@ -22,6 +24,9 @@
 <svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%;background:#101722;border:1px solid #556"></svg><ul id="legend"></ul>
 <h3>Eventos registrados</h3><table id="events"></table>
 <h3>Delegación, propuestas y decisiones de los agentes</h3><table id="agentmessages"></table>
+<section id="inferencepanel" hidden><h3>Propuestas del modelo y fallos registrados</h3>
+<p>VALID_SCHEMA solo confirma el formato de la propuesta. La aceptación del plan depende de los validadores deterministas y no autoriza ejecución. SYNTHETIC identifica controles de prueba.</p>
+<table id="modelcalls"></table></section>
 <section id="preparationpanel" hidden>
 <h3>Preparación multivehículo offline</h3><p id="preparationstatus" class="card"></p>
 <p>Las aprobaciones de prueba no autorizan SITL. Las dependencias siguen pendientes de evidencia de ejecución. Esta vista no inicia vehículos ni confirma finalización.</p>

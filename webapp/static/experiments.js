@@ -35,6 +35,8 @@ async function openRun(id) {
     v.current_waypoint,v.recorded_connected,v.final_armed_summary,v.sample_clock]));
   table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
   table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Resumen; contenido completo en artefactos'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,agentSummary(m)]));
+  node('inferencepanel').hidden=!(view.model_calls?.length);
+  if(view.model_calls?.length) table('modelcalls',['Rol','Proveedor / modelo','Origen','Estado de respuesta','Tiempo s','Tokens declarados','Propuesta o fallo'],view.model_calls.map(c=>[c.role,`${c.provider} / ${c.response_model??c.requested_model??'no registrado'}`,c.data_kind??'SIN RESPUESTA',c.status,c.duration_s,JSON.stringify(c.usage),JSON.stringify(c.proposal??{error_class:c.error_class,error_code:c.error_code})]));
   const preparation=view.preparation;
   node('preparationpanel').hidden=!preparation;
   if(preparation){

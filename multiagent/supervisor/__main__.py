@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -79,6 +80,11 @@ def main(argv=None) -> int:
         text = args.text or Path(args.text_file).read_text(encoding="utf-8")
         intent = json.loads(Path(args.hermes_intent).read_text()) if args.hermes_intent else None
         provenance = {"source": "HERMES_INTENT_FILE"} if intent is not None else None
+        from .planning_runtime import supervisor_options
+        try:options=supervisor_options(os.environ)
+        except ValueError as error:p.error(str(error))
+        if options and (intent is not None or args.llm_intent):
+            p.error('hierarchical inference cannot be combined with another model-intent source')
         if args.llm_intent:
             if intent is not None:
                 p.error("--hermes-intent and --llm-intent are exclusive")
@@ -86,9 +92,11 @@ def main(argv=None) -> int:
             client = providers.ProviderClient.from_env()
             intent, provenance = providers.model_intent(client, text)
         out = Supervisor(args.scenario, out_root=Path(args.out),
-                         analysis_config=AnalysisConfig(args.experimental_analysis, args.analysis_backend)).plan(text, model_intent=intent,
+                         analysis_config=AnalysisConfig(args.experimental_analysis, args.analysis_backend),**options).plan(text, model_intent=intent,
                                                                       intent_provenance=provenance)
         out["intent_provenance"] = {k: v for k, v in (provenance or {}).items() if k != "records"} or None
+        if options:
+            out['hierarchical_inference']=json.loads((Path(out['mission_dir'])/'inference/summary.json').read_bytes())
         print(json.dumps(out, indent=2))
         return 0 if out["status"] == "PLANNED" else 2
     mission = Path(args.mission).resolve()

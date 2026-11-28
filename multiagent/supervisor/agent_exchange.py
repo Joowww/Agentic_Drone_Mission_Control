@@ -11,7 +11,8 @@ import uuid
 
 KINDS = frozenset({'TASK_DELEGATED', 'PLAN_PROPOSAL', 'VALIDATION_RESPONSE', 'CLARIFICATION_REQUEST',
                    'REPLAN_PROPOSAL', 'REVISION_REQUEST', 'ERROR_REPORT', 'INDIVIDUAL_STATE',
-                   'EXECUTION_RESULT', 'TASK_CLOSED', 'SUPERVISOR_DECISION'})
+                   'EXECUTION_RESULT', 'TASK_CLOSED', 'SUPERVISOR_DECISION',
+                   'MODEL_PROPOSAL', 'MODEL_PROPOSAL_REJECTED'})
 
 
 def digest(value):
@@ -54,8 +55,10 @@ class AgentExchange:
             raise TimeoutError('AGENT_MESSAGE_BUDGET')
 
     def emit(self, kind, *, sender, recipient, vehicle_id, task_id, revision, payload,
-             reply_to=None, plan_hash=None, execution_id=None):
+             reply_to=None, plan_hash=None, execution_id=None, decision_kind='DETERMINISTIC_RULES'):
         self.check_budget()
+        if decision_kind not in {'DETERMINISTIC_RULES', 'MODEL_OUTPUT', 'SYNTHETIC_MODEL_FIXTURE', 'MODEL_INFERENCE_ERROR'}:
+            raise ValueError('unknown decision provenance')
         if kind not in KINDS or type(revision) is not int or revision < 0:
             raise ValueError('message type/revision')
         if plan_hash is not None and (len(plan_hash) != 64 or any(c not in '0123456789abcdef' for c in plan_hash)):
@@ -67,7 +70,7 @@ class AgentExchange:
                       mission_id=self.mission_id, planning_run_id=self.run_id, execution_id=execution_id,
                       task_id=task_id, sender=sender, recipient=recipient, vehicle_id=vehicle_id,
                       revision=revision, in_reply_to=reply_to, plan_sha256=plan_hash,
-                      timestamp=datetime.now(timezone.utc).isoformat(), decision_kind='DETERMINISTIC_RULES',
+                      timestamp=datetime.now(timezone.utc).isoformat(), decision_kind=decision_kind,
                       payload=copy.deepcopy(payload), execution_authorized=False, commands_sent=0)
         record['type'] = kind
         raw=json.dumps(record, allow_nan=False).encode()
@@ -166,6 +169,7 @@ def verify_messages(messages,*,mission_id,planning_run_id=None):
     try:
         for sequence,m in enumerate(messages,1):
             if (m['schema']!='tfg.agent-message/1'or m['type']not in KINDS or m['sequence']!=sequence
+                or m.get('decision_kind')not in {'DETERMINISTIC_RULES','MODEL_OUTPUT','SYNTHETIC_MODEL_FIXTURE','MODEL_INFERENCE_ERROR'}
                 or m['mission_id']!=mission_id or m['execution_authorized']is not False or m['commands_sent']!=0
                 or m['message_id']in seen or m['message_sha256']!=digest({k:v for k,v in m.items()if k!='message_sha256'})):return False
             if run is None:run=m['planning_run_id']
