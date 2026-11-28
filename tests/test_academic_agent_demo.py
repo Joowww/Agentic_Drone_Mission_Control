@@ -5,7 +5,7 @@ from multiagent.supervisor.academic_demo import run
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 
 
-def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path):
+def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path,monkeypatch):
     r=run(tmp_path/'academic',with_mcp=False)
     assert r['status']=='EXPECTED_RESULTS_OBSERVED',r
     assert r['commands_sent']==0 and not r['opik_remote_sent']
@@ -15,3 +15,11 @@ def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path)
     assert native['original_global']=='COMPLETED'and native['status']=='REPLAY_FINISHED'
     for case in ('nominal','reorder','invalid','native-replay'):assert VerifiedBundle(tmp_path/'academic'/case).verify()>0
     assert json.loads((tmp_path/'academic/reorder/pipeline.json').read_bytes())['agent_metrics']['replan_proposals']==1
+    from webapp import data
+    monkeypatch.setattr(data,'PIPELINES',tmp_path/'academic')
+    view=data.pipeline_view('native-replay')
+    original=json.loads((tmp_path/'academic/native-replay/source/mission/request.json').read_bytes())
+    assert view['recorded_request']['text']==original['text']
+    assert view['recorded_request']['source']=='CONSERVED_REQUEST_FILE'
+    report=json.loads((tmp_path/'academic/native-replay/pipeline.json').read_bytes())
+    assert not any(s['stage']=='request_received'for s in report['recorded_stages'])

@@ -16,6 +16,7 @@ async function openRun(id) {
   node('files').replaceChildren(...d.artifacts.map(f => {const li = document.createElement('li'), a = text('a',f); a.href = '/api/experiments/' + encodeURIComponent(id) + '/artifact/' + f.split('/').map(encodeURIComponent).join('/');a.target='_blank';li.append(a);return li;}));
   node('limits').replaceChildren(...r.limitations.map(v => text('li',v)));
   const view = await get('/api/experiments/' + encodeURIComponent(id) + '/view');
+  if(view.recorded_request) node('request').textContent=view.recorded_request.text;
   table('vehicles',['Vehículo','SYSID','Estado registrado','Hash plan','Origen','Recursos liberados'],view.vehicles.map(v=>[v.vehicle_id,v.sysid,
     v.source_data_kind==='SIMULATED_ADAPTER'&&v.state==='COMPLETED'?'COMPLETED_SIMULATED_ADAPTERS':v.state,v.plan_hash,v.source_data_kind,v.released]));
   plot(view.vehicles);

@@ -285,6 +285,11 @@ def pipeline_view(identifier):
     manifest=bundle.json(manifest_name)if manifest_name in bundle.files else{'vehicles':[]}
     result=dict(vehicles=[],events=[],agent_messages=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
                 authority_granted=False,commands_sent=0,data_kind=report['data_kind'],recorded=bool(prefix))
+    request_path=prefix+'mission/request.json'
+    if request_path in bundle.files:
+        request=bundle.json(request_path)
+        if isinstance(request.get('text'),str):
+            result['recorded_request']=dict(text=request['text'],artifact=request_path,source='CONSERVED_REQUEST_FILE')
     conversation=prefix+'mission/agents/messages.jsonl'
     if conversation in bundle.files:
         from multiagent.supervisor.agent_exchange import verify_messages
