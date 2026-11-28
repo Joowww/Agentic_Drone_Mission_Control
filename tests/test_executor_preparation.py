@@ -17,7 +17,7 @@ from multiagent.supervisor.agent_exchange import digest, verify_messages
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor import executor_preparation as ep
 from multiagent.supervisor.executor_preparation_demo import fixture_records, planning_bundle, run
-from multiagent.supervisor.executor_contract import plan_dispatch as dispatch
+from multiagent.supervisor import plan_dispatch as dispatch
 from multiagent.supervisor import events
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,12 +37,8 @@ def demonstration(tmp_path_factory):
 
 @pytest.fixture(scope='module')
 def candidate():
-    spec = importlib.util.spec_from_file_location('multiagent.supervisor._pinned_multivehicle_contract', ROOT / 'tests/contract_fixtures/multivehicle_candidate.py')
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    module.pd = dispatch  # The exact dispatcher from the SAME pinned candidate revision.
-    return module
+    from multiagent.supervisor import multi_vehicle
+    return multi_vehicle  # the integrated executor itself, verified by the pin
 
 
 def test_candidate_pin_and_shared_authority_contract_are_exact(candidate):
