@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # never from another checkout or working tree.
 BRIDGE_REPO = ROOT
 # Pinned commit, file names at that commit and their SHA-256: see multiagent.historical_identifiers.
+if not hist.catalog_available():
+    pytest.skip('requires optional pinned archival bridge catalog and history',allow_module_level=True)
 BRIDGE_COMMIT_PINNED = hist.PINNED_BRIDGE_COMMIT
 SOURCES = dict(hist.PINNED_BRIDGE_SOURCES)
 NOW = datetime.now(timezone.utc).replace(microsecond=0)

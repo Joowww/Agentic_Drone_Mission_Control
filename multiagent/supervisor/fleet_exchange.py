@@ -66,6 +66,7 @@ class FleetReader:
         if len({b['sysid']for b in bindings.values()})!=len(bindings)or len({b['link_id']for b in bindings.values()})!=len(bindings):
             raise ValueError('ambiguous fleet identities')
         self.mission_id,self.run_id,self.bindings,self.max_age_s=mission_id,run_id,copy.deepcopy(bindings),max_age_s
+        self._armed_clock={v:None for v in bindings}
         self.seen={};self.state={v:dict(sequence=0,events=[],authorization='NOT_APPROVED',revoked=[],last_sample_t=None,
                                       connected=False,completion_confirmed=False)for v in bindings};self.audit=[]
 
@@ -131,6 +132,14 @@ class FleetReader:
                         if key in bounds and not bounds[key][0]<=value<=bounds[key][1]:return reject('TELEMETRY_RANGE')
                 if p['sample_t_s']is None:return reject('SAMPLE_TIME_MISSING')
                 if state['last_sample_t']is not None and p['sample_t_s']<state['last_sample_t']:return reject('SAMPLE_TIME_REORDER')
+            arm_observation=None
+            if self.version==2:
+                if typ=='TELEMETRY'and p.get('armed')is not None:arm_observation=(p['sample_t_s'],p['armed'])
+                if typ=='EXECUTION_EVENT'and p.get('event')in {'ARM_OBSERVED','DISARM_OBSERVED'}:arm_observation=(p['sample_t_s'],p['event']=='ARM_OBSERVED')
+                if arm_observation and self._armed_clock[vid]is not None and arm_observation[0]<self._armed_clock[vid]:return reject('ARMED_OBSERVATION_REORDER')
+                if typ=='TELEMETRY'and p.get('source_timestamp_utc')is not None and m['data_kind']!='OFFLINE_REPLAY':
+                    source_age=now-seconds(p['source_timestamp_utc'])
+                    if source_age>self.max_age_s or source_age<-.5:return reject('STALE_OR_FUTURE_SOURCE_OBSERVATION')
             if self.version==2 and typ=='PLAN_ASSIGNED'and(not isinstance(m['plan_hash'],str)or not re.fullmatch('[a-f0-9]{64}',m['plan_hash'])):return reject('PLAN_ASSIGNMENT')
             if typ=='PLAN_ASSIGNED'and(p['format']!='QGC_PLAN'or p['artifact_sha256']!=m['plan_hash']):return reject('PLAN_ASSIGNMENT')
             if typ=='VALIDATION_RESULT'and(p['authorized_for_execution']is not False or p['status']not in
@@ -158,6 +167,7 @@ class FleetReader:
                 if type(p['completion_confirmed'])is not bool:return reject('COMPLETION_TYPE')
                 if p['completion_confirmed']:
                     if self.version==2:
+                        if m['plan_hash']is None or m['plan_id']is None:return reject('MISSING_ASSIGNED_PLAN')
                         if 'START_OBSERVED'not in state['events']:return reject('START_NOT_OBSERVED')
                         if state['authorization']!='APPROVED'or seconds(state.get('approval_expires_at',''))<now:return reject('EXECUTION_AUTHORIZATION_NOT_CURRENT')
                         if state.get('resources_released')is not True:return reject('RESOURCE_CLOSURE_UNCONFIRMED')
@@ -189,6 +199,8 @@ class FleetReader:
                 if p['event']=='ARM_OBSERVED':state['observed_armed']=True
             if typ=='END_STATE':state.update(announced_state=p['state'],completion_confirmed=p['completion_confirmed'])
             if self.version==2:
+                if arm_observation:self._armed_clock[vid]=arm_observation[0]
+                if typ=='TELEMETRY'and'connected'in p:state['connected']=p['connected']is True
                 state.update(plan_id=m['plan_id'],source_data_kind=m['source_data_kind'],source_sha256=m['source_sha256'],sample_clock=m['sample_clock'])
                 if typ=='AUTHORIZATION_STATUS'and p['state']=='APPROVED':state['approval_expires_at']=p['expires_at']
                 if typ=='ERROR':state['last_error']=p

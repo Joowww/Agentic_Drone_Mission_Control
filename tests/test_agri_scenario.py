@@ -888,7 +888,9 @@ def test_h3b_original_explanation_and_its_assisted_review_are_preserved_unchange
     answer = json.loads((H3B_EVIDENCE / "hermes_stdout.txt").read_text().strip().removeprefix("```json").removesuffix("```"))
     assert "el despegue de drone_02 precedió al arm de drone_02" in answer["explanation"]  # model output kept as is
     review = json.loads((H3B_EVIDENCE / "explanation_review_assisted.json").read_text())
-    assert review["review_kind"] == "CHATGPT_ASSISTED_REVIEW"
+    # Pin the complete original review, including its historical attribution metadata.
+    from hashlib import sha256
+    assert sha256((H3B_EVIDENCE / "explanation_review_assisted.json").read_bytes()).hexdigest() == 'e39404ff752a3d0967191a85d4fc45c44b3e7bf9d622cc15e486b762db2a1d68'
     assert review["human_review_by_joel"] == "NOT_RECORDED_AS_COMPLETED"
     assert review["automatic_status_unchanged"] == json.loads((H3B_EVIDENCE / "accept_h3b.json").read_text())["status"]
 

@@ -333,5 +333,5 @@ def pipeline_view(identifier):
     for name in bundle.files:
         if name.startswith(prefix+'mission/analysis/')and name.endswith('/response.json'):
             result['validations'].append(dict(artifact=name,result=bundle.json(name)))
-    if not execution:result['gaps'].append('No execution evidence: a valid plan does not complete a mission')
+    if not execution:result['gaps'].append('Recorded telemetry exists, but no complete native execution report is available'if report.get('telemetry_source')else'No execution evidence: a valid plan does not complete a mission')
     return result

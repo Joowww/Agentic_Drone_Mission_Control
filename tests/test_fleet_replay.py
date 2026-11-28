@@ -162,3 +162,38 @@ def test_synthetic_external_failure_cannot_be_overwritten_as_completed(failure):
         assert send('EXECUTION_EVENT',dict(event=event,sample_t_s=n))['status']=='ACCEPTED'
     receipt=send('END_STATE',dict(state='COMPLETED',completion_confirmed=True))
     assert receipt['status']=='REFUSED'and receipt['authority_granted']is False
+
+
+def test_current_end_without_an_assigned_plan_is_never_confirmed():
+    from datetime import timedelta
+    binding={**B,'plan_hash':None,'plan_id':None};r=FleetReader('m','r',{'v':binding},version=2);seq=0
+    def send(typ,payload):
+        nonlocal seq
+        seq+=1;m=envelope(mission_id='m',run_id='r',vehicle_id='v',binding=binding,plan_hash=None,sequence=seq,typ=typ,
+            payload=payload,version=2,data_kind='RECORDED_SITL',sent_at=NOW.isoformat())
+        return r.consume(m,now=NOW.timestamp())
+    assert send('AUTHORIZATION_STATUS',dict(state='APPROVED',approval_id='external',source='SAFEFLIGHT',expires_at=(NOW+timedelta(seconds=60)).isoformat()))['status']=='ACCEPTED'
+    for n,event in enumerate(['START_OBSERVED','LAND_OBSERVED','LANDED_OBSERVED','DISARM_OBSERVED','RESOURCES_CLOSED']):
+        assert send('EXECUTION_EVENT',dict(event=event,sample_t_s=n))['status']=='ACCEPTED'
+    assert send('END_STATE',dict(state='COMPLETED',completion_confirmed=True))['reason']=='MISSING_ASSIGNED_PLAN'
+
+
+def test_delayed_disarm_does_not_overwrite_a_more_recent_armed_observation():
+    r=reader();sample=message(payload=dict(sample_t_s=10,armed=True));sample['data_kind']='RECORDED_SITL'
+    assert r.consume(sample,now=NOW.timestamp())['status']=='ACCEPTED'
+    older=message(2,'EXECUTION_EVENT',dict(event='DISARM_OBSERVED',sample_t_s=5));older['data_kind']='RECORDED_SITL'
+    assert r.consume(older,now=NOW.timestamp())['reason']=='ARMED_OBSERVATION_REORDER'
+    assert r.state['v']['observed_armed']is True and r.state['v']['sequence']==1
+
+
+def test_explicit_disconnected_sample_remains_disconnected():
+    r=reader();m=message(payload=dict(sample_t_s=1,connected=False));m['data_kind']='RECORDED_SITL'
+    assert r.consume(m,now=NOW.timestamp())['status']=='ACCEPTED'
+    assert r.snapshot(now=NOW.timestamp())['v']['connected']is False
+
+
+def test_fresh_envelope_cannot_hide_an_old_source_timestamp():
+    from datetime import timedelta
+    r=reader();m=message(payload=dict(sample_t_s=1,source_timestamp_utc=(NOW-timedelta(seconds=20)).isoformat()));m['data_kind']='RECORDED_SITL'
+    assert r.consume(m,now=NOW.timestamp())['reason']=='STALE_OR_FUTURE_SOURCE_OBSERVATION'
+    assert r.state['v']['sequence']==0
