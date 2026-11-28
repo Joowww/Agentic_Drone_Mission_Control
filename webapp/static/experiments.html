@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Pipeline experimental — Mission Control</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><style>
+#agentmessages{table-layout:fixed}
+#agentmessages td,#agentmessages th{overflow-wrap:anywhere;vertical-align:top}
+#agentmessages th:nth-child(1){width:4%}
+#agentmessages th:nth-child(2),#agentmessages th:nth-child(3){width:12%}
+#agentmessages th:nth-child(4){width:7%}
+#agentmessages th:nth-child(5),#agentmessages th:nth-child(7){width:14%}
+#agentmessages th:nth-child(6){width:5%}
+#agentmessages th:nth-child(8){width:32%}
+#preparationtasks,#preparationmessages{table-layout:fixed}
+#preparationtasks td,#preparationtasks th,#preparationmessages td,#preparationmessages th{overflow-wrap:anywhere;vertical-align:top}
+</style></head>
 <body><header><h1>Pipeline experimental</h1><span class="sub">Solo lectura · tipos de evidencia explícitos · sin controles de vuelo</span></header>
 <main><p><a href="/">Misiones</a></p><div id="runs"></div><section id="detail" hidden>
 <h2 id="title"></h2><p id="kind" class="card"></p><h3>Solicitud e interpretación</h3><p id="request"></p>
@@ -10,6 +21,13 @@
 <p>Coordenadas WGS84. Línea discontinua: plan; línea continua: muestras registradas. El origen de cada vehículo se indica en la leyenda. Un replay no confirma una conexión actual.</p>
 <svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%;background:#101722;border:1px solid #556"></svg><ul id="legend"></ul>
 <h3>Eventos registrados</h3><table id="events"></table>
+<h3>Delegación, propuestas y decisiones de los agentes</h3><table id="agentmessages"></table>
+<section id="preparationpanel" hidden>
+<h3>Preparación multivehículo offline</h3><p id="preparationstatus" class="card"></p>
+<p>Las aprobaciones de prueba no autorizan SITL. Las dependencias siguen pendientes de evidencia de ejecución. Esta vista no inicia vehículos ni confirma finalización.</p>
+<table id="preparationtasks"></table>
+<h3>Eventos de revalidación y puerta de prueba</h3><table id="preparationmessages"></table>
+</section>
 <h3>Decisiones del supervisor registradas</h3><pre id="decisions"></pre>
 <h3>Validaciones verificadas</h3><pre id="validations"></pre>
 <h3>Huecos de evidencia</h3><ul id="gaps"></ul><h3>Fallos y huecos</h3><pre id="errors"></pre><h3>Correlación</h3><pre id="correlation"></pre>

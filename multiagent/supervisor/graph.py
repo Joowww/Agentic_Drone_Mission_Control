@@ -23,6 +23,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import itertools
 import json
+import time
 from pathlib import Path
 from typing import TypedDict
 
@@ -44,6 +45,7 @@ from multiagent.supervisor import results as res
 from multiagent.supervisor import scenario as sc
 from multiagent.supervisor import validation as val
 from multiagent.supervisor.agents import DroneAgent, RoverAgent, joint_aerial_plan, split_sectors
+from multiagent.supervisor.agent_exchange import AgentExchange, CoordinationConfig, digest as agent_digest
 from multiagent.tracing import Tracer, opik_dry_run
 
 SUPERVISOR = "hermes_supervisor"
@@ -109,9 +111,11 @@ class ExecState(TypedDict, total=False):
 class Supervisor:
     """One supervisor per scenario. ``plan`` -> mission dir; ``execute`` and ``ingest_report`` act on that dir."""
 
-    def __init__(self, scenario_path: Path | str, *, out_root: Path | str, analysis_config=None):
+    def __init__(self, scenario_path: Path | str, *, out_root: Path | str, analysis_config=None, coordination_config=None):
         from .sandbox_analysis import AnalysisConfig
         self.analysis_config = analysis_config or AnalysisConfig()
+        self.coordination_config = coordination_config or CoordinationConfig()
+        self.agent_exchange = None
         self.scenario_path = Path(scenario_path)
         self.scenario = sc.load_scenario(self.scenario_path)
         self.context = load_context(sc.resolve(self.scenario.context_path))
@@ -129,7 +133,11 @@ class Supervisor:
         g = StateGraph(PlanState)
         for n in ("intake", "screen", "registry", "decompose", "delegate_drones", "assign", "delegate_rover",
                   "joint_check", "assemble", "generate_plans", "validate", "manifest", "finalize"):
-            g.add_node(n, getattr(self, "_" + n))
+            def measured(state, name=n, function=getattr(self, '_' + n)):
+                started=time.perf_counter()
+                try:return function(state)
+                finally:self.stage_timings.append(dict(stage=name,duration_s=time.perf_counter()-started))
+            g.add_node(n, measured)
         g.add_edge(START, "intake")
         g.add_edge("intake", "screen")
         stop = lambda nxt: (lambda s: "finalize" if s.get("stop") else nxt)  # noqa: E731
@@ -273,15 +281,38 @@ class Supervisor:
         with self.tracer.span(SUPERVISOR, "agent", "delegate_drones",
                               inputs={"drones": state["drones"], "sectors": state["sectors"]}):
             for vid in state["drones"]:
-                agent = DroneAgent(vid)
+                agent = self._specialists[vid] if self.agent_exchange else DroneAgent(vid)
                 for sector in state["sectors"]:
-                    props.append(agent.propose(sector, context=self.context, site=self.site, fleet=self.fleet,
+                    inputs = dict(context=self.context, site=self.site, fleet=self.fleet,
                                                wind_speed_kmh=self._wind(state),
                                                battery_percent=state["intent"]["battery_percent"],
-                                               altitude_m=state["intent"]["altitude_m"], tracer=self.tracer))
+                                               altitude_m=state["intent"]["altitude_m"], tracer=self.tracer)
+                    if not self.agent_exchange:
+                        props.append(agent.propose(sector, **inputs))
+                        continue
+                    task = None
+                    try:
+                        profile=next(d for d in self.context.drones if d.vehicle_id==vid)
+                        task=self.agent_exchange.delegate(agent, 'AIR_'+sector['sector_id'],
+                            dict(sector=sector,profile=profile.model_dump(),wind_speed_kmh=self._wind(state),
+                                 sector_count=len(state['sectors']),available_drones=len(state['drones']),
+                                 altitude_m=state['intent']['altitude_m'],battery_percent=inputs['battery_percent'].get(vid,profile.battery_percent),
+                                 provenance='DECLARED_NOT_LIVE_TELEMETRY',input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
+                        proposal, message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
+                        props.append(proposal)
+                    except Exception as exc:
+                        self.tracer.validation(agent.name,'delegation_error','ERROR',{'reason':type(exc).__name__,'detail':str(exc)[:300]})
+                        if task:
+                            if task['task_id']in agent.tasks:agent.tasks[task['task_id']]['state']='ERROR'
+                            try:self.agent_exchange.reply(task,agent,'ERROR_REPORT',dict(reason=type(exc).__name__,detail=str(exc)[:300]))
+                            except TimeoutError:pass
+                        return {'drone_proposals':props,'assignment':None,'stop':'BLOCKED',
+                                'reasons':['SPECIALIST_ERROR_OR_BUDGET: '+type(exc).__name__]}
         return {"drone_proposals": props, "assignment": None}
 
     def _assign(self, state):
+        if state.get('stop'):
+            return {}
         sectors, drones = state["sectors"], state["drones"]
         if not sectors:
             return {"assignment": {}}
@@ -303,9 +334,14 @@ class Supervisor:
         refusals = [{k: p[k] for k in ("agent", "sector_id", "reasons")} for p in state["drone_proposals"]
                     if p["status"] != "FEASIBLE"]
         replans = state.get("replans", 0)
-        if replans >= MAX_REPLANS:
+        limit=self.coordination_config.max_replans if self.agent_exchange else MAX_REPLANS
+        if self.agent_exchange and not self.coordination_config.replan:limit=0
+        if replans >= limit:
             return {"stop": "INFEASIBLE", "reasons": ["NO_FEASIBLE_SECTOR_ASSIGNMENT after replanning"]
                     + [f"{r['agent']} {r['sector_id']}: {r['reasons'][0]}" for r in refusals]}
+        if self.agent_exchange and not any(m['type']=='REPLAN_PROPOSAL' and m['payload'].get('action')=='REASSIGN_SECTOR'
+                                          for m in self.agent_exchange.messages):
+            return {'stop':'NEEDS_CLARIFICATION','reasons':['NO_SPECIALIST_ALTERNATIVE; clarify scope or capabilities']}
         # replan: (1) fewer drones than sectors -> merge sectors; (2) otherwise split into more, smaller sectors
         # when another available drone exists; else merge infeasible pairs is impossible -> infeasible
         points = [p for s in sectors for p in s["points"]]
@@ -328,6 +364,11 @@ class Supervisor:
                         + [f"{r['agent']} {r['sector_id']}: {r['reasons'][0]}" for r in refusals],
                         "decisions": self._decide(state, "assign", "INFEASIBLE_NO_ALTERNATIVE", refusals)}
         new = split_sectors(self.site, points, k)
+        if self.agent_exchange:
+            suggestions=[m for m in self.agent_exchange.messages if m['type']=='REPLAN_PROPOSAL' and m['payload'].get('action')=='REASSIGN_SECTOR']
+            for message in suggestions:
+                self.agent_exchange.decide(message,'REQUEST_REASSIGNMENT_VALIDATION',dict(action=action,new_sectors=new,
+                                          objectives_preserved=sorted(points)==sorted(p for s in new for p in s['points'])))
         decisions = self._decide(state, "replan", action, {"refusals": refusals, "new_sectors": new,
                                                           "drones": drones, "attempt": replans + 1,
                                                           "deviates_from_request": True})
@@ -346,22 +387,56 @@ class Supervisor:
                                          ("max_leg_length_m", state["intent"].get("ground_leg_max_m"))) if v is not None}
             if tighter:
                 limits = limits.model_copy(update={k: min(v, getattr(limits, k) or v) for k, v in tighter.items()})
-            route = RoverAgent(state["rover"]).propose(state["ground_points"], context=self.context, site=self.site,
+            agent=self._specialists[state['rover']] if self.agent_exchange else RoverAgent(state['rover'])
+            inputs=dict(context=self.context, site=self.site,
                                                        fleet=self.fleet, limits=limits,
-                                                       return_to_start=bool(ret), ordering=ordering,
-                                                       tracer=self.tracer)
+                                                       return_to_start=bool(ret),tracer=self.tracer)
+            if not self.agent_exchange:
+                route=agent.propose(state['ground_points'],ordering=ordering,**inputs)
+            else:
+                task=None
+                try:
+                    task=self.agent_exchange.delegate(agent,'GROUND_'+state['rover'],dict(points=state['ground_points'],
+                        ordering=ordering,fixed_order=bool(state['intent']['ground_points']),limits=limits.model_dump(),
+                        return_to_start=bool(ret),dependencies=sorted(state.get('assignment') or {}),observed={},
+                        input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
+                    route,message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
+                    from .rover_route import plan_rover_route
+                    independent=plan_rover_route(site=self.site,fleet=self.fleet,context=self.context,limits=limits,
+                        rover_id=state['rover'],points=state['ground_points'],return_to_start=bool(ret),ordering=ordering)
+                    if {k:v for k,v in route.items() if k!='agent'}!={k:v for k,v in independent.items() if k!='agent'}:
+                        self.agent_exchange.decide(message,'REJECT_NON_REPRODUCIBLE_GROUND_PROPOSAL',{})
+                        return {'stop':'BLOCKED','reasons':['GROUND_PROPOSAL_INDEPENDENT_CHECK_MISMATCH']}
+                    suggestions=[m for m in self.agent_exchange.messages if m['type']=='REPLAN_PROPOSAL'
+                                 and m['task_id']==task['task_id'] and m['revision']==task['revision']]
+                    if route['status']=='INFEASIBLE' and suggestions and self.coordination_config.replan:
+                        suggestion=suggestions[-1]
+                        if task['revision']>=self.coordination_config.max_replans:
+                            self.agent_exchange.decide(suggestion,'REJECT_REVISION_BUDGET',{})
+                        elif suggestion['payload']['candidate']['status']=='PROPOSED_PENDING_AUTHORIZATION':
+                            self.agent_exchange.decide(suggestion,'REQUEST_INDEPENDENT_REVALIDATION',dict(limits=limits.model_dump()))
+                            return {'ground':{'_replan':True},'rover_ordering':suggestion['payload']['ordering'],
+                                    'decisions':self._decide(state,'replan','SPECIALIST_ROVER_REORDER',{'message_id':suggestion['message_id']})}
+                        else:self.agent_exchange.decide(suggestion,'REJECT_INFEASIBLE_ALTERNATIVE',dict(candidate_sha256=suggestion['payload']['candidate_sha256']))
+                except Exception as exc:
+                    self.tracer.validation(agent.name,'delegation_error','ERROR',{'reason':type(exc).__name__,'detail':str(exc)[:300]})
+                    if task:
+                        if task['task_id']in agent.tasks:agent.tasks[task['task_id']]['state']='ERROR'
+                        try:self.agent_exchange.reply(task,agent,'ERROR_REPORT',dict(reason=type(exc).__name__,detail=str(exc)[:300]))
+                        except TimeoutError:pass
+                    return {'stop':'BLOCKED','reasons':['SPECIALIST_ERROR_OR_BUDGET: '+type(exc).__name__]}
         decisions = state.get("decisions")
         if ret is None:
             decisions = self._decide({"decisions": decisions}, "delegate_rover", "RETURN_NOT_REQUESTED",
                                      "the rover ends at its last point; no return is invented")
         kinds = {f["kind"] for f in route["findings"]}
         geometric = kinds & {"ROUTE_NOT_FEASIBLE", "LEG_TOO_LONG", "ROUTE_TOO_LONG", "BATTERY_INSUFFICIENT"}
-        if route["status"] == "INFEASIBLE" and geometric and ordering == "AS_GIVEN" and \
+        if not self.agent_exchange and route["status"] == "INFEASIBLE" and geometric and ordering == "AS_GIVEN" and \
                 not state["intent"]["ground_points"]:
             decisions = self._decide({"decisions": decisions}, "replan", "ROVER_REORDER_MIN_MAX_LEG",
                                      {"findings": route["findings"]})
             return {"ground": {"_replan": True}, "rover_ordering": "MIN_MAX_LEG", "decisions": decisions}
-        if route["status"] in ("INFEASIBLE", "NEEDS_CLARIFICATION"):
+        if route["status"] in ("INFEASIBLE", "NEEDS_CLARIFICATION") or self.agent_exchange and route['status']=='PENDING_PARAMETERS':
             return {"ground": route, "decisions": decisions,
                     "stop": "INFEASIBLE" if route["status"] == "INFEASIBLE" else "NEEDS_CLARIFICATION",
                     "reasons": [f"{state['rover']}: {f['kind']}: {f['detail']}" for f in route["findings"]]}
@@ -506,6 +581,24 @@ class Supervisor:
                                    separation_policy=self.context.separation_policy, files=files)
         self.tracer.validation(SUPERVISOR, "global_validation", glob["status"],
                                [c for c in glob["checks"] if c["status"] != "PASS"])
+        if self.agent_exchange:
+            for vid,f in files.items():
+                agent=self._specialists[vid]
+                proposals=[m for m in self.agent_exchange.messages if m['type']=='PLAN_PROPOSAL' and m['vehicle_id']==vid]
+                if not proposals:continue
+                # Select the final revision of the assigned sector, not an unassigned proposal for another sector.
+                points=(state.get('assignment') or {}).get(vid)
+                if points:
+                    proposals=[m for m in proposals if m['payload'].get('points')==points]
+                if not proposals:continue
+                p=proposals[-1];task=agent.tasks[p['task_id']]
+                task.update(plan_sha256=f['plan_sha256'],state='VALIDATED_PENDING_AUTHORIZATION' if per[vid]['status']=='PASS' and glob['status']=='PASS' else 'REJECTED')
+                response=self.agent_exchange.emit('VALIDATION_RESPONSE',sender='SupervisorAgent',recipient=agent.name,
+                    vehicle_id=vid,task_id=p['task_id'],revision=p['revision'],reply_to=p['message_id'],plan_hash=f['plan_sha256'],
+                    payload=dict(vehicle_validation=per[vid],global_validation=glob['status'],
+                                 proposal_sha256=agent_digest(p['payload']),validator='existing_primary_and_global_validators'))
+                self.agent_exchange.decide(p,'ACCEPT_PLAN_PENDING_AUTHORIZATION' if task['state']=='VALIDATED_PENDING_AUTHORIZATION' else 'REJECT_PLAN',
+                                          dict(validation_message_id=response['message_id'],plan_sha256=f['plan_sha256']))
         return {"vehicle_validation": per, "global_validation": glob, "files": files}
 
     def _manifest(self, state):
@@ -568,6 +661,23 @@ class Supervisor:
             res.write_vehicle(mdir / "results", vr)
             vresults.append(vr)
         self.tracer.validation(SUPERVISOR, "finalize", status, reasons[:10])
+        if self.agent_exchange:
+            journal_complete=True
+            for agent in self._specialists.values():
+                for task_id,task in agent.tasks.items():
+                    try:
+                        self.agent_exchange.emit('TASK_CLOSED',sender='SupervisorAgent',recipient=agent.name,
+                            vehicle_id=agent.vehicle_id,task_id=task_id,revision=task['revision'],plan_hash=task['plan_sha256'],
+                            payload=dict(result=task['state'],scope='PLANNING_ONLY',mission_completed=False))
+                    except TimeoutError:journal_complete=False
+            directory=mdir/'agents';directory.mkdir(exist_ok=True)
+            (directory/'messages.jsonl').write_text(''.join(json.dumps(m,sort_keys=True,allow_nan=False)+'\n' for m in self.agent_exchange.messages))
+            pl.write_json(directory/'states.json',{v:dict(agent=a.name,tasks=a.tasks,observations=a.observations)
+                                                  for v,a in self._specialists.items()})
+            pl.write_json(directory/'summary.json',dict(schema='tfg.agent-conversation/1',mission_id=state['mission_id'],
+                planning_run_id=self.tracer.run_id,decision_kind='DETERMINISTIC_RULES',messages=len(self.agent_exchange.messages),
+                message_log_sha256=pl.sha256_bytes((directory/'messages.jsonl').read_bytes()),journal_complete=journal_complete,
+                limits=self.coordination_config.__dict__,execution_authorized=False,commands_sent=0,opik_remote_sent=False))
         self._write_trace(mdir)
         glob = res.global_result(manifest=manifest, mission_id=state["mission_id"],
                                  planning_status="PLANNED" if status == "PLANNED" else status, vehicles=vresults,
@@ -603,12 +713,21 @@ class Supervisor:
                                                                 "scenario_id": self.scenario.scenario_id,
                                                                 "intent_provenance": intent_provenance})
         self.tracer = Tracer(mission_id=mission_id, data_kind="SYNTHETIC")
+        self.stage_timings=[]
+        self.agent_exchange = AgentExchange(mission_id,self.tracer.run_id,self.coordination_config,self.tracer) if self.coordination_config.enabled else None
+        self._specialists={v['vehicle_id']:(DroneAgent(v['vehicle_id']) if v['role']=='drone' else RoverAgent(v['vehicle_id']))
+                           for v in self.registry['vehicles']} if self.agent_exchange else {}
         self._artifacts, self._objectives, self._adapted = {"plans": {}, "missions": {}}, [], None
         with self.tracer.span(SUPERVISOR, "agent", "mission", inputs={"text": text},
                               model={k: (intent_provenance or {}).get(k) for k in ('provider', 'model', 'run_id')}
                               if intent_provenance else None) as span:
-            final = self.planning_graph.invoke({"text": text, "model_intent": model_intent, "mission_id": mission_id},
-                                               {"recursion_limit": 60})
+            try:
+                final = self.planning_graph.invoke({"text": text, "model_intent": model_intent, "mission_id": mission_id},
+                                                   {"recursion_limit": 60})
+            except Exception as exc:
+                if not self.agent_exchange:raise
+                self.tracer.validation('SupervisorAgent','coordination_error','ERROR',dict(kind=type(exc).__name__,detail=str(exc)[:300]))
+                final=self._finalize(dict(text=text,mission_id=mission_id,stop='BLOCKED',reasons=['COORDINATION_ERROR: '+type(exc).__name__]))
             self.tracer.output(span, {"status": final["status"]})
         analysis = []
         if self.analysis_config.enabled and (self.mission_dir / "manifest.json").exists():
@@ -639,6 +758,37 @@ class Supervisor:
                 "reasons": final.get("reasons") or []}
 
     # ================================================================== execution graph
+    def review_agent_result(self, *, mission_id, vehicle_id, task_id, execution_id, plan_sha256, result, source_data_kind, out):
+        """Read-only specialist feedback in a NEW evidence directory; the planning bundle stays untouched.
+
+        This records an external result claim and a conservative recommendation. Execution/completion gates
+        remain with the existing independent executor contracts, never with this observation method.
+        """
+        if not self.agent_exchange or vehicle_id not in self._specialists:raise ValueError('no active specialist session')
+        out=Path(out)
+        if out.exists():raise FileExistsError('new observation evidence directory required')
+        manifest,errors=pl.check_manifest(self.mission_dir)
+        if errors or not manifest:raise ValueError('planning manifest no longer intact')
+        if manifest['mission_id']!=mission_id:raise ValueError('observation mission binding')
+        entry=next((v for v in manifest['vehicles']if v['vehicle_id']==vehicle_id),None)
+        if not entry or entry['plan']['sha256']!=plan_sha256:raise ValueError('observation plan binding')
+        tracer=Tracer(mission_id=manifest['mission_id'],data_kind=source_data_kind)
+        exchange=AgentExchange(manifest['mission_id'],self.agent_exchange.run_id,self.coordination_config,tracer)
+        recommendation=self._specialists[vehicle_id].report_observation(exchange=exchange,execution_id=execution_id,
+            plan_sha256=plan_sha256,task_id=task_id,result=result,source_data_kind=source_data_kind)
+        exchange.decide(exchange.messages[-1],recommendation['recommendation'],dict(
+            source_result_sha256=agent_digest(result),completion_confirmed=False))
+        out.mkdir(parents=True)
+        (out/'messages.jsonl').write_text(''.join(json.dumps(m,sort_keys=True,allow_nan=False)+'\n'for m in exchange.messages))
+        tracer.write(out/'trace.jsonl')
+        from .events import write_events
+        pl.write_json(out/'events-integrity.json',write_events(out/'events.jsonl',tracer.records))
+        pl.write_json(out/'opik_dry_run.json',opik_dry_run(tracer.records,'tfg-agent-observations'))
+        pl.write_json(out/'result.json',dict(mission_id=manifest['mission_id'],planning_run_id=self.agent_exchange.run_id,
+            observation_run_id=tracer.run_id,execution_id=execution_id,vehicle_id=vehicle_id,plan_sha256=plan_sha256,
+            source_data_kind=source_data_kind,recommendation=recommendation,execution_authorized=False,commands_sent=0))
+        return recommendation
+
     def _build_execution_graph(self):
         g = StateGraph(ExecState)
         for n in ("load", "gate", "dispatch", "results"):

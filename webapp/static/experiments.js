@@ -6,6 +6,16 @@ function table(id, headers, rows) {
   headers.forEach(v => head.append(text('th', v))); target.append(head);
   rows.forEach(values => { const row = document.createElement('tr'); values.forEach(v => row.append(text('td', v ?? 'No disponible'))); target.append(row); });
 }
+function agentSummary(message) {
+  const p=message.payload, parts=['action','decision','status','result','reason','recommendation','global_validation']
+    .filter(k=>p[k]!==undefined).map(k=>`${k}: ${p[k]}`);
+  if(p.sector) parts.push(`${p.sector.sector_id}: ${p.sector.points.join(', ')}`);
+  if(p.points) parts.push(`puntos: ${p.points.join(', ')}`);
+  if(p.missing?.length) parts.push(`pendiente: ${p.missing.join(', ')}`);
+  if(p.vehicle_validation) parts.push(`validación: ${p.vehicle_validation.status}`);
+  if(p.candidate?.status) parts.push(`alternativa: ${p.candidate.status}`);
+  return parts.join(' · ') || Object.keys(p).join(', ');
+}
 async function openRun(id) {
   const d = await get('/api/experiments/' + encodeURIComponent(id)), r = d.report;
   node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? 'Sin misión generada'} · ${r.status}`;
@@ -16,6 +26,7 @@ async function openRun(id) {
   node('files').replaceChildren(...d.artifacts.map(f => {const li = document.createElement('li'), a = text('a',f); a.href = '/api/experiments/' + encodeURIComponent(id) + '/artifact/' + f.split('/').map(encodeURIComponent).join('/');a.target='_blank';li.append(a);return li;}));
   node('limits').replaceChildren(...r.limitations.map(v => text('li',v)));
   const view = await get('/api/experiments/' + encodeURIComponent(id) + '/view');
+  if(view.recorded_request) node('request').textContent=view.recorded_request.text;
   table('vehicles',['Vehículo','SYSID','Estado registrado','Hash plan','Origen','Recursos liberados'],view.vehicles.map(v=>[v.vehicle_id,v.sysid,
     v.source_data_kind==='SIMULATED_ADAPTER'&&v.state==='COMPLETED'?'COMPLETED_SIMULATED_ADAPTERS':v.state,v.plan_hash,v.source_data_kind,v.released]));
   plot(view.vehicles);
@@ -23,7 +34,15 @@ async function openRun(id) {
     v.latest.latitude_deg!==undefined?`${v.latest.latitude_deg}, ${v.latest.longitude_deg}`:null,v.latest.relative_height_m,v.latest.speed_mps,v.latest.mode,
     v.current_waypoint,v.recorded_connected,v.final_armed_summary,v.sample_clock]));
   table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
-  node('decisions').textContent=JSON.stringify(view.decisions,null,2);
+  table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Resumen; contenido completo en artefactos'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,agentSummary(m)]));
+  const preparation=view.preparation;
+  node('preparationpanel').hidden=!preparation;
+  if(preparation){
+    node('preparationstatus').textContent=`${preparation.status} · evaluado ${preparation.evaluated_at_utc} · perfil ${preparation.rover_profile} · ejecución: NO INICIADA · autorización real: NO · ${preparation.reasons.join('; ')}`;
+    table('preparationtasks',['Vehículo / SYSID previsto','Tarea del agente → ejecutor','SHA-256 del plan','Dependencias declaradas','Aprobación de prueba registrada'],preparation.vehicles.map(v=>[`${v.vehicle_id} / ${v.binding.sysid}`,`${v.agent_task_id} → ${v.executor_task_id}`,v.plan_sha256,v.dependencies.map(d=>`${d.after}: ${d.condition}`).join(', ')||'Sin dependencia declarada',preparation.test_approval_checks[v.vehicle_id]?.status]));
+    table('preparationmessages',['Secuencia','Emisor','Receptor','Vehículo','Evento','Resultado'],(view.preparation_messages??[]).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,agentSummary(m)]));
+  }
+  node('decisions').textContent=JSON.stringify(view.planning_decisions?.length?{planificacion:view.planning_decisions,ejecucion:view.decisions}:view.decisions,null,2);
   node('validations').textContent=JSON.stringify(view.validations,null,2);
   node('gaps').replaceChildren(...view.gaps.map(g=>text('li',g)));
   history.replaceState(null,'','?run=' + encodeURIComponent(id));

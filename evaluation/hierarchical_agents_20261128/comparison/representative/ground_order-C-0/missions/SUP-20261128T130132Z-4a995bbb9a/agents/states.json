@@ -1,0 +1,84 @@
+{
+  "drone_01": {
+    "agent": "DroneAgent_drone_01",
+    "observations": {},
+    "tasks": {
+      "AIR_SECTOR_A": {
+        "input_sha256": "1dd61416605ddbf0ff540439a915b9d91a27f61423a6d244de2aa814c1ffc5bb",
+        "plan_sha256": null,
+        "proposal_sha256": "6a3ecb4827eea90277f51d9d9590e9ec6b1860b581491ed193b1e7fb1800f330",
+        "reasons": [],
+        "revision": 0,
+        "state": "PROPOSED"
+      },
+      "AIR_SECTOR_B": {
+        "input_sha256": "b16dc7b5554ac746cf58e8d41b12affcfcb09e906a4311f886f70040d2a19f60",
+        "plan_sha256": null,
+        "proposal_sha256": "3993b3c4822be7967beaf8af3bb8e1ecb8a062f0adfd47ffc1dc6a9c5fc8dcfa",
+        "reasons": [],
+        "revision": 0,
+        "state": "PROPOSED"
+      }
+    }
+  },
+  "drone_02": {
+    "agent": "DroneAgent_drone_02",
+    "observations": {},
+    "tasks": {
+      "AIR_SECTOR_A": {
+        "input_sha256": "e334175b5cd53af9de277018c69c64addcd6fc233b560187559190b213119c8c",
+        "plan_sha256": null,
+        "proposal_sha256": "240f559daefdd0d96f1522bd54e290f5b4c88e994dc8d908aa81b034489cf822",
+        "reasons": [],
+        "revision": 0,
+        "state": "PROPOSED"
+      },
+      "AIR_SECTOR_B": {
+        "input_sha256": "2cb822e4ef2cc8cda68a2dac336af5891ca5720ab82c32195716776cfb05feb9",
+        "plan_sha256": null,
+        "proposal_sha256": "32997d0d6dfd9094ef00a17e57f86c0713cea69de8effa440db360d76c1d674e",
+        "reasons": [],
+        "revision": 0,
+        "state": "PROPOSED"
+      }
+    }
+  },
+  "rover_01": {
+    "agent": "RoverAgent_rover_01",
+    "observations": {},
+    "tasks": {
+      "GROUND_rover_01": {
+        "dependency": {
+          "execution_authorized": false,
+          "missing": [
+            "drone_01",
+            "drone_02"
+          ],
+          "status": "WAITING_FOR_EXECUTION_DEPENDENCIES"
+        },
+        "input_sha256": "bdd346c1a91294fac57221b61031719c5f327d430f848fab7774248c6fd03200",
+        "plan_sha256": null,
+        "proposal_sha256": "e957fdd13bd213c6776b5489248f3c23d07583b45d140a50e3eaaedb3405dcab",
+        "reasons": [
+          {
+            "action": "REJECTED",
+            "detail": "ROVER_START->GP_C 1.8 m > 1.0 m",
+            "kind": "LEG_TOO_LONG"
+          },
+          {
+            "action": "REJECTED",
+            "detail": "GP_C->GP_A 1.1 m > 1.0 m",
+            "kind": "LEG_TOO_LONG"
+          },
+          {
+            "action": "REJECTED",
+            "detail": "3.7 m > 3.0 m",
+            "kind": "ROUTE_TOO_LONG"
+          }
+        ],
+        "revision": 0,
+        "state": "BLOCKED"
+      }
+    }
+  }
+}

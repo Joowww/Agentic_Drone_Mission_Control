@@ -32,7 +32,7 @@ def reconstruct(directory):
 
 def _kind(value):
     if value=='SIMULATED_ADAPTER':return value
-    if value in {'RECORDED_ARDUCOPTER_SITL','RECORDED_GAZEBO_ROVER','RECORDED_SITL'}:return 'RECORDED_SITL'
+    if value in {'REAL_SITL','RECORDED_ARDUCOPTER_SITL','RECORDED_GAZEBO_ROVER','RECORDED_SITL'}:return 'RECORDED_SITL'
     raise ValueError('unsupported source provenance')
 
 

@@ -176,3 +176,9 @@ Etiquetas de esta página:
 - [ADR: separar adopción de código y autoridad operativa](architecture/adr-rover-r1-code-adoption-2026-11-20.md).
 - [Evidencias de adopción y propuesta STOP independiente, sin aplicar](../evaluation/rover_r1_adoption_2026_11_20/README.md).
 - [Auditoría STOP V2: contraejemplos y bloqueo por revisión del lector fijado](architecture/rover-stop-v2-audit-2026-11-20.md).
+
+## Planificación jerárquica y evaluación de agentes
+
+- [Demo jerárquica, límites de autonomía y comparación reproducible](HIERARCHICAL_AGENTS.md).
+- [Inspección del estado previo del sprint](AGENT_ARCHITECTURE_BASELINE_2026-11-28.md).
+- [Conversación de tareas y propuestas v1](contracts/agent-messages-v1.md).

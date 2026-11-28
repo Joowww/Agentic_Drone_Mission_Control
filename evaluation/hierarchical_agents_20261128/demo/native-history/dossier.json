@@ -1,0 +1,402 @@
+{
+  "analysis": "POSTHOC",
+  "annotations": {
+    "note": "Increments C+D: drones in parallel, rover released only after both COMPLETED. Within speed limits (3.44/3.33 peak on the landing approach, 2.83/2.78, 0.49/0.5 m/s), landed 0.03 m and 0.06 m from the planned landing points, all disarmed, all links released.",
+    "validity": "VALID"
+  },
+  "commands_sent_by_importer": 0,
+  "decisions": [
+    {
+      "approval": "cce9c120c3a7974f",
+      "at": "2026-11-27T19:52:46.829606+00:00",
+      "decision": "EXECUTE",
+      "sysid": 2,
+      "vehicle_id": "drone_02"
+    },
+    {
+      "approval": "fd9df83ca5229840",
+      "at": "2026-11-27T19:52:46.829908+00:00",
+      "decision": "EXECUTE",
+      "sysid": 1,
+      "vehicle_id": "drone_01"
+    },
+    {
+      "at": "2026-11-27T19:53:33.140154+00:00",
+      "decision": "RESULT",
+      "failure": null,
+      "released": true,
+      "status": "COMPLETED",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "at": "2026-11-27T19:53:35.259627+00:00",
+      "decision": "RESULT",
+      "failure": null,
+      "released": true,
+      "status": "COMPLETED",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "approval": "7456203899038c16",
+      "at": "2026-11-27T19:54:17.472882+00:00",
+      "decision": "EXECUTE",
+      "sysid": 3,
+      "vehicle_id": "rover_01"
+    },
+    {
+      "at": "2026-11-27T19:54:57.412110+00:00",
+      "decision": "RESULT",
+      "failure": null,
+      "released": true,
+      "status": "COMPLETED",
+      "vehicle_id": "rover_01"
+    }
+  ],
+  "execution_id": "EXE-0c16b23d00c1",
+  "limitations": [
+    "Peak speeds must be compared separately with nominal plan speed and the recorded adapter tolerance",
+    "Decision span uses recorded supervisor UTC; per-vehicle duration/path use their recorded definitions and are not summed across parallel vehicles",
+    "Original COMPLETED is a recorded outcome, not a new operational authorization",
+    "No new simulator or vehicle was contacted; raw tlogs and event logs are unchanged copies"
+  ],
+  "mission_id": "SUP-20261127T190007Z-6ce40de7ee",
+  "new_execution": false,
+  "original_global": "COMPLETED",
+  "planning": "DETERMINISTIC_NO_NEW_HERMES_INFERENCE",
+  "recorded_decision_span_utc_s": 130.582504,
+  "replay_status": "REPLAY_FINISHED",
+  "rover_after_both_drone_results": true,
+  "schema": "tfg.native-sitl-dossier/1",
+  "simulator": "ARDUPILOT_NATIVE_SITL_NOT_GAZEBO",
+  "source_index_sha256": "ed1f01398e7ac456dab0658d35da4cab0cd07c242334e0a44b06e2272a8aad7c",
+  "source_seal_sha256": "84853ad272fdd2eac1884cc115dc00b16a44d7248c84fced0f06c34510eb3e9f",
+  "vehicles": [
+    {
+      "adapter_speed_ceiling_mps": 4.2,
+      "final_armed": false,
+      "final_mode": 9,
+      "original_status": "COMPLETED",
+      "peak_above_nominal_plan_speed": true,
+      "peak_horizontal_speed_mps": 3.4386189088062666,
+      "plan_sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+      "plan_speed_mps": 3.333,
+      "recorded_duration_s": 45.4,
+      "recorded_path_m": 68.0,
+      "recorded_terminal": {
+        "alt_m": -0.003,
+        "disarmed": true,
+        "kind": "LAND",
+        "landed_at": [
+          -35.3633968,
+          149.1650725
+        ],
+        "landing_error_m": 0.03,
+        "step": 4,
+        "target": [
+          -35.36339685,
+          149.16507217,
+          0.0
+        ]
+      },
+      "recorded_waypoint_results": [
+        {
+          "closest_m": 0.76,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 3.36,
+          "reached": true,
+          "speed_limit_mps": 3.333,
+          "step": 2,
+          "t": 58.54,
+          "target": [
+            -35.36317227,
+            149.16507217,
+            5.0
+          ],
+          "tolerance_m": 1.0
+        },
+        {
+          "closest_m": 0.945,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 3.26,
+          "reached": true,
+          "speed_limit_mps": 3.333,
+          "step": 3,
+          "t": 62.95,
+          "target": [
+            -35.36312735,
+            149.16518232,
+            5.0
+          ],
+          "tolerance_m": 1.0
+        }
+      ],
+      "released": true,
+      "sample_clock": "PER_VEHICLE_AUTOPILOT_BOOT_SECONDS",
+      "samples": 386,
+      "source_trace_sha256": "f3975e40c03b38689847ee19a53fb6544bf29147c3298f26144a7b28a49719ed",
+      "sysid": 1,
+      "terminal_crosscheck": true,
+      "transition_modes_observed": [
+        {
+          "armed": false,
+          "custom_mode": 0,
+          "event": "MODE",
+          "t": 0.908,
+          "vehicle_id": "drone_01"
+        },
+        {
+          "armed": false,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 42.716,
+          "vehicle_id": "drone_01"
+        },
+        {
+          "armed": true,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 42.933,
+          "vehicle_id": "drone_01"
+        },
+        {
+          "armed": true,
+          "custom_mode": 9,
+          "event": "MODE",
+          "t": 73.973,
+          "vehicle_id": "drone_01"
+        },
+        {
+          "armed": false,
+          "custom_mode": 9,
+          "event": "MODE",
+          "t": 86.942,
+          "vehicle_id": "drone_01"
+        }
+      ],
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "adapter_speed_ceiling_mps": 3.53,
+      "final_armed": false,
+      "final_mode": 9,
+      "original_status": "COMPLETED",
+      "peak_above_nominal_plan_speed": true,
+      "peak_horizontal_speed_mps": 2.8321370023358683,
+      "plan_sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+      "plan_speed_mps": 2.778,
+      "recorded_duration_s": 48.3,
+      "recorded_path_m": 67.8,
+      "recorded_terminal": {
+        "alt_m": -0.003,
+        "disarmed": true,
+        "kind": "LAND",
+        "landed_at": [
+          -35.3633964,
+          149.165403
+        ],
+        "landing_error_m": 0.06,
+        "step": 4,
+        "target": [
+          -35.36339685,
+          149.16540263,
+          0.0
+        ]
+      },
+      "recorded_waypoint_results": [
+        {
+          "closest_m": 0.826,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 2.79,
+          "reached": true,
+          "speed_limit_mps": 2.778,
+          "step": 2,
+          "t": 62.15,
+          "target": [
+            -35.36312735,
+            149.16529248,
+            5.0
+          ],
+          "tolerance_m": 1.0
+        },
+        {
+          "closest_m": 0.733,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 2.83,
+          "reached": true,
+          "speed_limit_mps": 2.778,
+          "step": 3,
+          "t": 67.56,
+          "target": [
+            -35.36317227,
+            149.16540263,
+            5.0
+          ],
+          "tolerance_m": 1.0
+        }
+      ],
+      "released": true,
+      "sample_clock": "PER_VEHICLE_AUTOPILOT_BOOT_SECONDS",
+      "samples": 401,
+      "source_trace_sha256": "bfa83b1afe444e9875d9785995658ef87408ae8af7e0b5074b994f6269321cbe",
+      "sysid": 2,
+      "terminal_crosscheck": true,
+      "transition_modes_observed": [
+        {
+          "armed": false,
+          "custom_mode": 0,
+          "event": "MODE",
+          "t": 0.907,
+          "vehicle_id": "drone_02"
+        },
+        {
+          "armed": false,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 42.721,
+          "vehicle_id": "drone_02"
+        },
+        {
+          "armed": true,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 42.939,
+          "vehicle_id": "drone_02"
+        },
+        {
+          "armed": true,
+          "custom_mode": 9,
+          "event": "MODE",
+          "t": 77.379,
+          "vehicle_id": "drone_02"
+        },
+        {
+          "armed": false,
+          "custom_mode": 9,
+          "event": "MODE",
+          "t": 89.941,
+          "vehicle_id": "drone_02"
+        }
+      ],
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "adapter_speed_ceiling_mps": 0.8,
+      "final_armed": false,
+      "final_mode": 4,
+      "original_status": "COMPLETED",
+      "peak_above_nominal_plan_speed": false,
+      "peak_horizontal_speed_mps": 0.4936598018878993,
+      "plan_sha256": "89415a0e1caceca99a55d2382ac57da72e674b7cc40e1c0174b88b687fb3d7f4",
+      "plan_speed_mps": 0.5,
+      "recorded_duration_s": 39.8,
+      "recorded_path_m": 15.1,
+      "recorded_terminal": {
+        "disarmed": true,
+        "kind": "HOLD+DISARM",
+        "step": "end",
+        "stopped": true
+      },
+      "recorded_waypoint_results": [
+        {
+          "closest_m": 0.546,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 0.49,
+          "reached": true,
+          "speed_limit_mps": 0.5,
+          "step": 1,
+          "t": 54.23,
+          "target": [
+            -35.36324413,
+            149.1652374,
+            0.0
+          ],
+          "tolerance_m": 0.6
+        },
+        {
+          "closest_m": 0.562,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 0.49,
+          "reached": true,
+          "speed_limit_mps": 0.5,
+          "step": 2,
+          "t": 66.35,
+          "target": [
+            -35.36324413,
+            149.16529248,
+            0.0
+          ],
+          "tolerance_m": 0.6
+        },
+        {
+          "closest_m": 0.596,
+          "kind": "WAYPOINT",
+          "max_speed_mps": 0.49,
+          "reached": true,
+          "speed_limit_mps": 0.5,
+          "step": 3,
+          "t": 78.37,
+          "target": [
+            -35.36328905,
+            149.16529248,
+            0.0
+          ],
+          "tolerance_m": 0.6
+        }
+      ],
+      "released": true,
+      "sample_clock": "PER_VEHICLE_AUTOPILOT_BOOT_SECONDS",
+      "samples": 361,
+      "source_trace_sha256": "5ed9009dd0315c7759ac0d4799e7f921df733304337b5f986c4bc036d9245ff1",
+      "sysid": 3,
+      "terminal_crosscheck": true,
+      "transition_modes_observed": [
+        {
+          "armed": false,
+          "custom_mode": 16,
+          "event": "MODE",
+          "t": 0.905,
+          "vehicle_id": "rover_01"
+        },
+        {
+          "armed": false,
+          "custom_mode": 0,
+          "event": "MODE",
+          "t": 2.28,
+          "vehicle_id": "rover_01"
+        },
+        {
+          "armed": false,
+          "custom_mode": 15,
+          "event": "MODE",
+          "t": 43.228,
+          "vehicle_id": "rover_01"
+        },
+        {
+          "armed": true,
+          "custom_mode": 15,
+          "event": "MODE",
+          "t": 43.948,
+          "vehicle_id": "rover_01"
+        },
+        {
+          "armed": true,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 81.19,
+          "vehicle_id": "rover_01"
+        },
+        {
+          "armed": false,
+          "custom_mode": 4,
+          "event": "MODE",
+          "t": 81.948,
+          "vehicle_id": "rover_01"
+        }
+      ],
+      "vehicle_class": "ArduRover",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}
