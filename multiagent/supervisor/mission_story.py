@@ -35,8 +35,12 @@ ROOT = Path(__file__).resolve().parents[2]
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"
 REVIEW = ROOT / "evaluation/first_agent_sitl_review_20261128"
 INTEGRATION = ROOT / "evaluation/agents_sitl_integration_20261128"
+GENERATIVE = ROOT / "evaluation/generative_planning_20261128"          # sealed benchmark + recorded trials
+LLM_RUN = ROOT / "evaluation/llm_integration_20261128"                 # integration run of this candidate
 FLIGHT_ID = "EXE-240672bc97e8"
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")
+DECISION_CLASSES = ("REAL_LLM_INFERENCE", "HEURISTIC", "DETERMINISTIC_VALIDATION", "REPLAY", "REAL_SITL",
+                    "SYNTHETIC_MODEL_FIXTURE", "MODEL_INFERENCE_ERROR")
 ROLES = {"SupervisorAgent": "supervisor", "DroneAgent_drone_01": "drone", "DroneAgent_drone_02": "drone",
          "RoverAgent_rover_01": "rover"}
 COPTER_MODES = {0: "STABILIZE", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND"}
@@ -283,8 +287,9 @@ def flight_story(flight: Path = FLIGHT, review: Path = REVIEW) -> dict:
     integrity = [seal_status(flight), seal_status(review)]
     return {
         "id": f"real-sitl-{run['execution_id']}", "title": "Primera misión de los agentes en ArduPilot SITL",
-        "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
-        "banner": "Reproducción de evidencia REAL_SITL registrada el 28/11/2026 (14:43–14:45 UTC). No es un vuelo en directo.",
+        "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY", "planning_kind": "HEURISTIC",
+        "banner": "Reproducción de evidencia REAL_SITL registrada el 28/11/2026 (14:43–14:45 UTC). No es un vuelo en directo. "
+                  "Planificación heurística y determinista: ningún LLM intervino en esta misión.",
         "mission_id": run["mission_id"], "execution_id": run["execution_id"], "manifest_sha256": manifest["manifest_sha256"],
         "request": request["text"], "interpretation": supervisor_decisions[0]["decision"] if supervisor_decisions else None,
         "agents": [{"name": n, "role": r, "messages_sent": sum(m["sender"] == n for m in messages),
@@ -320,6 +325,136 @@ def mode_story(folder: Path) -> dict:
             "verification": {"seals": [seal_status(folder.parent)]}, "sources": {"run": str(folder.relative_to(ROOT))}}
 
 
+# ------------------------------------------------------------------------------------ generative planning (LLM)
+VALIDATION_TYPES = {"VALIDATION_RESPONSE", "SUPERVISOR_DECISION", "REVISION_REQUEST"}
+
+
+def decision_class(message: dict, calls: dict) -> str:
+    """Classify a RECORDED message by what produced it. Nothing is inferred beyond the recorded fields."""
+    if message["type"] == "MODEL_PROPOSAL":
+        call = calls.get((message.get("payload") or {}).get("call_id")) or {}
+        if call.get("data_kind") == "MODEL_OUTPUT" and message["payload"].get("status") == "VALID_SCHEMA":
+            return "REAL_LLM_INFERENCE"
+        if "SYNTHETIC" in str(call.get("data_kind")) or "SYNTHETIC" in str(message.get("decision_kind")):
+            return "SYNTHETIC_MODEL_FIXTURE"
+        return "MODEL_INFERENCE_ERROR"
+    if message["type"] in VALIDATION_TYPES or message["sender"] in ("PlanningValidator", "OfflinePreparationValidator"):
+        return "DETERMINISTIC_VALIDATION"
+    return "HEURISTIC"
+
+
+def generative_story(case_dir: Path, *, sid: str, origin: str) -> dict:
+    mission = case_dir / "mission"
+    pipeline = _load(case_dir / "pipeline.json") if (case_dir / "pipeline.json").exists() else {}
+    request = _load(mission / "request.json") if (mission / "request.json").exists() else {}
+    calls_raw = _jsonl(mission / "inference/calls.jsonl") if (mission / "inference/calls.jsonl").exists() else []
+    calls = {c["call_id"]: c for c in calls_raw}
+    messages = _jsonl(mission / "agents/messages.jsonl") if (mission / "agents/messages.jsonl").exists() else []
+    manifest = _load(mission / "manifest.json") if (mission / "manifest.json").exists() else None
+    summary = _load(mission / "inference/summary.json") if (mission / "inference/summary.json").exists() else {}
+    selected = _load(mission / "inference/selected-intent.json") if (mission / "inference/selected-intent.json").exists() else None
+    rows = []
+    for m in messages:
+        p = m.get("payload") or {}
+        rows.append({"sequence": m.get("sequence"), "utc": m.get("timestamp"), "kind": m["type"], "from": m["sender"],
+                     "to": m["recipient"], "task_id": m["task_id"], "revision": m["revision"], "vehicle_id": m.get("vehicle_id"),
+                     "class": decision_class(m, calls), "plan_sha256": m.get("plan_sha256"),
+                     "summary": {k: p[k] for k in ("status", "decision", "ordering", "points", "reasons", "action",
+                                                    "point_sequence", "proposal", "error_class") if k in p}})
+    # what the deterministic side did right after each model proposal of the same agent and task
+    outcomes = []
+    for i, m in enumerate(messages):
+        if m["type"] != "MODEL_PROPOSAL":
+            continue
+        after = next((x for x in messages[i + 1:] if x["sender"] == m["sender"] and x["task_id"] == m["task_id"]
+                      and x["type"] in ("PLAN_PROPOSAL", "REPLAN_PROPOSAL")), None)
+        decision = next((x for x in messages[i + 1:] if x["type"] in VALIDATION_TYPES and x["task_id"] == m["task_id"]), None)
+        call = calls.get(m["payload"].get("call_id")) or {}
+        outcomes.append({"agent": m["sender"], "task_id": m["task_id"], "revision": m["revision"],
+                         "class": decision_class(m, calls), "model_proposal": m["payload"].get("proposal"),
+                         "schema_status": m["payload"].get("status"),
+                         "deterministic_result": after and {"type": after["type"], "status": after["payload"].get("status")},
+                         "next_supervisor_step": decision and {"type": decision["type"],
+                                                               "decision": decision["payload"].get("decision")},
+                         "consumed_as_intent": bool(selected and selected.get("call_id") == call.get("call_id")),
+                         "call_id": call.get("call_id"), "duration_s": call.get("duration_s"), "usage": call.get("usage")})
+    agents = ["SupervisorAgent", "DroneAgent_drone_01", "DroneAgent_drone_02", "RoverAgent_rover_01"]
+    per_agent = {a: sum(1 for c in calls_raw if c.get("role") == a and c.get("data_kind") == "MODEL_OUTPUT") for a in agents}
+    call_rows = [{"call_id": c["call_id"], "role": c.get("role"), "vehicle_id": c.get("vehicle_id"), "task_id": c.get("task_id"),
+                  "revision": c.get("revision"), "status": c.get("status"), "data_kind": c.get("data_kind"),
+                  "provider": c.get("provider"), "requested_model": c.get("requested_model"), "response_model": c.get("response_model"),
+                  "transport": c.get("transport"), "duration_s": c.get("duration_s"), "usage": c.get("usage"),
+                  "error_class": c.get("error_class"), "prompt_sha256": c.get("prompt_sha256"),
+                  "response_sha256": c.get("response_sha256"),
+                  "response_hash_verified": (hashlib.sha256((c.get("raw_text") or "").encode()).hexdigest() == c.get("response_sha256"))
+                                            if c.get("raw_text") is not None else None,
+                  "response_text": (c.get("raw_text") or "")[:1200]} for c in calls_raw]
+    real = sum(1 for c in calls_raw if c.get("data_kind") == "MODEL_OUTPUT")
+    providers = sorted({(c.get("provider"), c.get("response_model") or c.get("requested_model")) for c in calls_raw}, key=str)
+    status = pipeline.get("status") or (manifest and "PLANNED") or "UNKNOWN"
+    vehicles = {v["vehicle_id"]: {"vehicle_class": v["vehicle_class"], "task_id": v["task_id"], "plan_sha256": v["plan"]["sha256"],
+                                  "validation": v.get("validation")} for v in (manifest or {}).get("vehicles", [])}
+    return {"id": sid, "title": f"LLM · {case_dir.name}", "mode": "OFFLINE_VALIDATION", "presentation": "GENERATIVE_PLANNING",
+            "planning_kind": "REAL_LLM_INFERENCE" if real else ("SYNTHETIC_MODEL_FIXTURE" if calls_raw else "HEURISTIC"),
+            "banner": (f"Planificación con inferencia real ({real} respuestas de {', '.join(str(p[1]) for p in providers)}) "
+                       "y validación determinista. Plan pendiente de autorización: no se ha ejecutado." if real else
+                       "Control sin inferencia real: respuesta sintética o fallo de proveedor registrado. No es una salida del modelo."),
+            "origin": origin, "case": case_dir.name, "status": status, "request": request.get("text"),
+            "mission_id": (manifest or {}).get("mission_id") or request.get("mission_id"),
+            "manifest_sha256": (manifest or {}).get("manifest_sha256"), "dependencies": (manifest or {}).get("dependencies"),
+            "vehicles": vehicles, "providers": [{"provider": p[0], "model": p[1]} for p in providers],
+            "inference_summary": summary, "real_model_responses": real, "calls_per_agent": per_agent,
+            "agents_without_model_calls": [a for a, n in per_agent.items() if n == 0],
+            "model_outcomes": outcomes, "calls": call_rows, "messages": rows,
+            "selected_intent": selected, "verification": {"seals": [seal_status(GENERATIVE if GENERATIVE in case_dir.parents else LLM_RUN)]},
+            "sources": {"run": str(case_dir.relative_to(ROOT))},
+            "note": "Solo se muestran mensajes, llamadas y decisiones registrados; no hay razonamiento interno del modelo."}
+
+
+def benchmark_story() -> dict:
+    summary = _load(GENERATIVE / "comparison/summary.json")
+    metrics = list(csv.DictReader(io.StringIO((GENERATIVE / "comparison/service-metrics.csv").read_text())))
+    measurements = list(csv.DictReader(io.StringIO((GENERATIVE / "comparison/measurements.csv").read_text())))
+    lineage = _load(GENERATIVE / "demo/lineage.json")
+    ids = [r["call_id"] for r in metrics]
+    by_variant = {}
+    for r in metrics:
+        by_variant[r["variant"]] = by_variant.get(r["variant"], 0) + 1
+    demo_ids, demo_hash_ok = [], []
+    for entry in lineage:
+        f = GENERATIVE / "demo" / entry["case"] / "mission/inference/calls.jsonl"
+        if f.exists() and entry.get("source_trial"):
+            for c in _jsonl(f):
+                demo_ids.append(c["call_id"])
+                demo_hash_ok.append(hashlib.sha256((c.get("raw_text") or "").encode()).hexdigest() == c.get("response_sha256"))
+    variants = {"A": "Supervisor anterior, reparaciones centrales (heurístico)", "B": "Jerarquía heurística actual",
+                "C": "Jerarquía + LLM sin reparación", "D": "Jerarquía + LLM con reparación generativa"}
+    table = [{"variant": v, "description": d, **{k: summary[v].get(k) for k in (
+        "tp", "tn", "fp", "fn", "accuracy", "recall", "precision", "recovery_rate", "median_total_s", "actual_model_responses",
+        "response_contract_violations", "provider_errors", "first_repetition_accuracy_wilson95")},
+        "prompt_tokens": summary[v]["tokens"]["prompt_tokens"], "completion_tokens": summary[v]["tokens"]["completion_tokens"]}
+        for v, d in variants.items()]
+    return {"id": "llm-benchmark", "title": "Comparación científica: heurísticas frente a LLM", "mode": "OFFLINE_VALIDATION",
+            "presentation": "BENCHMARK", "planning_kind": "REAL_LLM_INFERENCE",
+            "banner": "Benchmark registrado (6 escenarios × 4 variantes × 3 repeticiones = 72 ensayos). Las heurísticas y el LLM con "
+                      "reparación empatan en calidad; el LLM tarda mucho más. No es una prueba unitaria ni un vuelo.",
+            "status": "OBSERVED", "table": table, "trials": len(measurements),
+            "traceability": {"service_metric_rows": len(metrics), "unique_call_ids": len(set(ids)),
+                             "all_model_output": all(r["data_kind"] == "MODEL_OUTPUT" for r in metrics),
+                             "response_models": sorted({r["response_model"] for r in metrics}), "per_variant": by_variant,
+                             "demo_trial_calls": len(demo_ids), "demo_calls_in_benchmark": all(i in set(ids) for i in demo_ids),
+                             "demo_response_hashes_verified": all(demo_hash_ok) if demo_hash_ok else None,
+                             "raw_archive": _load(GENERATIVE / "comparison/raw-archive.json")},
+            "cases": sorted({m["case"] for m in measurements}),
+            "verification": {"seals": [seal_status(GENERATIVE)]},
+            "sources": {"run": str((GENERATIVE / "comparison").relative_to(ROOT))},
+            "reading": ["A, B y D: 9/9 factibles aceptados y 9/9 inviables rechazados; C: 3/9 factibles (sin reparación).",
+                        "D recupera frente a C, pero no mejora la calidad frente a A o B.",
+                        "Mediana total: A 0,144 s, B 0,152 s, C 7,9 s, D 10,1 s (incluye la inferencia).",
+                        "0 violaciones del contrato de respuesta en las 228 respuestas reales: mide formato, no ausencia de errores semánticos.",
+                        "Seis escenarios elegidos a mano: los intervalos de Wilson son descriptivos, no una garantía poblacional."]}
+
+
 def stories() -> list[dict]:
     rows = [{"id": f"real-sitl-{FLIGHT_ID}", "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
              "title": "Primera misión de los agentes en ArduPilot SITL (EXE-240672bc97e8)", "status": "COMPLETED"}]
@@ -327,12 +462,43 @@ def stories() -> list[dict]:
         d = _load(f / "integrated-result.json")
         rows.append({"id": f.name, "mode": d["mode"], "presentation": "RECORDED_INTEGRATED_RUN",
                      "title": f"{d['mode']} · {d['scenario']}", "status": d["status"]})
-    return rows
+    for sid, folder, origin in _generative_sources():
+        pipe = _load(folder / "pipeline.json") if (folder / "pipeline.json").exists() else {}
+        rows.append({"id": sid, "mode": "OFFLINE_VALIDATION", "presentation": "GENERATIVE_PLANNING",
+                     "title": f"LLM · {folder.name} ({origin})", "status": pipe.get("status", "?")})
+    if (GENERATIVE / "comparison/summary.json").exists():
+        rows.append({"id": "llm-benchmark", "mode": "OFFLINE_VALIDATION", "presentation": "BENCHMARK",
+                     "title": "Comparación científica heurísticas / LLM (72 ensayos)", "status": "OBSERVED"})
+    demo = {f"real-sitl-{FLIGHT_ID}": "A · Misión heurística: replay del vuelo REAL_SITL",
+            "llm-run-nominal": "B · Misión generada con LLM y validada offline",
+            "llm-run-reorder": "C · Fallo y replanificación generativa",
+            "llm-benchmark": "D · Comparación científica heurísticas / LLM"}
+    for r in rows:
+        r["demo"] = demo.get(r["id"])
+    return sorted(rows, key=lambda r: (r["demo"] is None, r["demo"] or ""))
+
+
+def _generative_sources():
+    """(story id, folder, origin) of every recorded generative case: this candidate's run and the sealed trials."""
+    out = []
+    if (LLM_RUN / "fresh-run-2-nominal/mission").exists():
+        out.append(("llm-run-nominal", LLM_RUN / "fresh-run-2-nominal", "ejecución de integración"))
+    for f in sorted((LLM_RUN / "fresh-run-2").glob("*/mission")) if (LLM_RUN / "fresh-run-2").exists() else []:
+        if f.parent.name != "nominal":
+            out.append((f"llm-run-{f.parent.name}", f.parent, "ejecución de integración"))
+    for f in sorted((GENERATIVE / "demo").glob("*/mission")) if (GENERATIVE / "demo").exists() else []:
+        out.append((f"llm-trial-{f.parent.name}", f.parent, "ensayo del benchmark"))
+    return out
 
 
 def story(sid: str) -> dict:
     if sid == f"real-sitl-{FLIGHT_ID}":
         return flight_story()
+    if sid == "llm-benchmark":
+        return benchmark_story()
+    for gid, folder, origin in _generative_sources():
+        if gid == sid:
+            return generative_story(folder, sid=sid, origin=origin)
     folder = INTEGRATION / sid
     if folder.parent != INTEGRATION or not (folder / "integrated-result.json").exists():
         raise KeyError(sid)

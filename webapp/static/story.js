@@ -10,7 +10,9 @@ async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error
 
 async function init() {
   const list = await get("/api/stories");
-  $("#pick").innerHTML = list.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)} — ${esc(s.status)}</option>`).join("");
+  const opt = (s) => `<option value="${esc(s.id)}">${s.demo ? esc(s.demo) : `[${esc(s.presentation === "GENERATIVE_PLANNING" ? "LLM" : s.mode)}] ${esc(s.title)}`} — ${esc(s.status)}</option>`;
+  $("#pick").innerHTML = `<optgroup label="Demo para Toni">${list.filter((s) => s.demo).map(opt).join("")}</optgroup>
+    <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo).map(opt).join("")}</optgroup>`;
   const want = new URLSearchParams(location.search).get("story");
   if (want) $("#pick").value = want;
   $("#pick").onchange = () => { history.replaceState(null, "", "?story=" + encodeURIComponent($("#pick").value)); load(); };
@@ -27,9 +29,14 @@ async function load() {
   clearInterval(timer);
   current = await get("/api/stories/" + encodeURIComponent($("#pick").value));
   const b = $("#banner");
-  b.className = "banner " + current.mode;
-  b.innerHTML = `<span class="ev ${esc(current.mode)}">${esc(current.mode)}</span> ${esc(current.banner)}`;
-  $("#main").innerHTML = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? flight(current) : stages(current);
+  const gen = ["GENERATIVE_PLANNING", "BENCHMARK"].includes(current.presentation);
+  b.className = "banner " + (gen ? current.presentation : current.mode);
+  const kind = current.planning_kind ? ` <span class="cls ${esc(current.planning_kind)}">planificación: ${esc(current.planning_kind)}</span>` : "";
+  const replay = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? ` <span class="cls REPLAY">REPLAY</span>` : "";
+  b.innerHTML = `<span class="ev ${esc(current.mode)}">${esc(current.mode)}</span>${replay}${kind} ${esc(current.banner)}`;
+  $("#main").innerHTML = current.presentation === "RECORDED_EVIDENCE_REPLAY" ? flight(current)
+    : current.presentation === "GENERATIVE_PLANNING" ? generative(current)
+    : current.presentation === "BENCHMARK" ? benchmark(current) : stages(current);
   if (current.trajectories) setupMap(current);
 }
 
@@ -145,6 +152,60 @@ function setupMap(s) {
     timer = setInterval(() => { f = Math.min(1, f + step); $("#scrub").value = f * 1000; draw(f); if (f >= 1) clearInterval(timer); }, 100);
   };
   draw(1);
+}
+
+// ------------------------------------------------------------------------------------ generative planning (LLM)
+const LEGEND = `<p class="small">Clases: <span class="cls REAL_LLM_INFERENCE">REAL_LLM_INFERENCE</span> respuesta real del modelo ·
+  <span class="cls HEURISTIC">HEURISTIC</span> regla o heurística del agente · <span class="cls DETERMINISTIC_VALIDATION">DETERMINISTIC_VALIDATION</span> validador ·
+  <span class="cls SYNTHETIC_MODEL_FIXTURE">SYNTHETIC_MODEL_FIXTURE</span> control sintético · <span class="cls MODEL_INFERENCE_ERROR">MODEL_INFERENCE_ERROR</span> fallo registrado</p>`;
+
+function generative(s) {
+  const vids = Object.keys(s.vehicles || {});
+  const agents = Object.entries(s.calls_per_agent);
+  return `
+  <section class="card"><h2>1 · Petición y resultado</h2><p>«${esc(s.request)}»</p>
+    <p>Estado: <span class="badge">${esc(s.status)}</span> · misión ${esc(s.mission_id)} · manifiesto <span class="mono">${short(s.manifest_sha256, 16)}</span> · origen: ${esc(s.origin)} · fuente ${esc(s.sources.run)}</p>
+    <p class="small muted">${esc(s.note)}</p></section>
+  <section class="card"><h2>2 · Proveedor, modelo y agentes que llamaron al modelo</h2>
+    <p>${s.providers.map((p) => `<b>${esc(p.provider)}</b> · ${esc(p.model)}`).join("; ") || "ninguno"} · respuestas reales: <b>${s.real_model_responses}</b> ·
+    llamadas ${esc(s.inference_summary.calls)} · válidas ${esc(s.inference_summary.valid_schema)} · inválidas ${esc(s.inference_summary.invalid_responses)} · errores de proveedor ${esc(s.inference_summary.provider_errors)} · ${esc(s.inference_summary.duration_s != null ? (+s.inference_summary.duration_s).toFixed(2) : "—")} s</p>
+    <div class="agents">${agents.map(([a, n]) => `<div class="agent ${a.startsWith("Supervisor") ? "supervisor" : a.startsWith("Rover") ? "rover" : "drone"}"><b>${esc(a)}</b>
+      <div class="small">${n ? `<span class="cls REAL_LLM_INFERENCE">${n} llamadas reales</span>` : `<span class="cls HEURISTIC">sin llamadas al modelo</span>`}</div></div>`).join("")}</div></section>
+  <section class="card"><h2>3 · Propuestas del modelo y qué hizo con ellas la parte determinista</h2>${LEGEND}
+    <table class="small"><tr><th>Agente</th><th>Tarea · rev.</th><th>Clase</th><th>Propuesta registrada</th><th>Resultado determinista</th><th>Paso siguiente del Supervisor</th></tr>
+    ${s.model_outcomes.map((o) => `<tr><td>${esc(o.agent)}</td><td>${esc(o.task_id)} · ${o.revision}</td><td><span class="cls ${esc(o.class)}">${esc(o.class)}</span></td>
+      <td class="mono">${esc(JSON.stringify(o.model_proposal))}${o.consumed_as_intent ? "<br><b>usada como intención (selected-intent.json)</b>" : ""}</td>
+      <td>${o.deterministic_result ? esc(o.deterministic_result.type + " · " + (o.deterministic_result.status ?? "")) : "—"}</td>
+      <td>${o.next_supervisor_step ? esc(o.next_supervisor_step.type + (o.next_supervisor_step.decision ? " · " + o.next_supervisor_step.decision : "")) : "—"}</td></tr>`).join("")}</table></section>
+  <section class="card"><h2>4 · Planes resultantes (pendientes de autorización)</h2>
+    ${vids.length ? `<table class="small"><tr><th>Vehículo</th><th>Clase</th><th>Tarea</th><th>Validación</th><th>Plan sha256</th></tr>${vids.map((v) => `<tr><td>${esc(v)}</td><td>${esc(s.vehicles[v].vehicle_class)}</td><td>${esc(s.vehicles[v].task_id)}</td><td>${esc(s.vehicles[v].validation)}</td><td class="mono">${short(s.vehicles[v].plan_sha256, 16)}</td></tr>`).join("")}</table>
+      <p class="small muted">Dependencias: ${esc(JSON.stringify(s.dependencies))}</p>` : "<p>No se generaron planes (rechazo o bloqueo registrado).</p>"}</section>
+  <section class="card"><h2>5 · Conversación registrada (clasificada)</h2><div style="max-height:420px;overflow:auto"><table class="small">
+    <tr><th>#</th><th>UTC</th><th>clase</th><th>tipo</th><th>de → a</th><th>tarea</th><th>contenido registrado</th></tr>
+    ${s.messages.map((m) => `<tr><td>${m.sequence}</td><td class="mono">${hm(m.utc)}</td><td><span class="cls ${esc(m.class)}">${esc(m.class)}</span></td><td>${esc(m.kind)}</td><td>${esc(m.from)} → ${esc(m.to)}</td><td>${esc(m.task_id)} · ${m.revision}</td><td class="mono">${esc(JSON.stringify(m.summary)).slice(0, 300)}</td></tr>`).join("")}</table></div></section>
+  <section class="card"><h2>6 · Llamadas al modelo (texto de respuesta registrado y hashes)</h2>
+    ${s.calls.map((c) => `<div class="small"><b>${esc(c.role)}</b> ${esc(c.task_id)} · rev ${esc(c.revision)} · <span class="cls ${c.data_kind === "MODEL_OUTPUT" ? "REAL_LLM_INFERENCE" : c.status === "PROVIDER_ERROR" ? "MODEL_INFERENCE_ERROR" : "SYNTHETIC_MODEL_FIXTURE"}">${esc(c.data_kind)}</span>
+      ${esc(c.status)} · ${esc(c.provider)} → ${esc(c.response_model || c.requested_model)} · ${esc(c.duration_s && c.duration_s.toFixed(2))} s · tokens ${esc(JSON.stringify(c.usage))}
+      ${c.error_class ? " · error " + esc(c.error_class) : ""} · respuesta <span class="mono">${short(c.response_sha256)}</span> ${c.response_hash_verified === true ? '<span class="ok">hash verificado</span>' : c.response_hash_verified === false ? '<span class="bad">hash NO coincide</span>' : ""}
+      ${c.response_text ? `<pre class="resp">${esc(c.response_text)}</pre>` : ""}</div>`).join("") || "<p>Sin llamadas.</p>"}</section>
+  <section class="card"><h2>7 · Evidencia</h2><p class="small">${s.verification.seals.map((x) => `${esc(x.folder)}: ${x.files} archivos, ${x.verified ? '<span class="ok">sellado y verificado</span>' : '<span class="bad">sin sello verificado</span>'}`).join("<br>")}</p></section>`;
+}
+
+function benchmark(s) {
+  const t = s.traceability, maxs = Math.max(...s.table.map((r) => r.median_total_s));
+  return `<section class="card"><h2>Resultados (${s.trials} ensayos registrados · casos: ${esc(s.cases.join(", "))})</h2>
+    <table class="small"><tr><th>Variante</th><th></th><th>aceptados (TP)</th><th>rechazos (TN)</th><th>FN</th><th>exactitud</th><th>recuperación</th><th>respuestas reales</th><th>tokens prompt/salida</th><th>mediana total</th></tr>
+    ${s.table.map((r) => `<tr><td><b>${esc(r.variant)}</b></td><td>${esc(r.description)} ${r.actual_model_responses ? '<span class="cls REAL_LLM_INFERENCE">LLM</span>' : '<span class="cls HEURISTIC">HEURISTIC</span>'}</td>
+      <td>${r.tp}/9</td><td>${r.tn}/9</td><td class="${r.fn ? "bad" : ""}">${r.fn}</td><td>${(+r.accuracy).toFixed(3)}</td><td>${esc(r.recovery_rate)}</td><td>${r.actual_model_responses}</td><td>${esc(r.prompt_tokens ?? "—")} / ${esc(r.completion_tokens ?? "—")}</td>
+      <td><div class="barh" style="width:${Math.max(2, 140 * r.median_total_s / maxs)}px"></div>${r.median_total_s.toFixed(3)} s</td></tr>`).join("")}</table>
+    <ul>${s.reading.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card"><h2>Trazabilidad de las respuestas reales</h2><table class="small">
+    <tr><td>Filas de métricas por llamada</td><td>${t.service_metric_rows} (únicas ${t.unique_call_ids}) · todas MODEL_OUTPUT: ${t.all_model_output ? "sí" : "NO"} · modelo ${esc(t.response_models.join(", "))}</td></tr>
+    <tr><td>Por variante</td><td>${esc(JSON.stringify(t.per_variant))}</td></tr>
+    <tr><td>Ensayos copiados a la demo</td><td>${t.demo_trial_calls} llamadas, todas presentes en el benchmark: ${t.demo_calls_in_benchmark ? "sí" : "NO"} · hashes de respuesta verificados: ${t.demo_response_hashes_verified ? "sí" : "NO"}</td></tr>
+    <tr><td>Archivo completo de los 72 ensayos (fuera de Git)</td><td class="mono">${esc(t.raw_archive.sha256)} · ${esc(t.raw_archive.bytes)} bytes · ${esc(t.raw_archive.trial_count)} ensayos</td></tr>
+    <tr><td>Sello</td><td>${s.verification.seals.map((x) => `${esc(x.folder)}: ${x.files} archivos, ${x.verified ? "verificado" : "NO verificado"}`).join("")}</td></tr></table>
+    <p class="small muted">Benchmark ≠ pruebas unitarias: las pruebas comprueban contratos; el benchmark mide comportamiento con respuestas reales.</p></section>`;
 }
 
 // ------------------------------------------------------------------------------- recorded integrated-mode runs
