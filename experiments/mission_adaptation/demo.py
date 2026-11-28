@@ -29,6 +29,8 @@ class ControlReply:
         if self.invalid:return ModelResponse('{"intent":',0,'control','synthetic','SYNTHETIC',finish_reason='length')
         value=json.loads(messages[1]['content'])
         answer=dict(intent={},assignment={}) if value['role']=='SupervisorAgent' else dict(action='KEEP',point_sequence=value['input']['points'])
+        if value['input'].get('phase')=='REASSIGN_AFTER_VALIDATION_FAILURE':
+            answer['assignment']={value['input']['available_vehicles'][0]:value['input']['aerial_points']}
         return ModelResponse(json.dumps(answer),0,'control','synthetic','SYNTHETIC',usage=dict(prompt_tokens=0,completion_tokens=0))
 
 

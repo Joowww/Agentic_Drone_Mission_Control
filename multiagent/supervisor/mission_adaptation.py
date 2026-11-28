@@ -209,11 +209,17 @@ class MissionAdaptation:
         raw = Path(path).read_bytes()
         if len(raw) > 1024 * 1024:
             raise ValueError('bounded observation required')
-        event = ExecutionEvent.model_validate_json(raw)
+        def unique(items):
+            if len(dict(items)) != len(items):
+                raise ValueError('duplicate observation JSON key')
+            return dict(items)
+        event = ExecutionEvent.model_validate(json.loads(raw, object_pairs_hook=unique))
         if replay_at:
             event = event.model_copy(update=dict(source_kind='REPLAY'))
         if event.source_kind == 'REPLAY' and replay_at is None:
             raise ValueError('explicit replay clock required')
+        if event.source_kind == 'REAL' and event.origin_kind != 'REAL_SITL':
+            raise ValueError('real source origin mismatch')
         if event.source_kind == 'SYNTHETIC' and event.origin_kind != 'SYNTHETIC':
             raise ValueError('synthetic source cannot claim real origin')
         digest = plans.digest(dict(raw_sha256=plans.sha256_bytes(raw), replay_at=replay_at,

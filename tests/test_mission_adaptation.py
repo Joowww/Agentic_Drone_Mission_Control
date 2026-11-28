@@ -233,3 +233,20 @@ def test_journal_change_detected_on_restart(source,tmp_path):
     cycle=session(tmp_path,source);process(cycle,tmp_path,event_for(source[1],'normal'))
     cycle.db.execute("UPDATE journal SET value=replace(value,'CONTINUE_MONITORING','ALTERED')");cycle.db.commit();cycle.close()
     with pytest.raises(ValueError,match='journal integrity'):MissionAdaptation(tmp_path/'session')
+
+
+def test_control_reassignment_is_valid_then_domain_rejected_for_low_battery(source,tmp_path):
+    from experiments.mission_adaptation.demo import ControlReply
+    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig
+    cycle=session(tmp_path,source,'LLM_REPAIR');event=event_for(source[1]);complete_synthetic_drone(source[1],event)
+    next(o for o in event['observations'] if o['vehicle_id']=='drone_01')['battery_percent']=20.
+    result=process(cycle,tmp_path,event,inference_factory=lambda:PlanningInference(InferenceConfig(provider='ollama'),adapter=ControlReply()))
+    assert result['action']=='REJECT_INFEASIBLE'
+    assert result['metrics']['synthetic_calls']==4 and result['metrics']['model_calls']==0
+
+
+def test_duplicate_input_json_key_rejected_without_recording(source,tmp_path):
+    cycle=session(tmp_path,source);event=event_for(source[1]);raw=json.dumps(event)
+    path=tmp_path/'duplicated.json';path.write_text('{"event_id":"different",'+raw[1:])
+    with pytest.raises(ValueError,match='duplicate observation JSON key'):cycle.process(path)
+    assert cycle.state['last_sequence']==0
