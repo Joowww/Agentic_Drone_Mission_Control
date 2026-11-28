@@ -43,6 +43,14 @@ class DroneAgent(SpecialistMemory):
 
     def handle_task(self, task, *, exchange, **inputs):
         """Evaluate this vehicle, retain its task, and independently recommend a conservative alternative."""
+        payload=task['payload']
+        if any(payload['input_fingerprints'][k]!=digest(inputs[k].model_dump())for k in ('context','site','fleet')):
+            raise ValueError('DELEGATED_INPUT_BINDING')
+        profile=next(d for d in inputs['context'].drones if d.vehicle_id==self.vehicle_id)
+        if (payload['profile']!=profile.model_dump() or payload['altitude_m']!=inputs['altitude_m']
+            or payload['wind_speed_kmh']!=inputs['wind_speed_kmh']
+            or payload['battery_percent']!=inputs['battery_percent'].get(self.vehicle_id,profile.battery_percent)):
+            raise ValueError('DELEGATED_AERIAL_CONSTRAINT_BINDING')
         if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
         exchange.check_budget()
         with exchange.tracer.span(self.name, 'tool', 'specialist:aerial_feasibility',
@@ -109,9 +117,12 @@ class RoverAgent(SpecialistMemory):
                     missing=missing, execution_authorized=False)
 
     def handle_task(self, task, *, exchange, **inputs):
+        payload=task['payload']
+        if (any(payload['input_fingerprints'][k]!=digest(inputs[k].model_dump())for k in ('context','site','fleet'))
+            or payload['limits']!=inputs['limits'].model_dump()or payload['return_to_start']!=inputs['return_to_start']):
+            raise ValueError('DELEGATED_GROUND_CONSTRAINT_BINDING')
         if not self.receive(task):return copy.deepcopy(self.responses[task['message_id']])
         exchange.check_budget()
-        payload=task['payload']
         dependency=self.check_dependencies(payload.get('dependencies', []), payload.get('observed', {}))
         self.tasks[task['task_id']]['dependency']=dependency
         exchange.reply(task,self,'INDIVIDUAL_STATE',dependency)

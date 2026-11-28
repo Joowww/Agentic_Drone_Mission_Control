@@ -283,8 +283,14 @@ def pipeline_view(identifier):
     execution=report.get('execution',report.get('recorded_execution'))or{}
     manifest_name=prefix+'mission/manifest.json'
     manifest=bundle.json(manifest_name)if manifest_name in bundle.files else{'vehicles':[]}
-    result=dict(vehicles=[],events=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
+    result=dict(vehicles=[],events=[],agent_messages=[],decisions=execution.get('decisions',[]),validations=[],gaps=[],
                 authority_granted=False,commands_sent=0,data_kind=report['data_kind'],recorded=bool(prefix))
+    conversation=prefix+'mission/agents/messages.jsonl'
+    if conversation in bundle.files:
+        from multiagent.supervisor.agent_exchange import verify_messages
+        messages=[json.loads(line)for line in bundle.read(conversation).decode().splitlines()]
+        if not verify_messages(messages,mission_id=report['mission_id']):raise KeyError('agent conversation integrity')
+        result['agent_messages']=messages
     mirror_name='fleet-v2/snapshot.json'
     mirror=bundle.json(mirror_name)if mirror_name in bundle.files else{}
     if not manifest['vehicles']and report.get('telemetry_source'):

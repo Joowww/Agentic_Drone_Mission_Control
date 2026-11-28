@@ -23,6 +23,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import itertools
 import json
+import time
 from pathlib import Path
 from typing import TypedDict
 
@@ -132,7 +133,11 @@ class Supervisor:
         g = StateGraph(PlanState)
         for n in ("intake", "screen", "registry", "decompose", "delegate_drones", "assign", "delegate_rover",
                   "joint_check", "assemble", "generate_plans", "validate", "manifest", "finalize"):
-            g.add_node(n, getattr(self, "_" + n))
+            def measured(state, name=n, function=getattr(self, '_' + n)):
+                started=time.perf_counter()
+                try:return function(state)
+                finally:self.stage_timings.append(dict(stage=name,duration_s=time.perf_counter()-started))
+            g.add_node(n, measured)
         g.add_edge(START, "intake")
         g.add_edge("intake", "screen")
         stop = lambda nxt: (lambda s: "finalize" if s.get("stop") else nxt)  # noqa: E731
@@ -292,12 +297,13 @@ class Supervisor:
                             dict(sector=sector,profile=profile.model_dump(),wind_speed_kmh=self._wind(state),
                                  sector_count=len(state['sectors']),available_drones=len(state['drones']),
                                  altitude_m=state['intent']['altitude_m'],battery_percent=inputs['battery_percent'].get(vid,profile.battery_percent),
-                                 provenance='DECLARED_NOT_LIVE_TELEMETRY',context_sha256=agent_digest(self.context.model_dump())))
+                                 provenance='DECLARED_NOT_LIVE_TELEMETRY',input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
                         proposal, message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
                         props.append(proposal)
                     except Exception as exc:
                         self.tracer.validation(agent.name,'delegation_error','ERROR',{'reason':type(exc).__name__,'detail':str(exc)[:300]})
                         if task:
+                            if task['task_id']in agent.tasks:agent.tasks[task['task_id']]['state']='ERROR'
                             try:self.agent_exchange.reply(task,agent,'ERROR_REPORT',dict(reason=type(exc).__name__,detail=str(exc)[:300]))
                             except TimeoutError:pass
                         return {'drone_proposals':props,'assignment':None,'stop':'BLOCKED',
@@ -388,10 +394,12 @@ class Supervisor:
             if not self.agent_exchange:
                 route=agent.propose(state['ground_points'],ordering=ordering,**inputs)
             else:
+                task=None
                 try:
                     task=self.agent_exchange.delegate(agent,'GROUND_'+state['rover'],dict(points=state['ground_points'],
                         ordering=ordering,fixed_order=bool(state['intent']['ground_points']),limits=limits.model_dump(),
-                        return_to_start=bool(ret),dependencies=sorted(state.get('assignment') or {}),observed={}))
+                        return_to_start=bool(ret),dependencies=sorted(state.get('assignment') or {}),observed={},
+                        input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
                     route,message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
                     from .rover_route import plan_rover_route
                     independent=plan_rover_route(site=self.site,fleet=self.fleet,context=self.context,limits=limits,
@@ -412,6 +420,10 @@ class Supervisor:
                         else:self.agent_exchange.decide(suggestion,'REJECT_INFEASIBLE_ALTERNATIVE',dict(candidate_sha256=suggestion['payload']['candidate_sha256']))
                 except Exception as exc:
                     self.tracer.validation(agent.name,'delegation_error','ERROR',{'reason':type(exc).__name__,'detail':str(exc)[:300]})
+                    if task:
+                        if task['task_id']in agent.tasks:agent.tasks[task['task_id']]['state']='ERROR'
+                        try:self.agent_exchange.reply(task,agent,'ERROR_REPORT',dict(reason=type(exc).__name__,detail=str(exc)[:300]))
+                        except TimeoutError:pass
                     return {'stop':'BLOCKED','reasons':['SPECIALIST_ERROR_OR_BUDGET: '+type(exc).__name__]}
         decisions = state.get("decisions")
         if ret is None:
@@ -701,6 +713,7 @@ class Supervisor:
                                                                 "scenario_id": self.scenario.scenario_id,
                                                                 "intent_provenance": intent_provenance})
         self.tracer = Tracer(mission_id=mission_id, data_kind="SYNTHETIC")
+        self.stage_timings=[]
         self.agent_exchange = AgentExchange(mission_id,self.tracer.run_id,self.coordination_config,self.tracer) if self.coordination_config.enabled else None
         self._specialists={v['vehicle_id']:(DroneAgent(v['vehicle_id']) if v['role']=='drone' else RoverAgent(v['vehicle_id']))
                            for v in self.registry['vehicles']} if self.agent_exchange else {}

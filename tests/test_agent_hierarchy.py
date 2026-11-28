@@ -159,7 +159,7 @@ def test_message_identity_revision_and_digest_cannot_be_silently_changed():
     x=AgentExchange('M','R',CoordinationConfig(enabled=True),Tracer(mission_id='M'))
     a=SpecialistMemory('drone_01','DroneAgent');task=x.delegate(a,'T',{})
     assert a.receive(task) and not a.receive(task)
-    for field,value in [('vehicle_id','drone_02'),('mission_id','other'),('revision',4),('execution_authorized',True)]:
+    for field,value in [('vehicle_id','drone_02'),('mission_id','other'),('planning_run_id','other'),('revision',4),('execution_authorized',True)]:
         wrong=copy.deepcopy(task);wrong[field]=value;wrong['message_id']='different';wrong['message_sha256']=digest({k:v for k,v in wrong.items()if k!='message_sha256'})
         with pytest.raises(ValueError):a.receive(wrong)
     altered=copy.deepcopy(task);altered['payload']={'changed':True}

@@ -23,6 +23,7 @@ async function openRun(id) {
     v.latest.latitude_deg!==undefined?`${v.latest.latitude_deg}, ${v.latest.longitude_deg}`:null,v.latest.relative_height_m,v.latest.speed_mps,v.latest.mode,
     v.current_waypoint,v.recorded_connected,v.final_armed_summary,v.sample_clock]));
   table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
+  table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Contenido registrado'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,JSON.stringify(m.payload).slice(0,220)]));
   node('decisions').textContent=JSON.stringify(view.decisions,null,2);
   node('validations').textContent=JSON.stringify(view.validations,null,2);
   node('gaps').replaceChildren(...view.gaps.map(g=>text('li',g)));

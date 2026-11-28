@@ -100,7 +100,7 @@ class SpecialistMemory:
     """Per-instance, per-mission task state; domain choices remain in the specialised classes."""
     def __init__(self, vehicle_id, role):
         self.vehicle_id=vehicle_id;self.name=f'{role}_{vehicle_id}'
-        self.mission_id=None;self.tasks={};self.received={};self.observations={};self.responses={}
+        self.mission_id=None;self.planning_run_id=None;self.tasks={};self.received={};self.observations={};self.responses={}
 
     def receive(self, message):
         raw={k:v for k,v in message.items() if k!='message_sha256'}
@@ -108,15 +108,18 @@ class SpecialistMemory:
         if (message.get('schema')!='tfg.agent-message/1' or message.get('recipient')!=self.name
             or message.get('vehicle_id')!=self.vehicle_id or message.get('sender')!='SupervisorAgent'
             or message.get('type') not in {'TASK_DELEGATED','REVISION_REQUEST'}
+            or message.get('execution_id')is not None or type(message.get('revision'))is not int
+            or any(not isinstance(message.get(k),str)or not message[k] for k in ('mission_id','planning_run_id','task_id','message_id'))
             or message.get('execution_authorized') is not False or message.get('commands_sent')!=0):
             raise ValueError('DELEGATION_IDENTITY_OR_AUTHORITY')
         if self.mission_id is not None and self.mission_id!=message['mission_id']:raise ValueError('MISSION_MISMATCH')
+        if self.planning_run_id is not None and self.planning_run_id!=message['planning_run_id']:raise ValueError('PLANNING_RUN_MISMATCH')
         if message['message_id'] in self.received:
             if self.received[message['message_id']]!=message:raise ValueError('MESSAGE_COLLISION')
             return False
         key=message['task_id'];old=self.tasks.get(key)
         if message['revision']!=(old['revision']+1 if old else 0):raise ValueError('TASK_REVISION_ORDER')
-        self.mission_id=message['mission_id'];self.received[message['message_id']]=copy.deepcopy(message)
+        self.mission_id=message['mission_id'];self.planning_run_id=message['planning_run_id'];self.received[message['message_id']]=copy.deepcopy(message)
         self.tasks[key]=dict(revision=message['revision'],input_sha256=digest(message['payload']),
                              state='RECEIVED',proposal_sha256=None,plan_sha256=None)
         return True
@@ -140,3 +143,21 @@ class SpecialistMemory:
         return dict(recommendation='BLOCK_DEPENDENTS' if state in {'FAILED','ABORTED','TIMEOUT','LINK_LOST'}
                     else 'REQUIRE_COMPLETION_EVIDENCE' if state=='COMPLETED' else 'MONITOR',
                     execution_authorized=False,completion_confirmed=False)
+
+
+def verify_messages(messages,*,mission_id,planning_run_id=None):
+    """Integrity/correlation for a recorded conversation; this is not sender authentication."""
+    seen={};run=planning_run_id
+    if len(messages)>2048:return False
+    try:
+        for sequence,m in enumerate(messages,1):
+            if (m['schema']!='tfg.agent-message/1'or m['type']not in KINDS or m['sequence']!=sequence
+                or m['mission_id']!=mission_id or m['execution_authorized']is not False or m['commands_sent']!=0
+                or m['message_id']in seen or m['message_sha256']!=digest({k:v for k,v in m.items()if k!='message_sha256'})):return False
+            if run is None:run=m['planning_run_id']
+            if run!=m['planning_run_id']:return False
+            reply=m['in_reply_to']
+            if reply is not None and(reply not in seen or any(m[k]!=seen[reply][k]for k in ('vehicle_id','task_id'))):return False
+            seen[m['message_id']]=m
+        return True
+    except (KeyError,ValueError,TypeError):return False
