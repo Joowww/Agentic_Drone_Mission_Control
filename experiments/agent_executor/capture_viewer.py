@@ -30,7 +30,7 @@ class Rows(HTMLParser):
         if tag == 'table': self.table = None
 
 
-def capture(source, out, browser, *, windows_temp_root=None):
+def capture(source, out, browser, *, windows_temp_root=None, cases=('success','failure','stale-approval','replanned')):
     source, out = Path(source).resolve(), Path(out)
     out.mkdir(parents=True, exist_ok=False)
     data.PIPELINES = source
@@ -45,7 +45,7 @@ def capture(source, out, browser, *, windows_temp_root=None):
                     path = path.resolve(); relative = path.relative_to('/mnt/c')
                     return 'C:\\' + str(relative).replace('/', '\\')
                 return str(path)
-            for case in ('success', 'failure', 'stale-approval', 'replanned'):
+            for case in cases:
                 image = temp / (case + '.png')
                 url = f'http://127.0.0.1:{server.server_port}/experiments.html?run={case}'
                 flags = ['--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-networking',
@@ -59,13 +59,16 @@ def capture(source, out, browser, *, windows_temp_root=None):
                     raise RuntimeError('browser capture failed: ' + case)
                 parser = Rows(); parser.feed(process.stdout.decode(errors='replace'))
                 view = data.pipeline_view(case)
-                expected = dict(vehicles=len(view['vehicles']), agentmessages=len(view['agent_messages']),
-                    preparationtasks=len(view['preparation']['vehicles']), preparationmessages=len(view['preparation_messages']))
+                expected = dict(vehicles=len(view['vehicles']), agentmessages=len(view['agent_messages']))
+                if view.get('preparation'):
+                    expected.update(preparationtasks=len(view['preparation']['vehicles']),preparationmessages=len(view['preparation_messages']))
+                if view.get('model_calls'):expected['modelcalls']=len(view['model_calls'])
+                status=data.pipeline_detail(case)['report']['status']
                 actual = {name: parser.rows.get(name, 1) - 1 for name in expected}
-                if actual != expected or view['preparation']['status'].encode() not in process.stdout:
+                if actual != expected or status.encode() not in process.stdout:
                     raise RuntimeError('rendered view differs from verified source: ' + case)
                 shutil.copyfile(image, out / image.name)
-                results.append(dict(case=case, status=view['preparation']['status'], expected_rows=expected, actual_rows=actual,
+                results.append(dict(case=case, status=status, expected_rows=expected, actual_rows=actual,
                     screenshot_sha256=plans.sha256_file(out / image.name), return_code=process.returncode))
     finally:
         server.shutdown(); server.server_close(); thread.join(timeout=5)
@@ -85,8 +88,9 @@ def main():
     parser.add_argument('--source', type=Path, required=True); parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--browser', type=Path, required=True)
     parser.add_argument('--windows-temp-root', type=Path)
+    parser.add_argument('--cases',nargs='+',default=['success','failure','stale-approval','replanned'])
     args = parser.parse_args()
-    print(json.dumps(capture(args.source, args.out, args.browser, windows_temp_root=args.windows_temp_root), indent=2))
+    print(json.dumps(capture(args.source, args.out, args.browser, windows_temp_root=args.windows_temp_root,cases=args.cases), indent=2))
 
 
 if __name__ == '__main__':

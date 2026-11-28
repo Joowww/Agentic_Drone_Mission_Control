@@ -48,8 +48,9 @@ def out_root(environ=os.environ) -> Path:
 def _supervisor(environ=os.environ):
     from multiagent.supervisor.graph import Supervisor
     from .sandbox_analysis import AnalysisConfig
+    from .planning_runtime import supervisor_options
     return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ),
-                      analysis_config=AnalysisConfig.from_env(environ))
+                      analysis_config=AnalysisConfig.from_env(environ),**supervisor_options(environ))
 
 
 def _logged(name):
@@ -142,7 +143,10 @@ def _model_interpretation(text: str, hermes_intent: dict | None) -> tuple[dict |
 
 
 def supervisor_plan_mission(text: str, intent: dict | None = None) -> dict:
-    model_intent, provenance = _model_interpretation(text, intent)
+    hierarchical_model=os.environ.get('TFG_PLANNING_INFERENCE')=='1'
+    if hierarchical_model and intent is not None:
+        return dict(mission_id=None,status='BLOCKED_INTERPRETATION_MODEL',reasons=['AMBIGUOUS_MODEL_INTENT_SOURCES'],movement_authorized=False)
+    model_intent, provenance = (None,None) if hierarchical_model else _model_interpretation(text, intent)
     if provenance is not None and os.environ.get("TFG_LLM_PROVIDER") and provenance.get("status") != "MODEL_INTENT":
         last = (provenance.get("records") or [{}])[-1]
         return {"mission_id": None, "status": "BLOCKED_INTERPRETATION_MODEL",
@@ -154,6 +158,14 @@ def supervisor_plan_mission(text: str, intent: dict | None = None) -> dict:
                 "movement_authorized": False}
     sup = _supervisor()
     result = sup.plan(text, model_intent=model_intent, intent_provenance=provenance)
+    inference_summary=None
+    if hierarchical_model:
+        calls=sup.inference.records
+        inference_summary=json.loads((Path(result['mission_dir'])/'inference/summary.json').read_bytes())
+        first=next((r for r in calls if r['role']=='SupervisorAgent'),{})
+        provenance=dict(status='HIERARCHICAL_MODEL_PROPOSALS',provider=first.get('provider'),model=first.get('requested_model'),
+            records=[dict(status='OK' if r['status']=='VALID_SCHEMA' else r['status'],response_model=r.get('response_model'),
+                latency_s=r['duration_s'],run_id=r['planning_run_id'])for r in calls])
     mdir = Path(result["mission_dir"])
     proposal = json.loads((mdir / "proposal.json").read_bytes())
     decisions = json.loads((mdir / "decisions.json").read_bytes())
@@ -171,6 +183,7 @@ def supervisor_plan_mission(text: str, intent: dict | None = None) -> dict:
             "experimental_analysis": result["experimental_analysis"],
             "manifest_sha256": (manifest or {}).get("manifest_sha256"),
             "interpretation": _interpretation_summary(provenance),
+            "hierarchical_inference":inference_summary,
             "next_step": "the operator reviews and approves each vehicle with the CLI; nothing has been executed",
             "movement_authorized": False}
 

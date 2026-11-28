@@ -51,6 +51,24 @@ no copian aprobaciones anteriores; el contrato existente vincula cada aprobació
 a los bytes y al manifiesto exactos. La supersesión persistente del baseline
 permanece disponible sin cambios.
 
+El mismo opt-in está conectado al CLI y al servidor MCP existentes. No añade
+herramientas de aprobación o ejecución. Por ejemplo, para el comando `plan` o
+el proceso `mcp_server`, configurar explícitamente:
+
+```bash
+export TFG_PLANNING_INFERENCE=1
+export TFG_PLANNING_PROVIDER=ollama
+export TFG_PLANNING_MODEL=qwen3-4b-instruct-64k:latest
+export TFG_PLANNING_ENDPOINT=http://127.0.0.1:11434
+```
+
+También se admiten `TFG_PLANNING_TIMEOUT_S`, `TFG_PLANNING_RETRIES`,
+`TFG_PLANNING_MAX_CALLS` y `TFG_PLANNING_REPLAN`. Sin ese opt-in se conserva el
+comportamiento anterior. El modo nuevo evita una segunda llamada del intérprete
+legacy incluso si `TFG_LLM_PROVIDER` existe en el entorno. Se rechaza combinarlo
+con otro argumento/archivo de intención modelada. No se ha reconfigurado el
+perfil Hermes del usuario; las pruebas lanzan su propio servidor MCP aislado.
+
 ## Uso reproducible
 
 Con las dependencias del proyecto instaladas en una `.venv` propia:

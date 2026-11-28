@@ -72,3 +72,12 @@ def test_no_provider_benchmark_does_not_misrepresent_c_or_d_as_llm(tmp_path):
     summary=evaluate(tmp_path/'comparison',repetitions=1)
     assert summary['A']['status']==summary['B']['status']=='OBSERVED'
     assert summary['C']['status']==summary['D']['status']=='NOT_RUN'
+
+
+def test_default_demo_composes_all_cases_without_a_mandatory_model_service(tmp_path):
+    from multiagent.supervisor.generative_demo import run
+    result=run(tmp_path/'demo')
+    assert result['actual_model_calls']==0 and not result['new_execution']
+    assert result['results']['nominal']['status']=='PLANNED_PENDING_AUTHORIZATION'
+    assert result['results']['invalid_reply']['data_kind']=='SYNTHETIC_FAULT_CONTROL'
+    assert result['results']['provider_failure']['metrics']['provider_errors']==1
