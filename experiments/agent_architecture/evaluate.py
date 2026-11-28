@@ -163,6 +163,7 @@ def evaluate(out,*,repetitions=3,plots=True):
         code_dirty=bool(subprocess.check_output(['git','status','--porcelain','--',*names],cwd=ROOT).strip()),
         files_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()for p in source_files},
         python=sys.version.split()[0],dependencies={p:importlib.metadata.version(p)for p in ('langgraph','pydantic','mcp')})
+    if plots:result['source']['dependencies'].update({p:importlib.metadata.version(p)for p in ('matplotlib','numpy')})
     reviews=[]
     for case in reference['cases']:
         outcomes={v:sorted({r['accepted']for r in measurements if r['case_id']==case['id']and r['variant']==v})for v in 'ABCDE'}
@@ -179,6 +180,20 @@ def evaluate(out,*,repetitions=3,plots=True):
                 cpu_s=metrics.get('cpu_s'),initialization_s=metrics.get('initialization_s'),peak_rss_kib=metrics.get('peak_rss_kib'),
                 process_elapsed_s=metrics.get('process_elapsed_s'),validation_s=metrics.get('validation_s')))
     table(out/'tool-measurements.csv',tool_rows)
+    latency=[]
+    for case in reference['cases']:
+        for variant in 'ABCDE':
+            rr=[r for r in measurements if r['case_id']==case['id']and r['variant']==variant]
+            if rr:latency.append(dict(case_id=case['id'],variant=variant,n=len(rr),
+                median_total_s=statistics.median(r['total_s']for r in rr),min_total_s=min(r['total_s']for r in rr),
+                max_total_s=max(r['total_s']for r in rr),median_planning_s=statistics.median(r['planning_s']for r in rr)))
+    table(out/'case-latency.csv',latency)
+    unique_pairs=[p for p in pairs if p['repetition']==0]
+    result['B_vs_D']=dict(unique_planning_cases=len(unique_pairs),
+        same_decision=sum(p['B_accepted']==p['D_accepted']for p in unique_pairs),
+        recovered_only_by_D=sum(p['D_accepted']and not p['B_accepted']for p in unique_pairs),
+        accepted_only_by_B=sum(p['B_accepted']and not p['D_accepted']for p in unique_pairs),
+        descriptive_median_total_delta_s=statistics.median(p['D_minus_B_total_s']for p in pairs))
     save(out/'results.json',result);save(out/'measurements.json',measurements);save(out/'schedule.json',schedule)
     table(out/'measurements.csv',measurements);table(out/'summary.csv',summaries);table(out/'paired-overhead.csv',pairs)
     lines=['# Architectural comparison','',f"{len(reference['cases'])} unique cases; {len(measurements)} trials. No new flight or model inference.",'',
