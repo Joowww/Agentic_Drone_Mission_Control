@@ -56,6 +56,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(mission_story.stories())
             if len(parts) == 3 and parts[:2] == ["api", "stories"]:
                 return self._json(mission_story.story(parts[2]))
+            if len(parts) == 4 and parts[:2] == ["api", "figures"]:
+                return self._send(200, mission_story.figure(parts[2], parts[3]), "image/png")
             if len(parts) == 3 and parts[:2] == ["api", "replay"]:
                 return self._json(data.replay(parts[2]))
             name = "index.html" if not parts else parts[-1]

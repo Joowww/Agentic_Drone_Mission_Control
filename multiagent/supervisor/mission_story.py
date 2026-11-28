@@ -37,6 +37,8 @@ REVIEW = ROOT / "evaluation/first_agent_sitl_review_20261128"
 INTEGRATION = ROOT / "evaluation/agents_sitl_integration_20261128"
 GENERATIVE = ROOT / "evaluation/generative_planning_20261128"          # sealed benchmark + recorded trials
 LLM_RUN = ROOT / "evaluation/llm_integration_20261128"                 # integration run of this candidate
+STRATEGY = ROOT / "evaluation/agent_strategy_20261128"                  # extended five-strategy evaluation (sealed)
+FIGURES = {"benchmark": GENERATIVE / "figures", "strategy": STRATEGY / "analysis/figures"}
 FLIGHT_ID = "EXE-240672bc97e8"
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")
 DECISION_CLASSES = ("REAL_LLM_INFERENCE", "HEURISTIC", "DETERMINISTIC_VALIDATION", "REPLAY", "REAL_SITL",
@@ -446,6 +448,7 @@ def benchmark_story() -> dict:
                              "demo_response_hashes_verified": all(demo_hash_ok) if demo_hash_ok else None,
                              "raw_archive": _load(GENERATIVE / "comparison/raw-archive.json")},
             "cases": sorted({m["case"] for m in measurements}),
+            "figures": sorted(p.name for p in FIGURES["benchmark"].glob("*.png")),
             "verification": {"seals": [seal_status(GENERATIVE)]},
             "sources": {"run": str((GENERATIVE / "comparison").relative_to(ROOT))},
             "reading": ["A, B y D: 9/9 factibles aceptados y 9/9 inviables rechazados; C: 3/9 factibles (sin reparación).",
@@ -453,6 +456,83 @@ def benchmark_story() -> dict:
                         "Mediana total: A 0,144 s, B 0,152 s, C 7,9 s, D 10,1 s (incluye la inferencia).",
                         "0 violaciones del contrato de respuesta en las 228 respuestas reales: mide formato, no ausencia de errores semánticos.",
                         "Seis escenarios elegidos a mano: los intervalos de Wilson son descriptivos, no una garantía poblacional."]}
+
+
+
+def figure(benchmark: str, name: str) -> bytes:
+    """Original PNG of a sealed benchmark, served read-only by exact file name (no paths)."""
+    folder = FIGURES[benchmark]
+    if "/" in name or not name.endswith(".png") or name not in {p.name for p in folder.glob("*.png")}:
+        raise KeyError(name)
+    return (folder / name).read_bytes()
+
+
+def strategy_story() -> dict:
+    """The extended evaluation (five strategies), kept as its OWN experiment with its own denominators."""
+    a = STRATEGY / "analysis"
+    summary = _load(a / "strategy-summary.json")
+    review = list(csv.DictReader(io.StringIO((a / "case-review.csv").read_text())))
+    latency = list(csv.DictReader(io.StringIO((a / "new-matched-cases.csv").read_text())))
+    lexical = _load(STRATEGY / "lexical-control.json")
+    names = {"A": "Centralizada (heurística)", "B": "Jerárquica heurística", "C": "Jerárquica LLM sin reparación",
+             "D": "Jerárquica LLM con reparación", "E": "Híbrida selectiva (B y, solo si falta el rover pedido, D)"}
+    plan_cases = summary["A"]["strata"]["PLAN"]["cases"]
+    reject_cases = summary["A"]["strata"]["REJECT"]["cases"]
+    table = []
+    for v, name in names.items():
+        x, mp = summary[v], summary[v]["metrics_by_provenance"]
+        table.append({"variant": v, "description": name, "uses_model": bool(x["model_calls"]),
+                      "plan_correct": x["strata"]["PLAN"]["correct"], "plan_total": x["strata"]["PLAN"]["unique_cases"],
+                      "plan_wilson95": x["strata"]["PLAN"]["wilson95"],
+                      "reject_correct": x["strata"]["REJECT"]["correct"], "reject_total": x["strata"]["REJECT"]["unique_cases"],
+                      "tp": x["tp"], "fn": x["fn"], "tn": x["tn"], "fp": x["fp"],
+                      "binary_accuracy": x["binary_accuracy"], "binary_wilson95": x["binary_accuracy_wilson95"],
+                      "reused_model_responses": sum(m["model_calls"] for k, m in mp.items() if k.startswith("ARCHIVED")),
+                      "new_model_responses": sum(m["model_calls"] for k, m in mp.items() if k.startswith("NEW_REAL")),
+                      "prompt_hash_mismatches": sum(m["prompt_hash_mismatches"] for m in mp.values()),
+                      "tokens": x["tokens"]})
+    matrix = {}
+    for r in review:
+        if r["case"] in plan_cases + reject_cases:
+            matrix.setdefault(r["case"], {"expected": r["expected"], "criterion": r["criterion"], "results": {}})
+            matrix[r["case"]]["results"][r["variant"]] = {"observed": json.loads(r["observed"]),
+                                                          "correct": r["discrepancy"] == "False"}
+    ok = lambda case, v: matrix[case]["results"][v]["correct"]
+    llm_fails = [{"case": c, "llm_wrong": [v for v in "CD" if not ok(c, v)], "heuristic_right": [v for v in "AB" if ok(c, v)],
+                  "criterion": matrix[c]["criterion"]}
+                 for c in plan_cases if any(not ok(c, v) for v in "CD") and all(ok(c, v) for v in "AB")]
+    heuristic_fails = [{"case": c, "heuristic_wrong": [v for v in "AB" if not ok(c, v)], "right": [v for v in "CDE" if ok(c, v)],
+                        "criterion": matrix[c]["criterion"]}
+                       for c in plan_cases if any(not ok(c, v) for v in "AB")]
+    lat = [{"case": r["case"], **{v: {"median_s": float(r[f"{v}_median_s"]), "calls": int(r[f"{v}_calls"]),
+                                      "outcomes": json.loads(r[f"{v}_outcomes"])} for v in "ABCDE"}} for r in latency]
+    new_total = sum(t["new_model_responses"] for t in table)
+    reused_total = sum(t["reused_model_responses"] for t in table)
+    return {"id": "llm-strategy-benchmark", "title": "Evaluación ampliada: cinco estrategias", "mode": "OFFLINE_VALIDATION",
+            "presentation": "STRATEGY_BENCHMARK", "planning_kind": "REAL_LLM_INFERENCE",
+            "banner": (f"Experimento distinto del benchmark anterior: {len(plan_cases)} casos factibles y {len(reject_cases)} negativos "
+                       f"de primera repetición. {new_total} respuestas Qwen nuevas y {reused_total} reutilizadas del benchmark "
+                       "anterior. No es un vuelo ni una prueba unitaria."),
+            "status": "OBSERVED", "table": table, "plan_cases": plan_cases, "reject_cases": reject_cases, "matrix": matrix,
+            "llm_fails_heuristic_right": llm_fails, "heuristic_fails": heuristic_fails, "latency": lat,
+            "lexical_control": {"status": lexical["status"], "external_check": lexical["external_check"],
+                                "total_s": lexical["total_s"], "model_calls": lexical["metrics"]["model_calls"]},
+            "responses": {"previous_benchmark_real": 228, "new_real": new_total, "reused_in_this_matrix": reused_total,
+                          "in_this_matrix": new_total + reused_total, "distinct_real_overall": 228 + new_total,
+                          "note": "Las reutilizadas son respuestas del benchmark anterior: no se suman de nuevo."},
+            "figures": sorted(p.name for p in FIGURES["strategy"].glob("*.png")),
+            "verification": {"seals": [seal_status(STRATEGY)]},
+            "sources": {"run": str(STRATEGY.relative_to(ROOT))},
+            "reading": [
+                "Casos factibles: A 6/7, B 6/7, C 4/7, D 6/7, E 7/7. Los 2 negativos los rechazan las cinco.",
+                "El 7/7 de E se debe solo a B_paraphrase, una paráfrasis que una regla léxica determinista también "
+                f"resuelve sin modelo ({lexical['total_s']:.3f} s): no demuestra superioridad general del LLM ni de la híbrida.",
+                "El LLM falla donde la heurística acierta: E_energy_assignment (C y D insisten en una asignación "
+                "energéticamente inviable), F_unavailable e I_route_alternatives (C, sin reparación).",
+                "Con 7 y 2 casos, los intervalos de Wilson son anchos (p. ej. 6/7: [0,487; 0,974]); casos elegidos a mano, sin revisión externa.",
+                "La inferencia añade varios segundos por misión y no mejora distancias ni makespan de los planes completos.",
+                "Pendiente: el registro de prompts fallidos guarda el hash del prompt anterior en 4 controles de proveedor "
+                "(prompt_hash_mismatches); no afecta a las respuestas aceptadas y no se corrige retroactivamente."]}
 
 
 def stories() -> list[dict]:
@@ -469,10 +549,14 @@ def stories() -> list[dict]:
     if (GENERATIVE / "comparison/summary.json").exists():
         rows.append({"id": "llm-benchmark", "mode": "OFFLINE_VALIDATION", "presentation": "BENCHMARK",
                      "title": "Comparación científica heurísticas / LLM (72 ensayos)", "status": "OBSERVED"})
+    if (STRATEGY / "analysis/strategy-summary.json").exists():
+        rows.append({"id": "llm-strategy-benchmark", "mode": "OFFLINE_VALIDATION", "presentation": "STRATEGY_BENCHMARK",
+                     "title": "Evaluación ampliada: cinco estrategias", "status": "OBSERVED"})
     demo = {f"real-sitl-{FLIGHT_ID}": "A · Misión heurística: replay del vuelo REAL_SITL",
             "llm-run-nominal": "B · Misión generada con LLM y validada offline",
             "llm-run-reorder": "C · Fallo y replanificación generativa",
-            "llm-benchmark": "D · Comparación científica heurísticas / LLM"}
+            "llm-benchmark": "D1 · Comparación científica: benchmark anterior (4 variantes, 72 ensayos)",
+            "llm-strategy-benchmark": "D2 · Comparación científica: evaluación ampliada (5 estrategias)"}
     for r in rows:
         r["demo"] = demo.get(r["id"])
     return sorted(rows, key=lambda r: (r["demo"] is None, r["demo"] or ""))
@@ -496,6 +580,8 @@ def story(sid: str) -> dict:
         return flight_story()
     if sid == "llm-benchmark":
         return benchmark_story()
+    if sid == "llm-strategy-benchmark":
+        return strategy_story()
     for gid, folder, origin in _generative_sources():
         if gid == sid:
             return generative_story(folder, sid=sid, origin=origin)
