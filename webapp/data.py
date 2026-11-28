@@ -395,6 +395,12 @@ def pipeline_view(identifier):
         messages=[json.loads(line)for line in bundle.read(conversation).decode().splitlines()]
         if not verify_messages(messages,mission_id=report['mission_id']):raise KeyError('agent conversation integrity')
         result['agent_messages']=messages
+    calls_path=prefix+'mission/inference/calls.jsonl'
+    if calls_path in bundle.files:
+        calls=[json.loads(line)for line in bundle.read(calls_path).decode().splitlines()]
+        if any(c.get('mission_id')!=report['mission_id']or c.get('execution_authorized')is not False
+            or c.get('commands_sent')!=0 for c in calls):raise KeyError('inference correlation or authority')
+        result['model_calls']=calls
     if 'preparation.json' in bundle.files:
         preparation=bundle.json('preparation.json')
         if (preparation.get('schema')!='tfg.agent-executor-preparation/1'
