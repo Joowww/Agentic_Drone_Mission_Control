@@ -1,0 +1,42 @@
+{
+  "schema": "tfg.rover.policy-ratification-request/1",
+  "status": "AWAITING_RATIFICATION_DECISION",
+  "decision": "Ratify the 21/11 promotion of PASSIVE_SCOPE_POLICY_ENABLED (False -> True) with an attributable, recorded statement; the policy value and its source are not changed",
+  "alternative_to": "docs/proposals/passive-policy-default-closed-2026-11-28 (demotion True -> False, archived, not applied)",
+  "branch": "integration/multivehicle-staging-candidate",
+  "ratifies": {
+    "path": "evaluation/rover_passive_promotion_2026_11_21T104103Z/promotion.json",
+    "sha256": "eacd986537c0b1520092ad18d787ae015d9bf2882c0911bcc03c4d16da75b457",
+    "request": "evaluation/rover_successor_application_2026_11_21T101037Z/policy-promotion-request.json",
+    "patch_sha256": "0a60da93f9d8aeef3db77ddd9157c68a97ece66271421dff0e4220f67e37003b"
+  },
+  "source_unchanged": {
+    "path": "tools/simulation_lifecycle.py",
+    "sha256": "61c3a65ef784a7ce6dcd4b646ad5a606d60901a65a0e76ffec5ef83d7af75ba0"
+  },
+  "files": [
+    {
+      "path": "tests/test_passive_stop_concurrency.py",
+      "before_sha256": "70afe6ddb1f7f56eea6877f85cf34c5773e13a4d4d36f1b398056ab04d9d7034",
+      "after_sha256": "fe2430d5a679a3a37caabfef8463845a42e6634ae1d38a1f70b9156ce1c331fe",
+      "patch": "tests.patch",
+      "patch_sha256": "8942b6f2bdb48c3cd6426d2e28bc149247144b9d902d65e009c19f5001604ca5"
+    },
+    {
+      "path": "docs/integrated-architecture.md",
+      "before_sha256": "5b113068da6b8f0688db6ac740dbbb1d94022567786d3ef5f7627606d5f4f37b",
+      "after_sha256": "f0e4ba63e86a69d7e7a0698f8f199943f2f28da2079b52812a0716d2fb9272d3",
+      "patch": "docs.patch",
+      "patch_sha256": "182be50e27866dfdc47d9cf6cf4ddafa3304bfdc900ccf9a979f81b8c6944d91"
+    }
+  ],
+  "record_to_create": "evaluation/rover_passive_promotion_ratification_2026_11_28/ (ratification.json + SHA256SUMS)",
+  "declaration_required": "RATIFY_POLICY_PROMOTION joelm eacd986537c0b1520092ad18d787ae015d9bf2882c0911bcc03c4d16da75b457",
+  "checks": {
+    "git_apply_check_tests": true,
+    "git_apply_check_docs": true,
+    "applied_to_repository": false,
+    "evidence_modified": false
+  },
+  "does_not_authorize_session_or_movement": true
+}
