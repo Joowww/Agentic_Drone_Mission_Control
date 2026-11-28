@@ -1,0 +1,47 @@
+{
+  "authorization": {
+    "granted": false,
+    "how": "per vehicle: python -m multiagent.supervisor approve",
+    "required": true
+  },
+  "commands_sent": 0,
+  "data_kind": "SYNTHETIC",
+  "deviations_from_request": [],
+  "global_validation": null,
+  "intent": {
+    "aerial_points": [],
+    "aerial_scope": "PARCEL",
+    "aerial_sectors": 2,
+    "altitude_m": null,
+    "battery_percent": {},
+    "contradictions": [],
+    "drones_requested": 2,
+    "ground_leg_max_m": 6.0,
+    "ground_point_count": 3,
+    "ground_points": [],
+    "ground_speed_mps": 0.5,
+    "named_vehicles": [],
+    "return_to_start": false,
+    "rovers_requested": 1,
+    "schema": "tfg.multiagent.supervisor-intent/1",
+    "source": "DETERMINISTIC+HERMES_MODEL",
+    "unsafe_requests": [],
+    "wind_speed_kmh": 100.0
+  },
+  "mission_id": "SUP-20261128T185622Z-a873995f9b",
+  "movement_authorized": false,
+  "orchestrator_proposal": null,
+  "plan": null,
+  "reasons": [
+    "NO_FEASIBLE_SECTOR_ASSIGNMENT after replanning",
+    "DroneAgent_drone_01 SECTOR_A: drone_01: WIND_ABOVE_LIMIT: 100.0 km/h > 30.0 km/h for drone_01",
+    "DroneAgent_drone_01 SECTOR_B: drone_01: WIND_ABOVE_LIMIT: 100.0 km/h > 30.0 km/h for drone_01",
+    "DroneAgent_drone_02 SECTOR_A: drone_02: WIND_ABOVE_LIMIT: 100.0 km/h > 20.0 km/h for drone_02",
+    "DroneAgent_drone_02 SECTOR_B: drone_02: WIND_ABOVE_LIMIT: 100.0 km/h > 20.0 km/h for drone_02"
+  ],
+  "scenario_id": "generative_wind_v1",
+  "schema": "tfg.multiagent.supervisor-plan/1",
+  "status": "INFEASIBLE",
+  "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen. Viento de 100 km/h.",
+  "vehicle_validation": null
+}

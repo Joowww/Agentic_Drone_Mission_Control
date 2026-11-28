@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pipeline experimental — Mission Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><style>
+#agentmessages{table-layout:fixed}
+#agentmessages td,#agentmessages th{overflow-wrap:anywhere;vertical-align:top}
+#agentmessages th:nth-child(1){width:4%}
+#agentmessages th:nth-child(2),#agentmessages th:nth-child(3){width:12%}
+#agentmessages th:nth-child(4){width:7%}
+#agentmessages th:nth-child(5),#agentmessages th:nth-child(7){width:14%}
+#agentmessages th:nth-child(6){width:5%}
+#agentmessages th:nth-child(8){width:32%}
+#preparationtasks,#preparationmessages{table-layout:fixed}
+#preparationtasks td,#preparationtasks th,#preparationmessages td,#preparationmessages th{overflow-wrap:anywhere;vertical-align:top}
+#modelcalls{table-layout:fixed}
+#modelcalls td,#modelcalls th{overflow-wrap:anywhere;vertical-align:top}
+</style></head>
+<body><header><h1>Pipeline experimental</h1><span class="sub">Solo lectura · tipos de evidencia explícitos · sin controles de vuelo</span></header>
+<main><p><a href="/">Misiones</a></p><div id="runs"><button>infeasible · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>invalid_reply · BLOCKED · SYNTHETIC_FAULT_CONTROL</button><button>new_constraint · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>nominal · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>provider_failure · BLOCKED · SYNTHETIC_PLANNING</button><button>reorder · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>tool_failure · BLOCKED · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>unavailable · PLANNED_PENDING_AUTHORIZATION · MODEL_ASSISTED_SYNTHETIC_PLANNING</button><button>wind · INFEASIBLE · MODEL_ASSISTED_SYNTHETIC_PLANNING</button></div><section id="detail">
+<h2 id="title">SUP-20261128T185820Z-b6b7a40ae2 · BLOCKED</h2><p id="kind" class="card">SYNTHETIC_FAULT_CONTROL · CONTROLLED_SYNTHETIC_RESPONSE · comandos físicos: 0 · Opik remoto: false</p><h3>Solicitud e interpretación</h3><p id="request">Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen.</p>
+<h3>Etapas y decisiones</h3><table id="stages"><tr><th>Etapa</th><th>Estado</th><th>Tiempo s</th><th>Motivo / comprobación</th></tr><tr><td>request_received</td><td>PASS</td><td>No disponible</td><td>""</td></tr><tr><td>model_proposals</td><td>SYNTHETIC_CONTROL</td><td>No disponible</td><td>""</td></tr><tr><td>hierarchical_planning</td><td>BLOCKED</td><td>No disponible</td><td>""</td></tr><tr><td>execution</td><td>NOT_REQUESTED_NO_AUTHORIZATION</td><td>No disponible</td><td>""</td></tr></table><h3>Vehículos y resultado observado</h3><table id="vehicles"><tr><th>Vehículo</th><th>SYSID</th><th>Estado registrado</th><th>Hash plan</th><th>Origen</th><th>Recursos liberados</th></tr></table>
+<h3>Últimos canales registrados</h3><table id="channels"><tr><th>Vehículo</th><th>Posición WGS84</th><th>Altura relativa m</th><th>Velocidad m/s</th><th>Modo</th><th>Waypoint</th><th>Conexión histórica</th><th>Armado al final (resumen)</th><th>Reloj</th></tr></table>
+<h3>Trayectorias previstas y registradas</h3>
+<p>Coordenadas WGS84. Línea discontinua: plan; línea continua: muestras registradas. El origen de cada vehículo se indica en la leyenda. Un replay no confirma una conexión actual.</p>
+<svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%;background:#101722;border:1px solid #556"></svg><ul id="legend"><li>No hay coordenadas registradas</li></ul>
+<h3>Eventos registrados</h3><table id="events"><tr><th>Vehículo</th><th>Evento</th><th>Tiempo de origen s</th><th>Timestamp registrado</th></tr></table>
+<h3>Delegación, propuestas y decisiones de los agentes</h3><table id="agentmessages"><tr><th>Secuencia</th><th>Emisor</th><th>Receptor</th><th>Vehículo</th><th>Mensaje</th><th>Revisión</th><th>Referencia</th><th>Resumen; contenido completo en artefactos</th></tr><tr><td>1</td><td>SupervisorAgent</td><td>PlanningValidator</td><td>No disponible</td><td>MODEL_PROPOSAL_REJECTED</td><td>0</td><td>No disponible</td><td>status: INVALID_RESPONSE</td></tr></table>
+<section id="inferencepanel"><h3>Propuestas del modelo y fallos registrados</h3>
+<p>VALID_SCHEMA solo confirma el formato de la propuesta. La aceptación del plan depende de los validadores deterministas y no autoriza ejecución. SYNTHETIC identifica controles de prueba.</p>
+<table id="modelcalls"><tr><th>Rol</th><th>Proveedor / modelo</th><th>Origen</th><th>Estado de respuesta</th><th>Tiempo s</th><th>Tokens declarados</th><th>Propuesta o fallo</th></tr><tr><td>SupervisorAgent</td><td>ollama / synthetic-fixture</td><td>SYNTHETIC</td><td>INVALID_RESPONSE</td><td>0.00017939700046554208</td><td>null</td><td>{"error_class":"ValidationError","error_code":"ValidationError"}</td></tr></table></section>
+<section id="preparationpanel" hidden="">
+<h3>Preparación multivehículo offline</h3><p id="preparationstatus" class="card"></p>
+<p>Las aprobaciones de prueba no autorizan SITL. Las dependencias siguen pendientes de evidencia de ejecución. Esta vista no inicia vehículos ni confirma finalización.</p>
+<table id="preparationtasks"></table>
+<h3>Eventos de revalidación y puerta de prueba</h3><table id="preparationmessages"></table>
+</section>
+<h3>Decisiones del supervisor registradas</h3><pre id="decisions">[]</pre>
+<h3>Validaciones verificadas</h3><pre id="validations">[]</pre>
+<h3>Huecos de evidencia</h3><ul id="gaps"><li>No execution evidence: a valid plan does not complete a mission</li></ul><h3>Fallos y huecos</h3><pre id="errors">[
+  {
+    "reason": "MODEL_INTAKE_REJECTED:InferenceRejected",
+    "stage": "planning"
+  }
+]</pre><h3>Correlación</h3><pre id="correlation">{
+  "run_id": "PLAN-9fd2879d-17af-454c-814d-e576d24c460d"
+}</pre>
+<h3>Evidencias verificadas por SHA-256</h3><ul id="files"><li><a href="/api/experiments/invalid_reply/artifact/inputs/capabilities.json" target="_blank">inputs/capabilities.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/inputs/context.json" target="_blank">inputs/context.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/inputs/fleet.json" target="_blank">inputs/fleet.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/inputs/scenario.json" target="_blank">inputs/scenario.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/inputs/site.json" target="_blank">inputs/site.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/agents/messages.jsonl" target="_blank">mission/agents/messages.jsonl</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/agents/states.json" target="_blank">mission/agents/states.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/agents/summary.json" target="_blank">mission/agents/summary.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/decisions.json" target="_blank">mission/decisions.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/inference/calls.jsonl" target="_blank">mission/inference/calls.jsonl</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/inference/summary.json" target="_blank">mission/inference/summary.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/proposal.json" target="_blank">mission/proposal.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/registry.json" target="_blank">mission/registry.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/request.json" target="_blank">mission/request.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/results/global_result.json" target="_blank">mission/results/global_result.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/trace/events-integrity.json" target="_blank">mission/trace/events-integrity.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/trace/events.jsonl" target="_blank">mission/trace/events.jsonl</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/trace/opik_dry_run.json" target="_blank">mission/trace/opik_dry_run.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/mission/trace/trace.jsonl" target="_blank">mission/trace/trace.jsonl</a></li><li><a href="/api/experiments/invalid_reply/artifact/pipeline.json" target="_blank">pipeline.json</a></li><li><a href="/api/experiments/invalid_reply/artifact/scenario.json" target="_blank">scenario.json</a></li></ul><h3>Límites</h3><ul id="limits"><li>All environment, battery and availability inputs are synthetic declarations; no new SITL execution</li><li>A and B retain existing domain validators and repair heuristics; A is not a baseline without specialist knowledge</li><li>Only MODEL_OUTPUT records are actual inference responses; fault controls are separate</li><li>Supervisor proposes interpretation and sector ownership; specialists propose bounded named-point decisions</li><li>Arbitrary coordinates, new objectives, free-form DAGs and changes of safety limits are not applied</li><li>CPU is client-process time only; service timings and tokens are separate when available</li></ul>
+</section></main><script src="/experiments.js"></script>
+</body></html>
