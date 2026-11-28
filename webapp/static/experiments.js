@@ -6,6 +6,16 @@ function table(id, headers, rows) {
   headers.forEach(v => head.append(text('th', v))); target.append(head);
   rows.forEach(values => { const row = document.createElement('tr'); values.forEach(v => row.append(text('td', v ?? 'No disponible'))); target.append(row); });
 }
+function agentSummary(message) {
+  const p=message.payload, parts=['action','decision','status','result','reason','recommendation','global_validation']
+    .filter(k=>p[k]!==undefined).map(k=>`${k}: ${p[k]}`);
+  if(p.sector) parts.push(`${p.sector.sector_id}: ${p.sector.points.join(', ')}`);
+  if(p.points) parts.push(`puntos: ${p.points.join(', ')}`);
+  if(p.missing?.length) parts.push(`pendiente: ${p.missing.join(', ')}`);
+  if(p.vehicle_validation) parts.push(`validación: ${p.vehicle_validation.status}`);
+  if(p.candidate?.status) parts.push(`alternativa: ${p.candidate.status}`);
+  return parts.join(' · ') || Object.keys(p).join(', ');
+}
 async function openRun(id) {
   const d = await get('/api/experiments/' + encodeURIComponent(id)), r = d.report;
   node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? 'Sin misión generada'} · ${r.status}`;
@@ -24,7 +34,7 @@ async function openRun(id) {
     v.latest.latitude_deg!==undefined?`${v.latest.latitude_deg}, ${v.latest.longitude_deg}`:null,v.latest.relative_height_m,v.latest.speed_mps,v.latest.mode,
     v.current_waypoint,v.recorded_connected,v.final_armed_summary,v.sample_clock]));
   table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
-  table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Contenido registrado'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,JSON.stringify(m.payload).slice(0,220)]));
+  table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Resumen; contenido completo en artefactos'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,agentSummary(m)]));
   node('decisions').textContent=JSON.stringify(view.decisions,null,2);
   node('validations').textContent=JSON.stringify(view.validations,null,2);
   node('gaps').replaceChildren(...view.gaps.map(g=>text('li',g)));
