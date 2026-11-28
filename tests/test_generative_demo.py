@@ -81,3 +81,14 @@ def test_default_demo_composes_all_cases_without_a_mandatory_model_service(tmp_p
     assert result['results']['nominal']['status']=='PLANNED_PENDING_AUTHORIZATION'
     assert result['results']['invalid_reply']['data_kind']=='SYNTHETIC_FAULT_CONTROL'
     assert result['results']['provider_failure']['metrics']['provider_errors']==1
+
+
+def test_generated_changed_plans_use_existing_persistent_supersession_after_restart(tmp_path):
+    from experiments.generative_planning.revocation_demo import prove
+    config=InferenceConfig(provider='ollama')
+    run_case(tmp_path/'old',config=config,adapter=FixtureModel())
+    run_case(tmp_path/'new',config=config,adapter=FixtureModel('reverse-air'))
+    proof=prove(tmp_path/'old',tmp_path/'new',tmp_path/'proof')
+    assert set(proof['changed_plan_vehicles'])=={'drone_01','drone_02'}
+    assert all(any('MANIFEST_SUPERSEDED'in e for e in errors)for errors in proof['after_fresh_process'].values())
+    assert not proof['real_authorizations_modified']and not proof['execution_authorized']

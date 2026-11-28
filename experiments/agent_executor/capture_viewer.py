@@ -30,7 +30,8 @@ class Rows(HTMLParser):
         if tag == 'table': self.table = None
 
 
-def capture(source, out, browser, *, windows_temp_root=None, cases=('success','failure','stale-approval','replanned')):
+def capture(source, out, browser, *, windows_temp_root=None, cases=('success','failure','stale-approval','replanned'),height=4400):
+    if type(height)is not int or not 800<=height<=10000:raise ValueError('bounded viewport height required')
     source, out = Path(source).resolve(), Path(out)
     out.mkdir(parents=True, exist_ok=False)
     data.PIPELINES = source
@@ -51,12 +52,13 @@ def capture(source, out, browser, *, windows_temp_root=None, cases=('success','f
                 flags = ['--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-networking',
                     '--disable-component-update', '--disable-sync', '--no-first-run', '--no-default-browser-check',
                     '--disable-default-apps', '--metrics-recording-only', '--no-proxy-server', '--mute-audio',
-                    '--hide-scrollbars', '--window-size=1900,4400', '--virtual-time-budget=6000',
+                    '--hide-scrollbars', '--window-size=1900,'+str(height), '--virtual-time-budget=6000',
                     '--user-data-dir=' + host_path(temp / 'profile'), '--screenshot=' + host_path(image), '--dump-dom', url]
                 process = subprocess.run([str(browser), *flags], capture_output=True, timeout=55)
                 (out / (case + '.html')).write_bytes(process.stdout)
+                (out / (case + '.stderr.txt')).write_bytes(process.stderr)
                 if process.returncode != 0 or not image.is_file():
-                    raise RuntimeError('browser capture failed: ' + case)
+                    raise RuntimeError('browser capture failed: ' + case + ' returncode=' + str(process.returncode))
                 parser = Rows(); parser.feed(process.stdout.decode(errors='replace'))
                 view = data.pipeline_view(case)
                 expected = dict(vehicles=len(view['vehicles']), agentmessages=len(view['agent_messages']))
@@ -74,6 +76,7 @@ def capture(source, out, browser, *, windows_temp_root=None, cases=('success','f
         server.shutdown(); server.server_close(); thread.join(timeout=5)
     root = Path(__file__).resolve().parents[2]
     report = dict(browser='Headless Chrome; isolated temporary profile and local read-only HTTP',
+        viewport=dict(width=1900,height=height),
         source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root).decode().strip(),
         capture_source_sha256=plans.sha256_file(Path(__file__)),
         viewer_source_sha256={name:plans.sha256_file(root / name) for name in
@@ -89,8 +92,9 @@ def main():
     parser.add_argument('--browser', type=Path, required=True)
     parser.add_argument('--windows-temp-root', type=Path)
     parser.add_argument('--cases',nargs='+',default=['success','failure','stale-approval','replanned'])
+    parser.add_argument('--height',type=int,default=4400)
     args = parser.parse_args()
-    print(json.dumps(capture(args.source, args.out, args.browser, windows_temp_root=args.windows_temp_root,cases=args.cases), indent=2))
+    print(json.dumps(capture(args.source, args.out, args.browser, windows_temp_root=args.windows_temp_root,cases=args.cases,height=args.height), indent=2))
 
 
 if __name__ == '__main__':
