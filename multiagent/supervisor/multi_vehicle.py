@@ -48,6 +48,34 @@ BASELINE_FLEET = {
 
 
 _EXPECTED_FLEET={vid:tuple(sorted(b.items()))for vid,b in BASELINE_FLEET.items()}
+# Backends the coordinator admits. A real autopilot backend is admitted only when the adapter itself proves that it
+# runs in a loopback-only network namespace (accreditation()); a REAL_SITL label alone is refused.
+ACCREDITED_BACKENDS = {"SIMULATED_ADAPTER": "DETERMINISTIC_ADAPTER_NO_SITL",
+                       "REAL_SITL": "ARDUPILOT_SITL_NATIVE_ISOLATED"}
+DEFAULT_TIMEOUTS_S = {"SIMULATED_ADAPTER": dict(open_s=1.0, execute_s=5.0, close_s=1.0),
+                      # admission waits for the autopilot boot, GPS and EKF; a flight lasts minutes
+                      "REAL_SITL": dict(open_s=240.0, execute_s=600.0, close_s=10.0)}
+TIMEOUT_CAPS_S = {"SIMULATED_ADAPTER": dict(open_s=60, execute_s=60, close_s=60),
+                  "REAL_SITL": dict(open_s=300, execute_s=900, close_s=30)}
+
+
+def _accredit(adapter) -> dict | None:
+    kind = getattr(adapter, "data_kind", None)
+    if kind not in ACCREDITED_BACKENDS:
+        raise RunRefused("UNACCREDITED_BACKEND")
+    if kind != "REAL_SITL":
+        return None
+    proof = adapter.accreditation() if callable(getattr(adapter, "accreditation", None)) else None
+    if not (isinstance(proof, dict) and proof.get("backend") == "ARDUPILOT_SITL"
+            and proof.get("network_interfaces") == ["lo"]):
+        raise RunRefused("UNACCREDITED_BACKEND: REAL_SITL requires an adapter proving a loopback-only namespace")
+    return proof
+
+
+def _write_atomic(path: Path, value) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, default=str) + "\n")
+    os.replace(tmp, path)
 
 class RunRefused(PermissionError):
     pass
@@ -214,9 +242,14 @@ class Run:
     decisions: list = field(default_factory=list)
     vehicles: dict = field(default_factory=dict)
     tracer: object = None
+    on_decide: object = None          # incremental persistence (run.partial.json), called after every decision
+    lock: object = field(default_factory=__import__("threading").RLock)
 
     def decide(self, what, **detail):
-        self.decisions.append({"at": _utc(), "decision": what, **detail})
+        with self.lock:
+            self.decisions.append({"at": _utc(), "decision": what, **detail})
+            if self.on_decide is not None:
+                self.on_decide()
         if self.tracer is not None:
             vid = detail.get("vehicle_id")
             correlation = dict(detail, plan_hash=self.vehicles.get(vid, {}).get("plan_sha256"))
@@ -228,13 +261,15 @@ _USED_EXECUTIONS: set = set()
 
 
 def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: str, out_root: Path | None = None,
-                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None) -> dict:
+                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None,
+                parallel_drones: bool = False, rover_profile: str = "ACCREDITED_GAZEBO") -> dict:
     mission_dir = Path(mission_dir)
-    if adapter.data_kind!='SIMULATED_ADAPTER':raise RunRefused('UNACCREDITED_BACKEND: coordinator admission is simulated-only')
+    accreditation = _accredit(adapter)
+    kind = adapter.data_kind
     if not re.fullmatch(r'EXE-[A-Za-z0-9_-]{1,100}',execution_id):raise RunRefused('EXECUTION_ID_FORMAT')
-    timeouts=dict(open_s=1.0,execute_s=5.0,close_s=1.0)|dict(timeouts or {})
+    timeouts=dict(DEFAULT_TIMEOUTS_S[kind])|dict(timeouts or {})
     fleet=copy.deepcopy(fleet)
-    if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=60 for v in timeouts.values()):raise RunRefused('INVALID_TIMEOUTS')
+    if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=TIMEOUT_CAPS_S[kind][k] for k,v in timeouts.items()):raise RunRefused('INVALID_TIMEOUTS')
     for vid,binding in fleet.items():
         if vid not in _EXPECTED_FLEET or tuple(sorted(binding.items()))!=_EXPECTED_FLEET[vid]:raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED')
     if out_root:
@@ -251,13 +286,102 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
     manifest = json.loads((mission_dir / "manifest.json").read_bytes())
     tracer = Tracer(mission_id=manifest["mission_id"], run_id=execution_id, data_kind=adapter.data_kind)
     run = Run(execution_id, manifest["mission_id"], tracer=tracer)
-    run.decide("RUN_START", dependencies=manifest.get("dependencies", []))
-    dispatch = {v["vehicle_id"]: v for v in pd.dispatch_mission(mission_dir)["vehicles"]}
+    run_dir = None
+    if out_root:
+        # Created now (not at the end) so that a supervisor that dies leaves its decisions: run.partial.json is
+        # rewritten atomically after every decision and replaced by run.json only when the run really ends.
+        run_dir = Path(out_root) / f"{run.mission_id}__{execution_id}"
+        run_dir.mkdir(parents=True, exist_ok=False)
+
+        def persist():
+            _write_atomic(run_dir / "run.partial.json", {
+                "schema": SCHEMA, "state": "RUNNING_OR_INTERRUPTED", "execution_id": execution_id,
+                "mission_id": run.mission_id, "data_kind": kind, "execution_backend": ACCREDITED_BACKENDS[kind],
+                "updated_at": _utc(), "decisions": run.decisions,
+                "vehicles": {k: {x: y for x, y in r.items() if x != "_trace"} for k, r in run.vehicles.items()}})
+        run.on_decide = persist
+    run.decide("RUN_START", dependencies=manifest.get("dependencies", []), backend=ACCREDITED_BACKENDS[kind],
+               accreditation=accreditation)
+    dispatch = {v["vehicle_id"]: v for v in pd.dispatch_mission(mission_dir, rover_profile=rover_profile)["vehicles"]}
     order = sorted(manifest["vehicles"], key=lambda v: (v["vehicle_id"].startswith("rover"), v["vehicle_id"]))
     bindings = {v["vehicle_id"]: fleet[v["vehicle_id"]] for v in manifest["vehicles"] if v["vehicle_id"] in fleet}
     router = Router(bindings)
+    pending = []
+
+    def flush_parallel():
+        import threading
+        threads = [threading.Thread(target=execute_vehicle, args=args) for args in pending]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        pending.clear()
+
+    def execute_vehicle(vid, rec, plan_bytes):
+        wall_started = time.perf_counter()
+        phase = "claim"
+        closed = {"released": False}
+        try:
+            if out_root:
+                claims=Path(out_root)/'.approval-claims';claims.mkdir(exist_ok=True)
+                aid=_sha(str(approvals[vid]['approval_id']).encode())
+                try:
+                    fd=os.open(claims/aid,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+                    with os.fdopen(fd,'w')as f:f.write(execution_id)
+                except FileExistsError:raise RunRefused('APPROVAL_ALREADY_CONSUMED')from None
+            if hasattr(adapter, "bind_context"):
+                adapter.bind_context(vid, mission_id=run.mission_id, execution_id=execution_id)
+            phase = "open"
+            phase_started=time.perf_counter()
+            if hasattr(adapter,'budget'):adapter.budget('open',vid,timeouts['open_s'])
+            adapter.open(vid, bindings[vid], execution_id)
+            if time.perf_counter()-phase_started>timeouts['open_s']:raise TimeoutError('STATE_TIMEOUT_OPEN')
+            phase = "execute"
+            run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=approvals[vid]["approval_id"])
+            rec["status"] = "EXECUTING"
+            run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
+            phase_started=time.perf_counter()
+            if hasattr(adapter,'budget'):adapter.budget('execute',vid,timeouts['execute_s'])
+            result = adapter.execute(vid, bindings[vid], plan_bytes, router)
+            if time.perf_counter()-phase_started>timeouts['execute_s']:raise TimeoutError('STATE_TIMEOUT_EXECUTE')
+        except Exception as exc:
+            if phase == "open" and isinstance(exc, PermissionError):
+                # admission refused before any command (identity, provenance, readiness): nothing was sent
+                result = {"status": "REFUSED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
+                run.decide("ADMISSION_REFUSED", vehicle_id=vid, reason=result["failure"])
+            else:
+                result = {"status": "TIMEOUT" if isinstance(exc,TimeoutError) else "FAILED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
+                run.decide("ADAPTER_ERROR", vehicle_id=vid, status=result["status"], error=result["failure"])
+        finally:
+            try:
+                phase_started=time.perf_counter()
+                # Always attempt release; a slow close is reported as unverified.
+                closed = adapter.close(vid)
+                if time.perf_counter()-phase_started>timeouts['close_s']or getattr(adapter,'delays',{}).get((vid,'close'),0)>=timeouts['close_s']:
+                    closed={'released':False}
+            except Exception as exc:
+                closed = {"released": False}
+                run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
+        if result['status']=='COMPLETED' and bindings[vid]['vehicle_class']=='ArduCopter':
+            from .completion import assess_copter_execution
+            verdict=assess_copter_execution(plan_bytes,result,mission_id=run.mission_id,vehicle_id=vid,
+                execution_id=execution_id,data_kind=adapter.data_kind,evidence_root=getattr(adapter,'evidence_root',None))
+            result['completion']=verdict
+            if verdict['status']not in ('CONFIRMED_SIMULATED','CONFIRMED_OBSERVATIONS'):
+                result['observed_adapter_status']=result['status']
+                result['status']='INCOMPLETE'
+                run.decide('COMPLETION_UNCONFIRMED',vehicle_id=vid,errors=verdict['errors'])
+        rec['wall_duration_s'] = time.perf_counter() - wall_started
+        rec.update(status=result["status"], data_kind=adapter.data_kind, result={k: v for k, v in result.items()
+                   if k != "trace"}, released=closed["released"], samples=len(result.get("trace", [])))
+        rec["_trace"] = result.get("trace", [])
+        run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"],
+                   failure=result.get("failure"))
+
     for v in order:
         vid = v["vehicle_id"]
+        if vid.startswith("rover") and pending:
+            flush_parallel()                 # the rover's dependency check needs both drone results
         rec = run.vehicles[vid] = {"vehicle_id": vid, "binding": bindings.get(vid), "status": "PENDING",
                                    "plan_sha256": v["plan"]["sha256"]}
         if analysis_config is not None and analysis_config.enabled:
@@ -303,52 +427,12 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             rec["status"] = "REFUSED"
             run.decide("APPROVAL_REFUSED", vehicle_id=vid, problems=problems)
             continue
-        wall_started = time.perf_counter()
-        try:
-            if out_root:
-                claims=Path(out_root)/'.approval-claims';claims.mkdir(exist_ok=True)
-                aid=_sha(str(approvals[vid]['approval_id']).encode())
-                try:
-                    fd=os.open(claims/aid,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-                    with os.fdopen(fd,'w')as f:f.write(execution_id)
-                except FileExistsError:raise RunRefused('APPROVAL_ALREADY_CONSUMED')from None
-            phase_started=time.perf_counter()
-            if hasattr(adapter,'budget'):adapter.budget('open',vid,timeouts['open_s'])
-            adapter.open(vid, bindings[vid], execution_id)
-            if time.perf_counter()-phase_started>timeouts['open_s']:raise TimeoutError('STATE_TIMEOUT_OPEN')
-            run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=approvals[vid]["approval_id"])
-            run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
-            phase_started=time.perf_counter()
-            if hasattr(adapter,'budget'):adapter.budget('execute',vid,timeouts['execute_s'])
-            result = adapter.execute(vid, bindings[vid], plan_bytes, router)
-            if time.perf_counter()-phase_started>timeouts['execute_s']:raise TimeoutError('STATE_TIMEOUT_EXECUTE')
-        except Exception as exc:
-            result = {"status": "TIMEOUT" if isinstance(exc,TimeoutError) else "FAILED", "failure": redact(f"{type(exc).__name__}: {exc}"), "trace": [], "events": []}
-            run.decide("ADAPTER_ERROR", vehicle_id=vid, status=result["status"], error=result["failure"])
-        finally:
-            try:
-                phase_started=time.perf_counter()
-                # Always attempt release; a slow close is reported as unverified.
-                closed = adapter.close(vid)
-                if time.perf_counter()-phase_started>timeouts['close_s']or adapter.delays.get((vid,'close'),0)>=timeouts['close_s']:
-                    closed={'released':False}
-            except Exception as exc:
-                closed = {"released": False}
-                run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
-        if result['status']=='COMPLETED' and bindings[vid]['vehicle_class']=='ArduCopter':
-            from .completion import assess_copter_execution
-            verdict=assess_copter_execution(plan_bytes,result,mission_id=run.mission_id,vehicle_id=vid,
-                execution_id=execution_id,data_kind=adapter.data_kind,evidence_root=getattr(adapter,'evidence_root',None))
-            result['completion']=verdict
-            if verdict['status']not in ('CONFIRMED_SIMULATED','CONFIRMED_OBSERVATIONS'):
-                result['observed_adapter_status']=result['status']
-                result['status']='INCOMPLETE'
-                run.decide('COMPLETION_UNCONFIRMED',vehicle_id=vid,errors=verdict['errors'])
-        rec['wall_duration_s'] = time.perf_counter() - wall_started
-        rec.update(status=result["status"], data_kind=adapter.data_kind, result={k: v for k, v in result.items()
-                   if k != "trace"}, released=closed["released"], samples=len(result.get("trace", [])))
-        rec["_trace"] = result.get("trace", [])
-        run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"])
+        if parallel_drones and not vid.startswith("rover"):
+            pending.append((vid, rec, plan_bytes))
+            continue
+        execute_vehicle(vid, rec, plan_bytes)
+    if pending:
+        flush_parallel()
     statuses = [r["status"] for r in run.vehicles.values()]
     released = all(r.get("released", True) for r in run.vehicles.values())
     if not released:
@@ -364,14 +448,14 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
     out = {"schema": SCHEMA, "execution_id": execution_id, "mission_id": run.mission_id, "global": overall,
            "data_kind": getattr(adapter, "data_kind", None), "vehicles": {}, "decisions": run.decisions,
            "run_id": execution_id, "dependencies": manifest.get("dependencies", []),
-           "timeouts_s":timeouts,"execution_backend":"DETERMINISTIC_ADAPTER_NO_SITL",
+           "timeouts_s":timeouts,"execution_backend":ACCREDITED_BACKENDS[kind],"accreditation":accreditation,
+           "rover_profile":rover_profile,
            "replay_protection":"PERSISTENT_CLAIMS"if out_root else"PROCESS_ONLY",
            "failure_vehicles":[vid for vid,v in run.vehicles.items()if v['status']not in ('COMPLETED','PENDING')or not v.get('released',True)],
            "root_failure_vehicles":[vid for vid,v in run.vehicles.items()if v['status']not in ('COMPLETED','PENDING','BLOCKED_DEPENDENCY')or not v.get('released',True)],
            "commands_delivered": len(router.delivered), "commands_refused": router.refused}
     if out_root:
-        d = Path(out_root) / f"{run.mission_id}__{execution_id}"
-        d.mkdir(parents=True, exist_ok=False)
+        d = run_dir
         files = {}
         for vid, rec in run.vehicles.items():
             trace = rec.pop("_trace", [])
@@ -390,7 +474,9 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         tracer.write(obs / 'trace.jsonl')
         out['event_integrity'] = write_events(obs / 'events.jsonl', tracer.records)
         (obs / 'opik_dry_run.json').write_text(json.dumps(opik_dry_run(tracer.records), indent=2))
-        (d / "run.json").write_text(json.dumps(out, indent=2, default=str) + "\n")
+        run.on_decide = None
+        _write_atomic(d / "run.json", out)
+        (d / "run.partial.json").unlink(missing_ok=True)   # superseded by the final record
         out["run_dir"] = str(d)
     return out
 

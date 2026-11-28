@@ -120,8 +120,59 @@ def validate_rover(plan_bytes: bytes, plan_path: Path | None, *, distance_m: flo
             "route_m": safety["geometry"]["route_m"], "legs_m": legs}
 
 
+ROVER_NATIVE_SITL = {"strategy": "ROVER_NATIVE_GUIDED_SITL", "max_speed_mps": 1.0, "min_leg_m": 2.0, "max_leg_m": 10.0,
+                     "max_route_m": 50.0, "accreditation": "ArduRover SITL native physics (no Gazebo), MAVLink GUIDED",
+                     "consumes": "the .plan bytes (position targets, one per waypoint)", "auto_upload": "NOT_IMPLEMENTED"}
+
+
+def validate_rover_native(doc: dict) -> dict:
+    """Rover plan for ArduRover's OWN GUIDED navigation in SITL (WP_RADIUS-scale legs), not the sub-metre Gazebo
+    controller. Strict: ArduRover plan, explicit speed <= 1 m/s, waypoints at altitude 0 in frame 3, 2-10 m legs."""
+    m, reasons, wps = doc["mission"], [], []
+    if (m.get("firmwareType"), m.get("vehicleType")) != (3, 10):
+        reasons.append("NOT_AN_ARDUROVER_PLAN")
+    if (doc.get("geoFence") or {}).get("polygons") or (doc.get("geoFence") or {}).get("circles") \
+            or (doc.get("rallyPoints") or {}).get("points"):
+        reasons.append("GEOFENCE_OR_RALLY_NOT_SUPPORTED")
+    home = m.get("plannedHomePosition")
+    if not (isinstance(home, list) and len(home) >= 2):
+        reasons.append("PLANNED_HOME_MISSING")
+    speed = None
+    for i, it in enumerate(m.get("items", [])):
+        c, p = it.get("command"), it.get("params") or []
+        if c == SPEED:
+            speed = p[1] if len(p) > 1 else None
+            if not isinstance(speed, (int, float)) or not 0 < speed <= ROVER_NATIVE_SITL["max_speed_mps"]:
+                reasons.append(f"SPEED_OUT_OF_PROFILE: index {i} {speed}")
+        elif c == WAYPOINT:
+            if it.get("frame") != 3 or (p[6] not in (0, 0.0)):
+                reasons.append(f"WAYPOINT_FRAME_OR_ALTITUDE: index {i}")
+            wps.append((p[4], p[5]))
+        else:
+            reasons.append(f"COMMAND_NOT_IN_PROFILE: index {i} {c}")
+    if speed is None:
+        reasons.append("EXPLICIT_SPEED_REQUIRED")
+    legs = []
+    prev = (home[0], home[1]) if isinstance(home, list) and len(home) >= 2 else None
+    for lat, lon in wps:
+        if prev:
+            x0, y0 = to_gazebo(*prev); x1, y1 = to_gazebo(lat, lon)
+            legs.append(round(math.hypot(x1 - x0, y1 - y0), 3))
+        prev = (lat, lon)
+    if any(not ROVER_NATIVE_SITL["min_leg_m"] <= l <= ROVER_NATIVE_SITL["max_leg_m"] for l in legs):
+        reasons.append(f"LEG_OUT_OF_PROFILE: {legs}")
+    if sum(legs) > ROVER_NATIVE_SITL["max_route_m"]:
+        reasons.append(f"ROUTE_TOO_LONG: {sum(legs):.1f} m")
+    if not wps:
+        reasons.append("NO_WAYPOINTS")
+    waypoints = [{"item_index": i, "latitude_deg": la, "longitude_deg": lo,
+                  "gazebo_xy": [round(v, 3) for v in to_gazebo(la, lo)]} for i, (la, lo) in enumerate(wps)]
+    return {"status": "REJECTED" if reasons else "VALIDATED", "reasons": reasons, "waypoints": waypoints,
+            "legs_m": legs, "route_m": round(sum(legs), 3), "profile": ROVER_NATIVE_SITL["strategy"]}
+
+
 def dispatch_plan(plan_path: Path, *, vehicle_id: str, expected_sha256: str | None = None,
-                  rover_distance_m: float | None = None) -> dict:
+                  rover_distance_m: float | None = None, rover_profile: str = "ACCREDITED_GAZEBO") -> dict:
     data = Path(plan_path).read_bytes()
     sha = hashlib.sha256(data).hexdigest()
     rec = {"vehicle_id": vehicle_id, "plan_path": str(plan_path), "plan_sha256": sha,
@@ -143,7 +194,15 @@ def dispatch_plan(plan_path: Path, *, vehicle_id: str, expected_sha256: str | No
         rec["stages"]["VALIDATED"] = "REJECTED"; rec["reasons"].append("UNKNOWN_VEHICLE_CLASS")
         return rec
     rec["execution"] = dict(STRATEGIES[vclass])
-    check = validate_copter(doc) if vclass == "ArduCopter" else validate_rover(data, Path(plan_path), distance_m=rover_distance_m)
+    if vclass == "ArduCopter":
+        check = validate_copter(doc)
+    elif rover_profile == "SITL_NATIVE":
+        rec["execution"] = {k: v for k, v in ROVER_NATIVE_SITL.items() if k in ("strategy", "accreditation", "consumes", "auto_upload")}
+        check = validate_rover_native(doc)
+    elif rover_profile == "ACCREDITED_GAZEBO":
+        check = validate_rover(data, Path(plan_path), distance_m=rover_distance_m)
+    else:
+        raise ValueError(f"unknown rover profile {rover_profile!r}")
     rec["validation"] = check
     rec["stages"]["VALIDATED"] = check["status"]
     rec["reasons"] += check["reasons"]
@@ -153,14 +212,14 @@ def dispatch_plan(plan_path: Path, *, vehicle_id: str, expected_sha256: str | No
     return rec
 
 
-def dispatch_mission(mission_dir: Path) -> dict:
+def dispatch_mission(mission_dir: Path, *, rover_profile: str = "ACCREDITED_GAZEBO") -> dict:
     """All plans of one supervisor mission (manifest.json), vehicle by vehicle, plus the global view."""
     mission_dir = Path(mission_dir)
     manifest = json.loads((mission_dir / "manifest.json").read_bytes())
     vehicles = []
     for v in manifest["vehicles"]:
         rec = dispatch_plan(mission_dir / v["plan"]["path"], vehicle_id=v["vehicle_id"],
-                            expected_sha256=v["plan"]["sha256"])
+                            expected_sha256=v["plan"]["sha256"], rover_profile=rover_profile)
         declared = {"drone": "ArduCopter", "rover": "ArduRover"}.get(v.get("role"))
         if declared and rec.get("vehicle_class") not in (None, declared):
             rec["reasons"].append(f"PLAN_CLASS_{rec['vehicle_class']}_FOR_{v['role']}")
