@@ -23,7 +23,7 @@ from .agent_exchange import AgentExchange, CoordinationConfig, digest, verify_me
 from .agents import joint_aerial_plan, split_sectors
 from .events import write_events
 from .evidence_bundle import VerifiedBundle
-from .executor_contract import plan_dispatch
+from . import plan_dispatch
 from .rover_route import plan_rover_route
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,11 +55,9 @@ def require(condition, cause):
 
 
 def _pin():
-    pin = json.loads((Path(plan_dispatch.__file__).parent / 'source.json').read_bytes())
-    # All runtime dependencies of the frozen dispatcher must remain the inspected versions.
+    pin = json.loads((Path(__file__).parent / 'executor_contract' / 'source.json').read_bytes())
+    # The dispatcher, coordinator and validators in this checkout must remain the inspected versions.
     for ref in pin['files'].values():
-        if ref['copy'].startswith('tests/'):
-            continue
         require(plans.sha256_file(ROOT / ref['copy']) == ref['sha256'], 'EXECUTOR_CONTRACT_DRIFT')
     return pin
 
