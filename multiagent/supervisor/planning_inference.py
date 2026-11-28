@@ -1,6 +1,7 @@
 """Optional structured planning inference over the existing provider adapters; never execution authority."""
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -135,7 +136,7 @@ class PlanningInference:
                 provider=self.config.provider, requested_model=self.config.model, attempt=attempt + 1,
                 transport='INJECTED_TEST_ADAPTER' if self.adapter is not None else 'EXISTING_PROVIDER_HTTP_ADAPTER',
                 requested_timeout_s=min(remaining, self.config.timeout_s), seed_requested=self.config.seed,
-                prompt=messages, prompt_sha256=plans.digest(messages), at=datetime.now(timezone.utc).isoformat(),
+                prompt=copy.deepcopy(messages), prompt_sha256=plans.digest(messages), at=datetime.now(timezone.utc).isoformat(),
                 execution_authorized=False, commands_sent=0, usage=None, server_timing=None)
             with self.tracer.span(role, 'llm', 'structured_planning_proposal', inputs=dict(call_id=call_id, task_id=task_id,
                 vehicle_id=vehicle_id, prompt_sha256=record['prompt_sha256']), model=dict(provider=self.config.provider, model=self.config.model)) as span:
