@@ -375,6 +375,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec['wall_duration_s'] = time.perf_counter() - wall_started
         rec.update(status=result["status"], data_kind=adapter.data_kind, result={k: v for k, v in result.items()
                    if k != "trace"}, released=closed["released"], samples=len(result.get("trace", [])))
+        if closed.get("evidence_sha256"):
+            rec["evidence_sha256"] = closed["evidence_sha256"]
         rec["_trace"] = result.get("trace", [])
         run.decide("RESULT", vehicle_id=vid, status=result["status"], released=closed["released"],
                    failure=result.get("failure"))
@@ -451,7 +453,10 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec = run.vehicles.get(vid)
         if rec is not None and "released" not in rec:          # pre-admitted but never executed (blocked, refused)
             try:
-                rec["released"] = adapter.close(vid)["released"]
+                closed = adapter.close(vid)
+                rec["released"] = closed["released"]
+                if closed.get("evidence_sha256"):
+                    rec["evidence_sha256"] = closed["evidence_sha256"]
             except Exception as exc:
                 rec["released"] = False
                 run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))

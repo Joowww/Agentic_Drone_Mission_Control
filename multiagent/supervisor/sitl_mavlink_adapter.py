@@ -190,6 +190,11 @@ class _Vehicle:
             self.mav.close()
         finally:
             self.events.close()
+            # pymavlink's close() leaves the setup_logfile() file open (it is only completed at process exit):
+            # close it here so the tlog is final before its hash is taken
+            log = getattr(self.mav, "logfile", None)
+            if log is not None and not log.closed:
+                log.close()
 
 
 # The plan's speed is an absolute limit. The autopilot is configured and commanded at SPEED_SETPOINT_FRACTION of it,
@@ -258,6 +263,7 @@ class MavlinkSitlAdapter:
 
     def _admit(self, vid, binding, execution_id):
         v = _Vehicle(vid, binding, self.out_dir / execution_id, self.mavutil)
+        v.execution_id = execution_id
         self.vehicles[vid] = v
         try:
             if not v.wait(lambda: v.hb is not None, 20):
@@ -554,4 +560,11 @@ class MavlinkSitlAdapter:
         if v is None:
             return {"vehicle_id": vid, "released": False}
         v.close()
-        return {"vehicle_id": vid, "released": not v.reader.is_alive() and not v.beater.is_alive()}
+        # hashes of this vehicle's own telemetry files, taken after closing them (tlog, events, completion report):
+        # the coordinator records them in run.json so the run can be re-verified later (sitl_verify)
+        import hashlib
+        folder = self.out_dir / v.execution_id
+        evidence = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.glob(f"{vid}.*"))
+                    if f.is_file()} if folder.is_dir() else {}
+        return {"vehicle_id": vid, "released": not v.reader.is_alive() and not v.beater.is_alive(),
+                "evidence_sha256": evidence}

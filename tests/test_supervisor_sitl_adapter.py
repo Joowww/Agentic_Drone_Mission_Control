@@ -149,10 +149,11 @@ class FakeAutopilot:
         return Msg("HEARTBEAT", self.sysid, comp=0, type=6, autopilot=8, custom_mode=0, base_mode=0)  # other comp
 
     def setup_logfile(self, path):
-        Path(path).write_bytes(b"")
+        self.logfile = open(path, "wb")              # like pymavlink: opened here, never closed by close()
+        self.logfile.write(b"\xfd")
 
     def close(self):
-        pass
+        pass                                         # pymavlink's close() does not close the log file either
 
 
 def install_fake(monkeypatch, cfgs: dict):
@@ -344,6 +345,17 @@ def _verdict(res, plan):
     return assess_copter_execution(json.dumps(plan).encode(), res, mission_id="SUP-test", vehicle_id="drone_01",
                                    execution_id="EXE-test", data_kind="REAL_SITL",
                                    evidence_root=res["_adapter"].evidence_root)
+
+
+def test_close_reports_the_hashes_of_the_vehicle_telemetry(monkeypatch, tmp_path):
+    import hashlib
+    res, ap, closed, _ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {"params": {"WP_SPD": 2.7}})
+    ev = closed["evidence_sha256"]
+    assert set(ev) == {"drone_01.tlog", "drone_01.events.jsonl", "drone_01.completion.json"}
+    assert ev["drone_01.completion.json"] == res["completion_report"]["sha256"]
+    for name, digest in ev.items():
+        assert hashlib.sha256((tmp_path / "EXE-test" / name).read_bytes()).hexdigest() == digest
+    assert ap.logfile.closed                         # the tlog is final when its hash is taken
 
 
 def test_copter_completion_report_satisfies_the_observation_contract(monkeypatch, tmp_path):
