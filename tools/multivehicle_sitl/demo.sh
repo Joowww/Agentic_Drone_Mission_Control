@@ -16,7 +16,7 @@ mkdir -p "$OUT"
 # in a WORKING COPY of the mission (never in the versioned evidence). Without the three records nothing is started.
 EXECUTION_ID=${EXECUTION_ID:?set EXECUTION_ID=EXE-<12 hex>, chosen before approving}
 WORK="$OUT/missions/$(basename "$MISSION")__$EXECUTION_ID"
-[[ -d "$WORK" ]] || { mkdir -p "$OUT/missions"; cp -r "$MISSION" "$WORK"; rm -rf "$WORK/approvals"; }
+[[ -d "$WORK" ]] || { mkdir -p "$OUT/missions"; cp -r "$MISSION" "$WORK"; }   # approvals already recorded in MISSION travel with it
 missing=0
 for v in drone_01 drone_02 rover_01; do
   [[ -f "$WORK/approvals/$v.approval.json" ]] && continue
