@@ -141,11 +141,17 @@ def test_real_claim_not_accredited_and_replay_never_live(source,tmp_path,source_
 @pytest.mark.parametrize('checkpoint',['PROCESSING','CANDIDATE_READY'])
 def test_fresh_process_recovery(source,tmp_path,checkpoint):
     cycle=session(tmp_path,source);event=event_for(source[1])
-    class Interrupted(BaseException): pass
-    def interrupt(at):
-        if at==checkpoint:raise Interrupted()
-    with pytest.raises(Interrupted):process(cycle,tmp_path,event,interrupt=interrupt)
-    cycle.close()
+    path=tmp_path/'event.json';plans.write_json(path,event);cycle.close()
+    # Abrupt exit in our own offline worker: no context cleanup or SQLite.close.
+    worker="""import os,sys
+from multiagent.supervisor.mission_adaptation import MissionAdaptation
+c=MissionAdaptation(sys.argv[1])
+def interrupt(at):
+ if at==sys.argv[3]:os._exit(71)
+c.process(sys.argv[2],interrupt=interrupt)
+"""
+    died=subprocess.run([sys.executable,'-c',worker,str(tmp_path/'session'),str(path),checkpoint],capture_output=True,text=True,timeout=20)
+    assert died.returncode==71,died.stderr
     code='from multiagent.supervisor.mission_adaptation import MissionAdaptation; import json,sys; c=MissionAdaptation(sys.argv[1]); print(json.dumps(c.recover()))'
     child=subprocess.run([sys.executable,'-c',code,str(tmp_path/'session')],capture_output=True,text=True,check=True,timeout=20)
     result=json.loads(child.stdout)['results'][0]
