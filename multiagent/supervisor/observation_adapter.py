@@ -175,12 +175,23 @@ def plan_versions(manifests: list[tuple[Path, str]], *, seq: Sequencer, root: Pa
     for n, (path, utc) in enumerate(manifests, start=1):
         man = json.loads(Path(path).read_bytes())
         record = superseded(runs_root, man) if runs_root else None
+        proposal = Path(path).parent / "proposal.json"
+        tasks = {}
+        if proposal.exists():
+            plan = json.loads(proposal.read_bytes()).get("plan") or {}
+            for t in plan.get("aerial_tasks", []):
+                tasks[t["vehicle_id"]] = {"task_id": t.get("task_id"), "points": t.get("poi_sequence")}
+            g = plan.get("ground_task") or {}
+            if g.get("vehicle_id"):
+                tasks[g["vehicle_id"]] = {"task_id": g.get("task_id"), "points": g.get("point_sequence") or g.get("points")}
         out.append(mo.make("PLAN_VERSION", provenance=provenance, clock=mo.utc_clock(utc, "SUPERVISION_RECORD"),
                            mission_id=man["mission_id"], manifest_sha256=man["manifest_sha256"], plan_version=n,
                            sequence=seq(), authorization_required=True,
                            payload={"vehicles": {v["vehicle_id"]: v["plan"]["sha256"] for v in man["vehicles"]},
+                                    "tasks": tasks,
                                     "dependencies": man.get("dependencies", []),
                                     "superseded_by": record and record.get("superseded_by_mission_id"),
+                                    "supersession_read_from": "persistent registry, read when this timeline was built" if runs_root else None,
                                     "supersession_reason": record and record.get("reason"),
                                     "previous_approvals_valid": False if n > 1 else None},
                            source=_src(Path(path), root)))
