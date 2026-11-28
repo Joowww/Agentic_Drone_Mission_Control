@@ -27,6 +27,7 @@ class CoordinationConfig:
     max_messages: int = 512
 
     def __post_init__(self):
+        if type(self.enabled)is not bool or type(self.replan)is not bool:raise ValueError('coordination flags must be booleans')
         if type(self.max_replans) is not int or not 0 <= self.max_replans <= 3:
             raise ValueError('max_replans must be 0..3')
         if type(self.budget_s) not in (float, int) or not math.isfinite(self.budget_s) or not .01 <= self.budget_s <= 60:
@@ -93,7 +94,8 @@ class AgentExchange:
     def decide(self, proposal, decision, evidence):
         return self.emit('SUPERVISOR_DECISION',sender='SupervisorAgent',recipient=proposal['sender'],
                          vehicle_id=proposal['vehicle_id'],task_id=proposal['task_id'],revision=proposal['revision'],
-                         payload=dict(decision=decision,evidence=evidence),reply_to=proposal['message_id'])
+                         payload=dict(decision=decision,evidence=evidence),reply_to=proposal['message_id'],
+                         plan_hash=proposal.get('plan_sha256')or evidence.get('plan_sha256'),execution_id=proposal.get('execution_id'))
 
 
 class SpecialistMemory:
@@ -143,6 +145,18 @@ class SpecialistMemory:
         return dict(recommendation='BLOCK_DEPENDENTS' if state in {'FAILED','ABORTED','TIMEOUT','LINK_LOST'}
                     else 'REQUIRE_COMPLETION_EVIDENCE' if state=='COMPLETED' else 'MONITOR',
                     execution_authorized=False,completion_confirmed=False)
+
+    def report_observation(self, *, exchange, execution_id, plan_sha256, task_id, result, source_data_kind):
+        """Record an actual supplied result and the specialist's interpretation, without certifying a flight."""
+        if source_data_kind not in {'SIMULATED_ADAPTER','RECORDED_SITL','DECLARED'}:raise ValueError('observation provenance')
+        exchange.check_budget()
+        recommendation=self.observe(mission_id=exchange.mission_id,execution_id=execution_id,
+                                    plan_sha256=plan_sha256,task_id=task_id,result=result)
+        observation=exchange.emit('EXECUTION_RESULT',sender='EvidenceReader',recipient=self.name,
+            vehicle_id=self.vehicle_id,task_id=task_id,revision=self.tasks[task_id]['revision'],execution_id=execution_id,
+            plan_hash=plan_sha256,payload=dict(result=result,source_data_kind=source_data_kind))
+        exchange.reply(observation,self,'INDIVIDUAL_STATE',recommendation,execution_id=execution_id,plan_hash=plan_sha256)
+        return recommendation
 
 
 def verify_messages(messages,*,mission_id,planning_run_id=None):

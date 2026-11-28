@@ -184,3 +184,32 @@ def test_supervisor_rechecks_ground_proposal_instead_of_trusting_agent_verdict(t
     s,r,d=run(tmp_path/'runs','El rover debe visitar tres puntos terrestres.',scen)
     assert r['status']=='BLOCKED' and 'GROUND_PROPOSAL_INDEPENDENT_CHECK_MISMATCH'in r['reasons']
     assert not(d/'manifest.json').exists()
+
+
+def test_observed_failure_emits_correlated_result_and_specialist_feedback(tmp_path):
+    s,r,d=run(tmp_path);a=s._specialists['drone_01'];task_id=next(k for k,v in a.tasks.items()if v['plan_sha256'])
+    result=a.report_observation(exchange=s.agent_exchange,execution_id='SYNTHETIC-OBSERVATION-1',task_id=task_id,
+        plan_sha256=a.tasks[task_id]['plan_sha256'],result={'status':'LINK_LOST'},source_data_kind='SIMULATED_ADAPTER')
+    assert result['recommendation']=='BLOCK_DEPENDENTS'
+    observation,feedback=s.agent_exchange.messages[-2:]
+    assert observation['type']=='EXECUTION_RESULT'and feedback['in_reply_to']==observation['message_id']
+    assert observation['payload']['source_data_kind']=='SIMULATED_ADAPTER'
+    assert feedback['sender']==a.name and feedback['execution_id']==observation['execution_id']
+    assert feedback['execution_authorized']is False
+
+
+def test_supervisor_records_observation_decision_without_rewriting_planning_evidence(tmp_path):
+    s,r,d=run(tmp_path/'planning');a=s._specialists['drone_01']
+    task_id=next(k for k,v in a.tasks.items()if v['plan_sha256']);original=(d/'agents/messages.jsonl').read_bytes()
+    out=tmp_path/'new-observation'
+    result=s.review_agent_result(mission_id=r['mission_id'],vehicle_id='drone_01',task_id=task_id,execution_id='SYNTHETIC-OBSERVATION-2',
+        plan_sha256=a.tasks[task_id]['plan_sha256'],result={'status':'FAILED'},source_data_kind='SIMULATED_ADAPTER',out=out)
+    assert result['recommendation']=='BLOCK_DEPENDENTS'
+    assert(d/'agents/messages.jsonl').read_bytes()==original
+    messages=[json.loads(line)for line in(out/'messages.jsonl').read_text().splitlines()]
+    assert [m['type']for m in messages]==['EXECUTION_RESULT','INDIVIDUAL_STATE','SUPERVISOR_DECISION']
+    assert messages[-1]['payload']['decision']=='BLOCK_DEPENDENTS'
+    assert messages[-1]['execution_id']=='SYNTHETIC-OBSERVATION-2'
+    assert messages[-1]['plan_sha256']==a.tasks[task_id]['plan_sha256']
+    assert read(out/'result.json')['execution_authorized']is False
+    assert(out/'opik_dry_run.json').exists()

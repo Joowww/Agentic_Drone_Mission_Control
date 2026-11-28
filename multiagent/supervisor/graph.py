@@ -758,6 +758,37 @@ class Supervisor:
                 "reasons": final.get("reasons") or []}
 
     # ================================================================== execution graph
+    def review_agent_result(self, *, mission_id, vehicle_id, task_id, execution_id, plan_sha256, result, source_data_kind, out):
+        """Read-only specialist feedback in a NEW evidence directory; the planning bundle stays untouched.
+
+        This records an external result claim and a conservative recommendation. Execution/completion gates
+        remain with the existing independent executor contracts, never with this observation method.
+        """
+        if not self.agent_exchange or vehicle_id not in self._specialists:raise ValueError('no active specialist session')
+        out=Path(out)
+        if out.exists():raise FileExistsError('new observation evidence directory required')
+        manifest,errors=pl.check_manifest(self.mission_dir)
+        if errors or not manifest:raise ValueError('planning manifest no longer intact')
+        if manifest['mission_id']!=mission_id:raise ValueError('observation mission binding')
+        entry=next((v for v in manifest['vehicles']if v['vehicle_id']==vehicle_id),None)
+        if not entry or entry['plan']['sha256']!=plan_sha256:raise ValueError('observation plan binding')
+        tracer=Tracer(mission_id=manifest['mission_id'],data_kind=source_data_kind)
+        exchange=AgentExchange(manifest['mission_id'],self.agent_exchange.run_id,self.coordination_config,tracer)
+        recommendation=self._specialists[vehicle_id].report_observation(exchange=exchange,execution_id=execution_id,
+            plan_sha256=plan_sha256,task_id=task_id,result=result,source_data_kind=source_data_kind)
+        exchange.decide(exchange.messages[-1],recommendation['recommendation'],dict(
+            source_result_sha256=agent_digest(result),completion_confirmed=False))
+        out.mkdir(parents=True)
+        (out/'messages.jsonl').write_text(''.join(json.dumps(m,sort_keys=True,allow_nan=False)+'\n'for m in exchange.messages))
+        tracer.write(out/'trace.jsonl')
+        from .events import write_events
+        pl.write_json(out/'events-integrity.json',write_events(out/'events.jsonl',tracer.records))
+        pl.write_json(out/'opik_dry_run.json',opik_dry_run(tracer.records,'tfg-agent-observations'))
+        pl.write_json(out/'result.json',dict(mission_id=manifest['mission_id'],planning_run_id=self.agent_exchange.run_id,
+            observation_run_id=tracer.run_id,execution_id=execution_id,vehicle_id=vehicle_id,plan_sha256=plan_sha256,
+            source_data_kind=source_data_kind,recommendation=recommendation,execution_authorized=False,commands_sent=0))
+        return recommendation
+
     def _build_execution_graph(self):
         g = StateGraph(ExecState)
         for n in ("load", "gate", "dispatch", "results"):
