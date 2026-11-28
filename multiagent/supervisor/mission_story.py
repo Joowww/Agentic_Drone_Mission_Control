@@ -1,0 +1,397 @@
+"""Read-only, correlated story of a recorded mission: request -> Supervisor -> specialists -> validation ->
+authorization -> coordinator -> MAVLink -> telemetry -> completion. Plus metrics and CSV/JSON exports.
+
+Nothing here executes, plans or writes into evidence. Every item comes from a recorded file and keeps its source path;
+nothing is inferred about the agents' internal reasoning (only messages, decisions and events that were logged).
+
+Sources (sealed, versioned):
+  REAL_SITL flight   evaluation/first_agent_sitl_flight_20261128   (run.json, telemetry, approvals, sitl_verify)
+  its planning       evaluation/first_agent_sitl_review_20261128   (agent journal, revalidation, manifest, plans)
+  integrated modes   evaluation/agents_sitl_integration_20261128   (OFFLINE_VALIDATION, SIMULATED_ADAPTERS, REPLAY, REAL_SITL prep)
+
+Clocks: coordinator decisions, agent messages and approvals carry UTC (host wall clock). The MAVLink timeline (mode
+and arm transitions, positions, speeds) is read from the tlog itself: pymavlink writes the host wall-clock receipt time
+before every message, the same clock as the coordinator decisions. events.jsonl and the trace use the adapter's
+monotonic clock since the link opened ("t"); against the wall clock that axis shows a growing difference in the
+recorded run, so it is shown as relative seconds only and never placed on UTC.
+
+    python -m multiagent.supervisor.mission_story export --out DIR [--story ID]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime, timedelta, timezone
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import struct
+
+from . import multi_vehicle as mv
+
+ROOT = Path(__file__).resolve().parents[2]
+FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"
+REVIEW = ROOT / "evaluation/first_agent_sitl_review_20261128"
+INTEGRATION = ROOT / "evaluation/agents_sitl_integration_20261128"
+FLIGHT_ID = "EXE-240672bc97e8"
+MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")
+ROLES = {"SupervisorAgent": "supervisor", "DroneAgent_drone_01": "drone", "DroneAgent_drone_02": "drone",
+         "RoverAgent_rover_01": "rover"}
+COPTER_MODES = {0: "STABILIZE", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND"}
+ROVER_MODES = {0: "MANUAL", 4: "HOLD", 10: "AUTO", 11: "RTL", 15: "GUIDED", 16: "INITIALISING"}
+
+
+def _load(path: Path):
+    return json.loads(Path(path).read_bytes())
+
+
+def _jsonl(path: Path) -> list[dict]:
+    return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _utc(text) -> datetime | None:
+    if not text:
+        return None
+    value = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _seconds(a, b) -> float | None:
+    return None if a is None or b is None else round((b - a).total_seconds(), 3)
+
+
+def seal_status(folder: Path) -> dict:
+    """Recompute every SHA256SUMS* line of a folder. Read-only."""
+    total, bad = 0, []
+    for seal in sorted(Path(folder).glob("SHA256SUMS*")):
+        for line in seal.read_text().splitlines():
+            digest, name = line.split(maxsplit=1)
+            total += 1
+            f = Path(folder) / name.removeprefix("./")
+            if not f.exists() or _sha(f) != digest:
+                bad.append(name)
+    return {"folder": str(Path(folder).relative_to(ROOT)), "files": total, "mismatches": bad, "verified": total > 0 and not bad}
+
+
+def tlog_frames(path: Path):
+    """(receipt wall time, sysid, msgid, payload) of every MAVLink 1/2 frame of a pymavlink tlog. Read-only."""
+    raw, i = Path(path).read_bytes(), 0
+    while i + 10 < len(raw):
+        ts, j = struct.unpack(">Q", raw[i:i + 8])[0] / 1e6, i + 8
+        if raw[j] == 0xFD:
+            n, incompat = raw[j + 1], raw[j + 2]
+            sysid, msgid = raw[j + 5], raw[j + 7] | raw[j + 8] << 8 | raw[j + 9] << 16
+            payload, end = raw[j + 10:j + 10 + n], j + 10 + n + 2 + (13 if incompat & 1 else 0)
+        elif raw[j] == 0xFE:
+            n, sysid, msgid = raw[j + 1], raw[j + 3], raw[j + 5]
+            payload, end = raw[j + 6:j + 6 + n], j + 6 + n + 2
+        else:
+            i += 1
+            continue
+        yield ts, sysid, msgid, payload
+        i = end
+
+
+def tlog_series(path: Path, sysid: int) -> dict:
+    """HEARTBEAT transitions (mode, armed) and GLOBAL_POSITION_INT samples of one autopilot, on receipt UTC."""
+    transitions, positions, landed, prev, prev_landed = [], [], [], None, None
+    for ts, sid, msgid, p in tlog_frames(path):
+        if sid != sysid:
+            continue
+        utc = datetime.fromtimestamp(ts, timezone.utc).isoformat()
+        if msgid == 0:                                            # HEARTBEAT (payload zero-truncated in MAVLink 2)
+            custom_mode, _type, autopilot, base_mode = struct.unpack("<IBBB", p.ljust(9, b"\0")[:7])
+            if autopilot != 3:
+                continue
+            key = (custom_mode, bool(base_mode & 128))
+            if key != prev:
+                transitions.append({"utc": utc, "custom_mode": custom_mode, "armed": key[1]})
+                prev = key
+        elif msgid == 245:                                        # EXTENDED_SYS_STATE: vtol_state, landed_state
+            state = p.ljust(2, b"\0")[1]
+            if state != prev_landed:
+                landed.append({"utc": utc, "landed_state": {0: "UNDEFINED", 1: "ON_GROUND", 2: "IN_AIR", 3: "TAKEOFF", 4: "LANDING"}.get(state, state)})
+                prev_landed = state
+        elif msgid == 33:                                         # GLOBAL_POSITION_INT
+            _tb, lat, lon, _alt, rel, vx, vy, _vz = struct.unpack("<IiiiihhH", p.ljust(28, b"\0")[:26])[:8]
+            if lat == 0 and lon == 0:                             # no position yet (before the EKF origin is set)
+                continue
+            positions.append({"utc": utc, "lat": lat / 1e7, "lon": lon / 1e7, "rel_alt_m": rel / 1000.0,
+                              "speed_mps": round(math.hypot(vx, vy) / 100.0, 3)})
+    return {"transitions": transitions, "positions": positions, "landed": landed}
+
+
+def _local(lat, lon, lat0, lon0):
+    """Metres east/north of a reference point (equirectangular; enough for a 50 m mission area)."""
+    return (round((lon - lon0) * 111320.0 * math.cos(math.radians(lat0)), 3), round((lat - lat0) * 111320.0, 3))
+
+
+# ------------------------------------------------------------------------------------------- the REAL_SITL flight
+def flight_story(flight: Path = FLIGHT, review: Path = REVIEW) -> dict:
+    run_dir = next((flight / "runs").glob(f"*__{FLIGHT_ID}"))
+    run = _load(run_dir / "run.json")
+    mission_dir = review / "proposal/real-sitl-mission"
+    manifest = _load(mission_dir / "manifest.json")
+    request = _load(mission_dir / "request.json")
+    telemetry = flight / "telemetry" / run["execution_id"]
+    messages = _jsonl(mission_dir / "agents/messages.jsonl")
+    prep_dir = review / "proposal/validation"
+    preparation = _load(prep_dir / "preparation.json")
+    prep_messages = _jsonl(prep_dir / "preparation/messages.jsonl")
+    supervisor_decisions = _load(mission_dir / "decisions.json")
+    verify = _load(flight / "verify-from-repository-copy.json")
+    approvals = {p.stem.split(".")[0]: _load(p) for p in sorted((flight / "approvals").glob("*.approval.json"))}
+    decisions = run["decisions"]
+    at = lambda name, vid=None: next((_utc(d["at"]) for d in decisions if d["decision"] == name
+                                      and (vid is None or d.get("vehicle_id") == vid)), None)
+
+    # ---- agents and their logged messages (no reconstruction)
+    timeline = [{"utc": m["timestamp"], "lane": ROLES.get(m["sender"], "validator"), "source": "agents/messages.jsonl",
+                 "kind": m["type"], "from": m["sender"], "to": m["recipient"], "task_id": m["task_id"],
+                 "vehicle_id": m.get("vehicle_id"), "plan_sha256": m.get("plan_sha256"),
+                 "message_id": m["message_id"], "in_reply_to": m.get("in_reply_to"),
+                 "decision_kind": m.get("decision_kind"), "status": (m.get("payload") or {}).get("status")}
+                for m in messages]
+    timeline += [{"utc": m["timestamp"], "lane": "validator", "source": "validation/preparation/messages.jsonl",
+                  "kind": m["type"], "from": m["sender"], "to": m["recipient"], "task_id": m["task_id"],
+                  "vehicle_id": m.get("vehicle_id"), "plan_sha256": m.get("plan_sha256"), "message_id": m["message_id"],
+                  "status": (m.get("payload") or {}).get("status") or (m.get("payload") or {}).get("decision")}
+                 for m in prep_messages]
+    timeline += [{"utc": a["approved_at_utc"], "lane": "operator", "source": f"approvals/{vid}.approval.json",
+                  "kind": "OPERATOR_APPROVAL", "from": a["approved_by"]["id"], "to": vid, "vehicle_id": vid,
+                  "plan_sha256": a["plan_sha256"], "approval_id": a["approval_id"], "status": a["source"]}
+                 for vid, a in approvals.items()]
+    timeline += [{"utc": d["at"], "lane": "coordinator", "source": "run.json decisions", "kind": d["decision"],
+                  "vehicle_id": d.get("vehicle_id"), "status": d.get("status")} for d in decisions]
+
+    vehicles, trajectories = {}, {}
+    home0 = None
+    for v in manifest["vehicles"]:
+        vid = v["vehicle_id"]
+        rec = run["vehicles"][vid]
+        res = rec.get("result") or {}
+        plan = mv.plan_route((mission_dir / v["plan"]["path"]).read_bytes())
+        home0 = home0 or plan["home"]
+        events = _jsonl(telemetry / f"{vid}.events.jsonl")
+        series = tlog_series(telemetry / f"{vid}.tlog", rec["binding"]["sysid"])
+        names = ROVER_MODES if v["vehicle_class"] == "ArduRover" else COPTER_MODES
+        modes = [{"utc": m["utc"], "mode": names.get(m["custom_mode"], m["custom_mode"]), "armed": m["armed"]}
+                 for m in series["transitions"]]
+        for m in modes:
+            timeline.append({"utc": m["utc"], "lane": "mavlink", "source": f"telemetry/{vid}.tlog (HEARTBEAT)",
+                             "kind": f"MODE {m['mode']}" + (" (armed)" if m["armed"] else " (disarmed)"), "vehicle_id": vid})
+        for m in series["landed"]:
+            timeline.append({"utc": m["utc"], "lane": "mavlink", "source": f"telemetry/{vid}.tlog (EXTENDED_SYS_STATE)",
+                             "kind": f"LANDED_STATE {m['landed_state']}", "vehicle_id": vid})
+        admission = next((e for e in events if e["event"] == "ADMISSION_OBSERVATION"), None)
+        steps = res.get("steps", [])
+        wps = [{"step": s["step"], "kind": s["kind"], "target": s.get("target"), "closest_m": s.get("closest_m"),
+                "tolerance_m": s.get("tolerance_m"), "reached": s.get("reached"), "t_adapter_s": s.get("t"),
+                "max_speed_mps": s.get("max_speed_mps"), "speed_limit_mps": s.get("speed_limit_mps"),
+                "within_absolute_limit": s.get("within_absolute_limit")} for s in steps]
+        t_first = _utc(series["positions"][0]["utc"]) if series["positions"] else None
+        executed = [{"t": _seconds(t_first, _utc(q["utc"])), "utc": q["utc"],
+                     "east_m": _local(q["lat"], q["lon"], home0[0], home0[1])[0],
+                     "north_m": _local(q["lat"], q["lon"], home0[0], home0[1])[1], "alt_m": q["rel_alt_m"],
+                     "speed_mps": q["speed_mps"]} for q in series["positions"]]
+        planned = [{"kind": k, "east_m": _local(lat, lon, home0[0], home0[1])[0],
+                    "north_m": _local(lat, lon, home0[0], home0[1])[1], "alt_m": alt} for k, lat, lon, alt in plan["steps"]]
+        start = _local(plan["home"][0], plan["home"][1], home0[0], home0[1])
+        trajectories[vid] = {"home": {"east_m": start[0], "north_m": start[1]}, "planned": planned, "executed": executed}
+        delegated = [m for m in messages if m["type"] == "TASK_DELEGATED" and m.get("vehicle_id") == vid]
+        selected = next((m for m in messages if m["type"] == "VALIDATION_RESPONSE" and m.get("vehicle_id") == vid
+                         and m.get("plan_sha256") == v["plan"]["sha256"]), None)
+        proposal = next((m for m in messages if selected and m["message_id"] == selected.get("in_reply_to")), None)
+        decision = next((m for m in messages if m["type"] == "SUPERVISOR_DECISION" and selected
+                         and (m.get("payload") or {}).get("evidence", {}).get("validation_message_id") == selected["message_id"]), None)
+        revalidation = next((m for m in prep_messages if m["type"] == "VALIDATION_RESPONSE" and m.get("vehicle_id") == vid), None)
+        completion = res.get("completion") or {}
+        vehicles[vid] = {
+            "vehicle_class": v["vehicle_class"], "sysid": rec["binding"]["sysid"], "endpoint": rec["binding"]["endpoint"],
+            "executor_task_id": v["task_id"], "status": rec["status"], "plan_sha256": v["plan"]["sha256"],
+            "executed_plan_sha256": rec["plan_sha256"], "approved_plan_sha256": approvals[vid]["plan_sha256"],
+            "plan_hash_chain_ok": v["plan"]["sha256"] == rec["plan_sha256"] == approvals[vid]["plan_sha256"],
+            "speed_limit_mps": plan["speed"], "max_speed_mps": res.get("max_speed_mps"),
+            "speed_compliance": res.get("speed_compliance"), "max_alt_m": res.get("max_alt_m"), "path_m": res.get("path_m"),
+            "duration_s": res.get("duration_s"), "final_mode": res.get("final_mode"), "final_armed": res.get("final_armed"),
+            "completion": completion.get("status"), "completion_errors": completion.get("errors"),
+            "waypoints": wps, "modes": modes, "admission": admission,
+            "telemetry_source": {"tlog": f"telemetry/{vid}.tlog", "heartbeat_transitions": len(series["transitions"]),
+                                 "position_samples": len(series["positions"]),
+                                 "clock": "host wall-clock receipt time written by pymavlink before each message"},
+            "evidence_sha256": rec.get("evidence_sha256"),
+            "chain": {
+                "request": request["text"],
+                "delegated_to": sorted({m["recipient"] for m in delegated}),
+                "delegations": [{"message_id": m["message_id"], "task_id": m["task_id"], "to": m["recipient"]} for m in delegated],
+                "proposed_by": proposal and proposal["sender"], "proposal_message_id": proposal and proposal["message_id"],
+                "proposal_task_id": proposal and proposal["task_id"],
+                "supervisor_validation_message_id": selected and selected["message_id"],
+                "proposal": proposal and {k: proposal["payload"].get(k) for k in ("status", "points", "length_m", "flight_minutes", "sector_id", "reasons") if k in proposal["payload"]},
+                "supervisor_validation": selected and {k: selected["payload"].get(k) for k in ("validator", "global_validation", "vehicle_validation")},
+                "supervisor_decision": decision and {"message_id": decision["message_id"], "decision": decision["payload"].get("decision")},
+                "validators": ["scenario.reconcile (intent)", "QGC plan verifiers + validate_global",
+                               "executor_preparation: rebuild from agent models, byte comparison",
+                               "plan_dispatch SITL_NATIVE", "approval.check OPERATIONAL (backend REAL_SITL)",
+                               "admission.check (live MAVLink)", "completion.assess_copter_execution", "sitl_verify"],
+                "offline_revalidation_message_id": revalidation and revalidation["message_id"],
+                "approval_id": approvals[vid]["approval_id"], "approved_by": approvals[vid]["approved_by"],
+                "coordinator": [d["decision"] for d in decisions if d.get("vehicle_id") == vid],
+                "executed_by": f"{v['vehicle_class']} SITL SYSID {rec['binding']['sysid']} ({rec['binding']['endpoint']})",
+                "completion_evidence": ([f"{vid}.completion.json -> {completion.get('status')}"] if completion else [])
+                                       + [f"MODE {m['mode']} armed={m['armed']} at {m['utc'][11:23]} (tlog)" for m in modes[-2:]]
+                                       + [f"LANDED_STATE {m['landed_state']} at {m['utc'][11:23]} (tlog)" for m in series["landed"][-1:]
+                                          if m["landed_state"] != "UNDEFINED"],
+            }}
+    timeline = sorted((e for e in timeline if e.get("utc")), key=lambda e: _utc(e["utc"]))
+
+    # ---- metrics (all REAL_SITL recorded except where stated)
+    msg_t = [_utc(m["timestamp"]) for m in messages]
+    approvals_t = [_utc(a["approved_at_utc"]) for a in approvals.values()]
+    drone_results = [at("RESULT", v) for v in vehicles if not v.startswith("rover")]
+    phases = [
+        {"phase": "planning (agent messages)", "start": min(msg_t), "end": max(msg_t), "source": "agents/messages.jsonl"},
+        {"phase": "offline revalidation", "start": _utc(preparation["evaluated_at_utc"]), "end": _utc(preparation["evaluated_at_utc"]),
+         "source": "validation/preparation.json (single evaluation instant)"},
+        {"phase": "operator approvals", "start": min(approvals_t), "end": max(approvals_t), "source": "approvals/*.approval.json"},
+        {"phase": "admission (run start -> first EXECUTE)", "start": at("RUN_START"), "end": at("EXECUTE"), "source": "run.json"},
+        {"phase": "drones in flight (EXECUTE -> last drone RESULT)", "start": at("EXECUTE", "drone_01"), "end": max(drone_results), "source": "run.json"},
+        {"phase": "rover (EXECUTE -> RESULT)", "start": at("EXECUTE", "rover_01"), "end": at("RESULT", "rover_01"), "source": "run.json"},
+        {"phase": "execution total (RUN_START -> RUN_END)", "start": at("RUN_START"), "end": at("RUN_END"), "source": "run.json"},
+    ]
+    for p in phases:
+        p["duration_s"] = _seconds(p["start"], p["end"])
+        p["start"], p["end"] = p["start"].isoformat(), p["end"].isoformat()
+    metrics = {
+        "data_kind": run["data_kind"], "execution_backend": run["execution_backend"], "global": run["global"],
+        "phases": phases,
+        "dependency_latency_s": {"last_drone_result_to_rover_execute": _seconds(max(drone_results), at("EXECUTE", "rover_01"))},
+        "commands_delivered": run["commands_delivered"], "commands_refused": run["commands_refused"],
+        "rejections": [d for d in decisions if "REFUSED" in d["decision"]],
+        "vehicles": {vid: {k: x[k] for k in ("status", "completion", "speed_limit_mps", "max_speed_mps", "speed_compliance",
+                                             "path_m", "duration_s", "max_alt_m", "final_mode", "final_armed")}
+                     | {"max_waypoint_error_m": max((w["closest_m"] for w in x["waypoints"] if w["closest_m"] is not None), default=None),
+                        "waypoints_reached": f"{sum(bool(w['reached']) for w in x['waypoints'])}/{len(x['waypoints'])}"}
+                     for vid, x in vehicles.items()},
+    }
+    integrity = [seal_status(flight), seal_status(review)]
+    return {
+        "id": f"real-sitl-{run['execution_id']}", "title": "Primera misión de los agentes en ArduPilot SITL",
+        "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
+        "banner": "Reproducción de evidencia REAL_SITL registrada el 28/11/2026 (14:43–14:45 UTC). No es un vuelo en directo.",
+        "mission_id": run["mission_id"], "execution_id": run["execution_id"], "manifest_sha256": manifest["manifest_sha256"],
+        "request": request["text"], "interpretation": supervisor_decisions[0]["decision"] if supervisor_decisions else None,
+        "agents": [{"name": n, "role": r, "messages_sent": sum(m["sender"] == n for m in messages),
+                    "messages_received": sum(m["recipient"] == n for m in messages),
+                    "decision_kind": sorted({m.get("decision_kind") for m in messages if m["sender"] == n})}
+                   for n, r in ROLES.items()],
+        "dependencies": manifest["dependencies"], "coordinator_rule": "rover released only after BOTH drones COMPLETED",
+        "vehicles": vehicles, "trajectories": trajectories, "timeline": timeline, "metrics": metrics,
+        "verification": {"sitl_verify": {"verified": verify["verified"], "global": verify["global"],
+                                         "checks": len(verify["checks"]), "failed": [c["check"] for c in verify["checks"] if not c["ok"]]},
+                         "seals": integrity},
+        "clock_note": ("events.jsonl/trace 't' (adapter monotonic since link open) diverges from the host wall clock "
+                       "during the run (difference grows to ~3.7 s for the drones and ~6.1 s for the rover over 130 s); "
+                       "UTC placement therefore uses tlog receipt times only. Cause not investigated in this sprint."),
+        "exports_reused": {"planning_opik_dry_run": str((prep_dir / "preparation/opik_dry_run.json").relative_to(ROOT)),
+                           "execution_opik_dry_run": str((run_dir / "observability/opik_dry_run.json").relative_to(ROOT))},
+        "sources": {"flight": str(flight.relative_to(ROOT)), "planning": str(review.relative_to(ROOT))},
+        "inference": "DETERMINISTIC_AND_HEURISTIC_AGENTS_NO_LLM",
+    }
+
+
+# ----------------------------------------------------------------------------------- integrated-mode runs (offline)
+def mode_story(folder: Path) -> dict:
+    doc = _load(folder / "integrated-result.json")
+    labels = {"OFFLINE_VALIDATION": "Validación offline: plan validado, no autorizado, sin ejecución",
+              "SIMULATED_ADAPTERS": "Adaptador determinista (cinemático): no es SITL ni física",
+              "REPLAY": "Reproducción de la evidencia REAL_SITL EXE-d068372b60b9: no es una ejecución nueva",
+              "REAL_SITL": "Solo preparación operativa: sin aprobaciones ni observaciones vivas, no se arranca nada"}
+    return {"id": folder.name, "title": f"{doc['mode']} · {doc['scenario']}", "mode": doc["mode"],
+            "presentation": "RECORDED_INTEGRATED_RUN", "banner": labels[doc["mode"]], "scenario": doc["scenario"],
+            "status": doc["status"], "mission_id": doc.get("mission_id"), "execution_id": doc.get("execution_id"),
+            "stages": doc["stages"], "inference": doc.get("inference"),
+            "verification": {"seals": [seal_status(folder.parent)]}, "sources": {"run": str(folder.relative_to(ROOT))}}
+
+
+def stories() -> list[dict]:
+    rows = [{"id": f"real-sitl-{FLIGHT_ID}", "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
+             "title": "Primera misión de los agentes en ArduPilot SITL (EXE-240672bc97e8)", "status": "COMPLETED"}]
+    for f in sorted(p for p in INTEGRATION.iterdir() if (p / "integrated-result.json").exists()):
+        d = _load(f / "integrated-result.json")
+        rows.append({"id": f.name, "mode": d["mode"], "presentation": "RECORDED_INTEGRATED_RUN",
+                     "title": f"{d['mode']} · {d['scenario']}", "status": d["status"]})
+    return rows
+
+
+def story(sid: str) -> dict:
+    if sid == f"real-sitl-{FLIGHT_ID}":
+        return flight_story()
+    folder = INTEGRATION / sid
+    if folder.parent != INTEGRATION or not (folder / "integrated-result.json").exists():
+        raise KeyError(sid)
+    return mode_story(folder)
+
+
+# --------------------------------------------------------------------------------------------------- exports
+def _csv(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=list(rows[0]), lineterminator="\n")
+    w.writeheader()
+    for r in rows:
+        w.writerow({k: (json.dumps(v) if isinstance(v, (list, dict)) else v) for k, v in r.items()})
+    return buf.getvalue()
+
+
+def export(out: Path, sid: str = f"real-sitl-{FLIGHT_ID}") -> dict:
+    """JSON + CSV files in a NEW folder. Time-series CSVs start with t_s (seconds) for PlotJuggler (Data > Load CSV)."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=False)
+    s = story(sid)
+    files = {"story.json": json.dumps(s, indent=2, ensure_ascii=False, default=str)}
+    if s["mode"] == "REAL_SITL" and s["presentation"] == "RECORDED_EVIDENCE_REPLAY":
+        files["metrics.json"] = json.dumps(s["metrics"], indent=2, default=str)
+        files["phases.csv"] = _csv(s["metrics"]["phases"])
+        files["vehicles.csv"] = _csv([{"vehicle_id": k, **v} for k, v in s["metrics"]["vehicles"].items()])
+        files["waypoints.csv"] = _csv([{"vehicle_id": vid, **{k: w[k] for k in ("step", "kind", "closest_m", "tolerance_m", "reached",
+                                                                                  "max_speed_mps", "speed_limit_mps", "within_absolute_limit", "t_adapter_s")}}
+                                       for vid, v in s["vehicles"].items() for w in v["waypoints"]])
+        files["timeline.csv"] = _csv([{k: e.get(k) for k in ("utc", "lane", "kind", "from", "to", "vehicle_id", "task_id",
+                                                              "status", "plan_sha256", "source")} for e in s["timeline"]])
+        for vid, tr in s["trajectories"].items():
+            files[f"trajectory_{vid}.csv"] = _csv([{"t_s": p["t"], "east_m": p["east_m"], "north_m": p["north_m"],
+                                                    "alt_m": p["alt_m"], "speed_mps": p["speed_mps"]} for p in tr["executed"]])
+    for name, text in files.items():
+        (out / name).write_text(text)
+    manifest = {"schema": "tfg.mission-story-export/1", "story": sid, "mode": s["mode"], "presentation": s["presentation"],
+                "data_kind_note": "values come from recorded evidence of the stated mode; nothing is presented as live",
+                "opik": {"status": "DRY_RUN_NOT_SENT", "reused": s.get("exports_reused")},
+                "files_sha256": {n: _sha(out / n) for n in files}}
+    (out / "export-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("export"); e.add_argument("--out", type=Path, required=True)
+    e.add_argument("--story", default=f"real-sitl-{FLIGHT_ID}")
+    sub.add_parser("list")
+    args = ap.parse_args(argv)
+    if args.cmd == "list":
+        print(json.dumps(stories(), indent=2))
+    else:
+        print(json.dumps(export(args.out, args.story), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
