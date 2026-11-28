@@ -82,6 +82,21 @@ hashes, frase de autorización, análisis de las tres pruebas y pruebas pendient
   El umbral de fallo (1,2 × límite + 0,2 m/s) no cambia. Fases de aterrizaje: la aproximación (`LAND_APPROACH`) cuenta
   como tramo; el descenso vertical de LAND no entra en la velocidad horizontal. Resultado: 3,12 / 2,55 / 0,44 m/s.
 
+## Incrementos independientes de la política (28/11, tarde)
+
+- **Trazabilidad:** al cerrar cada vehículo, el adaptador devuelve el SHA-256 de su `tlog`, `events.jsonl` e informe
+  de finalización y el coordinador lo guarda en `run.json` (`evidence_sha256`). Antes, pymavlink dejaba el `tlog`
+  abierto hasta el final del proceso; ahora se cierra antes de calcular el hash (los `tlog` sellados anteriores se
+  sellaron tras terminar el proceso y están completos).
+- **Re-verificación:** `python -m multiagent.supervisor.sitl_verify <run_dir> --mission <mission_dir>` comprueba, sin
+  escribir nada, trazas, telemetría, sellos `SHA256SUMS*`, hashes de los planes, la finalización de los drones con el
+  mismo contrato del coordinador y que ningún tramo por encima del límite figure como `WITHIN_LIMIT`.
+  `EXE-d068372b60b9` y `EXE-b92190fd22b7` verifican; `EXE-0c16b23d00c1` no (sin informe de finalización, anterior al
+  contrato).
+- **Reproducibilidad:** la misión `SUP-20261127T190007Z-6ce40de7ee` (176 KB, 16 archivos) está versionada en
+  `evaluation/multivehicle_sitl_runs/missions/`, idéntica byte a byte (`SHA256SUMS.missions`); un checkout limpio
+  puede repetir la demo y verificar. `tools/multivehicle_sitl/demo.sh` lo hace en un comando (validado: 22/22).
+
 ## Pruebas
 
 | Batería | Alcance | Resultado |

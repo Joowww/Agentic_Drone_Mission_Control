@@ -8,6 +8,19 @@ W=/home/joelm/TFG/Agentic_Drone_Mission_Control_candidate; PY=/home/joelm/TFG/Ag
 TEXT="Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
 ```
 
+## Forma rápida (un comando)
+
+```bash
+cd /home/joelm/TFG/Agentic_Drone_Mission_Control_candidate && bash tools/multivehicle_sitl/demo.sh
+```
+Arranca el SITL aislado con la misión versionada (`evaluation/multivehicle_sitl_runs/missions/…`), ejecuta la misión
+conjunta, para el SITL y verifica la ejecución nueva desde sus archivos (`verify: COMPLETED verified 22 / 22 checks`).
+Escribe fuera del repositorio (`~/tfg-multivehicle-demo-runs`) y al final imprime el comando del visor. Cualquier
+ejecución registrada se puede volver a verificar:
+```bash
+cd /home/joelm/TFG/Agentic_Drone_Mission_Control_candidate && PYTHONPATH=$PWD /home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python -m multiagent.supervisor.sitl_verify evaluation/multivehicle_sitl_runs/runs/SUP-20261127T190007Z-6ce40de7ee__EXE-d068372b60b9 --mission evaluation/multivehicle_sitl_runs/missions/SUP-20261127T190007Z-6ce40de7ee
+```
+
 ## Preparación (antes de empezar)
 Docker Desktop abierto. Visor con las ejecuciones SITL:
 ```bash
