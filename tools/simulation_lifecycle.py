@@ -240,7 +240,7 @@ START_CLOSE_AUTHORIZATION = 'AUTHORIZE_FAILED_START_CLOSE'
 START_BACKEND_TIMEOUT_S = 180  # _backend() start budget; the launch must begin inside it
 STOP_BACKEND_TIMEOUT_S = 60    # _backend() stop budget
 # Draft policy gate: remain disabled until the exact diff is reviewed and promoted.
-PASSIVE_SCOPE_POLICY_ENABLED = True
+PASSIVE_SCOPE_POLICY_ENABLED = False
 PASSIVE_STOP_GUARD_S = 0.25
 PASSIVE_STOP_GATE_WAIT_S = 5.0
 PASSIVE_STOP_READ_RESERVE_S = 5.0  # lifecycle admission reads and state writes around the backend call

@@ -10,6 +10,9 @@ from tools import rover_sitl_trial_policy as trial
 
 @pytest.fixture
 def case(tmp_path,monkeypatch):
+    # Demo admission mechanics are tested with the passive policy explicitly promoted (a reviewed True); the
+    # shipped closed state is tested on its own (test_rover_policy_closed_blocks_routes).
+    monkeypatch.setattr(life,'PASSIVE_SCOPE_POLICY_ENABLED',True)
     locks=tmp_path/'generated/vehicle_locks';locks.mkdir(parents=True)
     (tmp_path/'generated/simulation_lifecycle').mkdir()
     monkeypatch.setattr(life.locks,'LOCK_ROOT',locks)
@@ -96,7 +99,12 @@ def test_passive_start_does_not_accept_movement_or_mixed_scope(case):
 def test_production_policies_remain_closed():
     from tools import rover_ground_executor as ground
     assert (life.PASSIVE_SCOPE_POLICY_ENABLED,trial.SITL_TRIAL_POLICY_ENABLED,
-            ground.OPERATIONAL_ROVER_ENABLED)==(True,False,False)
+            ground.OPERATIONAL_ROVER_ENABLED)==(False,False,False)
+
+
+def test_demo_operations_refuse_while_the_passive_policy_is_closed():
+    with pytest.raises(life.locks.VehicleBusy, match='True/False/False'):
+        d.policies()
 
 
 @pytest.mark.parametrize('change',[None,'image','devices','domain','foreign_network','generation'])
