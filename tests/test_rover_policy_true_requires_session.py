@@ -239,3 +239,16 @@ def test_policy_true_demo_motion_and_parameter_fences_require_an_open_session(de
         control.validate_live(scope, identity)
     with pytest.raises((RoverControlError, life.locks.VehicleBusy), match='Missing exact parameter lifecycle lease'):
         guid.fence(scope, identity)
+
+
+def test_policy_true_demo_grant_is_void_once_the_live_container_state_changes(demo_true):
+    """Defense in depth, independent of the one-shot claim: a demo START grant binds the full live Docker state it
+    was prepared on, so any later change of that state (e.g. the start/stop its own use produces) voids it."""
+    calls, identity = demo_true
+    r = d.prepare('start')
+    calls.clear()
+    identity['state'] = dict(identity['state'], StartedAt='2026-11-28T10:00:00Z', FinishedAt='2026-11-28T10:04:00Z')
+    result = execute(r)
+    assert result['status'] == 'BLOCKED' and 'Demo identity/configuration changed' in result['message'], result
+    _no_docker_effect(calls)
+    assert not (life.locks.LOCK_ROOT.parent / 'simulation_lifecycle' / r['scope']['owner_id']).exists()
