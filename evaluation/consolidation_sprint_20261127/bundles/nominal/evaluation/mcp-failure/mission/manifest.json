@@ -1,0 +1,103 @@
+{
+  "approval": {
+    "note": "a validated manifest is not an approval; an approval is not an execution",
+    "per_vehicle": true,
+    "required": true
+  },
+  "created_at": "2026-11-27T19:32:59Z",
+  "data_kind": "SYNTHETIC",
+  "dependencies": [],
+  "execution_order": [
+    "AIR_drone_01",
+    "AIR_drone_02",
+    "GROUND_rover_01"
+  ],
+  "intent_sha256": "a7a5d282a4c88c30f0f572bce8bba88978a1a19df4cde882cdc8539c56aeae46",
+  "manifest_sha256": "c8c7d3cd25ba3183bb58101f7128648f3e0c9184231fc783b96e92d783099461",
+  "mission_id": "SUP-20261127T193259Z-f740e8fcee",
+  "proposal_sha256": "07932d43c11a4b4c8118d1de4ecfd7bb6aca1212c9a65a7041d03cc6cde2f9f4",
+  "scenario_id": "gazebo_joint_demo_v1",
+  "schema": "tfg.multiagent.mission-manifest/1",
+  "vehicles": [
+    {
+      "executor": {
+        "capability": "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL",
+        "name": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+        "status": "DEMONSTRATED_SITL"
+      },
+      "mandatory": true,
+      "mission_json": {
+        "path": "plans/drone_1.mission.json",
+        "sha256": "5d77f9b6f3edd6958d69deb9720b70fb56e5b028f0f6e7b61a2adaf865e43582"
+      },
+      "plan": {
+        "firmwareType": 3,
+        "items": 5,
+        "path": "plans/drone_1.plan",
+        "profile": "QGC_PLAN_ARDUCOPTER_V2",
+        "sha256": "44210be1876e0394ab1481f387b4358c6f515e62f84b78f1b501ee1a6b40ae5d",
+        "vehicleType": 2
+      },
+      "role": "drone",
+      "sitl_binding": {
+        "simulated_vehicle": "v1",
+        "vehicle_id": "drone_01"
+      },
+      "task_id": "AIR_drone_01",
+      "validation": "PASS",
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "executor": {
+        "capability": "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL",
+        "name": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+        "status": "DEMONSTRATED_SITL"
+      },
+      "mandatory": true,
+      "mission_json": {
+        "path": "plans/drone_2.mission.json",
+        "sha256": "3e9196521ac177270bbe0687752faf6eb51c6943dc85558059a31eb25495f2ba"
+      },
+      "plan": {
+        "firmwareType": 3,
+        "items": 5,
+        "path": "plans/drone_2.plan",
+        "profile": "QGC_PLAN_ARDUCOPTER_V2",
+        "sha256": "5c605392f294404b1cf93ed216c5d4d41abe81e4aefeefd674a077998572e3a6",
+        "vehicleType": 2
+      },
+      "role": "drone",
+      "sitl_binding": {
+        "simulated_vehicle": "v2",
+        "vehicle_id": "drone_02"
+      },
+      "task_id": "AIR_drone_02",
+      "validation": "PASS",
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "executor": {
+        "capability": "EXECUTE_PLAN_MISSION_SITL",
+        "name": null,
+        "status": "NOT_IMPLEMENTED"
+      },
+      "mandatory": true,
+      "plan": {
+        "firmwareType": 3,
+        "items": 4,
+        "path": "plans/rover.plan",
+        "profile": "QGC_PLAN_ARDUROVER_V1",
+        "sha256": "691e907b0d97f2cb8550e59ec8d3f6e8e96b84169cd50ed441395a282fefa94a",
+        "vehicleType": 10
+      },
+      "role": "rover",
+      "sitl_binding": null,
+      "task_id": "GROUND_rover_01",
+      "validation": "PASS",
+      "vehicle_class": "ArduRover",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}
