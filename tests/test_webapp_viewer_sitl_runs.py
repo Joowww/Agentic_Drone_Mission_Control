@@ -63,3 +63,29 @@ def test_real_sitl_runs_show_evidence_tracks_metrics_and_annotations(tmp_path, m
     assert drone["sysid"] == 1 and drone["waypoint_errors_m"] == [0.55] and drone["final_mode"] == 4
     assert drone["state"] == "INCOMPLETE" and set(drone["telemetry_files"]) == {"drone_01.tlog"} and drone["trace_sha256"]
     assert d["annotation"] == {"validity": "VALID", "note": "checked"}
+
+
+def test_a_recovered_run_is_listed_as_interrupted_never_completed(tmp_path, monkeypatch):
+    import pytest
+    from multiagent.supervisor import sitl_recover
+    scenario = ROOT / "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
+    mission = Path(Supervisor(scenario, out_root=tmp_path).plan(TEXT)["mission_dir"])
+    man = json.loads((mission / "manifest.json").read_bytes())
+
+    class Dies(mv.DeterministicSimAdapter):
+        def execute(self, vid, binding, plan_bytes, router):
+            raise SystemExit("supervisor killed")
+    ex = mv.new_execution_id()
+    ap = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], ex, "op")
+          for v in man["vehicles"]}
+    runs = tmp_path / "sitl" / "runs"
+    with pytest.raises(SystemExit):
+        mv.run_mission(mission, Dies(), ap, execution_id=ex, out_root=runs, rover_profile="SITL_NATIVE")
+    sitl_recover.recover(next(runs.glob("SUP-*")))
+    monkeypatch.setattr(data, "OUT", tmp_path)
+    monkeypatch.setattr(data, "RUNS", tmp_path / "multi_vehicle_runs")
+    monkeypatch.setattr(data, "EXTRA_RUNS", [runs])
+    rows = [r for r in data.list_missions() if r["kind"] == "MULTI_VEHICLE_RUN"]
+    assert [r["state"] for r in rows] == ["INTERRUPTED_SUPERVISOR_LOST"]
+    d = data.mission_detail(rows[0]["id"])
+    assert {v["vehicle_id"]: v["state"] for v in d["vehicle_details"]}["drone_01"] == "INTERRUPTED"
