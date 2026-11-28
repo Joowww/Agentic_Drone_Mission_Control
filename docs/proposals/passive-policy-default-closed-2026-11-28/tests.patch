@@ -1,0 +1,16 @@
+--- a/tests/test_rover_demo_target.py
++++ b/tests/test_rover_demo_target.py
+@@ -96,7 +96,12 @@
+ def test_production_policies_remain_closed():
+     from tools import rover_ground_executor as ground
+     assert (life.PASSIVE_SCOPE_POLICY_ENABLED,trial.SITL_TRIAL_POLICY_ENABLED,
+-            ground.OPERATIONAL_ROVER_ENABLED)==(True,False,False)
++            ground.OPERATIONAL_ROVER_ENABLED)==(False,False,False)
++
++
++def test_demo_operations_refuse_while_the_passive_policy_is_closed():
++    with pytest.raises(life.locks.VehicleBusy, match='True/False/False'):
++        d.policies()
+ 
+ 
+ @pytest.mark.parametrize('change',[None,'image','devices','domain','foreign_network','generation'])

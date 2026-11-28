@@ -45,34 +45,21 @@ sobre staging, más el trabajo del 28/11:
 | `.dockerignore` desalineado con las importaciones | 1 (`test_agri_scenario_flow`) | resuelto por staging, `2fdabf444` |
 | Arnés de `sim_processes.py` sin `passive_context` | 8 (`test_simulation_profiles`) | resuelto por staging, `ec190623b` (arnés con las entradas actuales del lanzamiento) |
 | Artefactos ignorados (`missions/generated/…`) | 54 | resuelto por staging: `ad8cea8e4` lee las misiones del archivo conservado y versionado, verificado por hash (50 pasan); 4 pruebas de `test_agri_scenario` necesitan la captura pasiva /3 original ignorada y se omiten con su motivo («no recorded facts are fabricated») |
-| Política pasiva del rover | 2 (`test_passive_stop_concurrency`, `test_recovery_environment`) | **pendiente de decisión** (abajo) |
+| Política pasiva del rover | 2 (`test_passive_stop_concurrency`, `test_recovery_environment`) | **pendiente de la transición autorizada** (abajo) |
 
 Clon limpio de `f13317fe1`, siete archivos afectados: 346 pasan, 5 omitidas, 2 fallan (las dos de la política).
 
-### La política pasiva: decisión pendiente
+### La política pasiva
 
-`tools/simulation_lifecycle.py` dice `PASSIVE_SCOPE_POLICY_ENABLED = True` desde `99a9ece10` (25/11), con el
-comentario «remain disabled until the exact diff is reviewed and promoted». Ese commit habilitó el START pasivo de
-`rover_only` para las sesiones autorizadas del rover del 25–26/11 (que registran «policies True/False/False»).
+**Corrección:** una versión anterior de este documento decía que la promoción a `True` «no consta». Sí consta: petición
+del 21/11 10:10Z (`rover_successor_application_2026_11_21T101037Z/policy-promotion-request.json`) y aplicación
+verificada a las 10:41Z (`rover_passive_promotion_2026_11_21T104103Z/promotion.json`, `APPLIED_TARGET_HASH_VERIFIED`).
+Lo que no se conserva es la declaración de la autorización de esa promoción de código.
 
-Contradicción dentro del propio `99a9ece10`:
-- `test_recovery_environment` (añadida ahí) exige la política cerrada;
-- `test_rover_demo_target::test_production_policies_remain_closed` (añadida ahí) exige `(True, False, False)`;
-- `test_passive_stop_concurrency` (11/11) y toda la arquitectura documentada (`docs/integrated-architecture.md`,
-  `docs/architecture/rover-sitl-decision-2026-11-19.md`) la exigen cerrada en las fuentes hasta una revisión
-  protegida, que no consta.
-
-Propuesta (no aplicada: el cambio de una política de seguridad quedó bloqueado por el control de permisos y debe
-decidirlo Joel):
-1. `PASSIVE_SCOPE_POLICY_ENABLED = False` en las fuentes (contrato documentado).
-2. `test_rover_demo_target::test_production_policies_remain_closed` pasa a exigir `(False, False, False)`; se añade una
-   prueba de que la demo del rover se niega con la política cerrada (ya lo hace: `rover_demo_target.policies()` y
-   `rover_post_reboot_close` exigen el valor promovido).
-3. Repetir la demo del rover en Gazebo exigirá una promoción explícita y revisada (un commit de una línea con su
-   autorización). Las sesiones del 25–26/11 siguen siendo evidencia válida: registran la política con la que corrieron.
-
-La alternativa (declarar la promoción ya revisada y mantener `True`) exige cambiar dos pruebas que protegen el cierre;
-no se ha hecho.
+Estado: la política sigue en `True` (la promovida) hasta una transición autorizada. Joel ha decidido (28/11) volver al
+estado seguro documentado, `False`, por el procedimiento protegido. La propuesta completa (sucesor inverso, parches,
+hashes, frase de autorización, análisis de las tres pruebas y pruebas pendientes) está en
+`docs/proposals/passive-policy-default-closed-2026-11-28/`. No se ha aplicado.
 
 ## Robustez SITL (28/11)
 
@@ -102,7 +89,7 @@ no se ha hecho.
 | Dirigida multivehículo | `test_supervisor_sitl_adapter`, `test_supervisor_sitl_native_mission`, `test_supervisor_multi_vehicle`, `test_supervisor_plan_dispatch`, `test_webapp_viewer`, `test_webapp_viewer_sitl_runs` | **83 pasan, 0 fallan** |
 | Completa en clon limpio | todo `tests/` en un clon local nuevo de la candidata rebasada (`5144499a4`, con rama `main`; Python 3.12 del `.venv` principal) | **6124 pasan, 812 omitidas, 2 fallan** (19 min 40 s) |
 
-Los 2 fallos son los de la política pasiva (decisión pendiente). Salida completa:
+Los 2 fallos son los de la política pasiva (pendientes de la transición autorizada). Salida completa:
 `/home/joelm/TFG/test_runs/candidate_full_clean_6b56_20261128.txt`. (Una corrida previa sobre `f13317fe1`, en un
 clon sin rama local `main`, dio además un fallo de entorno en
 `test_multiagent_integration_v2_evidence`, que ejecuta `git rev-parse main`; con `main` presente pasa.)
