@@ -1,0 +1,34 @@
+{
+  "browser": "Chrome Windows headless; dedicated temporary profile and local read-only HTTP",
+  "viewer_source_head": "df3454e0377498e13c0aa32ee9a468a6f870bdb7",
+  "runs": [
+    {
+      "run": "nominal",
+      "return_code": 0,
+      "vehicle_rows": 3,
+      "agent_message_rows": 22,
+      "expected_agent_messages": 22,
+      "contains_replan_proposal": false,
+      "screenshot_sha256": "22c1502c5eca79340e8b43f36fa396cdca3b7da7a19a7b0a15bc643d493af47a"
+    },
+    {
+      "run": "reorder",
+      "return_code": 0,
+      "vehicle_rows": 3,
+      "agent_message_rows": 27,
+      "expected_agent_messages": 27,
+      "contains_replan_proposal": true,
+      "screenshot_sha256": "dc1facff461431b6264aefb07c7bb4d66741472215ec5c56142e4584b7b01db4"
+    },
+    {
+      "run": "native-replay",
+      "return_code": 0,
+      "vehicle_rows": 3,
+      "agent_message_rows": 0,
+      "expected_agent_messages": 0,
+      "contains_replan_proposal": false,
+      "screenshot_sha256": "41d1057e66de9dd102ed6b04dcac3b513df59a3530d676910e8d2f124f1e954e"
+    }
+  ],
+  "scope": "Viewer rendering only; no SafeFlight UI, SITL or physical hardware validation"
+}
