@@ -290,6 +290,14 @@ def pipeline_view(identifier):
         request=bundle.json(request_path)
         if isinstance(request.get('text'),str):
             result['recorded_request']=dict(text=request['text'],artifact=request_path,source='CONSERVED_REQUEST_FILE')
+    decisions_path=prefix+'mission/decisions.json'
+    if decisions_path in bundle.files:result['planning_decisions']=bundle.json(decisions_path)
+    proposal_path=prefix+'mission/proposal.json'
+    if proposal_path in bundle.files:
+        proposal=bundle.json(proposal_path)
+        if proposal.get('vehicle_validation')is not None:
+            result['validations'].append(dict(artifact=proposal_path,provenance='RECORDED_PLANNING_REPORT',
+                vehicle_validation=proposal['vehicle_validation'],global_validation=proposal.get('global_validation')))
     conversation=prefix+'mission/agents/messages.jsonl'
     if conversation in bundle.files:
         from multiagent.supervisor.agent_exchange import verify_messages
@@ -334,7 +342,7 @@ def pipeline_view(identifier):
             planned=points,executed=samples,total_samples=total,shown_samples=len(samples),released=observed.get('released'),
             current_waypoint=(samples[-1].get('waypoint_index')if samples else None),latest=samples[-1]if samples else{},
             recorded_connected=mirror.get(vid,{}).get('recorded_connected'),final_armed_summary=(observed.get('result')or{}).get('final_armed'),
-            sample_clock=mirror.get(vid,{}).get('sample_clock','MODEL_SECONDS'if observed.get('data_kind')=='SIMULATED_ADAPTER'else'SOURCE_SECONDS')))
+            sample_clock=mirror.get(vid,{}).get('sample_clock',('MODEL_SECONDS'if observed.get('data_kind')=='SIMULATED_ADAPTER'else'SOURCE_SECONDS')if total else None)))
         if not samples:result['gaps'].append(vid+': no executed trajectory recorded')
     events_name=prefix+'fleet/messages.jsonl'
     if events_name in bundle.files:
@@ -342,7 +350,7 @@ def pipeline_view(identifier):
             event=json.loads(line)
             if event['type']in{'EXECUTION_EVENT','ERROR'}:result['events'].append(event)
     for name in bundle.files:
-        if name.startswith(prefix+'mission/analysis/')and name.endswith('/response.json'):
+        if name.startswith((prefix+'mission/analysis/',prefix+'mcp/'))and name.endswith('/response.json'):
             result['validations'].append(dict(artifact=name,result=bundle.json(name)))
     if not execution:result['gaps'].append('Recorded telemetry exists, but no complete native execution report is available'if report.get('telemetry_source')else'No execution evidence: a valid plan does not complete a mission')
     return result

@@ -23,3 +23,6 @@ def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path,
     assert view['recorded_request']['source']=='CONSERVED_REQUEST_FILE'
     report=json.loads((tmp_path/'academic/native-replay/pipeline.json').read_bytes())
     assert not any(s['stage']=='request_received'for s in report['recorded_stages'])
+    planning=data.pipeline_view('reorder')
+    assert planning['planning_decisions']and planning['validations']
+    assert all(v['sample_clock']is None for v in planning['vehicles'])
