@@ -1,0 +1,146 @@
+[
+  {
+    "at": "2026-11-28T19:39:39Z",
+    "decision": "INTENT_DETERMINISTIC",
+    "detail": {
+      "aerial_points": [],
+      "aerial_scope": "PARCEL",
+      "aerial_sectors": 2,
+      "altitude_m": null,
+      "battery_percent": {},
+      "contradictions": [],
+      "drones_requested": 2,
+      "ground_leg_max_m": 6.0,
+      "ground_point_count": 3,
+      "ground_points": [],
+      "ground_speed_mps": 0.5,
+      "named_vehicles": [],
+      "return_to_start": false,
+      "rovers_requested": 1,
+      "schema": "tfg.multiagent.supervisor-intent/1",
+      "source": "DETERMINISTIC",
+      "unsafe_requests": [],
+      "wind_speed_kmh": null
+    },
+    "stage": "intake"
+  },
+  {
+    "at": "2026-11-28T19:39:39Z",
+    "decision": "WIND_FROM_DECLARED_CONTEXT",
+    "detail": {
+      "provenance": "SYNTHETIC",
+      "wind_speed_kmh": 0.0
+    },
+    "stage": "screen"
+  },
+  {
+    "at": "2026-11-28T19:39:39Z",
+    "decision": "VEHICLE_UNAVAILABLE",
+    "detail": {
+      "reason": "Synthetic planning availability change; no live vehicle state",
+      "vehicle_id": "drone_02"
+    },
+    "stage": "registry"
+  },
+  {
+    "at": "2026-11-28T19:39:39Z",
+    "decision": "FEWER_DRONES_THAN_REQUESTED",
+    "detail": {
+      "action": "replan the sectors over the available drones; shown at approval",
+      "available": [
+        "drone_01"
+      ],
+      "requested": 2
+    },
+    "stage": "registry"
+  },
+  {
+    "at": "2026-11-28T19:39:39Z",
+    "decision": "SECTORS_AND_GROUND_POINTS",
+    "detail": {
+      "ground_points": [
+        "GP_N1",
+        "GP_N2",
+        "GP_N3"
+      ],
+      "sectors": [
+        {
+          "points": [
+            "POI_A1",
+            "POI_A2"
+          ],
+          "sector_id": "SECTOR_A"
+        },
+        {
+          "points": [
+            "POI_A3",
+            "POI_A4"
+          ],
+          "sector_id": "SECTOR_B"
+        }
+      ],
+      "source": "declared scenario points"
+    },
+    "stage": "decompose"
+  },
+  {
+    "at": "2026-11-28T19:39:44Z",
+    "decision": "MODEL_REASSIGNMENT_REQUIRES_VALIDATION",
+    "detail": {
+      "assignment": {
+        "drone_01": [
+          "POI_A1",
+          "POI_A2",
+          "POI_A3",
+          "POI_A4"
+        ]
+      },
+      "limits_changed": false,
+      "objectives_removed": false
+    },
+    "stage": "replan"
+  },
+  {
+    "at": "2026-11-28T19:39:45Z",
+    "decision": "SECTORS_ASSIGNED",
+    "detail": {
+      "assignment": {
+        "drone_01": [
+          "POI_A1",
+          "POI_A2",
+          "POI_A3",
+          "POI_A4"
+        ]
+      },
+      "criterion": "model proposal revalidated",
+      "makespan_min": 0.3534
+    },
+    "stage": "assign"
+  },
+  {
+    "at": "2026-11-28T19:39:46Z",
+    "decision": "AERIAL_PLAN_DECONFLICTED",
+    "detail": {
+      "coordination": "NOT_APPLICABLE",
+      "schedule": {
+        "drone_01": {
+          "start_delay_s": 0.0
+        }
+      }
+    },
+    "stage": "joint_check"
+  },
+  {
+    "at": "2026-11-28T19:39:46Z",
+    "decision": "AIR_GROUND_ORDERING",
+    "detail": [
+      {
+        "after": "AIR_drone_01",
+        "condition": "COMPLETED",
+        "reason": "air-ground proximity 0.00 m < 8.5 m: sequential",
+        "task_id": "GROUND_rover_01"
+      }
+    ],
+    "stage": "assemble"
+  }
+]

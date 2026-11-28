@@ -1,0 +1,212 @@
+{
+  "context_id": "sitl_joint_native_v1",
+  "evidence_id": "capability_evidence_2026_11_24",
+  "fleet": "synthetic_swarm_fleet v1",
+  "schema": "tfg.multiagent.vehicle-registry/1",
+  "vehicles": [
+    {
+      "actions_forbidden": [],
+      "autopilot": "ArduPilot",
+      "availability": {
+        "basis": "declared (context/scenario); not a live readiness check",
+        "reason": null,
+        "status": "AVAILABLE_DECLARED"
+      },
+      "capabilities": {
+        "CHECK_ALTITUDE_BATTERY_WIND": {
+          "implementation": "multiagent.swarm.route_candidate + tools.hermes_mission_validation.validate_mission",
+          "note": "wind is a declared input; no live wind source exists",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL": {
+          "boundary": "tools/multiagent_drone_sequence.py via multiagent.drone_execution_bridge.request_execution",
+          "date": "2026-10-24",
+          "evidence": [
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/README.md",
+              "sha256": "7cfcdf104c4431d308b668d341cb2cb1d641b7045b4372f2a94f9ef9962e7e33"
+            },
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/child_1_2f7db1f6/report.json",
+              "sha256": "183a68b92db7c03543066f0ddbb6de5524870866a854ca237b69ed92d4088864"
+            },
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/child_2_febf7c4f/report.json",
+              "sha256": "f7884a1c52341d5cb5c7e9cda62695bbbf3e3e7fc1d7e9d68bc4ee92b2785850"
+            }
+          ],
+          "evidence_check": "VERIFIED_FILES_AND_HASHES",
+          "executor": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+          "limits": "the executor flies the MissionDefinition JSON in GUIDED; the .plan is NOT uploaded. The .plan and the mission are bound by mission_sha256 only.",
+          "status": "DEMONSTRATED_SITL",
+          "what": "GUIDED, ARM, TAKEOFF, waypoints, return to launch coordinate, LAND; executor status COMPLETED, analysis PASSED"
+        },
+        "EXECUTE_PLAN_AUTO_MISSION_SITL": {
+          "note": "no MAVLink mission upload + AUTO executor exists in the repository",
+          "status": "NOT_IMPLEMENTED"
+        },
+        "GENERATE_ARDUCOPTER_PLAN": {
+          "implementation": "inputs.qgc_plan_export.build_plan (QGC_PLAN_ARDUCOPTER_V2)",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "PLAN_AERIAL_ROUTE": {
+          "implementation": "multiagent.drone_agent.plan_aerial",
+          "status": "OFFLINE_VALIDATED"
+        }
+      },
+      "constraints": {
+        "battery_percent": 100.0,
+        "consumption_percent_per_minute": 0.8,
+        "cruise_speed_kmh": 35.0,
+        "max_wind_kmh": 30.0,
+        "minimum_battery_reserve_percent": 20.0,
+        "provenance": "SYNTHETIC",
+        "sensors": [
+          "rgb"
+        ],
+        "survey_speed_kmh": 12.0,
+        "takeoff_point": "TAKEOFF_1"
+      },
+      "executor": {
+        "capability": "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL",
+        "name": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+        "status": "DEMONSTRATED_SITL"
+      },
+      "physical_identity": "NOT_ESTABLISHED",
+      "platform": "ArduCopter SITL, Gazebo IRIS model (tfg_demo launch)",
+      "problems": [],
+      "role": "drone",
+      "sim_binding": "drone_01",
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_01"
+    },
+    {
+      "actions_forbidden": [],
+      "autopilot": "ArduPilot",
+      "availability": {
+        "basis": "declared (context/scenario); not a live readiness check",
+        "reason": "Synthetic planning availability change; no live vehicle state",
+        "status": "UNAVAILABLE"
+      },
+      "capabilities": {
+        "CHECK_ALTITUDE_BATTERY_WIND": {
+          "implementation": "multiagent.swarm.route_candidate + tools.hermes_mission_validation.validate_mission",
+          "note": "wind is a declared input; no live wind source exists",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL": {
+          "boundary": "tools/multiagent_drone_sequence.py via multiagent.drone_execution_bridge.request_execution",
+          "date": "2026-10-24",
+          "evidence": [
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/README.md",
+              "sha256": "7cfcdf104c4431d308b668d341cb2cb1d641b7045b4372f2a94f9ef9962e7e33"
+            },
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/child_1_2f7db1f6/report.json",
+              "sha256": "183a68b92db7c03543066f0ddbb6de5524870866a854ca237b69ed92d4088864"
+            },
+            {
+              "path": "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/child_2_febf7c4f/report.json",
+              "sha256": "f7884a1c52341d5cb5c7e9cda62695bbbf3e3e7fc1d7e9d68bc4ee92b2785850"
+            }
+          ],
+          "evidence_check": "VERIFIED_FILES_AND_HASHES",
+          "executor": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+          "limits": "the executor flies the MissionDefinition JSON in GUIDED; the .plan is NOT uploaded. The .plan and the mission are bound by mission_sha256 only.",
+          "status": "DEMONSTRATED_SITL",
+          "what": "GUIDED, ARM, TAKEOFF, waypoints, return to launch coordinate, LAND; executor status COMPLETED, analysis PASSED"
+        },
+        "EXECUTE_PLAN_AUTO_MISSION_SITL": {
+          "note": "no MAVLink mission upload + AUTO executor exists in the repository",
+          "status": "NOT_IMPLEMENTED"
+        },
+        "GENERATE_ARDUCOPTER_PLAN": {
+          "implementation": "inputs.qgc_plan_export.build_plan (QGC_PLAN_ARDUCOPTER_V2)",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "PLAN_AERIAL_ROUTE": {
+          "implementation": "multiagent.drone_agent.plan_aerial",
+          "status": "OFFLINE_VALIDATED"
+        }
+      },
+      "constraints": {
+        "battery_percent": 60.0,
+        "consumption_percent_per_minute": 1.2,
+        "cruise_speed_kmh": 30.0,
+        "max_wind_kmh": 20.0,
+        "minimum_battery_reserve_percent": 20.0,
+        "provenance": "SYNTHETIC",
+        "sensors": [
+          "multispectral"
+        ],
+        "survey_speed_kmh": 10.0,
+        "takeoff_point": "TAKEOFF_2"
+      },
+      "executor": {
+        "capability": "EXECUTE_GUIDED_WAYPOINT_MISSION_SITL",
+        "name": "tools.preflight_sequences.start_preflight_sequence (two drones, sequential) | tools.virtual_preflight.run_virtual_preflight (one drone)",
+        "status": "DEMONSTRATED_SITL"
+      },
+      "physical_identity": "NOT_ESTABLISHED",
+      "platform": "ArduCopter SITL, Gazebo IRIS model (tfg_demo launch)",
+      "problems": [],
+      "role": "drone",
+      "sim_binding": "drone_02",
+      "vehicle_class": "ArduCopter",
+      "vehicle_id": "drone_02"
+    },
+    {
+      "actions_forbidden": [
+        "TAKEOFF",
+        "LAND"
+      ],
+      "autopilot": "ArduPilot",
+      "availability": {
+        "basis": "declared (context/scenario); not a live readiness check",
+        "reason": null,
+        "status": "AVAILABLE_DECLARED"
+      },
+      "capabilities": {
+        "CHECK_SPEED_DISTANCE_LIMITS": {
+          "implementation": "multiagent.supervisor.rover_route",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "EXECUTE_GUIDED_SINGLE_GOAL_SITL": {
+          "contract": "tfg.rover.mission-execution/2 (tools.rover_mission_payload) via tools.rover_payload_executor_adapter",
+          "executor": "tools.rover_ground_executor.admit_ground_trial (bounded one-shot GUIDED trial; operational policy CLOSED)",
+          "note": "the one-metre GUIDED trial is being finished by the rover controller work; no accepted SITL motion evidence is registered here",
+          "status": "PENDING_CONTROLLER"
+        },
+        "EXECUTE_PLAN_MISSION_SITL": {
+          "note": "the rover controller accepts ONE navigation goal; a multi-waypoint .plan mission needs the executor contract tfg.rover.plan-mission-execution/1 (multiagent/supervisor/executors.py)",
+          "status": "NOT_IMPLEMENTED"
+        },
+        "GENERATE_ARDUROVER_PLAN": {
+          "implementation": "inputs.qgc_rover_plan_export.build_rover_plan (QGC_PLAN_ARDUROVER_V1)",
+          "status": "OFFLINE_VALIDATED"
+        },
+        "PLAN_GROUND_ROUTE": {
+          "implementation": "multiagent.supervisor.rover_route.plan_rover_route",
+          "status": "OFFLINE_VALIDATED"
+        }
+      },
+      "constraints": {
+        "provenance": "SYNTHETIC",
+        "start_point": "ROVER_START"
+      },
+      "executor": {
+        "capability": "EXECUTE_PLAN_MISSION_SITL",
+        "name": null,
+        "status": "NOT_IMPLEMENTED"
+      },
+      "physical_identity": "NOT_ESTABLISHED",
+      "platform": "ArduRover SITL, Gazebo WILD_THUMPER model (two_drones_rover profile)",
+      "problems": [],
+      "role": "rover",
+      "sim_binding": "rover_01",
+      "vehicle_class": "ArduRover",
+      "vehicle_id": "rover_01"
+    }
+  ]
+}

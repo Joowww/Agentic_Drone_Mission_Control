@@ -1,0 +1,276 @@
+{
+  "bodies": {
+    "spans": [
+      {
+        "spans": [
+          {
+            "end_time": "2026-11-28T19:37:39.024459Z",
+            "id": "01a223a9-a859-77d5-9dcf-141c875610df",
+            "input": {
+              "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 4 m como máximo, sin volver al origen."
+            },
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.05476792799891,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [
+                "global_result",
+                "mission_orchestrator"
+              ],
+              "tfg_status": "OK"
+            },
+            "name": "hermes_supervisor:agent:mission",
+            "output": {
+              "status": "BLOCKED"
+            },
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T19:37:30.969691Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "model-run"
+            ],
+            "trace_id": "01a223a9-a859-7f28-8642-17ecef8f239b",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T19:37:38.979532Z",
+            "id": "01a223a9-a85d-7e0a-9216-b2258ae52c7b",
+            "input": {
+              "call_id": "b828183fb8d14703b280388ea2667065",
+              "prompt_sha256": "d16b5fbe7bd63090a1b90b3ddec3618cc8c874c2794019d501613a74d12b8a74",
+              "task_id": "INTAKE",
+              "vehicle_id": null
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 8.005889617998037,
+              "tfg_execution": "TEST_DOUBLE_LLM_CALL",
+              "tfg_kind": "llm",
+              "tfg_model": {
+                "model": "qwen3-4b-instruct-64k:latest",
+                "provider": "ollama"
+              },
+              "tfg_stage": [],
+              "tfg_status": "PROVIDER_ERROR"
+            },
+            "name": "SupervisorAgent:llm:structured_planning_proposal",
+            "output": {
+              "call_id": "b828183fb8d14703b280388ea2667065",
+              "error_class": "AdapterUnavailable",
+              "status": "PROVIDER_ERROR"
+            },
+            "parent_span_id": "01a223a9-a859-77d5-9dcf-141c875610df",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T19:37:30.973642Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "model-run",
+              "test-double-llm"
+            ],
+            "trace_id": "01a223a9-a859-7f28-8642-17ecef8f239b",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T19:37:38.979735Z",
+            "id": "01a223a9-c7a3-7e9e-8d1a-d0c4e965d2a3",
+            "input": {
+              "in_reply_to": null,
+              "plan_sha256": null,
+              "revision": 0,
+              "task_id": "INTAKE",
+              "vehicle_id": null
+            },
+            "metadata": {
+              "tfg_agent": "SupervisorAgent",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 4.7599998652003706e-05,
+              "tfg_execution": "AGENT_STEP",
+              "tfg_kind": "agent",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "OK"
+            },
+            "name": "SupervisorAgent:agent:message:MODEL_PROPOSAL_REJECTED",
+            "output": {
+              "commands_sent": 0,
+              "decision_kind": "MODEL_INFERENCE_ERROR",
+              "execution_authorized": false,
+              "execution_id": null,
+              "in_reply_to": null,
+              "message_id": "cc921d591fee4dcdb669f9623c1d6615",
+              "message_sha256": "9ce0a1cfcdc4f03fdcbd1500c15a168c0efb12f401abbd0f31910193040a4aea",
+              "mission_id": "SUP-20261128T193730Z-b91820c116",
+              "payload": {
+                "call_id": "b828183fb8d14703b280388ea2667065",
+                "error_class": "AdapterUnavailable",
+                "proposal": null,
+                "status": "PROVIDER_ERROR"
+              },
+              "plan_sha256": null,
+              "planning_run_id": "384bf82b-b320-4ef5-b3de-992a220c405e",
+              "recipient": "PlanningValidator",
+              "revision": 0,
+              "schema": "tfg.agent-message/1",
+              "sender": "SupervisorAgent",
+              "sequence": 1,
+              "task_id": "INTAKE",
+              "timestamp": "2026-11-28T19:37:38.979580+00:00",
+              "type": "MODEL_PROPOSAL_REJECTED",
+              "vehicle_id": null
+            },
+            "parent_span_id": "01a223a9-a859-77d5-9dcf-141c875610df",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T19:37:38.979687Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "model-run"
+            ],
+            "trace_id": "01a223a9-a859-7f28-8642-17ecef8f239b",
+            "type": "general"
+          },
+          {
+            "end_time": "2026-11-28T19:37:38.983309Z",
+            "id": "01a223a9-c7a7-709b-950a-2a8f6592734f",
+            "input": null,
+            "metadata": {
+              "tfg_agent": "hermes_supervisor",
+              "tfg_duration_clock": "PERF_COUNTER_THIS_PROCESS",
+              "tfg_duration_s": 1.3100005162414163e-05,
+              "tfg_execution": "DETERMINISTIC_VALIDATION",
+              "tfg_kind": "validation",
+              "tfg_model": null,
+              "tfg_stage": [],
+              "tfg_status": "BLOCKED"
+            },
+            "name": "hermes_supervisor:validation:finalize",
+            "output": [
+              "MODEL_INTAKE_REJECTED:InferenceRejected"
+            ],
+            "parent_span_id": "01a223a9-a859-77d5-9dcf-141c875610df",
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T19:37:38.983296Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "model-run"
+            ],
+            "trace_id": "01a223a9-a859-7f28-8642-17ecef8f239b",
+            "type": "general"
+          }
+        ]
+      }
+    ],
+    "traces": [
+      {
+        "traces": [
+          {
+            "end_time": "2026-11-28T19:37:39.024459Z",
+            "id": "01a223a9-a859-7f28-8642-17ecef8f239b",
+            "input": {
+              "text": "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 4 m como máximo, sin volver al origen."
+            },
+            "metadata": {
+              "tfg_agent_metrics": {
+                "drone_swarm_agent": {
+                  "agent_span_s": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0,
+                  "unresolved_deconfliction": 0
+                },
+                "mission_orchestrator": {
+                  "agent_span_s": 0,
+                  "gates_accepted": 0,
+                  "gates_rejected": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "revision_requests": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0
+                },
+                "rover_agent": {
+                  "agent_span_s": 0,
+                  "llm_calls_real": 0,
+                  "llm_calls_test_double": 0,
+                  "tokens": 0,
+                  "tool_calls": 0,
+                  "tool_failures": 0
+                }
+              },
+              "tfg_cost": "UNKNOWN",
+              "tfg_data_kind": "unknown_provenance",
+              "tfg_experiment": null,
+              "tfg_experiment_id": null,
+              "tfg_generation": null,
+              "tfg_mission_id": "SUP-20261128T193730Z-b91820c116",
+              "tfg_model": null,
+              "tfg_payload_verification": "UNVERIFIED_AGAINST_OPIK_SERVICE",
+              "tfg_prompt": {
+                "sha256": null,
+                "template_id": null
+              },
+              "tfg_resources": {
+                "gpu_memory": "NOT_MEASURED"
+              },
+              "tfg_run_id": "384bf82b-b320-4ef5-b3de-992a220c405e",
+              "tfg_send_status": "DRY_RUN_NOT_SENT",
+              "tfg_spans": 4,
+              "tfg_stages_not_executed": [
+                "drone_swarm_agent",
+                "llm_interpretation",
+                "objective_allocation",
+                "rover_agent",
+                "safety_validation",
+                "swarm_coordination"
+              ],
+              "tfg_validators": [
+                {
+                  "agent": "hermes_supervisor",
+                  "name": "finalize",
+                  "status": "BLOCKED"
+                }
+              ]
+            },
+            "name": "multiagent:mission",
+            "output": {
+              "status": "BLOCKED"
+            },
+            "project_name": "tfg-multiagent-supervisor",
+            "start_time": "2026-11-28T19:37:30.969691Z",
+            "tags": [
+              "tfg-multiagent",
+              "schema:tfg.multiagent.trace/1",
+              "model-run"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "destination": {
+    "key": "opik:-/tfg-multiagent-supervisor",
+    "platform": "opik",
+    "project": "tfg-multiagent-supervisor",
+    "workspace": null
+  },
+  "errors": [],
+  "paths": {
+    "spans": "/v1/private/spans/batch",
+    "traces": "/v1/private/traces/batch"
+  },
+  "send": "not implemented here: use observability.opik_export.send with its gate, after authorization",
+  "status": "DRY_RUN_NOT_SENT",
+  "trace_kinds": [
+    "unknown_provenance"
+  ]
+}
