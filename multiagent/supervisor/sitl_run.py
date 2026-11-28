@@ -1,12 +1,14 @@
 """Run a supervisor mission on the isolated multi-vehicle SITL (REAL_SITL adapter). Executed INSIDE the SITL container.
 
     python3 -B -m multiagent.supervisor.sitl_run --mission /mission --out /out --operator ID \\
-        --approve "APPROVE SITL <mission_id>" [--vehicles drone_01,drone_02,rover_01] [--parallel-drones]
+        --approve "APPROVE SITL <mission_id>" --execution-id EXE-... [--vehicles drone_01,drone_02,rover_01]
+        [--parallel-drones]
         [--fault-gcs-silence drone_01:2]   (experiment only)
 
 Refuses to start unless: the container has no network interface other than loopback, the operator typed the exact
-approval statement for this mission, and every vehicle passes the adapter admission (identity, SITL provenance,
-pre-arm). Approvals are created only for the vehicles listed; the others stay unapproved (REFUSED / BLOCKED).
+approval statement for this mission, every vehicle passes the adapter admission (live observations: identity, SITL
+provenance, pre-arm) and each vehicle has an operator approval record for THIS execution ID in <mission>/approvals
+(approval.OPERATIONAL; test fixtures are refused for REAL_SITL). Vehicles without one stay REFUSED / BLOCKED.
 """
 from __future__ import annotations
 
@@ -39,6 +41,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--operator", required=True)
     ap.add_argument("--approve", required=True, help='exact statement: "APPROVE SITL <mission_id>"')
+    ap.add_argument("--execution-id", required=True,
+                    help="EXE-... chosen before approving: every operator approval record names it as its session")
     ap.add_argument("--vehicles", default="drone_01,drone_02,rover_01")
     ap.add_argument("--parallel-drones", action="store_true")
     ap.add_argument("--rover-profile", choices=("ACCREDITED_GAZEBO", "SITL_NATIVE"), default="SITL_NATIVE",
@@ -56,10 +60,16 @@ def main(argv=None) -> int:
     if args.approve.strip() != f"APPROVE SITL {man['mission_id']}":
         print(json.dumps({"status": "REFUSED", "reason": "approval statement does not name this mission"}))
         return 3
-    execution_id = mv.new_execution_id()
+    execution_id = args.execution_id
     wanted = [v.strip() for v in args.vehicles.split(",") if v.strip()]
-    approvals = {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], execution_id,
-                                             args.operator) for v in man["vehicles"] if v["vehicle_id"] in wanted}
+    # Operator approval records (python -m multiagent.supervisor approve --mode OPERATIONAL --session <execution_id>).
+    # The coordinator checks them in OPERATIONAL mode because the backend is REAL_SITL: a TEST_FIXTURE record or a
+    # legacy offline fixture is refused there. Nothing is synthesised here.
+    approvals = {}
+    for v in man["vehicles"]:
+        path = mission / "approvals" / f"{v['vehicle_id']}.approval.json"
+        if v["vehicle_id"] in wanted and path.exists():
+            approvals[v["vehicle_id"]] = json.loads(path.read_bytes())
     faults = {}
     for spec in args.fault_gcs_silence:
         vid, step = spec.split(":")

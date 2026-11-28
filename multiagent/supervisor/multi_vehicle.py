@@ -81,6 +81,46 @@ class RunRefused(PermissionError):
     pass
 
 
+# ------------------------------------------------------------------------------------- persistent supersession
+# A replanned mission supersedes the previous manifest. The record is durable (one file per manifest hash, written
+# once) and is read by every later run_mission on the same runs root, after a restart too: approvals bound to a
+# superseded manifest are refused even though their own hashes still match the old files. Nothing is deleted.
+SUPERSEDED_DIR = ".superseded-manifests"
+
+
+def supersede(out_root: Path, old_manifest: dict, *, new_manifest: dict, reason: str, at: str | None = None) -> dict:
+    if not reason or old_manifest["manifest_sha256"] == new_manifest["manifest_sha256"]:
+        raise ValueError("a supersession needs a reason and a different manifest")
+    root = Path(out_root) / SUPERSEDED_DIR
+    root.mkdir(parents=True, exist_ok=True)
+    record = {"schema": "tfg.multiagent.manifest-supersession/1", "mission_id": old_manifest["mission_id"],
+              "manifest_sha256": old_manifest["manifest_sha256"], "reason": reason,
+              "superseded_by_mission_id": new_manifest["mission_id"],
+              "superseded_by_manifest_sha256": new_manifest["manifest_sha256"], "recorded_at": at or _utc()}
+    path = root / (old_manifest["manifest_sha256"] + ".json")
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return json.loads(path.read_bytes())          # already superseded: the first record stays authoritative
+    with os.fdopen(fd, "w") as f:
+        json.dump(record, f, indent=2)
+    return record
+
+
+def superseded(out_root: Path | None, manifest: dict) -> dict | None:
+    if not out_root:
+        return None
+    path = Path(out_root) / SUPERSEDED_DIR / (manifest["manifest_sha256"] + ".json")
+    if not path.exists():
+        return None
+    try:
+        record = json.loads(path.read_bytes())
+    except ValueError:
+        return {"reason": "UNREADABLE_SUPERSESSION_RECORD", "superseded_by_mission_id": None}   # fail closed
+    return record if record.get("manifest_sha256") == manifest["manifest_sha256"] else \
+        {"reason": "INCONSISTENT_SUPERSESSION_RECORD", "superseded_by_mission_id": None}
+
+
 def _utc():
     return datetime.now(timezone.utc).isoformat()
 
@@ -101,16 +141,28 @@ def approve(mission_id: str, vehicle_id: str, plan_sha256: str, execution_id: st
     return body
 
 
-def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id, manifest=None, now=None) -> list[str]:
+# The approval contract mode is decided by the ACCREDITED backend, never by the record or the caller: a test-fixture
+# approval can reach only the deterministic adapter; REAL_SITL accepts only operator records (approval.OPERATIONAL).
+APPROVAL_MODE_BY_BACKEND = {"SIMULATED_ADAPTER": "OFFLINE_TEST", "REAL_SITL": "OPERATIONAL"}
+
+
+def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id, manifest=None, now=None,
+                   backend: str = "SIMULATED_ADAPTER", superseded: dict | None = None) -> list[str]:
+    if backend not in APPROVAL_MODE_BY_BACKEND:
+        return [f"BACKEND_NOT_ADMITTED_FOR_APPROVAL: {backend!r}"]
+    if superseded:
+        return [f"MANIFEST_SUPERSEDED: {superseded.get('reason')} by {superseded.get('superseded_by_mission_id')}"]
     if not approval:
         return ["NO_APPROVAL"]
     now=now or datetime.now(timezone.utc)
     from . import approval as security
     if approval.get('schema')==security.SCHEMA:
         if manifest is None:return ['MANIFEST_REQUIRED']
-        errors=security.check(approval,manifest,vehicle_id,now=now,mode='OFFLINE_TEST',session_id=execution_id,
+        errors=security.check(approval,manifest,vehicle_id,now=now,mode=APPROVAL_MODE_BY_BACKEND[backend],session_id=execution_id,
             plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=(security.entry(manifest,vehicle_id).get('mission_json')or{}).get('sha256'))
         return errors
+    if backend != "SIMULATED_ADAPTER":
+        return ["OFFLINE_FIXTURE_NOT_ACCEPTED_FOR_REAL_SITL: an operator approval record (approval.OPERATIONAL) is required"]
     errors=[]
     body={k:v for k,v in approval.items()if k!='approval_id'}
     if approval.get('schema')!='tfg.adapter-approval/2' or approval.get('source')!='OFFLINE_FIXTURE_ONLY':errors.append('LEGACY_OR_UNSUPPORTED_APPROVAL')
@@ -301,8 +353,10 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                 "decisions": run.decisions,
                 "vehicles": {k: {x: y for x, y in r.items() if x != "_trace"} for k, r in run.vehicles.items()}})
         run.on_decide = persist
+    supersession = superseded(out_root, manifest)
     run.decide("RUN_START", dependencies=manifest.get("dependencies", []), backend=ACCREDITED_BACKENDS[kind],
-               accreditation=accreditation)
+               accreditation=accreditation, approval_mode=APPROVAL_MODE_BY_BACKEND[kind],
+               manifest_superseded=supersession)
     dispatch = {v["vehicle_id"]: v for v in pd.dispatch_mission(mission_dir, rover_profile=rover_profile)["vehicles"]}
     order = sorted(manifest["vehicles"], key=lambda v: (v["vehicle_id"].startswith("rover"), v["vehicle_id"]))
     bindings = {v["vehicle_id"]: fleet[v["vehicle_id"]] for v in manifest["vehicles"] if v["vehicle_id"] in fleet}
@@ -390,7 +444,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             if (vid.startswith("rover") and vid in bindings and approvals.get(vid) is not None
                     and dispatch[vid]["stages"]["VALIDATED"] == "VALIDATED"
                     and not check_approval(approvals[vid], mission_id=run.mission_id, vehicle_id=vid,
-                                           plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest)):
+                                           plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
+                                           backend=kind, superseded=supersession)):
                 adapter.preadmit(vid, bindings[vid], execution_id)
                 preadmitted.add(vid)
                 run.decide("PREADMISSION_STARTED", vehicle_id=vid, read_only=True)
@@ -438,7 +493,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                            drones={r["vehicle_id"]: r["status"] for r in drones})
                 continue
         problems = check_approval(approvals.get(vid), mission_id=run.mission_id, vehicle_id=vid,
-                                  plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest)
+                                  plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
+                                  backend=kind, superseded=supersession)
         if problems:
             rec["status"] = "REFUSED"
             run.decide("APPROVAL_REFUSED", vehicle_id=vid, problems=problems)

@@ -24,6 +24,9 @@ def mission(tmp_path_factory):
     return Path(out["mission_dir"])
 
 
+from tests.sitl_operator_approvals import operator_records
+
+
 def approvals(mission, execution_id):
     man = json.loads((mission / "manifest.json").read_bytes())
     return {v["vehicle_id"]: mv.approve(man["mission_id"], v["vehicle_id"], v["plan"]["sha256"], execution_id, "op")
@@ -142,7 +145,7 @@ def test_real_sitl_needs_the_adapter_to_prove_a_loopback_only_namespace(mission,
 
 def test_accredited_real_sitl_without_observation_report_is_never_completed(mission):
     ex = mv.new_execution_id()
-    r = mv.run_mission(mission, AccreditedLabel(), approvals(mission, ex), execution_id=ex, rover_profile="SITL_NATIVE",
+    r = mv.run_mission(mission, AccreditedLabel(), operator_records(mission, ex), execution_id=ex, rover_profile="SITL_NATIVE",
                        timeouts={"open_s": 5, "execute_s": 120, "close_s": 5})
     assert r["execution_backend"] == "ARDUPILOT_SITL_NATIVE_ISOLATED"
     assert [r["vehicles"][v]["status"] for v in ("drone_01", "drone_02")] == ["INCOMPLETE", "INCOMPLETE"]
