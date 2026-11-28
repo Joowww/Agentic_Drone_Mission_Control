@@ -17,6 +17,8 @@ from tests.test_rover_navigation import BIND
 
 @pytest.fixture
 def live(monkeypatch,tmp_path):
+    # Control mechanics with the passive policy explicitly promoted; the shipped closed state is tested separately.
+    monkeypatch.setattr(target.life,'PASSIVE_SCOPE_POLICY_ENABLED',True)
     process={'pid':42,'boot_id':'synthetic-boot'}
     before={'engine_id':'engine','container_id':'a'*64,'image_id':target.IMAGE,
         'name':'/'+target.NAME,'created_at':'2026-11-24T10:00:00Z',
