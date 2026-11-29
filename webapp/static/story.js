@@ -11,10 +11,12 @@ async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error
 async function init() {
   const list = await get("/api/stories");
   const opt = (s) => `<option value="${esc(s.id)}">${s.demo ? esc(s.demo) : `[${esc(s.presentation === "GENERATIVE_PLANNING" ? "LLM" : s.mode)}] ${esc(s.title)}`} — ${esc(s.status)}</option>`;
-  const OBSP = ["OBSERVATION_TIMELINE", "ADAPTATION_COMPARE"];
-  const obs = list.filter((s) => OBSP.includes(s.presentation));
+  const OBSP = ["OBSERVATION_TIMELINE", "ADAPTATION_COMPARE", "PLAN_HOLD"];
+  const obs = list.filter((s) => OBSP.includes(s.presentation) && s.presentation !== "PLAN_HOLD");
+  const holds = list.filter((s) => s.presentation === "PLAN_HOLD");
   $("#pick").innerHTML = `<optgroup label="Demo para Toni">${list.filter((s) => s.demo).map(opt).join("")}</optgroup>
     <optgroup label="Observación y adaptación (tfg.mission-observation/1 + motor de adaptación)">${obs.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)}</option>`).join("")}</optgroup>
+    <optgroup label="Retención del plan (tfg.plan-hold/1)">${holds.map((s) => `<option value="${esc(s.id)}">[${esc(s.mode)}] ${esc(s.title)} — ${esc(s.status)}</option>`).join("")}</optgroup>
     <optgroup label="Todas las evidencias registradas">${list.filter((s) => !s.demo && !OBSP.includes(s.presentation)).map(opt).join("")}</optgroup>`;
   const want = new URLSearchParams(location.search).get("story");
   if (want) $("#pick").value = want;
@@ -42,7 +44,8 @@ async function load() {
     : current.presentation === "BENCHMARK" ? benchmark(current)
     : current.presentation === "STRATEGY_BENCHMARK" ? strategy(current)
     : current.presentation === "OBSERVATION_TIMELINE" ? observation(current)
-    : current.presentation === "ADAPTATION_COMPARE" ? adaptCompare(current) : stages(current);
+    : current.presentation === "ADAPTATION_COMPARE" ? adaptCompare(current)
+    : current.presentation === "PLAN_HOLD" ? holdView(current) : stages(current);
   if (current.trajectories) setupMap(current);
 }
 
@@ -313,6 +316,37 @@ function adaptCompare(s) {
     ${row("Resultado", (c) => `<b>${esc(c.result)}</b><br>${esc(c.reason)}`)}
     ${row("Comandos enviados", (c) => esc(c.commands_sent))}</table>
     <p class="small muted">Fuente ${esc(s.sources.run)} · ${s.verification.seals.map((x) => `sello ${x.verified ? "verificado" : "NO verificado"} (${x.files})`).join("")}</p></section>`;
+}
+
+// tfg.plan-hold/1: four facts that are never merged into one
+function holdView(s) {
+  const v = s.view, st = v.states, h = v.hold;
+  const yes = (b, t) => b ? `<span class="bad">sí</span>${t ? " · " + t : ""}` : `<span class="ok">no</span>${t ? " · " + t : ""}`;
+  const card = (n, label, body, note) => `<div class="card" style="flex:1;min-width:210px"><div class="small muted">${n}</div><h3>${label}</h3><p>${body}</p><p class="small muted">${note}</p></div>`;
+  const active = h.status === "ACTIVE" ? yes(true, `emitida por ${esc((h.hold.by || {}).id)} (entrada ${esc(h.hold.seq)})`)
+    : h.status === "INVALID" ? `<span class="ok">no</span> · <span class="bad">registro inválido</span>` : yes(false, esc(h.status));
+  const blocked = st.new_start_blocked ? `<span class="bad">sí</span>` +
+      (st.blocked_by_hold.length ? `<br>por ${h.status === "INVALID" ? "registro de retención inválido" : "retención"}: ${esc(st.blocked_by_hold.join(", "))}` : "") +
+      (st.blocked_otherwise.length ? `<br>por otros controles: ${esc(st.blocked_otherwise.join(", "))}` : "")
+    : `<span class="ok">no</span>`;
+  return `<section class="card"><h2>${esc(s.title)}</h2>
+    <p class="small">Alcance: misión <span class="mono">${esc(v.scope.mission_id)}</span> · manifiesto <span class="mono">${short(v.scope.manifest_sha256, 16)}</span> · ejecución <span class="mono">${esc(v.scope.execution_id)}</span> · evaluación de V1: <b>${esc(v.assessment_case || "—")}</b> ${esc(v.assessment_v1 || "")}</p>
+    <p class="small">Autenticación de operador: <b>${esc(st.authentication)}</b></p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      ${card("1", "Intervención recomendada", yes(st.intervention_recommended), "evaluación de continuidad de V1 (B o C)")}
+      ${card("2", "Retención solicitada", yes(st.hold_requested, st.hold_requested ? `${h.requests.length} solicitud(es): ${esc(h.requests.map((r) => r.by.id).join(", "))}` : ""), "una solicitud no tiene efecto")}
+      ${card("3", "Retención efectivamente activa", active, "solo con una entrada de operador verificada por el lector")}
+      ${card("4", "Nuevo inicio bloqueado", blocked, "check_approval en el momento de cada inicio")}
+    </div>
+    ${h.problems.length ? `<p class="small bad">Integridad: ${esc(h.problems.join(" · "))}</p>` : ""}
+    <ul class="small">${v.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>
+  <section class="card"><h2>Registro persistente (.plan-holds)</h2><table class="small"><tr><th>#</th><th>tipo</th><th>por</th><th>credencial</th><th>caso</th><th>motivo</th><th>hora</th></tr>
+    ${v.ledger.map((e) => `<tr><td>${esc(e.seq)}</td><td><b>${esc(e.kind)}</b></td><td>${esc(e.by && e.by.role)} ${esc(e.by && e.by.id)}</td><td>${esc(e.credential || "—")}</td><td>${esc(e.basis_case || "—")}</td><td>${esc(e.reason || "—")}</td><td>${hm(e.at)}</td></tr>`).join("") || '<tr><td colspan="7">sin entradas</td></tr>'}</table></section>
+  <section class="card"><h2>Comprobación de nuevos inicios</h2><table class="small"><tr><th>vehículo</th><th>respuesta</th></tr>
+    ${Object.entries(v.start_checks).map(([k, p]) => `<tr><td>${esc(k)}</td><td>${p.length ? `<span class="bad">${esc(p.join("; "))}</span>` : '<span class="ok">aceptado</span>'}</td></tr>`).join("") || '<tr><td colspan="2">no se muestra: ver notas</td></tr>'}</table>
+    ${v.run ? `<p class="small">Ejecución (adaptador determinista): ${esc(v.run.global)} · ${esc(JSON.stringify(v.run.vehicles))}</p>
+      <table class="small"><tr><th>hora</th><th>decisión</th><th>vehículo</th><th>detalle</th></tr>${v.run.decisions.map((d) => `<tr><td>${hm(d.at)}</td><td>${esc(d.decision)}</td><td>${esc(d.vehicle_id)}</td><td>${esc((d.problems || []).join("; ") || d.hold_status || "")}</td></tr>`).join("")}</table>` : ""}
+    <p class="small muted">Comandos enviados: ${esc(v.commands_sent)} · MAVLink: ${esc(v.mavlink)} · fuente ${esc(s.sources.run)} · ${s.verification.seals.map((x) => `sello ${x.verified ? '<span class="ok">verificado</span>' : '<span class="bad">NO</span>'} (${x.files})`).join("")}</p></section>`;
 }
 
 function observation(s) {
