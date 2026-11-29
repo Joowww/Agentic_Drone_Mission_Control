@@ -19,7 +19,7 @@ que reflejen cambios remotos posteriores. La comparación se hizo sin cambiar de
 | `feature/natural-language-qgc-plan` | `da70f5f07` | 27 / 1 | Entrada/exportación histórica; no sustituir el exportador estricto actual |
 
 Existe el tag `sim-v0.1-working` (`78d0d3c70`), que es una referencia histórica y no
-una nueva ejecución. La rama multiagente contiene `AGENTS.md` y `CLAUDE.md`; se
+una nueva ejecución. La rama multiagente contiene ficheros de configuración de herramientas de desarrollo; se
 identifican como archivos preexistentes de otra referencia y no se importan ni se
 borran. En el checkout actual no se han creado archivos equivalentes. La integración
 Hermes existente bajo `.hermes/` pertenece a la tecnología del proyecto y no se altera.

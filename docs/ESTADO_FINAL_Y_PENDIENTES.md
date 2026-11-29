@@ -1,0 +1,151 @@
+# Estado final del TFG y hoja de ruta
+
+Estado a 29/11/2026, rama `main` consolidada.
+
+**Criterios de las columnas:**
+
+| Columna | Qué indica |
+|---|---|
+| **Implementada** | existe código integrado en `main` |
+| **Probada** | tiene tests automáticos que pasan |
+| **Demostrada** | hay una ejecución registrada y verificable. Se indica si es en SITL, offline o por replay |
+| **Pendiente** | lo que falta |
+| **Prioridad** | P1, imprescindible para cerrar el TFG; P2, aporta valor académico; P3, opcional o visual |
+
+## 1. Matriz de funcionalidades
+
+| Funcionalidad | Implementada | Probada | Demostrada | Pendiente | Prioridad | Evidencia |
+|---|---|---|---|---|---|---|
+| Supervisor jerárquico (LangGraph) con DroneAgent ×2 y RoverAgent | sí | sí | SITL (`EXE-240672bc97e8`) | — | — | `evaluation/first_agent_sitl_flight_20261128/` |
+| Mensajes entre agentes e historial de decisiones | sí | sí | offline y SITL | — | — | `docs/contracts/agent-messages-v1.md` |
+| Validación determinista (vehículo y global) | sí | sí | SITL | — | — | `plan_dispatch.py`, `validation.py` |
+| Replanificación heurística tras un rechazo | sí | sí | offline | — | — | `evaluation/hierarchical_agents_20261128/` |
+| Inferencia con Qwen local (Ollama) | sí | sí | offline (309 respuestas reales) | ejecución SITL de un plan generado con LLM | P2 | `evaluation/generative_planning_20261128/`, `agent_strategy_20261128/` |
+| Reparación generativa | sí | sí | offline | — | — | D1 y D2 |
+| Estrategia híbrida | sí (experimento) | sí | offline | evaluación externa | P2 | `experiments/agent_strategy/` |
+| Proveedor EETAC | sí | sí (dobles) | 3 inferencias (25/11); timeout el 28/11 | disponibilidad estable | P3 | `docs/providers-aida-status.md` |
+| Proveedor AIDA | sí | sí (dobles) | no | credencial y prueba real | P3 | idem |
+| Hermes y MCP de solo planificación | sí | sí | piloto real (Hermes y Ollama, 08/11; MCP STDIO, 28/11) | — | — | `evaluation/observability/hermes_ollama_local_pilot_2026_11_08_r02`, `generative_planning_20261128/mcp-real` |
+| Exportación `.plan` (Copter V2, Rover V1) con verificador | sí | sí | importación en QGC 5.1.5 | — | — | `qgc_first_import_2026_10_27`, `qgc_import_hermes_two_drones_2026_10_30` |
+| Importación `.plan` → modelo interno | sí (`inputs/qgroundcontrol_adapter.py`) | sí | offline | integrar la importación en el flujo del Supervisor como entrada alternativa al texto | P1 | `tests/test_qgroundcontrol_exporter.py` |
+| Ejecución GUIDED multivehículo en SITL | sí | sí | SITL | — | — | `run.json` del vuelo |
+| Ejecución AUTO (carga y lectura de vuelta de la misión) | no (etapa `LOADED_AUTO` = `NOT_AVAILABLE`) | — | no | implementar la carga con revisión de seguridad | P2 | `docs/sitl-plan-transfer-handoff.md` |
+| Admisión en vivo (identidad, procedencia, pre-arm) | sí | sí | SITL | — | — | `admission.py` |
+| Dependencias aire-suelo | sí | sí | SITL (el rover tras los drones) y fallo controlado (rover no liberado) | — | — | `multivehicle_sitl_runs` |
+| Verificación de finalización (`sitl_verify`, `completion`) | sí | sí | SITL 22/22 | contrato de finalización del rover | P2 | `completion.py` |
+| Observación `tfg.mission-observation/1` y correlación de relojes | sí | sí | replay SITL y offline | observación viva | P1 | `evaluation/mission_observation_20261128/` |
+| Observador de tareas acreditado | sí | sí | replay SITL (incluido el fallo controlado) | enganche en vivo en el adaptador | P1 | `evaluation/task_observer_examples_20261128/` |
+| Motor de adaptación (`MissionAdaptation`) y puente | sí | sí | offline y replay | ruta REAL con el observador acreditado; adaptación supervisada | P1 | `evaluation/observation_adaptation_20261128/` |
+| Versiones de plan y sustitución persistente | sí | sí | offline | — | — | idem |
+| Retención de planes (`tfg.plan-hold/1`) | sí | sí | offline (autenticador de prueba) | habilitar con la autenticación real | P2 | `evaluation/plan_hold_20261129/` |
+| Autorización Ed25519 (`tfg.operator-authorization/1`) | sí | sí | offline (clave de prueba) | separar cuentas y el ancla de confianza: **hoy DESHABILITADA** | P1 | `evaluation/operator_auth_examples_20261129/` |
+| Visor web | sí | sí | capturas reales | — | — | `evaluation/*_visual_*` |
+| Benchmarks D1 y D2 | sí | sí | 72 ensayos más el bloque nuevo | muestra externa | P2 | §2 de la evaluación |
+| Observabilidad (OTLP, Opik dry-run, PlotJuggler) | sí | sí | exportaciones offline; un envío Opik verificado (E07) | envío continuo; carga en PlotJuggler | P3 | `docs/observability-obs.md` |
+| Proyección SafeFlight y flujo de flota v2 | sí | sí (copia fijada del consumidor) | offline | prueba entre aplicaciones; procedencia y HOLD en el consumidor | P1 | `docs/INTEGRACION_SAFEFLIGHT.md` |
+| Resultados y recibos SafeFlight | sí | sí | SITL | — | — | `results.py` |
+| Cámaras virtuales | parcial (detector puro sobre imágenes sintéticas) | sí | offline | simulador con cámara y RTF suficiente | P2 | `multiagent/camera_observation.py` |
+| Fotografías georreferenciadas | no | — | no | contrato `tfg.camera-capture/1` (propuesto) e implementación | P2 | `INTEGRACION_SAFEFLIGHT.md` §6 |
+| Cobertura agrícola (patrón de barrido) | parcial (puntos de interés y sectores) | sí | SITL (puntos) | barrido de cobertura con solape | P2 | `tools/agri_scenario_*.py` |
+| Rover por la vía ROS 2/XRCE (subsistema rover) | sí | sí (con artefactos locales) | primer metro, ruta y plan de IA vía Hermes/EETAC (25–26/11) | — | — | `evaluation/rover_first_metre_*`, `rover_ai_plan_hermes_eetac_20261125` |
+| Gazebo Harmonic | sí (experimento) | sí | RTF 0,246: **NO-GO** | — | descartado | rama `experiment/gazebo-isolated-rtf` |
+| Dataset de telemetría | parcial (repositorio de datos aparte, piloto de 5 ejecuciones) | — | piloto | ampliar con las ejecuciones SITL selladas | P2 | repositorio de datasets (fuera de este) |
+| Hardware físico | no | — | no | fuera del alcance; requiere autorizaciones propias | P3 (futuro) | — |
+
+## 2. Clasificación
+
+### Completado
+
+Arquitectura jerárquica; validación determinista; exportación `.plan` y su verificación; primera misión de los
+agentes en SITL; dependencias aire-suelo; verificación de finalización; benchmarks D1 y D2; motor de adaptación
+offline; observación con procedencia y relojes; visor; resultados compatibles con SafeFlight.
+
+### Implementado sin validación suficiente
+
+**Autorización Ed25519 y retención de planes:**
+- probadas offline con claves de prueba;
+- la habilitación real depende de separar las cuentas;
+- hoy fallan cerradas, y es lo correcto.
+
+**Proyección SafeFlight:** probada contra una copia fijada del consumidor; sin prueba entre aplicaciones.
+
+**Proveedores remotos:** EETAC y AIDA.
+
+### Parcial
+
+**Importación de `.plan` como entrada del Supervisor:** el lector existe; falta conectarlo como alternativa al
+texto.
+
+**Observación viva:** el lector en vivo existe y está probado con un vehículo de prueba; falta el enganche en el
+adaptador.
+
+**Otras:**
+- cámaras;
+- cobertura agrícola;
+- dataset.
+
+### Experimental
+
+- estrategia híbrida;
+- análisis confinado en sandbox (`--experimental-analysis`);
+- `experiments/`.
+
+### Pendiente
+
+- ejecución AUTO;
+- fotografías georreferenciadas;
+- adaptación supervisada con datos vivos;
+- evaluación externa;
+- validación física.
+
+### Descartado justificadamente
+
+| Qué | Motivo |
+|---|---|
+| **Gazebo Harmonic** | RTF 0,246; el cuello de botella es el hilo principal de cálculo de Gazebo, no el puente |
+| **Puente al ejecutor externo de la rama `feature/multiagent-opik-evaluation`** | sustituido por el ejecutor multivehículo integrado |
+| **Paso de simulación de 2,5 ms** | inestabilidad del PID de rotores |
+
+## 3. Qué falta para terminar el TFG (prioridad P1)
+
+1. **Consolidar la entrada `.plan`.** Conectar `inputs/qgroundcontrol_adapter.py` como alternativa a la petición en
+   texto: un `.plan` importado → validación por vehículo → manifiesto. Con tests y un ejemplo. Es seguro (offline) y
+   reutiliza los validadores existentes.
+2. **Integración con SafeFlight.**
+   - Prueba entre aplicaciones del snapshot `supervisor-view/2`.
+   - Acordar procedencia, HOLD/MANUAL, velocidad y progreso.
+   - Sin transporte de mando.
+3. **Observaciones vivas en SITL.**
+   - Enganche de solo lectura del observador en el adaptador MAVLink.
+   - Publicación del objetivo activo por el ejecutor.
+   - Revisión de seguridad del cambio en `sitl_mavlink_adapter.py`.
+4. **Habilitar la autorización operativa:**
+   - una cuenta de operador separada (idealmente con clave en hardware) y el almacén de confianza;
+   - un ejecutor sin `docker`, `sudo` ni interoperabilidad WSL, o en una máquina aparte;
+   - una imagen SITL con `cryptography`.
+
+   Sin esto **no** puede haber ejecuciones SITL nuevas.
+5. **Adaptación supervisada.** Un ensayo SITL con un fallo controlado (`--fault-gcs-silence`), observación viva, el
+   motor en `INTERVENTION_REQUIRED` y una retención emitida por el operador. Nunca un cambio automático de misión en
+   vuelo.
+
+## 4. Ampliaciones recomendadas por su valor académico (P2)
+
+| Ampliación | Valor académico |
+|---|---|
+| Evaluación externa de la planificación: muestra reservada de paráfrasis revisada por terceros; B frente a B con gramática ampliada, D y E; tamaño de muestra fijado de antemano | alto: convierte una observación anecdótica en un resultado defendible |
+| Contrato de finalización del rover | cierra la asimetría actual: el rover nunca queda `COMPLETED` por evidencia propia |
+| Ejecución AUTO con carga y lectura de vuelta en SITL | compara las vías GUIDED y AUTO (OA3-G frente a OA3-M) |
+| Cobertura agrícola (barrido con solape) y fotografías georreferenciadas | aproxima el caso de uso real; requiere un simulador con cámara viable |
+| Ampliar el dataset de telemetría con las ejecuciones selladas | habilita análisis posteriores (OA6) |
+| Ancla externa para los registros (marca de tiempo firmada o almacenamiento de solo anexado) | cierra la limitación de borrado local |
+
+## 5. Mejoras opcionales o visuales (P3)
+
+- más vistas en el visor;
+- gráficos adicionales;
+- tableros de Opik en línea;
+- carga en PlotJuggler;
+- empaquetado para estudiantes.
+
+No cambian los resultados ni las garantías.

@@ -1,5 +1,12 @@
 # Índice del repositorio (punto de entrada)
 
+> **Documentación vigente (29/11/2026):** la entrada central es el [`README`](../README.md), con la
+> [guía general](GUIA_COMPLETA_TFG.md), el [inventario técnico](INVENTARIO_TECNICO.md), el
+> [manual](MANUAL_INSTALACION_Y_DEMOS.md), la [evaluación científica](EVALUACION_CIENTIFICA.md), el
+> [estado final](ESTADO_FINAL_Y_PENDIENTES.md), la [integración con SafeFlight](INTEGRACION_SAFEFLIGHT.md) y la
+> [consolidación](CONSOLIDACION_REPOSITORIO.md). Este índice se conserva como mapa histórico de la documentación
+> y las evidencias anteriores: sus estados describen la fecha de cada entrada.
+
 Estado a 28/10/2026, ampliado el 09/11/2026 con la rama de integración y revisado el 10/11/2026 tras la auditoría independiente (arquitectura unificada y matriz de alcance: [integrated-architecture.md](integrated-architecture.md)). Es un mapa, no un informe: el detalle está en los documentos enlazados. El reparto por directorios, con consumidores y estado, está en [repository-map.md](repository-map.md).
 
 **Regla:** un resultado guardado describe el momento en que se obtuvo. **No sustituye una comprobación actual**, aunque sea reciente.

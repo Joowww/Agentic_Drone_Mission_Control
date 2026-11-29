@@ -1,7 +1,7 @@
 # Plan de integración de ramas (25/11/2026)
 
 Nada se ha fusionado en `main` ni publicado. `main` (3cd8c9038) y la etiqueta `sim-v0.1-working` siguen intactas.
-Copia del trabajo sin commit previo: `/home/joelm/TFG/codex_handoff_backup_20261125T0715Z` (diff, lista y tar).
+Copia del trabajo sin commit previo: copia de seguridad local fuera del repositorio, del 25/11/2026 a las 07:15Z (diff, lista y tar).
 
 ## Ramas con trabajo nuevo
 

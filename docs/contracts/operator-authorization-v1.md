@@ -135,7 +135,7 @@ evidencia, pero ahora avisa de que el ejecutor lo rechazará.
    - fuera del grupo `docker`, que equivale a root;
    - fuera de `sudo`, `wheel` o `admin`.
 
-**Hoy no se cumple ninguna de las dos.** Con la misma cuenta para el ejecutor, los agentes, Hermes/MCP y Claude Code,
+**Hoy no se cumple ninguna de las dos.** Con la misma cuenta para el ejecutor, los agentes, Hermes/MCP y las herramientas de desarrollo,
 y con root alcanzable sin contraseña, **no hay separación real de credenciales**. Por eso la autorización operativa
 queda deshabilitada y el firmante, en modo experimental.
 

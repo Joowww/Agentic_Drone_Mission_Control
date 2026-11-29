@@ -182,7 +182,7 @@ Solo después de las etapas 1–5 y 7, con los requisitos del rover resueltos.
 ## D. Próximos pasos
 
 1. **Tres acciones técnicas prioritarias:**
-   - **(1)** Revisión de J4 por Codex. Después, START de `one_drone_no_camera` con la vinculación en vivo y la etapa 9 sin movimiento.
+   - **(1)** Revisión independiente de J4. Después, START de `one_drone_no_camera` con la vinculación en vivo y la etapa 9 sin movimiento.
    - **(2)** Decidir sobre el primer vuelo de `v1` a RTF ≈ 0,4 (abajo) y ejecutar la etapa 1.
    - **(3)** Confirmar la configuración real de Hermes (proveedor y credenciales) para las etapas 2–3.
 2. **Lo primero que se puede probar:** la etapa 1 y la etapa 9 (J4 en vivo).
