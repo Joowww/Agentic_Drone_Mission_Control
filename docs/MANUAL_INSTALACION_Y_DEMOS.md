@@ -245,6 +245,22 @@ artefactos que nunca se versionaron (detalle en [CONSOLIDACION_REPOSITORIO.md](C
 - `task_observer_examples`: reproduce sobre el vuelo sellado y sobre el fallo controlado `EXE-f94c6caa37fc` las
   respuestas del motor y la continuidad de V1 (A, A, A, C y C, B, B).
 
+**Observación MAVLink de solo lectura** sobre el vuelo sellado (la carpeta `--out` debe ser nueva; el directorio de
+intercambio lo crea el operador):
+
+```bash
+mkdir -p /tmp/sf-exchange
+.venv/bin/python -m multiagent.supervisor.live_observation replay \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission \
+  --run evaluation/first_agent_sitl_flight_20261128/runs/SUP-20261128T143626Z-cfd65e71bf__EXE-240672bc97e8 \
+  --telemetry evaluation/first_agent_sitl_flight_20261128/telemetry \
+  --at 2026-11-28T14:44:10+00:00 --out /tmp/obs-replay --exchange-dir /tmp/sf-exchange
+```
+
+**Resultado esperado:** 6 registros `REPLAY_RECORDED_SITL`, los dos drones `RUNNING` y el rover `NOT_STARTED`, y
+`/tmp/sf-exchange/observation.json` con `REPLAY_OBSERVATION`. La escucha en vivo (`listen --udp …`) está preparada
+pero no se ha ejecutado contra SITL ([contrato](contracts/live-observation-v1.md) §8–9).
+
 ## 7. Evaluación científica
 
 **Clase:** solo lectura. Regenera tablas y gráficos a partir de las trazas, sin llamadas de red.

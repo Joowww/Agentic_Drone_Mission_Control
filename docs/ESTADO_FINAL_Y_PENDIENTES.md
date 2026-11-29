@@ -44,6 +44,7 @@ Estado a 29/11/2026, rama `main` consolidada.
 | Observabilidad (OTLP, Opik dry-run, PlotJuggler) | sí | sí | exportaciones offline; un envío Opik verificado (E07) | envío continuo; carga en PlotJuggler | P3 | `docs/observability-obs.md` |
 | Proyección SafeFlight y flujo de flota v2 | sí | sí (copia fijada del consumidor) | offline | prueba entre aplicaciones; procedencia y HOLD en el consumidor | P1 | `docs/INTEGRACION_SAFEFLIGHT.md` |
 | Snapshot de misión para SafeFlight (`tfg.safeflight-mission/1`) e intercambio por fichero (`tfg.safeflight-exchange/1`) | sí | sí (62 tests; copia fijada del consumidor; publicación y lectura en procesos distintos; `current.json` solo legible por el propietario salvo `--file-access`) | offline: misión del primer vuelo `PLANNED` y su ejecución REAL_SITL `COMPLETED` reverificada, publicadas en un directorio de intercambio | extremo SafeFlight: leer `current.json`, conservar, validar y mostrar la extensión | P1 | `docs/contracts/safeflight-mission-v1.md`, `tests/contract_fixtures/safeflight_mission_v1/` |
+| Observación MAVLink de solo lectura (`tfg.link-observation/1`) y vista `observation.json` | sí | sí (39 tests; reutiliza `task_observer`; LIVE por socket UDP local) | replay sellado de `EXE-240672bc97e8`; **no probado con SITL vivo** | salida MAVLink pasiva por instancia SITL y tasas `SR1_*`; extremo SafeFlight | P1 | `docs/contracts/live-observation-v1.md`, `tests/contract_fixtures/safeflight_observation_v1/` |
 | Resultados y recibos SafeFlight | sí | sí | SITL | — | — | `results.py` |
 | Cámaras virtuales | parcial (detector puro sobre imágenes sintéticas) | sí | offline | simulador con cámara y RTF suficiente | P2 | `multiagent/camera_observation.py` |
 | Fotografías georreferenciadas | no | — | no | contrato `tfg.camera-capture/1` (propuesto) e implementación | P2 | `INTEGRACION_SAFEFLIGHT.md` §6 |
@@ -117,9 +118,12 @@ adaptador.
    - Acordar procedencia, HOLD/MANUAL, velocidad y progreso.
    - Sin transporte de mando.
 3. **Observaciones vivas en SITL.**
-   - Enganche de solo lectura del observador en el adaptador MAVLink.
-   - Publicación del objetivo activo por el ejecutor.
-   - Revisión de seguridad del cambio en `sitl_mavlink_adapter.py`.
+   - Hecho: un receptor MAVLink de solo lectura, independiente del ejecutor (`live_observation.py`), con clases de
+     fuente, capa de enlace, telemetría y el estado de tarea del observador acreditado. Probado con replay sellado y
+     un socket local ([`live-observation-v1.md`](contracts/live-observation-v1.md)).
+   - Falta: una salida MAVLink pasiva por instancia SITL hacia el observador y sus tasas `SR1_*` (cambio del perfil
+     de arranque, con revisión), la prueba con dos SITL y un informe de finalización de confianza en vivo.
+   - Publicación del objetivo activo por el ejecutor (para `waypoint_error_m`).
 4. **Habilitar la autorización operativa:**
    - una cuenta de operador separada (idealmente con clave en hardware) y el almacén de confianza;
    - un ejecutor sin `docker`, `sudo` ni interoperabilidad WSL, o en una máquina aparte;

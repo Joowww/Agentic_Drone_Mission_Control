@@ -297,6 +297,15 @@ de pared.
 - nunca deduce que una tarea está completada a partir de un desarme o de una posición;
 - un replay no puede pasar por dato vivo.
 
+**Receptor MAVLink de solo lectura** (`live_observation.py`, [contrato](contracts/live-observation-v1.md)):
+- recibe tramas en un puerto UDP propio, sin enviar nada, o relee un `tlog` sellado;
+- el código fija la clase de la fuente: LIVE, REPLAY, SYNTHETIC o UNKNOWN. UNKNOWN no produce registros;
+- separa vehículos por SYSID y componente, y trata duplicados, huecos, retrasos, reinicios y pérdidas de latido;
+- registra posición, actitud y cada altitud por separado; la AGL solo sale de datos de terreno o de un telémetro;
+- el estado de la tarea lo sigue calculando `task_observer`;
+- puede publicar `observation.json` para SafeFlight, separado del histórico `current.json`;
+- probado con replay sellado y un socket local; **no con SITL vivo**.
+
 **El puente y el motor de adaptación:**
 - el puente `tfg.observation-bridge/1` entrega las observaciones al motor `MissionAdaptation`;
 - el motor reasigna solo las tareas pendientes;
