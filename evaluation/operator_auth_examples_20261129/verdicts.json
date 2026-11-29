@@ -1,0 +1,47 @@
+{
+  "deployment_status": {
+    "blockers": [
+      "WSL_INTEROP_ENABLED: any process can run wsl.exe -u root without a password",
+      "PROCESS_USER_IN_DOCKER_GROUP: root-equivalent",
+      "PROCESS_USER_CAN_SUDO (['sudo']): separation depends on a password agents could capture; not verifiable here",
+      "TRUST_STORE_NOT_CONFIGURED (TFG_OPERATOR_TRUST_STORE)"
+    ],
+    "enabled": false,
+    "operational_authorization": "DISABLED",
+    "trust_store": null,
+    "user": "joelm"
+  },
+  "key": "EPHEMERAL TEST key, generated in memory and discarded; only its public half is here",
+  "verdicts": {
+    "expired": [
+      "AUTHORIZATION_EXPIRED"
+    ],
+    "genuine": [],
+    "historical_unsigned_record": [
+      "OPERATOR_SIGNATURE_REQUIRED: an unsigned approval record is evidence, not an operational authorization"
+    ],
+    "operator_without_approve_permission": [
+      "OPERATOR_NOT_AUTHORIZED_FOR APPROVE_START"
+    ],
+    "other_execution": [
+      "EXECUTION_ID_MISMATCH"
+    ],
+    "other_manifest": [
+      "MISSION_ID_MISMATCH",
+      "MANIFEST_SHA256_MISMATCH"
+    ],
+    "plan_version_2": [
+      "PLAN_VERSION_MISMATCH"
+    ],
+    "production_trust_on_this_host": [
+      "OPERATOR_TRUST_NOT_ENABLED: no accepted trust store (see operator_auth.deployment_status)"
+    ],
+    "revoked_key": [
+      "KEY_REVOKED"
+    ],
+    "tampered_payload": [
+      "SIGNATURE_INVALID",
+      "SCOPE_MISMATCH"
+    ]
+  }
+}
