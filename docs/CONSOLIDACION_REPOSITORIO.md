@@ -20,7 +20,7 @@ push, sin publicación y sin Releases.
 | Fecha | Qué se publicó | Cómo |
 |---|---|---|
 | 29/11/2026 | `main` `3cd8c9038` → `8a8dbbb82` y la etiqueta `v1.0-tfg-2026-11-29` | push normal |
-| 29/11/2026 | `main` → `209ee3028` y el commit de documentación que lo acompaña (entrada `.plan` del Supervisor) | push normal; la etiqueta no se mueve |
+| 29/11/2026 | `main` → `209ee3028` (entrada `.plan` del Supervisor) | push normal; la etiqueta no se mueve. Los commits posteriores quedan locales hasta su revisión |
 
 Condiciones de ambos pushes:
 - avance rápido (fast-forward), sin `--force`;
