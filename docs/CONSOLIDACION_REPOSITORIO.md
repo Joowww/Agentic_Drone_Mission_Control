@@ -108,7 +108,7 @@ No hace falta recuperar código de ninguna rama (§2). La consolidación aporta:
 | Comprobación | Resultado |
 |---|---|
 | Suite completa (`pytest tests/`), 1.ª ejecución sobre la candidata | 6543 correctos, 812 omitidos, 0 fallos (17 min 40 s) |
-| Suite completa, 2.ª ejecución sobre el árbol final | RESULTADO_SUITE_FINAL |
+| Suite completa, 2.ª ejecución sobre el árbol final (`-rs`) | **6543 correctos, 812 omitidos, 0 fallos** (17 min 24 s) |
 | Planificación determinista (`plan`) | `PLANNED` |
 | Flujo integrado `agents_sitl` OFFLINE_VALIDATION | `VALIDATED_NOT_AUTHORIZED`, 0 comandos |
 | Reverificación del vuelo `EXE-240672bc97e8` (`sitl_verify`) | `COMPLETED`, verificado |
@@ -120,11 +120,17 @@ No hace falta recuperar código de ninguna rama (§2). La consolidación aporta:
 | Contratos de seguridad (`multi_vehicle.py`, `approval.py`, `admission.py`, `completion.py`, `sitl_mavlink_adapter.py`, `sitl_run.py`, `operator_auth.py`, `plan_hold.py`, `tools/simulation_lifecycle.py`) frente a la candidata | sin cambios |
 | Evidencias históricas | sin cambios (`git diff 7dd819f42 -- evaluation simulation/ros2_gazebo/results multiagent/benchmark/results` vacío) |
 
-**Tests que se saltan:**
-- los que necesitan artefactos locales ignorados por Git (resultados del simulador del rover), ausentes en un
-  worktree o en un clon limpio;
-- tres pruebas de proveedores remotos (`TFG_REMOTE_PROVIDER_TESTS=1`);
-- una sesión completa de Hermes (`TFG_RUN_HERMES_SESSION=1`).
+**Clasificación de los 812 tests omitidos** (segunda ejecución):
+
+| Motivo | Tests |
+|---|---:|
+| artefactos locales o datos no versionados (resultados del simulador del rover, registros H2, prueba de identidad del rover, ledger revisado, ejecuciones locales); ausentes en un worktree o en un clon limpio | 804 |
+| proveedores remotos sin credenciales (`TFG_REMOTE_PROVIDER_TESTS=1`) | 3 |
+| bibliotecas opcionales no instaladas (`matplotlib` ×2, `opensandbox`) | 3 |
+| sesión real de Hermes (`TFG_RUN_HERMES_SESSION=1`) | 1 |
+| conjunto de parámetros vacío (`journal`) | 1 |
+
+Ningún test depende de hardware físico.
 
 **Dos sellos no se verifican en un clon limpio:**
 
@@ -135,7 +141,21 @@ No hace falta recuperar código de ninguna rama (§2). La consolidación aporta:
 
 ## 6. Commits y actualización de `main`
 
-COMMITS_FINALES
+Commits de la consolidación sobre `7dd819f42`, con autor Joel Moreno y sin trailers:
+
+| Commit | Contenido |
+|---|---|
+| `eaeca5e05` | `fix(sitl)`: la demo multivehículo no arranca nada sin autorizaciones firmadas |
+| `bce662979` | `feat(tools)`: inventario reproducible del código |
+| `345231001` | `docs`: documentación central |
+| el siguiente commit | `docs`: resultados de validación de este documento |
+
+**Actualización de `main`:**
+- se hace por *fast-forward* desde `3cd8c9038`, sin merge, reset ni reescritura;
+- `main` no estaba desprotegida en ningún worktree;
+- la etiqueta de versión `v1.0-tfg-2026-11-29` apunta al resultado;
+- la copia de trabajo principal (`/home/joelm/TFG/Agentic_Drone_Mission_Control`) pasa de
+  `integration/rover-isolated-demo`, que es ancestro, a `main`, con el árbol limpio.
 
 ## 7. Referencias a herramientas de desarrollo
 
