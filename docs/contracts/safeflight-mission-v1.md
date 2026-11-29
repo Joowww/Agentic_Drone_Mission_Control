@@ -192,6 +192,35 @@ módulo `multiagent/supervisor/safeflight_exchange.py` lo publica y lo valida.
 - Para que lo lea SafeFlight en Windows, puede ser una carpeta de `/mnt/c/...` vista desde WSL, o una carpeta de WSL
   leída como `\\wsl$\<distribución>\...`; la elige el operador.
 
+**Permisos de `current.json`.** Por defecto, solo el propietario puede leerlo (`0600`). Abrirlo a otra cuenta es
+una decisión explícita del operador, con `--file-access` o `TFG_SAFEFLIGHT_EXCHANGE_ACCESS`:
+
+| Valor | Modo | Cuándo |
+|---|---|---|
+| `owner` (defecto) | `0600` | SafeFlight lee con la misma cuenta que publica |
+| `group` | `0640` | SafeFlight corre con otra cuenta del mismo grupo; el operador elige el grupo del directorio (`chgrp`, bit `setgid`) |
+| `everyone` | `0644` | cualquier cuenta local puede leerlo |
+
+- Ningún modo permite que otra cuenta escriba el fichero. Quien pueda escribir en el **directorio** puede sustituirlo:
+  el directorio no debe ser escribible por otras cuentas (por ejemplo, `0700` o `0750`). Eso lo decide el operador;
+  el productor no cambia los permisos del directorio.
+- El resultado de `publish` informa del modo pedido (`requested_mode`), del modo real (`file_mode`) y de si el
+  sistema de ficheros lo aplica (`mode_enforced`).
+- Republicar el mismo contenido con otro acceso cambia solo el modo; los bytes no se tocan.
+
+**Implicaciones en Windows y WSL:**
+- **Carpeta de WSL** leída desde Windows como `\\wsl$\<distribución>\...` (o `\\wsl.localhost\...`): Windows
+  accede como el usuario Linux por defecto de la distribución. Si ese usuario es quien publica, `owner` basta; si
+  no, hace falta `group` o `everyone`.
+- **Carpeta de Windows** montada en `/mnt/c/...` (DrvFs):
+  - sin la opción de montaje `metadata`, `chmod` no tiene efecto y `mode_enforced` sale `false`;
+  - con `metadata`, los bits se guardan, pero Windows sigue usando las ACL de NTFS;
+  - en los dos casos, **quién puede leer o sustituir el fichero lo deciden las ACL de la carpeta en Windows**
+    (`icacls`), no el modo de Linux.
+- En NTFS, si un lector mantiene `current.json` abierto sin permitir el borrado compartido, el renombrado puede
+  fallar. El productor devuelve el error, borra su temporal y `current.json` queda como estaba. Por eso SafeFlight
+  debe abrir, leer y cerrar el fichero de una vez (§8.4, paso 1).
+
 ### 8.2 Bloque `exchange`
 
 | Campo | Valor |
@@ -202,15 +231,23 @@ módulo `multiagent/supervisor/safeflight_exchange.py` lo publica y lo valida.
 | `live_telemetry` | siempre `false`: un snapshot nunca es telemetría viva |
 | `authority` | siempre `"NONE"` |
 
-El hash detecta truncados, copias parciales y ediciones accidentales. **No es una firma:** quien pueda escribir en el
-directorio puede escribir un fichero coherente. Por eso el lector aplica además todas las reglas del §5.
+El hash garantiza **integridad estructural** frente a truncados, copias parciales y ediciones accidentales.
+**No da autenticidad criptográfica:**
+- no hay clave ni firma;
+- quien pueda escribir en el directorio puede fabricar un documento coherente, con su hash correcto.
+
+Por eso el lector aplica además todas las reglas del §5, y ningún documento, por bien formado que esté, concede
+autoridad. Un `APPROVED` sellado e intercambiado no es una aprobación. El control de arranque
+(`multi_vehicle.check_approval`) lo rechaza igual que la ausencia de aprobación, y ningún módulo del Supervisor ni
+del ejecutor lee el directorio de intercambio. Hay un test que comprueba las dos cosas.
 
 ### 8.3 Publicación
 
 `safeflight_exchange publish` hace, en orden:
 1. exporta y valida con el lector de referencia;
 2. sella;
-3. escribe un temporal en el mismo directorio y lo sincroniza a disco (`fsync`), con modo `0644`;
+3. escribe un temporal en el mismo directorio, le aplica el modo elegido (`0600` por defecto, §8.1) y lo sincroniza a
+   disco (`fsync`);
 4. vuelve a leer y validar **los bytes del disco**;
 5. lo renombra sobre `current.json`, de forma atómica en el mismo sistema de ficheros;
 6. sincroniza el directorio.

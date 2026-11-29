@@ -12,6 +12,11 @@ everything else, so a truncated, partially copied or edited file is rejected, pl
 is a historical record or planning state, never live telemetry, and grants no authority. The hash detects corruption
 and accidental edits; it is not a signature (anyone who can write the directory can write a consistent file).
 
+Access: current.json is created owner-only (0600) unless the operator explicitly widens it with ``--file-access``
+(``group`` = 0640, ``everyone`` = 0644) or ``TFG_SAFEFLIGHT_EXCHANGE_ACCESS``, for a reader running as another account.
+The mode actually on disk is reported: on Windows-mounted folders (/mnt/c, DrvFs) mode bits are not enforced and the
+folder's Windows ACLs decide who can read.
+
 Publishing writes a temporary in the same directory, flushes it to disk, validates the bytes as a reader would,
 then replaces current.json in one rename. A snapshot older than the one already published is refused: timestamps are
 the evidence's own and are never moved forward to look recent. Receiving a snapshot triggers nothing.
@@ -32,6 +37,9 @@ from . import safeflight_mission as sm
 SCHEMA = "tfg.safeflight-exchange/1"
 CURRENT = "current.json"
 ENV = "TFG_SAFEFLIGHT_EXCHANGE_DIR"
+ACCESS_ENV = "TFG_SAFEFLIGHT_EXCHANGE_ACCESS"
+FILE_ACCESS = {"owner": 0o600, "group": 0o640, "everyone": 0o644}
+DEFAULT_ACCESS = "owner"
 MAX_BYTES = 4 * 1024 * 1024
 EXCHANGE_KEYS = {"schema", "content_sha256", "content", "live_telemetry", "authority"}
 
@@ -112,6 +120,19 @@ def exchange_dir(value: str | os.PathLike | None) -> Path:
     return path
 
 
+def file_mode(access: str | None) -> int:
+    """The mode of current.json for an access level (the argument, else the environment, else owner-only)."""
+    name = access if access is not None else (os.environ.get(ACCESS_ENV) or DEFAULT_ACCESS)
+    if name not in FILE_ACCESS:
+        raise ExchangeRejected(f"FILE_ACCESS_NOT_SUPPORTED: {name!r} (one of {sorted(FILE_ACCESS)})")
+    return FILE_ACCESS[name]
+
+
+def _mode_report(path: Path, wanted: int) -> dict:
+    actual = path.stat().st_mode & 0o777
+    return {"file_mode": f"{actual:04o}", "requested_mode": f"{wanted:04o}", "mode_enforced": actual == wanted}
+
+
 def read_current(directory, *, now=None) -> tuple[dict, dict]:
     """Reference consumer: read <dir>/current.json once and validate it."""
     path = Path(directory) / CURRENT
@@ -122,14 +143,14 @@ def read_current(directory, *, now=None) -> tuple[dict, dict]:
     return parse(data, now=now)
 
 
-def _replace_atomically(directory: Path, data: bytes) -> None:
+def _replace_atomically(directory: Path, data: bytes, mode: int = FILE_ACCESS[DEFAULT_ACCESS]) -> None:
     fd, tmp = tempfile.mkstemp(prefix=f".{CURRENT}.", suffix=".tmp", dir=directory)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(tmp, 0o644)                 # read-only for everyone else: SafeFlight may run as another account
+        os.chmod(tmp, mode)                  # owner-only unless the operator widened it; never writable by others
         parse(Path(tmp).read_bytes())        # the bytes on disk, exactly as a reader will see them
         os.replace(tmp, directory / CURRENT)
         try:
@@ -148,9 +169,10 @@ def _replace_atomically(directory: Path, data: bytes) -> None:
             os.unlink(tmp)
 
 
-def publish(directory, snapshot: dict) -> dict:
+def publish(directory, snapshot: dict, *, access: str | None = None) -> dict:
     """Seal and publish one snapshot as <dir>/current.json. Returns what happened; raises ExchangeRejected."""
     directory = exchange_dir(directory)
+    mode = file_mode(access)
     try:
         document = seal(snapshot)
     except sm.SnapshotRejected as exc:
@@ -164,16 +186,19 @@ def publish(directory, snapshot: dict) -> dict:
             previous = None                  # an unreadable current file is replaced by a valid one
     if previous is not None:
         if previous["exchange"]["content_sha256"] == document["exchange"]["content_sha256"]:
+            if (directory / CURRENT).stat().st_mode & 0o777 != mode:
+                os.chmod(directory / CURRENT, mode)   # same bytes, access changed explicitly by the operator
             return {"status": "UNCHANGED", "path": str(directory / CURRENT),
-                    "content_sha256": document["exchange"]["content_sha256"]}
+                    "content_sha256": document["exchange"]["content_sha256"],
+                    **_mode_report(directory / CURRENT, mode)}
         if sm._when(document["timestamp"]) <= sm._when(previous["timestamp"]):
             raise ExchangeRejected(f"OLDER_THAN_PUBLISHED: {document['timestamp']} <= {previous['timestamp']} "
                                    "(timestamps are evidence times and are never moved forward)")
-    _replace_atomically(directory, data)
+    _replace_atomically(directory, data, mode)
     return {"status": "PUBLISHED", "path": str(directory / CURRENT), "run_id": document["run_id"],
             "timestamp": document["timestamp"], "mission_state": document["mission"]["state"],
             "content": document["exchange"]["content"], "content_sha256": document["exchange"]["content_sha256"],
-            "file_sha256": hashlib.sha256(data).hexdigest()}
+            "file_sha256": hashlib.sha256(data).hexdigest(), **_mode_report(directory / CURRENT, mode)}
 
 
 def main(argv=None) -> int:
@@ -187,6 +212,8 @@ def main(argv=None) -> int:
     pub.add_argument("--runs-root")
     pub.add_argument("--run")
     pub.add_argument("--telemetry")
+    pub.add_argument("--file-access", choices=sorted(FILE_ACCESS),
+                     help=f"who may read current.json: owner (0600, default), group (0640), everyone (0644); or {ACCESS_ENV}")
     rd = sub.add_parser("read", help="validate <exchange dir>/current.json as SafeFlight must")
     rd.add_argument("--exchange-dir")
     args = p.parse_args(argv)
@@ -194,7 +221,7 @@ def main(argv=None) -> int:
         if args.cmd == "publish":
             snap = sm.export(args.mission, execution_id=args.execution, approvals=args.approvals,
                              runs_root=args.runs_root, run_dir=args.run, telemetry=args.telemetry)
-            out = publish(args.exchange_dir, snap)
+            out = publish(args.exchange_dir, snap, access=args.file_access)
         else:
             document, view = read_current(exchange_dir(args.exchange_dir))
             out = {"status": "VALID", "exchange": document["exchange"], "view": view}

@@ -44,7 +44,8 @@ def test_publish_planned_then_completed(tmp_path):
     document, view = sx.read_current(tmp_path)
     assert view["state"] == "COMPLETED" and document["exchange"]["authority"] == "NONE"
     assert [p.name for p in tmp_path.iterdir()] == [sx.CURRENT]          # no temporaries left behind
-    assert oct((tmp_path / sx.CURRENT).stat().st_mode & 0o777) == "0o644"
+    assert oct((tmp_path / sx.CURRENT).stat().st_mode & 0o777) == "0o600"          # owner-only by default
+    assert out["file_mode"] == "0600" and out["mode_enforced"] is True
 
 
 def test_evidence_is_published_unchanged(tmp_path):
@@ -88,6 +89,37 @@ def test_a_corrupt_current_file_is_replaced_by_a_valid_one(tmp_path):
     (tmp_path / sx.CURRENT).write_text('{"schema": "safeflight.supervisor-view/2", ')
     assert sx.publish(tmp_path, planned())["status"] == "PUBLISHED"
     assert sx.read_current(tmp_path)[1]["state"] == "PLANNED"
+
+
+@pytest.mark.parametrize("access, mode", [("owner", 0o600), ("group", 0o640), ("everyone", 0o644)])
+def test_access_is_explicit(tmp_path, access, mode):
+    out = sx.publish(tmp_path, planned(), access=access)
+    assert (tmp_path / sx.CURRENT).stat().st_mode & 0o777 == mode and out["file_mode"] == f"{mode:04o}"
+
+
+def test_access_from_environment_and_invalid_values(tmp_path, monkeypatch):
+    monkeypatch.setenv(sx.ACCESS_ENV, "group")
+    sx.publish(tmp_path, planned())
+    assert (tmp_path / sx.CURRENT).stat().st_mode & 0o777 == 0o640
+    monkeypatch.setenv(sx.ACCESS_ENV, "world-writable")
+    with pytest.raises(sx.ExchangeRejected, match="FILE_ACCESS_NOT_SUPPORTED"):
+        sx.publish(tmp_path, completed())
+    assert sx.read_current(tmp_path)[1]["state"] == "PLANNED"                # nothing replaced
+
+
+def test_changing_access_of_unchanged_content_rewrites_only_the_mode(tmp_path):
+    sx.publish(tmp_path, planned())
+    data = raw(tmp_path)
+    out = sx.publish(tmp_path, planned(), access="everyone")
+    assert out["status"] == "UNCHANGED" and out["file_mode"] == "0644" and raw(tmp_path) == data
+    assert sx.publish(tmp_path, planned())["file_mode"] == "0600"
+
+
+def test_mode_not_enforced_by_the_filesystem_is_reported(tmp_path, monkeypatch):
+    """On Windows folders mounted in WSL (DrvFs) chmod is ignored: the result says so instead of claiming the mode."""
+    monkeypatch.setattr(os, "chmod", lambda *a, **k: None)
+    out = sx.publish(tmp_path, planned(), access="everyone")
+    assert out["mode_enforced"] is False and out["requested_mode"] == "0644" and out["file_mode"] == "0600"
 
 
 # ------------------------------------------------------------------ consumer side: integrity
@@ -213,3 +245,26 @@ def test_committed_exchange_fixtures_are_reproducible_and_valid():
         else:
             with pytest.raises(sx.ExchangeRejected, match=expect["reason"]):
                 sx.parse(data)
+
+
+# ------------------------------------------------------------------ no authority flows back from a file
+
+def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
+    """A document saying APPROVED (TEST-key fixture), even well formed and sealed, is refused by the start gate
+    exactly like no approval, and no module other than the exchange itself reads the exchange directory."""
+    from multiagent.supervisor import multi_vehicle as mv
+    snap = json.loads((base.FIXTURES / "approved_test_key.json").read_bytes())
+    sx.publish(tmp_path, snap)
+    document, view = sx.read_current(tmp_path)
+    assert view["state"] == "APPROVED" and document["exchange"]["authority"] == "NONE"
+    man = json.loads((base.MISSION / "manifest.json").read_bytes())
+    for v in document["mission"]["vehicles"]:
+        for candidate in (v["authorization"], v, document):
+            problems = mv.check_approval(candidate, mission_id=man["mission_id"], vehicle_id=v["vehicle_id"],
+                                         plan_sha256=v["plan"]["sha256"], execution_id=document["mission"]["execution_id"],
+                                         manifest=man, backend="REAL_SITL")
+            assert problems, candidate
+    readers = [p for p in (ROOT / "multiagent").rglob("*.py")
+               if "safeflight_exchange" in p.read_text(encoding="utf-8") and p.name != "safeflight_exchange.py"]
+    assert readers == []
+

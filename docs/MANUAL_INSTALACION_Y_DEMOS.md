@@ -177,6 +177,9 @@ mkdir -p /tmp/sf-exchange
 ```
 
 **Resultado:** `current.json` se reemplaza de forma atómica y SafeFlight lee solo ese fichero (contrato, §8).
+Por defecto solo lo puede leer la cuenta que publica (`0600`). Si SafeFlight lee con otra cuenta, añadir
+`--file-access group` o `--file-access everyone`; en carpetas de Windows (`/mnt/c`) mandan las ACL de la carpeta
+(contrato, §8.1).
 
 Contrato: [`docs/contracts/safeflight-mission-v1.md`](contracts/safeflight-mission-v1.md).
 
