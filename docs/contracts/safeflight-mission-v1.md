@@ -171,12 +171,112 @@ fichero, reclamación ni bloqueo; un test lo comprueba.
    - el SYSID externo no reasigna el registro MAVLink local; si no coincide, se muestra el conflicto.
 6. **Mantener las reglas de antigüedad del consumidor:** antigüedad, `stale` a los 5 s y rechazo de snapshots
    repetidos o anteriores.
-7. **Probar entre procesos:** el Supervisor escribe con `export` y SafeFlight lee el fichero. Conservar como evidencia
-   el snapshot, su hash y la captura de la vista.
+7. **Leer por el intercambio de fichero (§8):** primero comprobar `exchange`, luego la extensión.
+8. **Probar entre procesos:** el Supervisor publica con `safeflight_exchange publish` y SafeFlight lee el fichero.
+   Conservar como evidencia el `current.json`, su hash y la captura de la vista.
 
-## 8. Límites
+## 8. Intercambio por fichero (`tfg.safeflight-exchange/1`)
 
-- **Solo fichero:** sin transporte, socket ni bus. SafeFlight decide cuándo leer.
+No es otra API: el fichero es el snapshot anterior (vista `/2` y extensión `mission`) con un bloque `exchange`. El
+módulo `multiagent/supervisor/safeflight_exchange.py` lo publica y lo valida.
+
+### 8.1 Directorio
+
+| Ruta | Contenido |
+|---|---|
+| `<dir>/current.json` | el **único** documento que se lee |
+| `<dir>/.current.json.*.tmp` | temporales del productor; un lector nunca abre un nombre que empiece por `.` |
+
+- El directorio se indica de forma explícita con `--exchange-dir` o con `TFG_SAFEFLIGHT_EXCHANGE_DIR`.
+- Debe existir: el productor nunca lo crea ni supone una ruta de Windows o de WSL.
+- Para que lo lea SafeFlight en Windows, puede ser una carpeta de `/mnt/c/...` vista desde WSL, o una carpeta de WSL
+  leída como `\\wsl$\<distribución>\...`; la elige el operador.
+
+### 8.2 Bloque `exchange`
+
+| Campo | Valor |
+|---|---|
+| `schema` | `tfg.safeflight-exchange/1` |
+| `content_sha256` | SHA-256 del JSON canónico del documento **sin** `exchange` (claves ordenadas, separadores `,` y `:` sin espacios, UTF-8, sin NaN) |
+| `content` | `PLANNING_STATE` (sin ejecución), `HISTORICAL_RECORD` (ejecución reverificada) o `HISTORICAL_RECORD_NOT_VERIFIED` |
+| `live_telemetry` | siempre `false`: un snapshot nunca es telemetría viva |
+| `authority` | siempre `"NONE"` |
+
+El hash detecta truncados, copias parciales y ediciones accidentales. **No es una firma:** quien pueda escribir en el
+directorio puede escribir un fichero coherente. Por eso el lector aplica además todas las reglas del §5.
+
+### 8.3 Publicación
+
+`safeflight_exchange publish` hace, en orden:
+1. exporta y valida con el lector de referencia;
+2. sella;
+3. escribe un temporal en el mismo directorio y lo sincroniza a disco (`fsync`), con modo `0644`;
+4. vuelve a leer y validar **los bytes del disco**;
+5. lo renombra sobre `current.json`, de forma atómica en el mismo sistema de ficheros;
+6. sincroniza el directorio.
+
+**Si falla un paso:** se borra el temporal y `current.json` queda como estaba.
+
+**Casos especiales:**
+- publicar el mismo contenido no hace nada (`UNCHANGED`, sin reescribir);
+- un snapshot **anterior** al publicado se rechaza (`OLDER_THAN_PUBLISHED`), porque los instantes son los de la
+  evidencia y nunca se adelantan;
+- un `current.json` ilegible se sustituye por uno válido.
+
+### 8.4 Procedimiento exacto de lectura en SafeFlight
+
+1. Leer **una vez** los bytes completos de `<dir>/current.json`. Ignorar cualquier otro nombre, y en especial los que
+   empiezan por `.`. Si no existe, no hay nada publicado.
+2. Rechazar si ocupa más de 4 MiB o no es JSON UTF-8 completo. Rechazar también `NaN` e `Infinity`.
+3. Comprobar `exchange`:
+   - el esquema exacto `tfg.safeflight-exchange/1`;
+   - el conjunto exacto de campos;
+   - `live_telemetry == false` y `authority == "NONE"`;
+   - que `content_sha256` coincide con el SHA-256 del JSON canónico del resto del documento.
+
+   Para calcularlo en Python:
+
+   ```python
+   json.dumps({k: v for k, v in doc.items() if k != "exchange"}, sort_keys=True, separators=(",", ":"),
+              ensure_ascii=False, allow_nan=False).encode("utf-8")
+   ```
+4. Validar `mission` con las reglas del §5 y comprobar que `content` corresponde a `run_verification`.
+5. Solo entonces:
+   - entregar el documento a `SupervisorFleetAdapter.ingest`, que lo trata como estado externo de solo lectura con su
+     regla de antigüedad y de snapshots repetidos o anteriores;
+   - mostrar la extensión.
+6. **Si algo falla:** se conserva la última vista válida y se muestra el motivo. Recibir un snapshot nunca ejecuta
+   nada:
+   - un `APPROVED` externo no habilita mandos;
+   - un SYSID externo no cambia la asociación local de vehículos.
+7. **Releer:** cuando cambien la fecha de modificación o el tamaño de `current.json`, o cada pocos segundos. No hace
+   falta bloquear el fichero: el renombrado garantiza que siempre se lee un documento completo, el anterior o el nuevo.
+
+**Ejemplo reproducible, en dos pasos** (el directorio lo crea el operador):
+
+```bash
+mkdir -p /tmp/sf-exchange
+.venv/bin/python -m multiagent.supervisor.safeflight_exchange publish --exchange-dir /tmp/sf-exchange \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission
+.venv/bin/python -m multiagent.supervisor.safeflight_exchange publish --exchange-dir /tmp/sf-exchange \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission \
+  --run evaluation/first_agent_sitl_flight_20261128/runs/SUP-20261128T143626Z-cfd65e71bf__EXE-240672bc97e8 \
+  --approvals evaluation/first_agent_sitl_flight_20261128/approvals
+.venv/bin/python -m multiagent.supervisor.safeflight_exchange read --exchange-dir /tmp/sf-exchange
+```
+
+**Resultado esperado:**
+- primero `PLANNED` (`PLANNING_STATE`) y después `COMPLETED` (`HISTORICAL_RECORD`);
+- volver a publicar el `PLANNED` da `OLDER_THAN_PUBLISHED`.
+
+**Fixtures del intercambio** (`tests/contract_fixtures/safeflight_mission_v1/exchange/`):
+- `planned/current.json` y `completed/current.json` son idénticos byte a byte a lo que escribe `publish`;
+- en `rejected/` hay un truncado, una edición sin hash nuevo y un documento que dice ser telemetría viva;
+- `index.json` dice qué esperar de cada fichero.
+
+## 9. Límites
+
+- **Solo fichero:** sin servidor, MQTT, socket ni streaming. SafeFlight decide cuándo leer.
 - **Estados de ejecución solo desde registros:**
   - `EXECUTING` aparece únicamente si un registro lo declara;
   - la observación en vivo no está conectada.

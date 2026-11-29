@@ -1,6 +1,6 @@
 # Inventario técnico del repositorio
 
-**Alcance.** El inventario cubre todo el código fuente propio: 470 módulos Python. Tiene dos partes:
+**Alcance.** El inventario cubre todo el código fuente propio: 471 módulos Python. Tiene dos partes:
 1. una descripción razonada por áreas y de los componentes principales;
 2. un apéndice exhaustivo, módulo por módulo, generado con `python -m tools.repo_inventory --markdown`, que analiza el
    código con `ast` sin importarlo ni ejecutarlo.
@@ -99,7 +99,7 @@ Para regenerarlo tras un cambio, se sustituye el apéndice por la salida del com
 | `tfg.operator-authorization/1`, `tfg.operator-trust/1` | `docs/contracts/operator-authorization-v1.md` |
 | `tfg.plan-hold/1` | `docs/contracts/plan-hold-v1.md` |
 | `tfg.supervisor-qgc-input/1` | `docs/contracts/supervisor-qgc-input-v1.md` |
-| `tfg.safeflight-mission/1` | `docs/contracts/safeflight-mission-v1.md` |
+| `tfg.safeflight-mission/1`, `tfg.safeflight-exchange/1` | `docs/contracts/safeflight-mission-v1.md` |
 | `tfg.mission-observation/1` | `docs/contracts/mission-observation-v1.md` |
 | `tfg.observation-bridge/1` | `docs/contracts/observation-adaptation-interface-v1.md` |
 | `tfg.task-observation/1`, `tfg.v1-continuity/1` | `docs/contracts/task-observer-v1.md` |
@@ -231,7 +231,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `experiments/plan_hold_demo/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
 | `experiments/plan_hold_demo/build.py` | 199 | Recorded cases of tfg.plan-hold/1 for the viewer (offline, deterministic adapter, no MAVLink, no SITL): | 5 | 0 | 0 | sí | EXPERIMENTAL |
 | `experiments/safeflight_mission_fixtures/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
-| `experiments/safeflight_mission_fixtures/build.py` | 87 | Build the tfg.safeflight-mission/1 fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_mission_v1). | 4 | 0 | 0 | sí | EXPERIMENTAL |
+| `experiments/safeflight_mission_fixtures/build.py` | 120 | Build the tfg.safeflight-mission/1 fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_mission_v1). | 5 | 0 | 0 | sí | EXPERIMENTAL |
 
 ### `graph/`
 
@@ -366,7 +366,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/simulated_llm.py` | 224 | SIMULATED model replies for the offline multi-agent demo and tests. NOT a model and NOT reasoning: each responder is a fixed script that reads the prompt's TASK/HISTORY/FEEDBACK data and returns the next step. They exist | 0 | 5 | 6 | — | FUNCIONAL (probado) |
 | `multiagent/site_points.py` | 44 | Resolve an objective to a DECLARED site point. The site is the only authority for coordinates. | 1 | 3 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/sitl_events.py` | 364 | Input adapter: typed vehicle/camera events (future Gazebo / ArduPilot / ROS 2 ingestion) -> coordinator events. No connection is opened here; ROS 2, MAVLink and Gazebo are not imported. Five separate parts: | 0 | 1 | 2 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 50 | 43 | — | PAQUETE |
+| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 51 | 44 | — | PAQUETE |
 | `multiagent/supervisor/__main__.py` | 183 | Single command for the multi-vehicle supervisor. | 11 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/academic_demo.py` | 48 | One-command academic demonstration: actual planning conversations, bounded MCP and separate native replay. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/adaptation_bridge.py` | 256 | Bridge between the observation contract and the adaptation engine, in both directions. No second engine. | 6 | 3 | 2 | — | FUNCIONAL (probado) |
@@ -417,7 +417,8 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/rover_contract.py` | 136 | Supervisor side of ``tfg.rover.plan-mission-execution/1``, the rover controller's prepared contract for executing a whole ArduRover ``.plan`` (defined in docs/rover-demo-supervisor-contract.md of the rover controller wor | 2 | 3 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/rover_plan_execution.py` | 416 | Supervisor-side connection to the future ground executor of ``tfg.rover.plan-mission-execution/1``. | 4 | 3 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/rover_route.py` | 142 | RoverAgent route planning: a multi-point ground route for ONE ArduRover, validated leg by leg. No ROS, no command. | 3 | 3 | 0 | — | FUNCIONAL (sin test directo) |
-| `multiagent/supervisor/safeflight_mission.py` | 420 | Read-only mission snapshot for SafeFlight Desktop (extension ``tfg.safeflight-mission/1``). | 6 | 1 | 1 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/safeflight_exchange.py` | 210 | Local file exchange of mission snapshots with SafeFlight (``tfg.safeflight-exchange/1``). | 2 | 1 | 1 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/safeflight_mission.py` | 420 | Read-only mission snapshot for SafeFlight Desktop (extension ``tfg.safeflight-mission/1``). | 6 | 2 | 2 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/safeflight_view.py` | 77 | Versioned projection from the validated fleet v2 mirror to SafeFlight's actual snapshot API. | 1 | 1 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/sandbox_analysis.py` | 124 | Opt-in advisory analysis of immutable plans. Never grants execution authority. | 5 | 5 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/scenario.py` | 207 | Supervisor scenario (declared world for one exercise) and the global mission intent. | 1 | 7 | 0 | — | FUNCIONAL (sin test directo) |

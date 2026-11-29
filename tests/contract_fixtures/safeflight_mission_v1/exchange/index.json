@@ -1,0 +1,27 @@
+{
+  "builder": "experiments/safeflight_mission_fixtures/build.py",
+  "contract": "docs/contracts/safeflight-mission-v1.md",
+  "fixtures": {
+    "completed/current.json": {
+      "reader": "ACCEPT",
+      "state": "COMPLETED"
+    },
+    "planned/current.json": {
+      "reader": "ACCEPT",
+      "state": "PLANNED"
+    },
+    "rejected/claims_live_telemetry.json": {
+      "reader": "REJECT",
+      "reason": "EXCHANGE_CLAIMS_LIVE_DATA_OR_AUTHORITY"
+    },
+    "rejected/edited_without_new_hash.json": {
+      "reader": "REJECT",
+      "reason": "CONTENT_HASH_MISMATCH"
+    },
+    "rejected/truncated.json": {
+      "reader": "REJECT",
+      "reason": "NOT_COMPLETE_JSON"
+    }
+  },
+  "schema": "tfg.safeflight-exchange-fixtures/1"
+}

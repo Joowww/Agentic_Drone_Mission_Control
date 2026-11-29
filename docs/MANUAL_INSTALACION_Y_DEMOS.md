@@ -167,6 +167,17 @@ de la intención al proveedor de `TFG_LLM_PROVIDER`.
 - `"mission_state": "COMPLETED"`, con los tres vehículos `COMPLETED`;
 - sin `--run`, la misma misión sale `PLANNED`.
 
+**Publicación para SafeFlight en un directorio de intercambio** (lo crea el operador; nunca se supone una ruta):
+
+```bash
+mkdir -p /tmp/sf-exchange
+.venv/bin/python -m multiagent.supervisor.safeflight_exchange publish --exchange-dir /tmp/sf-exchange \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission
+.venv/bin/python -m multiagent.supervisor.safeflight_exchange read --exchange-dir /tmp/sf-exchange
+```
+
+**Resultado:** `current.json` se reemplaza de forma atómica y SafeFlight lee solo ese fichero (contrato, §8).
+
 Contrato: [`docs/contracts/safeflight-mission-v1.md`](contracts/safeflight-mission-v1.md).
 
 ## 5. Visor

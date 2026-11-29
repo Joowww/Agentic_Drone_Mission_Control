@@ -99,7 +99,7 @@ SafeFlight.
 | Importar los `.plan` del Supervisor | **implementado en SafeFlight 0.3.0** (`feature/mission-plan-import`, lectura); la compatibilidad con los perfiles de este repositorio está comprobada en el exportador, no ejecutando SafeFlight |
 | Observaciones y adaptación en la interfaz | **propuesto:** consumir `tfg.mission-observation/1` (solo lectura), mostrar las versiones del plan, la sustitución y las cuatro facetas de retención (intervención, solicitud, retención activa, inicio bloqueado) |
 | Imágenes y metadatos de cámara | **propuesto, sin implementar** (§6) |
-| Transporte | **no definido.** Hoy es solo fichero o NDJSON. No hay endpoint HTTP, bus ni socket entre las aplicaciones, y este documento no inventa ninguno |
+| Transporte | **intercambio por fichero implementado** (`tfg.safeflight-exchange/1`): `<dir>/current.json` con reemplazo atómico, hash de contenido y procedimiento de lectura (`safeflight-mission-v1.md` §8). No hay endpoint HTTP, bus ni socket, y no hace falta para demostrar el contrato |
 
 ## 6. Contrato propuesto para imágenes y metadatos de cámara
 

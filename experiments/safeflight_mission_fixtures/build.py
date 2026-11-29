@@ -8,7 +8,9 @@ Sources, all already in the repository and read-only:
 
 APPROVED and ON_HOLD need a signed authorization. They are produced with the TEST-ONLY key of
 tests/sitl_operator_approvals.py in a temporary directory: they show the format, they are not authorizations (the
-snapshot never carries the signature, only its verified status). Nothing is executed or sent.
+snapshot never carries the signature, only its verified status). Their times and nonces are new on every build, so
+rebuilding changes approved_test_key.json, on_hold_test_key.json and SHA256SUMS; every other file (and everything
+under exchange/) is reproduced byte for byte. Nothing is executed or sent.
 """
 from __future__ import annotations
 
@@ -73,7 +75,38 @@ def main() -> None:
         "note": "APPROVED and ON_HOLD use a TEST-ONLY key; no fixture is an authorization",
         "fixtures": index}, indent=2, sort_keys=True) + "\n")
     (OUT / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+    _exchange_fixtures(snaps)
     print(json.dumps(index, indent=2))
+
+
+def _exchange_fixtures(snaps):
+    """<fixtures>/exchange: current.json files exactly as safeflight_exchange.publish writes them, and broken copies."""
+    from multiagent.supervisor import safeflight_exchange as sx
+    out = OUT / "exchange"
+    index, files = {}, {}
+    for state, name in (("PLANNED", "planned.json"), ("COMPLETED", "completed_real_sitl.json")):
+        files[f"{state.lower()}/current.json"] = sx.document_bytes(sx.seal(snaps[name]))
+        index[f"{state.lower()}/current.json"] = {"reader": "ACCEPT", "state": state}
+    good = files["completed/current.json"]
+    edited = json.loads(good)
+    edited["mission"]["vehicles"][0]["sysid"] = 9
+    live = json.loads(good)
+    live["exchange"]["live_telemetry"] = True
+    for name, data, reason in (
+            ("rejected/truncated.json", good[: len(good) // 2], "NOT_COMPLETE_JSON"),
+            ("rejected/edited_without_new_hash.json", sx.document_bytes(edited), "CONTENT_HASH_MISMATCH"),
+            ("rejected/claims_live_telemetry.json", sx.document_bytes(live), "EXCHANGE_CLAIMS_LIVE_DATA_OR_AUTHORITY")):
+        files[name] = data
+        index[name] = {"reader": "REJECT", "reason": reason}
+    sums = []
+    for name, data in sorted(files.items()):
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(data)
+        sums.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
+    (out / "index.json").write_text(json.dumps({
+        "schema": "tfg.safeflight-exchange-fixtures/1", "contract": "docs/contracts/safeflight-mission-v1.md",
+        "builder": "experiments/safeflight_mission_fixtures/build.py", "fixtures": index}, indent=2, sort_keys=True) + "\n")
+    (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
 
 
 def _approved_without_signature(s):
