@@ -64,6 +64,7 @@ def _iso(t: datetime) -> str:
 class PlanState(TypedDict, total=False):
     text: str
     model_intent: dict | None
+    structured_intent: dict | None  # from a deterministic structured input (qgc_input), never from a model
     mission_id: str
     intent: dict
     decisions: list
@@ -168,6 +169,8 @@ class Supervisor:
         return [*(state.get("decisions") or []), entry]
 
     def _intake(self, state):
+        if state.get("structured_intent") is not None:
+            return self._structured_intake(state)
         if self.inference and self.inference.enabled:
             try:
                 if state.get('model_intent') is not None:
@@ -191,6 +194,29 @@ class Supervisor:
         if clarifications:
             out.update(stop="NEEDS_CLARIFICATION", reasons=clarifications)
         return out
+
+    STRUCTURED_SOURCES = ("QGC_PLAN_FILE",)
+
+    def _structured_intake(self, state):
+        """A deterministic structured input (a QGroundControl .plan read by qgc_input) IS the intent: there is no text
+        reading to reconcile with and no model involved. Every later stage, agent and validator is the same."""
+        structured = state["structured_intent"]
+        try:
+            if state.get("model_intent") is not None or (self.inference and self.inference.enabled):
+                raise ValueError("a structured input cannot be combined with a model intent source")
+            intent = sc.Intent.model_validate(structured)
+            if intent.source not in self.STRUCTURED_SOURCES:
+                raise ValueError(f"unknown structured source {intent.source!r}")
+        except ValueError as exc:
+            return {"stop": "BLOCKED", "reasons": [f"STRUCTURED_INTAKE_REJECTED: {str(exc)[:200]}"], "decisions": [],
+                    "intent": sc.parse_intent(state["text"]).model_dump(by_alias=True), "replans": 0,
+                    "rover_ordering": "AS_GIVEN"}
+        with self.tracer.span(SUPERVISOR, "agent", "intake", inputs={"structured_intent": structured}) as span:
+            self.tracer.output(span, intent.model_dump(by_alias=True))
+        decisions = [{"stage": "intake", "decision": "INTENT_FROM_STRUCTURED_INPUT",
+                      "detail": {"source": intent.source}, "at": _iso(_now())}]
+        return {"intent": intent.model_dump(by_alias=True), "decisions": decisions, "reasons": [], "replans": 0,
+                "rover_ordering": "AS_GIVEN"}
 
     def _screen(self, state):
         if state.get("stop"):
@@ -750,13 +776,17 @@ class Supervisor:
             dry = {"status": "OPIK_DRY_RUN_UNAVAILABLE", "error": f"{type(exc).__name__}: {exc}"[:300]}
         pl.write_json(mdir / "trace" / "opik_dry_run.json", dry)
 
-    def plan(self, text: str, *, model_intent: dict | None = None, intent_provenance: dict | None = None) -> dict:
+    def plan(self, text: str, *, model_intent: dict | None = None, intent_provenance: dict | None = None,
+             structured_intent: dict | None = None) -> dict:
         """``intent_provenance``: where a model intent came from (providers.model_intent records: provider, model,
-        run id, latency, status, hashes). Stored with the request; credentials never reach it."""
+        run id, latency, status, hashes). Stored with the request; credentials never reach it.
+        ``structured_intent``: an intent built deterministically from a structured input (qgc_input.plan_from_files);
+        exclusive with ``model_intent`` and with hierarchical inference."""
         stamp = _now().strftime("%Y%m%dT%H%M%SZ")
         import uuid
         mission_id = f"SUP-{stamp}-" + pl.digest({"text": text, "scenario": self.scenario.scenario_id,
-                                                  "intent": model_intent, "nonce": uuid.uuid4().hex})[:10]
+                                                  "intent": model_intent, "structured": structured_intent,
+                                                  "nonce": uuid.uuid4().hex})[:10]
         self.mission_dir = self.out_root / mission_id
         if self.mission_dir.exists():
             raise FileExistsError(f"{self.mission_dir} exists: a mission directory is never reused")
@@ -764,7 +794,9 @@ class Supervisor:
         pl.write_json_once(self.mission_dir / "request.json", {"text": text, "model_intent": model_intent,
                                                                 "scenario_path": str(self.scenario_path),
                                                                 "scenario_id": self.scenario.scenario_id,
-                                                                "intent_provenance": intent_provenance})
+                                                                "intent_provenance": intent_provenance,
+                                                                **({"structured_intent": structured_intent}
+                                                                   if structured_intent is not None else {})})
         self.tracer = Tracer(mission_id=mission_id, data_kind="SYNTHETIC")
         self._model_supervisor = None
         if self.inference:
@@ -778,7 +810,8 @@ class Supervisor:
                               model={k: (intent_provenance or {}).get(k) for k in ('provider', 'model', 'run_id')}
                               if intent_provenance else None) as span:
             try:
-                final = self.planning_graph.invoke({"text": text, "model_intent": model_intent, "mission_id": mission_id},
+                final = self.planning_graph.invoke({"text": text, "model_intent": model_intent, "mission_id": mission_id,
+                                                    "structured_intent": structured_intent},
                                                    {"recursion_limit": 60})
             except Exception as exc:
                 if not self.agent_exchange:raise
