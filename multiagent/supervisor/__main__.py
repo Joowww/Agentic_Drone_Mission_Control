@@ -111,8 +111,13 @@ def main(argv=None) -> int:
                           valid_for_s=args.valid_minutes * 60, statement=args.statement,
                           source="TEST_FIXTURE" if args.mode == "OFFLINE_TEST" else "OPERATOR_CLI")
         pl.write_json_once(mission / "approvals" / f"{args.vehicle}.approval.json", rec)
-        print(json.dumps({"status": "APPROVAL_RECORDED", "approval_id": rec["approval_id"],
-                          "source": rec["source"], "note": "an approval is not an execution"}, indent=2))
+        out = {"status": "APPROVAL_RECORDED", "approval_id": rec["approval_id"], "source": rec["source"],
+               "note": "an approval is not an execution"}
+        if args.mode == "OPERATIONAL":
+            out["warning"] = ("UNSIGNED: since tfg.operator-authorization/1 the REAL_SITL executor refuses this record "
+                              "(OPERATOR_SIGNATURE_REQUIRED). An operational approval is a signed APPROVE_START from "
+                              "'python -m operator_console review|sign'; see docs/contracts/operator-authorization-v1.md")
+        print(json.dumps(out, indent=2))
         return 0
     if args.cmd == "execute":
         outcomes = dict(o.split("=", 1) for o in args.outcome)

@@ -17,6 +17,13 @@ from multiagent.supervisor import admission, approval, multi_vehicle as mv
 from multiagent.supervisor.graph import Supervisor
 from tests.sitl_operator_approvals import operator_records
 
+
+@pytest.fixture(autouse=True)
+def _signed_operator_trust(monkeypatch):
+    """OPERATIONAL approvals are signed envelopes: install the TEST trust store of tests/sitl_operator_approvals."""
+    from tests.sitl_operator_approvals import use_test_trust
+    use_test_trust(monkeypatch)
+
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
 TEXT = ("Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el "
@@ -124,7 +131,7 @@ import json, sys
 from pathlib import Path
 sys.path.insert(0, {str(ROOT)!r})
 from multiagent.supervisor import multi_vehicle as mv
-from tests.sitl_operator_approvals import operator_records
+from tests.sitl_operator_approvals import operator_records, use_test_trust; use_test_trust()
 from tests.test_agents_executor_safety_contracts import Accredited, fixture_records
 mission = Path({str(mission)!r}); ex = mv.new_execution_id()
 adapter = Accredited() if {kind!r} == 'REAL_SITL' else mv.DeterministicSimAdapter()

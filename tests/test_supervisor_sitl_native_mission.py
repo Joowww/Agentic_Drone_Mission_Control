@@ -11,6 +11,13 @@ from multiagent.supervisor import multi_vehicle as mv
 from multiagent.supervisor import plan_dispatch as pd
 from multiagent.supervisor.graph import Supervisor
 
+
+@pytest.fixture(autouse=True)
+def _signed_operator_trust(monkeypatch):
+    """OPERATIONAL approvals are signed envelopes: install the TEST trust store of tests/sitl_operator_approvals."""
+    from tests.sitl_operator_approvals import use_test_trust
+    use_test_trust(monkeypatch)
+
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
 TEXT = ("Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el "

@@ -146,8 +146,15 @@ def approve(mission_id: str, vehicle_id: str, plan_sha256: str, execution_id: st
 APPROVAL_MODE_BY_BACKEND = {"SIMULATED_ADAPTER": "OFFLINE_TEST", "REAL_SITL": "OPERATIONAL"}
 
 
+def _approval_id(approval: dict) -> str:
+    """The identity the existing one-start claim (.approval-claims) is keyed on: approval_id of a record, or the
+    nonce of a signed tfg.operator-authorization/1 envelope."""
+    return approval.get("approval_id") or approval["payload"]["nonce"]
+
+
 def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id, manifest=None, now=None,
-                   backend: str = "SIMULATED_ADAPTER", superseded: dict | None = None, hold: dict | None = None) -> list[str]:
+                   backend: str = "SIMULATED_ADAPTER", superseded: dict | None = None, hold: dict | None = None,
+                   plan_version: int = 1) -> list[str]:
     if backend not in APPROVAL_MODE_BY_BACKEND:
         return [f"BACKEND_NOT_ADMITTED_FOR_APPROVAL: {backend!r}"]
     # plan_hold.state() of THIS manifest and execution: an active hold or a doubtful hold store refuses a new start
@@ -161,7 +168,22 @@ def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256
     if not approval:
         return ["NO_APPROVAL"]
     now=now or datetime.now(timezone.utc)
-    from . import plan_hold, approval as security
+    from . import approval as security
+    if APPROVAL_MODE_BY_BACKEND[backend] == "OPERATIONAL":
+        # OPERATIONAL: only a signed tfg.operator-authorization/1 APPROVE_START, verified here against the enabled
+        # trust store. An unsigned plan-approval/1 record (OPERATOR_CLI) stays evidence and is refused.
+        from . import operator_auth
+        if manifest is None:return ['MANIFEST_REQUIRED']
+        mission_json=(security.entry(manifest,vehicle_id)or{}).get('mission_json')or{}
+        legacy=[]
+        if approval.get('schema')==security.SCHEMA:
+            legacy=security.check(approval,manifest,vehicle_id,now=now,mode="OPERATIONAL",session_id=execution_id,
+                plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=mission_json.get('sha256'))
+        elif approval.get('schema')!=operator_auth.SCHEMA:
+            return ["OFFLINE_FIXTURE_NOT_ACCEPTED_FOR_REAL_SITL: an operator approval record (approval.OPERATIONAL) is required"]
+        return operator_auth.check_start(approval,manifest,vehicle_id,execution_id=execution_id,plan_version=plan_version,
+            now=now,plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=mission_json.get('sha256'),
+            trust=operator_auth.trust_store())+legacy
     if approval.get('schema')==security.SCHEMA:
         if manifest is None:return ['MANIFEST_REQUIRED']
         errors=security.check(approval,manifest,vehicle_id,now=now,mode=APPROVAL_MODE_BY_BACKEND[backend],session_id=execution_id,
@@ -360,6 +382,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                 "vehicles": {k: {x: y for x, y in r.items() if x != "_trace"} for k, r in run.vehicles.items()}})
         run.on_decide = persist
     supersession = superseded(out_root, manifest)
+    version_dir = re.fullmatch(r"v(\d{4})", mission_dir.parent.name or "")
+    plan_version = int(version_dir.group(1)) if version_dir and mission_dir.name == "mission" else 1
     run.decide("RUN_START", dependencies=manifest.get("dependencies", []), backend=ACCREDITED_BACKENDS[kind],
                accreditation=accreditation, approval_mode=APPROVAL_MODE_BY_BACKEND[kind],
                manifest_superseded=supersession)
@@ -385,7 +409,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         try:
             if out_root:
                 claims=Path(out_root)/'.approval-claims';claims.mkdir(exist_ok=True)
-                aid=_sha(str(approvals[vid]['approval_id']).encode())
+                aid=_sha(str(_approval_id(approvals[vid])).encode())
                 try:
                     fd=os.open(claims/aid,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
                     with os.fdopen(fd,'w')as f:f.write(execution_id)
@@ -398,9 +422,9 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
             adapter.open(vid, bindings[vid], execution_id)
             if time.perf_counter()-phase_started>timeouts['open_s']:raise TimeoutError('STATE_TIMEOUT_OPEN')
             phase = "execute"
-            run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=approvals[vid]["approval_id"])
+            run.decide("APPROVAL_ACCEPTED", vehicle_id=vid, approval_id=_approval_id(approvals[vid]))
             rec["status"] = "EXECUTING"
-            run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=approvals[vid]["approval_id"])
+            run.decide("EXECUTE", vehicle_id=vid, sysid=bindings[vid]["sysid"], approval=_approval_id(approvals[vid]))
             phase_started=time.perf_counter()
             if hasattr(adapter,'budget'):adapter.budget('execute',vid,timeouts['execute_s'])
             result = adapter.execute(vid, bindings[vid], plan_bytes, router)
@@ -451,7 +475,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                     and dispatch[vid]["stages"]["VALIDATED"] == "VALIDATED"
                     and not check_approval(approvals[vid], mission_id=run.mission_id, vehicle_id=vid,
                                            plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
-                                           backend=kind, superseded=supersession,
+                                           backend=kind, superseded=supersession, plan_version=plan_version,
                                            hold=plan_hold.state(out_root, manifest, execution_id) if out_root else None)):
                 adapter.preadmit(vid, bindings[vid], execution_id)
                 preadmitted.add(vid)
@@ -502,7 +526,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         hold = plan_hold.state(out_root, manifest, execution_id) if out_root else None     # read now, at this start
         problems = check_approval(approvals.get(vid), mission_id=run.mission_id, vehicle_id=vid,
                                   plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
-                                  backend=kind, superseded=supersession, hold=hold)
+                                  backend=kind, superseded=supersession, hold=hold, plan_version=plan_version)
         if problems and problems[0].startswith(("PLAN_ON_HOLD", "PLAN_HOLD_STATE_INVALID")):
             rec["status"] = "REFUSED"
             run.decide("START_BLOCKED_BY_HOLD", vehicle_id=vid, problems=problems, hold_status=hold["status"],

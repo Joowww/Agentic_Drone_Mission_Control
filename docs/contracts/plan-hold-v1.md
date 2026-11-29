@@ -26,6 +26,10 @@
 
 ## 2. Estado real de la autenticación
 
+> **Actualización (29/11/2026):** el autenticador ya existe: firmas Ed25519 `tfg.operator-authorization/1`
+> (`docs/contracts/operator-authorization-v1.md`). Crear y liberar retenciones siguen deshabilitados mientras
+> `operator_auth.deployment_status()` informe de bloqueos; hoy los hay en este equipo.
+
 **No existe autenticación verificable de operador en el repositorio.** Las aprobaciones OPERATIONAL son registros
 `OPERATOR_CLI` con `authentication: NOT_AUTHENTICATED` (`approval.py`). Por eso:
 
