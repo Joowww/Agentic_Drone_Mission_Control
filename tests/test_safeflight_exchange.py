@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import threading
@@ -264,7 +265,9 @@ def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
                                          plan_sha256=v["plan"]["sha256"], execution_id=document["mission"]["execution_id"],
                                          manifest=man, backend="REAL_SITL")
             assert problems, candidate
-    readers = [p for p in (ROOT / "multiagent").rglob("*.py")
-               if "safeflight_exchange" in p.read_text(encoding="utf-8") and p.name != "safeflight_exchange.py"]
-    assert readers == []
+    importers = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "multiagent").rglob("*.py")
+                 if "safeflight_exchange" in p.read_text(encoding="utf-8") and p.name != "safeflight_exchange.py"}
+    # the only other user is the observation publisher, which writes observation.json and never reads current.json
+    assert set(importers) <= {"live_observation.py"}
+    assert not any(re.search(r"\bsx\.(read_current|parse|publish)\(|\bCURRENT\b", text) for text in importers.values())
 

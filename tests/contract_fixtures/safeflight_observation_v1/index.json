@@ -1,0 +1,31 @@
+{
+  "builder": "experiments/safeflight_observation_fixtures/build.py",
+  "contract": "docs/contracts/live-observation-v1.md",
+  "fixtures": {
+    "rejected/claims_mission_record.json": {
+      "reader": "REJECT",
+      "reason": "CARRIES_A_MISSION_RECORD"
+    },
+    "rejected/edited_without_new_hash.json": {
+      "reader": "REJECT",
+      "reason": "CONTENT_HASH_MISMATCH"
+    },
+    "rejected/historical_current_json.json": {
+      "reader": "REJECT",
+      "reason": "OBSERVATION_EXCHANGE_SCHEMA"
+    },
+    "rejected/state_approved.json": {
+      "reader": "REJECT",
+      "reason": "STATE"
+    },
+    "replay_real_sitl/observation.json": {
+      "reader": "ACCEPT",
+      "source_class": "REPLAY"
+    },
+    "synthetic_two_drones/observation.json": {
+      "reader": "ACCEPT",
+      "source_class": "SYNTHETIC"
+    }
+  },
+  "schema": "tfg.safeflight-observation-fixtures/1"
+}

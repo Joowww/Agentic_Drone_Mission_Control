@@ -143,16 +143,19 @@ def read_current(directory, *, now=None) -> tuple[dict, dict]:
     return parse(data, now=now)
 
 
-def _replace_atomically(directory: Path, data: bytes, mode: int = FILE_ACCESS[DEFAULT_ACCESS]) -> None:
-    fd, tmp = tempfile.mkstemp(prefix=f".{CURRENT}.", suffix=".tmp", dir=directory)
+def _replace_atomically(directory: Path, data: bytes, mode: int = FILE_ACCESS[DEFAULT_ACCESS], *,
+                        name: str = CURRENT, validate=None) -> None:
+    """Temporary in the same directory, fsync, mode, validation of the bytes on disk, one rename onto ``name``."""
+    validate = parse if validate is None else validate
+    fd, tmp = tempfile.mkstemp(prefix=f".{name}.", suffix=".tmp", dir=directory)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
         os.chmod(tmp, mode)                  # owner-only unless the operator widened it; never writable by others
-        parse(Path(tmp).read_bytes())        # the bytes on disk, exactly as a reader will see them
-        os.replace(tmp, directory / CURRENT)
+        validate(Path(tmp).read_bytes())     # the bytes on disk, exactly as a reader will see them
+        os.replace(tmp, directory / name)
         try:
             dfd = os.open(directory, os.O_RDONLY)
         except OSError:
