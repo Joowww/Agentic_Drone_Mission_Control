@@ -137,7 +137,37 @@ adaptador.
 | Ampliar el dataset de telemetría con las ejecuciones selladas | habilita análisis posteriores (OA6) |
 | Ancla externa para los registros (marca de tiempo firmada o almacenamiento de solo anexado) | cierra la limitación de borrado local |
 
-## 5. Mejoras opcionales o visuales (P3)
+## 5. Incidencias conocidas de la batería de pruebas
+
+### 5.1 `tests/test_rover_post_reboot_close.py`: 23 fallos preexistentes
+
+**Ejecución de la batería completa en la carpeta principal** (con los datos locales no versionados): 7348 pasan,
+**23 fallan** y 13 se omiten. La batería completa **no** es verde.
+
+**Los 23 fallos son todos de `tests/test_rover_post_reboot_close.py`.** Son incompatibilidades entre un test antiguo y
+la política actual, no regresiones:
+
+| Comprobación | Resultado |
+|---|---|
+| El mismo fichero sobre `8a8dbbb82` (antes de la entrada `.plan`) | 23 fallan y 6 pasan |
+| El mismo fichero sobre `209ee3028` | los mismos 23 identificadores de test fallan |
+| Causa (`tools/rover_post_reboot_close.py:150`) | la herramienta exige `PASSIVE_SCOPE_POLICY_ENABLED = True`, pero la política se dejó en `False` a propósito (`835702e64`). La herramienta se niega (`VehicleBusy: Policies changed`), que es el comportamiento correcto |
+| Por qué no aparecían en la consolidación | fuera de la carpeta principal esos tests se omiten por falta de los datos locales (`runtime/`), por eso el recuento de entonces fue de 0 fallos con 812 omitidos |
+
+**Decisión:** no se cambia la política pasiva para que pasen. El cierre posterior al reinicio del rover queda fuera
+de uso mientras la política sea `False`.
+
+**Opciones pendientes de decidir:**
+- marcar esos tests como dependientes de la política;
+- retirar la herramienta.
+
+**Reproducir:**
+
+```bash
+.venv/bin/python -m pytest -q tests/test_rover_post_reboot_close.py
+```
+
+## 6. Mejoras opcionales o visuales (P3)
 
 - más vistas en el visor;
 - gráficos adicionales;

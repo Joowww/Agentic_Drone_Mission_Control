@@ -12,8 +12,23 @@
 | `archive/integration-history-2026-11-10` | sin cambios | historial anterior a la unificación del 10/11 |
 | `phase-7-complete`, `sim-v0.1-working` | sin cambios | etiquetas históricas |
 
-El remoto `origin` (`github.com/Joowww/Agentic_Drone_Mission_Control`) **no se ha tocado**: sin push, sin publicación y
-sin Releases.
+**Durante la consolidación** el remoto `origin` (`github.com/Joowww/Agentic_Drone_Mission_Control`) no se tocó: sin
+push, sin publicación y sin Releases.
+
+**Publicación posterior, autorizada expresamente:**
+
+| Fecha | Qué se publicó | Cómo |
+|---|---|---|
+| 29/11/2026 | `main` `3cd8c9038` → `8a8dbbb82` y la etiqueta `v1.0-tfg-2026-11-29` | push normal |
+| 29/11/2026 | `main` → `209ee3028` y el commit de documentación que lo acompaña (entrada `.plan` del Supervisor) | push normal; la etiqueta no se mueve |
+
+Condiciones de ambos pushes:
+- avance rápido (fast-forward), sin `--force`;
+- solo `main`;
+- sin Releases;
+- revisión previa de todos los objetos nuevos en busca de secretos, tamaños y autoría.
+
+El repositorio es público y no tiene flujos de GitHub Actions.
 
 ## 2. Método de revisión de ramas
 
