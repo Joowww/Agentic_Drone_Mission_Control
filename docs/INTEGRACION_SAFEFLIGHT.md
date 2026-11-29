@@ -40,6 +40,7 @@ Desktop, la estación de tierra con control manual supervisado.
 | Recibos de resultado | `safeflight.sitl-receipt` v1, HMAC-SHA256 sobre los bytes de `result.json` | `results.write_receipt` | **implementado.** Clave aportada por el operador, nunca en el repositorio. Solo para resultados REAL_SITL. Protege la integridad, no la identidad del operador |
 | Flujo de flota | `tfg.fleet.exchange/2` (NDJSON validado: TELEMETRY, estados, eventos de inicio, final y cierre) | `multiagent/supervisor/fleet_exchange.py`, `fleet_replay.py`; `docs/contracts/fleet-exchange-v2.md` y `.schema.json` | **implementado** como lector y productor de replay. Sin transporte entre procesos |
 | Proyección para SafeFlight | `tfg.safeflight-projection/1`: snapshot completo `safeflight.supervisor-view/2` | `multiagent/supervisor/safeflight_view.py`; `docs/contracts/safeflight-projection-v1.md` | **implementado y probado contra una copia fijada** del adaptador `SupervisorFleetAdapter.py` de SafeFlight (hashes en `tests/contract_fixtures/safeflight_view_v2_pin.json`). Escritura atómica a fichero; SafeFlight decide cuándo leer |
+| Snapshot de misión | `tfg.safeflight-mission/1`, extensión de un snapshot `safeflight.supervisor-view/2` con misión, ejecución, SYSID, plan, versión, estado acreditado (`PLANNED`, `APPROVED`, `ON_HOLD`, `EXECUTING`, `COMPLETED`, `FAILED`, `UNKNOWN`), eventos y procedencia | `multiagent/supervisor/safeflight_mission.py`; `docs/contracts/safeflight-mission-v1.md` | **implementado y probado** con el lector de referencia y con la copia fijada del consumidor de SafeFlight (que acepta la vista y hoy ignora la extensión). Fixtures para SafeFlight en `tests/contract_fixtures/safeflight_mission_v1/` |
 | Transferencia de misión | `tfg.multiagent.mission-transfer/1` (bundle con HMAC y revalidación en destino) | `multiagent/supervisor/mission_transfer.py` | **implementado.** El transporte (scp o volumen compartido) no forma parte del contrato. Un bundle nunca es una aprobación |
 | Observación y adaptación | `tfg.mission-observation/1`, `tfg.task-observation/1` | `mission_observation.py`, `task_observer.py` | **implementado.** No hay consumidor en SafeFlight (§5) |
 
@@ -89,6 +90,7 @@ SafeFlight.
 
 | Necesidad | Estado |
 |---|---|
+| Leer el estado acreditado de una misión del Supervisor | **implementado en este repositorio** (`tfg.safeflight-mission/1`); **pendiente en SafeFlight:** conservar y validar la extensión `mission` y mostrarla (requisitos en `safeflight-mission-v1.md` §7) |
 | Leer el estado de la flota del Supervisor | **implementado** como snapshot `supervisor-view/2`, probado contra la copia fijada del adaptador; falta la prueba entre aplicaciones (procesos reales) |
 | Conservar la procedencia | **pendiente en SafeFlight:** el consumidor actual descarta la extensión `provenance` |
 | Modos HOLD / MANUAL del rover | **pendiente en SafeFlight:** el consumidor no los acepta; se publica `raw_mode` y `mode: null` |
@@ -149,7 +151,9 @@ muestra antigua repitiendo la exportación.
 
 1. Acordar la retención de la extensión `provenance` y el tratamiento de HOLD/MANUAL en el consumidor.
 2. Acordar la semántica de velocidad y progreso.
-3. Probar entre procesos: el Supervisor escribe el snapshot y SafeFlight lo carga; conservar la evidencia.
+3. Probar entre procesos: el Supervisor escribe el snapshot (`safeflight_mission export`) y SafeFlight lo carga;
+   conservar la evidencia. Las fixtures de `tests/contract_fixtures/safeflight_mission_v1/` fijan el contrato para
+   ambos lados.
 4. Decidir el transporte, cuando lo haya, sin mezclarlo con el mando: lectura, nunca órdenes.
 5. Incorporar la vista de observaciones y retenciones.
 6. Definir `tfg.camera-capture/1` cuando exista una fuente de imágenes.

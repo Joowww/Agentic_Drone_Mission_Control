@@ -1,0 +1,48 @@
+{
+  "builder": "experiments/safeflight_mission_fixtures/build.py",
+  "contract": "docs/contracts/safeflight-mission-v1.md",
+  "fixtures": {
+    "approved_test_key.json": {
+      "reader": "ACCEPT",
+      "state": "APPROVED"
+    },
+    "completed_real_sitl.json": {
+      "reader": "ACCEPT",
+      "state": "COMPLETED"
+    },
+    "on_hold_test_key.json": {
+      "reader": "ACCEPT",
+      "state": "ON_HOLD"
+    },
+    "planned.json": {
+      "reader": "ACCEPT",
+      "state": "PLANNED"
+    },
+    "rejected_ambiguous_approval.json": {
+      "reader": "REJECT",
+      "reason": "AMBIGUOUS_APPROVAL"
+    },
+    "rejected_claims_authority.json": {
+      "reader": "REJECT",
+      "reason": "SNAPSHOT_CLAIMS_AUTHORITY"
+    },
+    "rejected_completion_not_real.json": {
+      "reader": "REJECT",
+      "reason": "COMPLETION_DATA_KIND"
+    },
+    "rejected_missing_field.json": {
+      "reader": "REJECT",
+      "reason": "MISSION_FIELDS"
+    },
+    "rejected_unknown_version.json": {
+      "reader": "REJECT",
+      "reason": "MISSION_SCHEMA_NOT_SUPPORTED"
+    },
+    "unknown_tampered_run.json": {
+      "reader": "ACCEPT",
+      "state": "UNKNOWN"
+    }
+  },
+  "note": "APPROVED and ON_HOLD use a TEST-ONLY key; no fixture is an authorization",
+  "schema": "tfg.safeflight-mission-fixtures/1"
+}

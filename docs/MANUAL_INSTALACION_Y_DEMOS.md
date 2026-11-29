@@ -154,6 +154,21 @@ de la intención al proveedor de `TFG_LLM_PROVIDER`.
 - **EETAC y AIDA:** necesitan su credencial y, en el caso de EETAC, la VPN de la universidad. Su estado está en
   `docs/providers-aida-status.md`.
 
+**Snapshot de misión para SafeFlight** (solo lectura; misión del primer vuelo y su ejecución REAL_SITL registrada):
+
+```bash
+.venv/bin/python -m multiagent.supervisor.safeflight_mission export \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission \
+  --run evaluation/first_agent_sitl_flight_20261128/runs/SUP-20261128T143626Z-cfd65e71bf__EXE-240672bc97e8 \
+  --approvals evaluation/first_agent_sitl_flight_20261128/approvals --out /tmp/sf/completed.json
+```
+
+**Resultado esperado:**
+- `"mission_state": "COMPLETED"`, con los tres vehículos `COMPLETED`;
+- sin `--run`, la misma misión sale `PLANNED`.
+
+Contrato: [`docs/contracts/safeflight-mission-v1.md`](contracts/safeflight-mission-v1.md).
+
 ## 5. Visor
 
 **Clase:** solo lectura.

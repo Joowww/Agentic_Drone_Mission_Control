@@ -43,6 +43,7 @@ Estado a 29/11/2026, rama `main` consolidada.
 | Benchmarks D1 y D2 | sí | sí | 72 ensayos más el bloque nuevo | muestra externa | P2 | §2 de la evaluación |
 | Observabilidad (OTLP, Opik dry-run, PlotJuggler) | sí | sí | exportaciones offline; un envío Opik verificado (E07) | envío continuo; carga en PlotJuggler | P3 | `docs/observability-obs.md` |
 | Proyección SafeFlight y flujo de flota v2 | sí | sí (copia fijada del consumidor) | offline | prueba entre aplicaciones; procedencia y HOLD en el consumidor | P1 | `docs/INTEGRACION_SAFEFLIGHT.md` |
+| Snapshot de misión para SafeFlight (`tfg.safeflight-mission/1`) | sí | sí (35 tests; copia fijada del consumidor) | offline: misión del primer vuelo `PLANNED` y su ejecución REAL_SITL `COMPLETED` reverificada | extremo SafeFlight: conservar, validar y mostrar la extensión; prueba entre procesos | P1 | `docs/contracts/safeflight-mission-v1.md`, `tests/contract_fixtures/safeflight_mission_v1/` |
 | Resultados y recibos SafeFlight | sí | sí | SITL | — | — | `results.py` |
 | Cámaras virtuales | parcial (detector puro sobre imágenes sintéticas) | sí | offline | simulador con cámara y RTF suficiente | P2 | `multiagent/camera_observation.py` |
 | Fotografías georreferenciadas | no | — | no | contrato `tfg.camera-capture/1` (propuesto) e implementación | P2 | `INTEGRACION_SAFEFLIGHT.md` §6 |
@@ -109,6 +110,8 @@ adaptador.
 1. ~~**Consolidar la entrada `.plan`.**~~ **Hecho:** `--qgc-plan` (ver
    [`supervisor-qgc-input-v1.md`](contracts/supervisor-qgc-input-v1.md)).
 2. **Integración con SafeFlight.**
+   - Hecho en este repositorio: el snapshot de misión `tfg.safeflight-mission/1`, con fixtures para el otro extremo.
+   - Falta en SafeFlight: conservar, validar y mostrar la extensión (`safeflight-mission-v1.md` §7).
    - Prueba entre aplicaciones del snapshot `supervisor-view/2`.
    - Acordar procedencia, HOLD/MANUAL, velocidad y progreso.
    - Sin transporte de mando.

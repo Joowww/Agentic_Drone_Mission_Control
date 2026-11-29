@@ -1,6 +1,6 @@
 # Inventario técnico del repositorio
 
-**Alcance.** El inventario cubre todo el código fuente propio: 467 módulos Python. Tiene dos partes:
+**Alcance.** El inventario cubre todo el código fuente propio: 470 módulos Python. Tiene dos partes:
 1. una descripción razonada por áreas y de los componentes principales;
 2. un apéndice exhaustivo, módulo por módulo, generado con `python -m tools.repo_inventory --markdown`, que analiza el
    código con `ast` sin importarlo ni ejecutarlo.
@@ -99,6 +99,7 @@ Para regenerarlo tras un cambio, se sustituye el apéndice por la salida del com
 | `tfg.operator-authorization/1`, `tfg.operator-trust/1` | `docs/contracts/operator-authorization-v1.md` |
 | `tfg.plan-hold/1` | `docs/contracts/plan-hold-v1.md` |
 | `tfg.supervisor-qgc-input/1` | `docs/contracts/supervisor-qgc-input-v1.md` |
+| `tfg.safeflight-mission/1` | `docs/contracts/safeflight-mission-v1.md` |
 | `tfg.mission-observation/1` | `docs/contracts/mission-observation-v1.md` |
 | `tfg.observation-bridge/1` | `docs/contracts/observation-adaptation-interface-v1.md` |
 | `tfg.task-observation/1`, `tfg.v1-continuity/1` | `docs/contracts/task-observer-v1.md` |
@@ -229,6 +230,8 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `experiments/operator_auth_demo/build.py` | 83 | Example of the operator flow with an EPHEMERAL TEST key (generated in memory, never written; discarded on exit): | 5 | 0 | 0 | sí | EXPERIMENTAL |
 | `experiments/plan_hold_demo/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
 | `experiments/plan_hold_demo/build.py` | 199 | Recorded cases of tfg.plan-hold/1 for the viewer (offline, deterministic adapter, no MAVLink, no SITL): | 5 | 0 | 0 | sí | EXPERIMENTAL |
+| `experiments/safeflight_mission_fixtures/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
+| `experiments/safeflight_mission_fixtures/build.py` | 87 | Build the tfg.safeflight-mission/1 fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_mission_v1). | 4 | 0 | 0 | sí | EXPERIMENTAL |
 
 ### `graph/`
 
@@ -363,7 +366,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/simulated_llm.py` | 224 | SIMULATED model replies for the offline multi-agent demo and tests. NOT a model and NOT reasoning: each responder is a fixed script that reads the prompt's TASK/HISTORY/FEEDBACK data and returns the next step. They exist | 0 | 5 | 6 | — | FUNCIONAL (probado) |
 | `multiagent/site_points.py` | 44 | Resolve an objective to a DECLARED site point. The site is the only authority for coordinates. | 1 | 3 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/sitl_events.py` | 364 | Input adapter: typed vehicle/camera events (future Gazebo / ArduPilot / ROS 2 ingestion) -> coordinator events. No connection is opened here; ROS 2, MAVLink and Gazebo are not imported. Five separate parts: | 0 | 1 | 2 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 48 | 42 | — | PAQUETE |
+| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 50 | 43 | — | PAQUETE |
 | `multiagent/supervisor/__main__.py` | 183 | Single command for the multi-vehicle supervisor. | 11 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/academic_demo.py` | 48 | One-command academic demonstration: actual planning conversations, bounded MCP and separate native replay. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/adaptation_bridge.py` | 256 | Bridge between the observation contract and the adaptation engine, in both directions. No second engine. | 6 | 3 | 2 | — | FUNCIONAL (probado) |
@@ -392,19 +395,19 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/mission_report.py` | 220 | Automatic mission report: stable JSON (tfg.multiagent.mission-report/1) + readable Markdown. Offline, read-only. | 3 | 2 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/mission_story.py` | 775 | Read-only, correlated story of a recorded mission: request -> Supervisor -> specialists -> validation -> authorization -> coordinator -> MAVLink -> telemetry -> completion. Plus metrics and CSV/JSON exports. | 3 | 3 | 7 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/mission_transfer.py` | 154 | Mission transfer between the supervisor (local) and a simulation host (local or remote). Offline, no network. | 2 | 0 | 1 | — | FUNCIONAL (probado, sin consumidor interno) |
-| `multiagent/supervisor/multi_vehicle.py` | 607 | Multi-vehicle execution of a supervisor mission: 2 ArduCopter + 1 ArduRover under one supervision. | 10 | 19 | 20 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/multi_vehicle.py` | 607 | Multi-vehicle execution of a supervisor mission: 2 ArduCopter + 1 ArduRover under one supervision. | 10 | 20 | 21 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/native_evidence.py` | 197 | Read-only, hash-pinned import of a recorded three-vehicle native SITL run. Never starts an executor. | 5 | 1 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/observability.py` | 48 | Supervisor trace export through the existing Opik exporter, local unless explicitly sent. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/observation_adapter.py` | 226 | Read-only adapter: recorded runs, live MAVLink vehicle state and declared scenarios -> tfg.mission-observation/1, and delivery of an observation to the EXISTING supervisor channel (Supervisor.review_agent_result). | 4 | 4 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/observation_scenarios.py` | 187 | Offline scenarios rendered as tfg.mission-observation/1 timelines. No SITL, no MAVLink, no model calls. | 4 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
-| `multiagent/supervisor/operator_auth.py` | 311 | Verifiable operator authorization (``tfg.operator-authorization/1``): Ed25519 signatures checked by the CONSUMER. | 0 | 4 | 2 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/operator_auth.py` | 311 | Verifiable operator authorization (``tfg.operator-authorization/1``): Ed25519 signatures checked by the CONSUMER. | 0 | 5 | 3 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/pipeline_demo.py` | 308 | Fresh-checkout end-to-end demo using the actual MCP supervisor and isolated workers. | 10 | 6 | 4 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/plan_continuity.py` | 169 | Can the ORIGINAL plan (V1) continue? A read-only assessment of observations, kept apart from the question "is the new proposal viable?". It changes no authorization and grants nothing. | 3 | 2 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/plan_dispatch.py` | 235 | Per-vehicle dispatch of the supervisor's QGroundControl ``.plan`` files. Offline: never uploads, arms or moves. | 3 | 7 | 6 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/plan_hold.py` | 286 | Plan holds (``tfg.plan-hold/1``): a persistent, logical block on NEW starts of one manifest in one execution. | 1 | 2 | 2 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/plan_hold.py` | 286 | Plan holds (``tfg.plan-hold/1``): a persistent, logical block on NEW starts of one manifest in one execution. | 1 | 4 | 3 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/planning_inference.py` | 198 | Optional structured planning inference over the existing provider adapters; never execution authority. | 5 | 8 | 5 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/planning_runtime.py` | 16 | Explicit opt-in wiring for the existing CLI and MCP entrypoints; no default model dependency. | 2 | 2 | 1 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/plans.py` | 125 | Per-vehicle ``.plan`` files and the global mission manifest (tfg.multiagent.mission-manifest/1). | 0 | 27 | 10 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/plans.py` | 125 | Per-vehicle ``.plan`` files and the global mission manifest (tfg.multiagent.mission-manifest/1). | 0 | 28 | 10 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/provider_eval.py` | 173 | Provider capability probe and reproducible comparison: ollama-local \| eetac \| aida (aida-qwen). | 2 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/provider_inventory.py` | 61 | Read-only inventory: configured provider, connection, model listing and optional authenticated response are distinct. | 3 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/providers.py` | 456 | Model providers for the supervisor and for Hermes: local Ollama, UPC EETAC (eetac-llm), AIDA HPC Qwen, AIDA Clef. | 3 | 6 | 3 | — | FUNCIONAL (probado) |
@@ -414,14 +417,15 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/rover_contract.py` | 136 | Supervisor side of ``tfg.rover.plan-mission-execution/1``, the rover controller's prepared contract for executing a whole ArduRover ``.plan`` (defined in docs/rover-demo-supervisor-contract.md of the rover controller wor | 2 | 3 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/rover_plan_execution.py` | 416 | Supervisor-side connection to the future ground executor of ``tfg.rover.plan-mission-execution/1``. | 4 | 3 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/rover_route.py` | 142 | RoverAgent route planning: a multi-point ground route for ONE ArduRover, validated leg by leg. No ROS, no command. | 3 | 3 | 0 | — | FUNCIONAL (sin test directo) |
-| `multiagent/supervisor/safeflight_view.py` | 77 | Versioned projection from the validated fleet v2 mirror to SafeFlight's actual snapshot API. | 1 | 0 | 1 | — | FUNCIONAL (probado, sin consumidor interno) |
+| `multiagent/supervisor/safeflight_mission.py` | 420 | Read-only mission snapshot for SafeFlight Desktop (extension ``tfg.safeflight-mission/1``). | 6 | 1 | 1 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/safeflight_view.py` | 77 | Versioned projection from the validated fleet v2 mirror to SafeFlight's actual snapshot API. | 1 | 1 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/sandbox_analysis.py` | 124 | Opt-in advisory analysis of immutable plans. Never grants execution authority. | 5 | 5 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/scenario.py` | 207 | Supervisor scenario (declared world for one exercise) and the global mission intent. | 1 | 7 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/sitl_mavlink_adapter.py` | 578 | REAL_SITL adapter: executes a supervisor .plan on an ArduPilot SITL autopilot over MAVLink (pymavlink). | 4 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/sitl_observe.py` | 71 | Passive observer of one SITL autopilot (isolated container only). It sends NO heartbeat and NO command: only the read-only telemetry stream request. Used to record what the autopilot does by itself, e.g. its GCS failsafe | 0 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/sitl_recover.py` | 124 | Rebuild the record of a multi-vehicle run whose supervisor died (run.partial.json without run.json). | 0 | 0 | 2 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/sitl_run.py` | 94 | Run a supervisor mission on the isolated multi-vehicle SITL (REAL_SITL adapter). Executed INSIDE the SITL container. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
-| `multiagent/supervisor/sitl_verify.py` | 98 | Re-verify a recorded multi-vehicle run from its files (read-only; nothing is executed or rewritten). | 1 | 1 | 1 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/sitl_verify.py` | 98 | Re-verify a recorded multi-vehicle run from its files (read-only; nothing is executed or rewritten). | 1 | 2 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/task_observer.py` | 457 | Accredited task observer: what the MAVLink link of ONE bound vehicle shows about ONE task, as a ``tfg.mission-observation/1`` VEHICLE_STATE record with the ``task-snapshot/1`` profile that the adaptation bridge already c | 7 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/task_observer_examples.py` | 130 | Example observer output, reproducible offline: | 5 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/validation.py` | 124 | Global validation of the supervisor's plan: coverage, duplicates, separation, air-ground conflicts, dependencies, registry and file-level checks of each ``.plan``. Individual checks stay with their owners (drone agent +  | 3 | 2 | 0 | — | FUNCIONAL (sin test directo) |
@@ -481,9 +485,9 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 
 | Módulo | Líneas | Responsabilidad (docstring) | Importa | Importado por | Tests | CLI | Estado |
 |---|---:|---|---:|---:|---:|---|---|
-| `operator_console/__init__.py` | 4 | Operator console: review and sign tfg.operator-authorization/1 (Ed25519). Kept OUTSIDE the ``multiagent`` package: agents, MCP tools, the executor and the viewer never import it (checked by tests). It is only as separate | 0 | 1 | 2 | — | FUNCIONAL (probado) |
+| `operator_console/__init__.py` | 4 | Operator console: review and sign tfg.operator-authorization/1 (Ed25519). Kept OUTSIDE the ``multiagent`` package: agents, MCP tools, the executor and the viewer never import it (checked by tests). It is only as separate | 0 | 1 | 3 | — | FUNCIONAL (probado) |
 | `operator_console/__main__.py` | 3 | — | 1 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
-| `operator_console/console.py` | 230 | Operator review and signing flow for tfg.operator-authorization/1. | 3 | 2 | 2 | sí | FUNCIONAL (probado) |
+| `operator_console/console.py` | 230 | Operator review and signing flow for tfg.operator-authorization/1. | 3 | 2 | 3 | sí | FUNCIONAL (probado) |
 
 ### `planning/`
 
