@@ -178,6 +178,10 @@ B prevalece sobre C, y C sobre A.
 
 ### Propuesta `tfg.plan-hold/0`: sin conectar y sin autoridad para el observador
 
+> **Actualización (29/11/2026):** la conexión está implementada como `tfg.plan-hold/1` (`plan_hold.py`,
+> `docs/contracts/plan-hold-v1.md`). Su creación y retirada siguen deshabilitadas hasta que exista una autenticación
+> verificable de operador. La versión `/0` se conserva por sus tests.
+
 **Lo que puede producir el observador o el evaluador:** solo `recommend_hold(assessment)`, una recomendación con
 `effective: false`. `validate_hold` la rechaza (`NOT_A_HOLD_RECORD`).
 

@@ -33,7 +33,7 @@ import time
 
 from multiagent.tracing import Tracer, opik_dry_run, redact
 
-from multiagent.supervisor import plan_dispatch as pd
+from multiagent.supervisor import plan_dispatch as pd, plan_hold
 
 SCHEMA = "tfg.multiagent.multi-vehicle-run/1"
 TAKEOFF, WAYPOINT, LAND, RTL, SPEED = 22, 16, 21, 20, 178
@@ -147,15 +147,21 @@ APPROVAL_MODE_BY_BACKEND = {"SIMULATED_ADAPTER": "OFFLINE_TEST", "REAL_SITL": "O
 
 
 def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256, execution_id, manifest=None, now=None,
-                   backend: str = "SIMULATED_ADAPTER", superseded: dict | None = None) -> list[str]:
+                   backend: str = "SIMULATED_ADAPTER", superseded: dict | None = None, hold: dict | None = None) -> list[str]:
     if backend not in APPROVAL_MODE_BY_BACKEND:
         return [f"BACKEND_NOT_ADMITTED_FOR_APPROVAL: {backend!r}"]
+    # plan_hold.state() of THIS manifest and execution: an active hold or a doubtful hold store refuses a new start
+    # whatever approval exists (OPERATIONAL included). Read only where a vehicle is about to start.
+    if hold is not None and hold.get("blocks_new_starts") is not False:
+        if hold.get("status") == "ACTIVE":
+            return [f"PLAN_ON_HOLD: new starts of this manifest are held (entry {(hold.get('hold') or {}).get('seq')})"]
+        return [f"PLAN_HOLD_STATE_INVALID: {hold.get('problems') or hold.get('status')}"]
     if superseded:
         return [f"MANIFEST_SUPERSEDED: {superseded.get('reason')} by {superseded.get('superseded_by_mission_id')}"]
     if not approval:
         return ["NO_APPROVAL"]
     now=now or datetime.now(timezone.utc)
-    from . import approval as security
+    from . import plan_hold, approval as security
     if approval.get('schema')==security.SCHEMA:
         if manifest is None:return ['MANIFEST_REQUIRED']
         errors=security.check(approval,manifest,vehicle_id,now=now,mode=APPROVAL_MODE_BY_BACKEND[backend],session_id=execution_id,
@@ -445,7 +451,8 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                     and dispatch[vid]["stages"]["VALIDATED"] == "VALIDATED"
                     and not check_approval(approvals[vid], mission_id=run.mission_id, vehicle_id=vid,
                                            plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
-                                           backend=kind, superseded=supersession)):
+                                           backend=kind, superseded=supersession,
+                                           hold=plan_hold.state(out_root, manifest, execution_id) if out_root else None)):
                 adapter.preadmit(vid, bindings[vid], execution_id)
                 preadmitted.add(vid)
                 run.decide("PREADMISSION_STARTED", vehicle_id=vid, read_only=True)
@@ -492,9 +499,15 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                 run.decide("ROVER_NOT_RELEASED", vehicle_id=vid,
                            drones={r["vehicle_id"]: r["status"] for r in drones})
                 continue
+        hold = plan_hold.state(out_root, manifest, execution_id) if out_root else None     # read now, at this start
         problems = check_approval(approvals.get(vid), mission_id=run.mission_id, vehicle_id=vid,
                                   plan_sha256=v["plan"]["sha256"], execution_id=execution_id, manifest=manifest,
-                                  backend=kind, superseded=supersession)
+                                  backend=kind, superseded=supersession, hold=hold)
+        if problems and problems[0].startswith(("PLAN_ON_HOLD", "PLAN_HOLD_STATE_INVALID")):
+            rec["status"] = "REFUSED"
+            run.decide("START_BLOCKED_BY_HOLD", vehicle_id=vid, problems=problems, hold_status=hold["status"],
+                       hold_active=hold["hold_active"])
+            continue
         if problems:
             rec["status"] = "REFUSED"
             run.decide("APPROVAL_REFUSED", vehicle_id=vid, problems=problems)

@@ -9,9 +9,9 @@
 B wins over C, and C over A: evidence of invalidity is never diluted by missing data, and missing data is never read
 as safety. The labels are the adaptation engine's own ``classify`` (no second rule set).
 
-The second half is a PROPOSAL (``tfg.plan-hold/0``), not wired into ``multi_vehicle.check_approval``: a hold that an
-operator, not the observer, may issue to block new starts of V1 when there is no successor version. The observer can
-only produce a recommendation with no effect.
+The second half is the earlier PROPOSAL (``tfg.plan-hold/0``), kept for its tests. The wired mechanism is
+``plan_hold`` (``tfg.plan-hold/1``): persistent, read by check_approval at every start, operator-only, and disabled
+until a verifiable operator authentication exists. The observer can only produce a recommendation or a request.
 """
 from __future__ import annotations
 
@@ -37,9 +37,10 @@ MECHANISMS = {
     "ENGINE_INTERVENTION": "MissionAdaptation answers INTERVENTION_REQUIRED for a safety event on a RUNNING task and "
                            "for any REAL-labelled input; it records, it does not stop anything.",
 }
-GAP = ("No persistent record blocks NEW starts of V1 when observations invalidate it and no successor exists: the "
-       "V1 approvals of vehicles that have not started remain acceptable to check_approval (case B of scenario B). "
-       "Proposal: tfg.plan-hold/0 below, issued by an operator.")
+GAP = ("Without a successor version, only an ACTIVE tfg.plan-hold/1 (multiagent.supervisor.plan_hold) makes "
+       "check_approval refuse new starts of V1 (PLAN_ON_HOLD). Creating one needs a verifiable operator authentication, "
+       "which does not exist yet: until then a B case can only be REQUESTED and stays INTERVENTION_REQUIRED, with the "
+       "existing admission and dependency controls as the only blocks.")
 
 
 def _sha(obj) -> str:
