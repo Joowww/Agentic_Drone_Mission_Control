@@ -37,8 +37,9 @@ DIR = ".plan-holds"
 KINDS = ("REQUEST", "HOLD", "RELEASE", "ATTEMPT_REFUSED")
 EFFECTIVE = ("HOLD", "RELEASE")
 BASIS_CASES = ("B", "C")
-AUTHENTICATION_STATUS = ("NOT_AVAILABLE: no verifiable operator authentication exists; approval records are "
-                         "NOT_AUTHENTICATED operator declarations. Create and release are disabled.")
+AUTHENTICATION_STATUS = ("NOT_AVAILABLE: signed operator authorizations (tfg.operator-authorization/1, Ed25519) are "
+                         "implemented, but no trust store is enabled on this host (operator_auth.deployment_status). "
+                         "Create and release are disabled.")
 
 
 class HoldOperationDisabled(PermissionError):
@@ -46,10 +47,10 @@ class HoldOperationDisabled(PermissionError):
 
 
 def operator_authenticator():
-    """The accredited operator authenticator, or None. None today: see AUTHENTICATION_STATUS. An implementation must
-    provide ``scheme``, ``verify(statement: bytes, credential: dict) -> operator_id`` (raising on failure) and
-    ``authorized(operator_id, action, scope) -> bool``."""
-    return None
+    """The accredited operator authenticator: signed HOLD/RELEASE authorizations verified against the enabled trust
+    store (operator_auth.HoldAuthenticator), or None while operator_auth.deployment_status() reports blockers."""
+    from .operator_auth import hold_authenticator
+    return hold_authenticator()
 
 
 def _sha(obj) -> str:
@@ -150,7 +151,7 @@ def state(runs_root: Path | None, manifest: dict, execution_id: str, *, plan_ver
             entries, problems = _read(runs_root, scope)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return out | {"status": "INVALID", "blocks_new_starts": True, "problems": [f"STORE_UNREADABLE {type(exc).__name__}"]}
-    active = None
+    active, nonces = None, set()
     for e in entries:
         if e.get("kind") == "REQUEST":
             out["requests"].append({"seq": e["seq"], "by": e.get("by"), "case": (e.get("basis") or {}).get("case"), "at": e.get("at")})
@@ -168,6 +169,12 @@ def state(runs_root: Path | None, manifest: dict, execution_id: str, *, plan_ver
             except Exception as exc:                                  # any verification failure fails closed
                 problems.append(f"ENTRY_{e['seq']}_{e['kind']}_NOT_VERIFIED: {type(exc).__name__}")
                 continue
+            nonce = auth.nonce(e.get("credential")) if hasattr(auth, "nonce") else None
+            if nonce is not None:
+                if nonce in nonces:
+                    problems.append(f"ENTRY_{e['seq']}_AUTHORIZATION_REPLAYED")
+                    continue
+                nonces.add(nonce)
             if e["kind"] == "HOLD":
                 if active is not None:
                     problems.append(f"ENTRY_{e['seq']}_HOLD_WHILE_ACTIVE (contradictory)")
@@ -175,6 +182,8 @@ def state(runs_root: Path | None, manifest: dict, execution_id: str, *, plan_ver
             else:
                 if active is None:
                     problems.append(f"ENTRY_{e['seq']}_RELEASE_WITHOUT_ACTIVE_HOLD (contradictory)")
+                elif hasattr(auth, "releases") and not auth.releases(e.get("credential"), active.get("credential")):
+                    problems.append(f"ENTRY_{e['seq']}_RELEASE_NOT_BOUND_TO_THE_ACTIVE_HOLD")
                 active = None
     out["entries"] = len(entries)
     out["problems"] = problems
