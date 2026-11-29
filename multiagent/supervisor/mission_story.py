@@ -624,6 +624,24 @@ def adaptation_compare_story() -> dict:
             "sources": {"run": str(ADAPTATION.relative_to(ROOT))}}
 
 
+HOLDS = ROOT / "evaluation/plan_hold_20261129"
+
+
+def _hold_dirs() -> list[Path]:
+    return sorted(f.parent for f in HOLDS.glob("*/hold-view.json")) if HOLDS.exists() else []
+
+
+def hold_story(folder: Path) -> dict:
+    """tfg.plan-hold/1 states of one recorded case: four separate facts, as recorded (nothing recomputed here)."""
+    v = _load(Path(folder) / "hold-view.json")
+    return {"id": "hold-" + v["case"], "title": v["title"], "mode": "REPLAY" if v["case"].startswith("C") else "SYNTHETIC",
+            "presentation": "PLAN_HOLD", "status": v["states"]["hold_status"],
+            "banner": "Retención lógica de nuevos inicios (tfg.plan-hold/1). Registros offline con el adaptador determinista; "
+                      "sin MAVLink ni SITL. " + v["authentication_in_repository"],
+            "view": v, "verification": {"seals": [seal_status(HOLDS)] if (HOLDS / "SHA256SUMS").exists() else []},
+            "sources": {"run": str(Path(folder).relative_to(ROOT))}}
+
+
 def stories() -> list[dict]:
     rows = [{"id": f"real-sitl-{FLIGHT_ID}", "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
              "title": "Primera misión de los agentes en ArduPilot SITL (EXE-240672bc97e8)", "status": "COMPLETED"}]
@@ -648,6 +666,9 @@ def stories() -> list[dict]:
     if ADAPTATION.exists() and any(ADAPTATION.glob("*/cycle/timeline.jsonl")):
         rows.append({"id": "adapt-compare", "mode": "SYNTHETIC", "presentation": "ADAPTATION_COMPARE",
                      "title": "Comparación: misión nominal frente a misiones adaptadas", "status": "COMPARISON"})
+    for f in _hold_dirs():
+        s = hold_story(f)
+        rows.append({k: s[k] for k in ("id", "mode", "presentation", "title", "status")})
     demo = {f"real-sitl-{FLIGHT_ID}": "A · Misión heurística: replay del vuelo REAL_SITL",
             "llm-run-nominal": "B · Misión generada con LLM y validada offline",
             "llm-run-reorder": "C · Fallo y replanificación generativa",
@@ -680,6 +701,9 @@ def story(sid: str) -> dict:
         return strategy_story()
     if sid == "adapt-compare":
         return adaptation_compare_story()
+    for f in _hold_dirs():
+        if sid == "hold-" + f.name:
+            return hold_story(f)
     for f in _observation_dirs():
         if "obs-" + _load(f / "timeline-summary.json")["scenario"]["id"] == sid:
             return observation_story(f)

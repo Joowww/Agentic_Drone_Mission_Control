@@ -1,0 +1,126 @@
+{
+  "assessment_case": "B",
+  "assessment_v1": "V1_OPERATIONALLY_INVALID",
+  "authentication_in_repository": "NOT_AVAILABLE: no verifiable operator authentication exists; approval records are NOT_AUTHENTICATED operator declarations. Create and release are disabled.",
+  "case": "tampered-store",
+  "commands_sent": 0,
+  "hold": {
+    "authentication": "TEST_ONLY_HMAC (not an operator authentication)",
+    "blocks_new_starts": true,
+    "entries": 1,
+    "hold_active": false,
+    "problems": [
+      "ENTRY_1_TAMPERED",
+      "ENTRY_1_HOLD_NOT_VERIFIED: PermissionError"
+    ],
+    "refused_attempts": 0,
+    "requests": [],
+    "schema": "tfg.plan-hold/1",
+    "status": "INVALID"
+  },
+  "ledger": [
+    {
+      "at": "2026-11-29T07:22:52.845565+00:00",
+      "basis_case": "B",
+      "by": {
+        "id": "test-operator",
+        "role": "OPERATOR"
+      },
+      "credential": "TEST_ONLY_HMAC (not an operator authentication)",
+      "kind": "HOLD",
+      "reason": "nothing to see",
+      "seq": 1
+    }
+  ],
+  "mavlink": "none",
+  "notes": [
+    "an edited entry is TAMPERED: the scope is INVALID, every new start is refused",
+    "no hold is reported as active; nothing can be appended to 'fix' it"
+  ],
+  "run": {
+    "decisions": [
+      {
+        "at": "2026-11-29T07:22:52.850865+00:00",
+        "decision": "RUN_START",
+        "hold_status": null,
+        "problems": null,
+        "vehicle_id": null
+      },
+      {
+        "at": "2026-11-29T07:22:52.852193+00:00",
+        "decision": "START_BLOCKED_BY_HOLD",
+        "hold_status": "INVALID",
+        "problems": [
+          "PLAN_HOLD_STATE_INVALID: ['ENTRY_1_TAMPERED', 'ENTRY_1_HOLD_NOT_VERIFIED: PermissionError']"
+        ],
+        "vehicle_id": "drone_01"
+      },
+      {
+        "at": "2026-11-29T07:22:52.852984+00:00",
+        "decision": "START_BLOCKED_BY_HOLD",
+        "hold_status": "INVALID",
+        "problems": [
+          "PLAN_HOLD_STATE_INVALID: ['ENTRY_1_TAMPERED', 'ENTRY_1_HOLD_NOT_VERIFIED: PermissionError']"
+        ],
+        "vehicle_id": "drone_02"
+      },
+      {
+        "at": "2026-11-29T07:22:52.853370+00:00",
+        "decision": "ROVER_NOT_RELEASED",
+        "hold_status": null,
+        "problems": null,
+        "vehicle_id": "rover_01"
+      },
+      {
+        "at": "2026-11-29T07:22:52.853739+00:00",
+        "decision": "RUN_END",
+        "hold_status": null,
+        "problems": null,
+        "vehicle_id": null
+      }
+    ],
+    "global": "INCOMPLETE",
+    "vehicles": {
+      "drone_01": "REFUSED",
+      "drone_02": "REFUSED",
+      "rover_01": "BLOCKED_DEPENDENCY"
+    }
+  },
+  "schema": "tfg.plan-hold-view/1",
+  "scope": {
+    "execution_id": "EXE-26dd4e1cbbc0",
+    "manifest_sha256": "da749dfaa81e3a936f26129896937685f9668d16d0f8ee02930857cbf6ac9237",
+    "mission_id": "SUP-20261128T211416Z-a1b4e1f5b2"
+  },
+  "start_checks": {
+    "drone_01": [
+      "PLAN_HOLD_STATE_INVALID: ['ENTRY_1_TAMPERED', 'ENTRY_1_HOLD_NOT_VERIFIED: PermissionError']"
+    ],
+    "drone_02": [
+      "PLAN_HOLD_STATE_INVALID: ['ENTRY_1_TAMPERED', 'ENTRY_1_HOLD_NOT_VERIFIED: PermissionError']"
+    ],
+    "rover_01": [
+      "ROVER_NOT_RELEASED (existing dependency control)"
+    ]
+  },
+  "states": {
+    "authentication": "TEST_ONLY_HMAC (not an operator authentication)",
+    "blocked_by_hold": [
+      "drone_01",
+      "drone_02"
+    ],
+    "blocked_otherwise": [
+      "rover_01"
+    ],
+    "hold_active": false,
+    "hold_requested": false,
+    "hold_status": "INVALID",
+    "intervention_recommended": true,
+    "new_start_blocked": true,
+    "problems": [
+      "ENTRY_1_TAMPERED",
+      "ENTRY_1_HOLD_NOT_VERIFIED: PermissionError"
+    ]
+  },
+  "title": "Registro de retención manipulado: el alcance falla cerrado"
+}
