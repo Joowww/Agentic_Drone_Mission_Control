@@ -1,6 +1,6 @@
 # Inventario técnico del repositorio
 
-**Alcance.** El inventario cubre todo el código fuente propio: 465 módulos Python. Tiene dos partes:
+**Alcance.** El inventario cubre todo el código fuente propio: 467 módulos Python. Tiene dos partes:
 1. una descripción razonada por áreas y de los componentes principales;
 2. un apéndice exhaustivo, módulo por módulo, generado con `python -m tools.repo_inventory --markdown`, que analiza el
    código con `ast` sin importarlo ni ejecutarlo.
@@ -98,6 +98,7 @@ Para regenerarlo tras un cambio, se sustituye el apéndice por la salida del com
 | `tfg.multiagent.mission-manifest/1`, `plan-approval/1` | `multiagent/supervisor/plans.py`, `approval.py` |
 | `tfg.operator-authorization/1`, `tfg.operator-trust/1` | `docs/contracts/operator-authorization-v1.md` |
 | `tfg.plan-hold/1` | `docs/contracts/plan-hold-v1.md` |
+| `tfg.supervisor-qgc-input/1` | `docs/contracts/supervisor-qgc-input-v1.md` |
 | `tfg.mission-observation/1` | `docs/contracts/mission-observation-v1.md` |
 | `tfg.observation-bridge/1` | `docs/contracts/observation-adaptation-interface-v1.md` |
 | `tfg.task-observation/1`, `tfg.v1-continuity/1` | `docs/contracts/task-observer-v1.md` |
@@ -255,7 +256,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `inputs/json_saver.py` | 46 | — | 1 | 1 | 1 | — | FUNCIONAL (probado) |
 | `inputs/qgc_plan_export.py` | 333 | Strict QGroundControl ``.plan`` export for ONE ArduCopter mission, with an independent verifier. | 3 | 10 | 6 | — | FUNCIONAL (probado) |
 | `inputs/qgc_rover_plan_export.py` | 152 | Strict QGroundControl ``.plan`` export for ONE ArduRover ground mission, with an independent verifier. | 0 | 2 | 1 | — | FUNCIONAL (probado) |
-| `inputs/qgroundcontrol_adapter.py` | 851 | — | 2 | 7 | 8 | — | FUNCIONAL (probado) |
+| `inputs/qgroundcontrol_adapter.py` | 851 | — | 2 | 8 | 8 | — | FUNCIONAL (probado) |
 | `inputs/qgroundcontrol_exporter.py` | 65 | Interactive-session / Hermes entry to the ``.plan`` export: delegates to the strict exporter. | 2 | 3 | 4 | — | FUNCIONAL (probado) |
 
 ### Raíz
@@ -273,7 +274,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `models/mission_definition.py` | 225 | — | 0 | 40 | 7 | — | FUNCIONAL (probado) |
 | `models/mission_plan_draft.py` | 144 | — | 1 | 8 | 7 | — | FUNCIONAL (probado) |
 | `models/mission_update.py` | 123 | — | 0 | 5 | 1 | — | FUNCIONAL (probado) |
-| `models/qgc_import.py` | 61 | — | 1 | 9 | 5 | — | FUNCIONAL (probado) |
+| `models/qgc_import.py` | 61 | — | 1 | 10 | 5 | — | FUNCIONAL (probado) |
 | `models/scenario_template.py` | 76 | Scenario template: the tasks, separated from where they happen. | 1 | 4 | 1 | — | FUNCIONAL (probado) |
 | `models/site.py` | 151 | Versioned site description (``site.json``): a DroneLab, a plot or an orchard. | 0 | 16 | 7 | — | FUNCIONAL (probado) |
 
@@ -281,7 +282,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 
 | Módulo | Líneas | Responsabilidad (docstring) | Importa | Importado por | Tests | CLI | Estado |
 |---|---:|---|---:|---:|---:|---|---|
-| `multiagent/__init__.py` | 17 | Offline prototype of a three-agent architecture: Mission Orchestrator, Drone/Swarm Agent and Rover Agent. | 0 | 45 | 55 | — | FUNCIONAL (probado) |
+| `multiagent/__init__.py` | 17 | Offline prototype of a three-agent architecture: Mission Orchestrator, Drone/Swarm Agent and Rover Agent. | 0 | 46 | 55 | — | FUNCIONAL (probado) |
 | `multiagent/agent_prompts.py` | 132 | Versioned prompts of the specialist agents' tool loops (agent_drone/1, agent_rover/1). Separate from prompts.py, which eval_v3 is frozen against. Written from the tool contracts; no evaluation case is quoted. | 0 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/agent_tools.py` | 289 | Typed planning/validation tools the agents may call. Read-only: no tool writes a file, reserves a vehicle, contacts a simulator or commands anything. Each wraps an EXISTING function (no validator is duplicated): site poi | 5 | 7 | 5 | — | FUNCIONAL (probado) |
 | `multiagent/availability.py` | 71 | Vehicle availability across three levels (declared text -> inventory -> operational), deterministic. | 0 | 1 | 1 | — | FUNCIONAL (probado) |
@@ -325,7 +326,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/llm_agents.py` | 670 | LLM mode of the three agents: per-role model configuration, a bounded tool loop and deterministic gates. | 15 | 7 | 4 | — | FUNCIONAL (probado) |
 | `multiagent/mcp_planning_server.py` | 159 | Planning-only MCP facade over the agents' tools, for a FUTURE Hermes integration (not wired into any Hermes home; tools/hermes_mcp_server.py is not modified). Same functions as multiagent.agent_tools, same ToolRunner che | 9 | 1 | 3 | sí | FUNCIONAL (probado) |
 | `multiagent/mission_coordinator.py` | 426 | Offline event-driven coordinator of an integrated proposal: the mission's global state and the ground task that waits for an observation, with explicit transitions, blocking on lost/stale information, and no execution. | 3 | 3 | 4 | — | FUNCIONAL (probado) |
-| `multiagent/mission_inputs.py` | 195 | Mission inputs -> ONE common contract (brief /2 + provenance) that the supervisor, the Drone and Rover Agents, the validators, the QGC generator and the executor bridge already use. Existing project code is reused, not r | 5 | 4 | 3 | — | FUNCIONAL (probado) |
+| `multiagent/mission_inputs.py` | 195 | Mission inputs -> ONE common contract (brief /2 + provenance) that the supervisor, the Drone and Rover Agents, the validators, the QGC generator and the executor bridge already use. Existing project code is reused, not r | 5 | 5 | 3 | — | FUNCIONAL (probado) |
 | `multiagent/model_allocator.py` | 42 | Interface for a MODEL-generated allocation, always scored against the deterministic reference. | 1 | 0 | 1 | — | FUNCIONAL (probado, sin consumidor interno) |
 | `multiagent/model_interpretation.py` | 86 | Model interpreter v2: same prompt and brief contract as interpreters.ModelInterpreter (interpret_brief/1), with explicit failure classes. Lives in its own module because interpreters.py is the file eval_v2 is frozen agai | 5 | 6 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/models.py` | 305 | Adapters for the models to compare. OFFLINE BY DEFAULT: no adapter opens a connection unless it was built with ``enabled=True`` and the caller passes the network check of ``require_enabled``; tests inject a transport. | 0 | 12 | 17 | — | FUNCIONAL (probado) |
@@ -360,10 +361,10 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/rover_v2_bridge.py` | 79 | Offline, versioned adapter to the rover's plan-bound contract tfg.rover.mission-execution/2 and to its adapter of our requests (tools/rover_agent_adapter.py), both at rover contract commit 1514053da. The rover's code is  | 2 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/scenarios.py` | 190 | Synthetic swarm scenarios with 1, 2, 3 and 5 drones, and their comparison (offline, planning only). | 6 | 1 | 5 | sí | FUNCIONAL (probado) |
 | `multiagent/simulated_llm.py` | 224 | SIMULATED model replies for the offline multi-agent demo and tests. NOT a model and NOT reasoning: each responder is a fixed script that reads the prompt's TASK/HISTORY/FEEDBACK data and returns the next step. They exist | 0 | 5 | 6 | — | FUNCIONAL (probado) |
-| `multiagent/site_points.py` | 44 | Resolve an objective to a DECLARED site point. The site is the only authority for coordinates. | 1 | 2 | 0 | — | FUNCIONAL (sin test directo) |
+| `multiagent/site_points.py` | 44 | Resolve an objective to a DECLARED site point. The site is the only authority for coordinates. | 1 | 3 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/sitl_events.py` | 364 | Input adapter: typed vehicle/camera events (future Gazebo / ArduPilot / ROS 2 ingestion) -> coordinator events. No connection is opened here; ROS 2, MAVLink and Gazebo are not imported. Five separate parts: | 0 | 1 | 2 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 47 | 41 | — | PAQUETE |
-| `multiagent/supervisor/__main__.py` | 159 | Single command for the multi-vehicle supervisor. | 10 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
+| `multiagent/supervisor/__init__.py` | 1 | — | 0 | 48 | 42 | — | PAQUETE |
+| `multiagent/supervisor/__main__.py` | 183 | Single command for the multi-vehicle supervisor. | 11 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/academic_demo.py` | 48 | One-command academic demonstration: actual planning conversations, bounded MCP and separate native replay. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/adaptation_bridge.py` | 256 | Bridge between the observation contract and the adaptation engine, in both directions. No second engine. | 6 | 3 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/adaptation_scenarios.py` | 89 | End-to-end adaptation scenarios: observation contract -> bridge -> MissionAdaptation (real engine) -> timeline. | 5 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
@@ -383,7 +384,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/fleet_exchange.py` | 242 | Versioned, read-only fleet interchange. No transport or flight command encoder exists here. | 0 | 5 | 3 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/fleet_replay.py` | 158 | Version 2 read-only fleet replay from existing evidence. Never connects to a vehicle. | 2 | 3 | 2 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/generative_demo.py` | 116 | Optional authentic inference -> existing hierarchical planner -> validated offline plans; no execution. | 10 | 1 | 1 | sí | FUNCIONAL (probado) |
-| `multiagent/supervisor/graph.py` | 1095 | Hermes Supervisor orchestrated with LangGraph: natural-language mission -> agents -> .plan files -> validation -> approval -> authorized execution through existing executors -> observed results. | 23 | 11 | 15 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/graph.py` | 1128 | Hermes Supervisor orchestrated with LangGraph: natural-language mission -> agents -> .plan files -> validation -> approval -> authorized execution through existing executors -> observed results. | 23 | 11 | 16 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/hermes_profile.py` | 470 | Hermes profile wired to the supervisor's MCP server, and recorded Hermes sessions with proof of the tool calls. | 4 | 0 | 2 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/mcp_server.py` | 355 | Hermes-facing MCP server of the supervisor (stdio). Hermes is the conversational interface: it reads the operator's natural-language mission, may produce a structured intent, and calls ``supervisor_plan_mission``; the La | 10 | 1 | 6 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/mission_adaptation.py` | 484 | Offline event-driven adaptation over the existing supervisor and specialist contracts. | 8 | 5 | 3 | — | FUNCIONAL (probado) |
@@ -403,10 +404,11 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/plan_hold.py` | 286 | Plan holds (``tfg.plan-hold/1``): a persistent, logical block on NEW starts of one manifest in one execution. | 1 | 2 | 2 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/planning_inference.py` | 198 | Optional structured planning inference over the existing provider adapters; never execution authority. | 5 | 8 | 5 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/planning_runtime.py` | 16 | Explicit opt-in wiring for the existing CLI and MCP entrypoints; no default model dependency. | 2 | 2 | 1 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/plans.py` | 125 | Per-vehicle ``.plan`` files and the global mission manifest (tfg.multiagent.mission-manifest/1). | 0 | 26 | 9 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/plans.py` | 125 | Per-vehicle ``.plan`` files and the global mission manifest (tfg.multiagent.mission-manifest/1). | 0 | 27 | 10 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/provider_eval.py` | 173 | Provider capability probe and reproducible comparison: ollama-local \| eetac \| aida (aida-qwen). | 2 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/provider_inventory.py` | 61 | Read-only inventory: configured provider, connection, model listing and optional authenticated response are distinct. | 3 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/providers.py` | 456 | Model providers for the supervisor and for Hermes: local Ollama, UPC EETAC (eetac-llm), AIDA HPC Qwen, AIDA Clef. | 3 | 6 | 3 | — | FUNCIONAL (probado) |
+| `multiagent/supervisor/qgc_input.py` | 322 | QGroundControl ``.plan`` files as a mission input of the Supervisor (``tfg.supervisor-qgc-input/1``). | 9 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/registry.py` | 145 | Shared vehicle registry: which vehicles exist, their class, actions, constraints, availability and executor. | 0 | 3 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/results.py` | 201 | Results: one per vehicle and one global, compatible with SafeFlight Desktop's contracts. | 1 | 3 | 4 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/rover_contract.py` | 136 | Supervisor side of ``tfg.rover.plan-mission-execution/1``, the rover controller's prepared contract for executing a whole ArduRover ``.plan`` (defined in docs/rover-demo-supervisor-contract.md of the rover controller wor | 2 | 3 | 2 | — | FUNCIONAL (probado) |
@@ -414,7 +416,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/rover_route.py` | 142 | RoverAgent route planning: a multi-point ground route for ONE ArduRover, validated leg by leg. No ROS, no command. | 3 | 3 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/safeflight_view.py` | 77 | Versioned projection from the validated fleet v2 mirror to SafeFlight's actual snapshot API. | 1 | 0 | 1 | — | FUNCIONAL (probado, sin consumidor interno) |
 | `multiagent/supervisor/sandbox_analysis.py` | 124 | Opt-in advisory analysis of immutable plans. Never grants execution authority. | 5 | 5 | 2 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/scenario.py` | 207 | Supervisor scenario (declared world for one exercise) and the global mission intent. | 1 | 6 | 0 | — | FUNCIONAL (sin test directo) |
+| `multiagent/supervisor/scenario.py` | 207 | Supervisor scenario (declared world for one exercise) and the global mission intent. | 1 | 7 | 0 | — | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/sitl_mavlink_adapter.py` | 578 | REAL_SITL adapter: executes a supervisor .plan on an ArduPilot SITL autopilot over MAVLink (pymavlink). | 4 | 1 | 1 | — | FUNCIONAL (probado) |
 | `multiagent/supervisor/sitl_observe.py` | 71 | Passive observer of one SITL autopilot (isolated container only). It sends NO heartbeat and NO command: only the read-only telemetry stream request. Used to record what the autopilot does by itself, e.g. its GCS failsafe | 0 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/sitl_recover.py` | 124 | Rebuild the record of a multi-vehicle run whose supervisor died (run.partial.json without run.json). | 0 | 0 | 2 | sí | FUNCIONAL (probado) |
@@ -496,7 +498,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `planning/mission_revisions.py` | 184 | Persistent proposals and explicit revisions; no infrastructure/flight operations. | 7 | 3 | 4 | — | FUNCIONAL (probado) |
 | `planning/relative_routes.py` | 155 | Deterministic local routes, not agricultural coverage or obstacle avoidance. | 1 | 6 | 4 | — | FUNCIONAL (probado) |
 | `planning/scenario_instance.py` | 611 | Instantiate a scenario template over an explicit site and fleet, re-express the historical H2 missions, or associate finalized Hermes missions with an explicitly selected site, fleet and takeoff points. | 11 | 9 | 2 | — | FUNCIONAL (probado) |
-| `planning/site_geometry.py` | 191 | Planar geometry and the single local-frame <-> WGS84 conversion used by sites and scenario instances. | 3 | 12 | 4 | — | FUNCIONAL (probado) |
+| `planning/site_geometry.py` | 191 | Planar geometry and the single local-frame <-> WGS84 conversion used by sites and scenario instances. | 3 | 13 | 5 | — | FUNCIONAL (probado) |
 | `planning/site_validation.py` | 284 | Deterministic checks of a site and of planned lines over it. | 4 | 9 | 1 | — | FUNCIONAL (probado) |
 | `planning/verified_preflight.py` | 81 | Read final evidence and its exact snapshot without trusting embedded paths. | 6 | 2 | 1 | — | FUNCIONAL (probado) |
 
@@ -616,6 +618,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `tools/reconciliation_environment.py` | 248 | Bounded Docker *metadata* reads. No exec, starts, controls or configuration reads. | 2 | 15 | 14 | — | FUNCIONAL (probado) |
 | `tools/reconciliation_observer.py` | 57 | Explicit read-only inspection collector. Never imported by a flight workflow. | 1 | 1 | 0 | — | FUNCIONAL (sin test directo) |
 | `tools/recovery_environment.py` | 464 | One protected idle-container preparation, separate from simulator START. | 3 | 3 | 4 | sí | FUNCIONAL (probado) |
+| `tools/repo_inventory.py` | 140 | Inventory of the repository's own Python source (read-only): one row per module. | 0 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `tools/ros2_flight_control.py` | 437 | — | 4 | 4 | 7 | — | FUNCIONAL (probado) |
 | `tools/route_flight_analysis.py` | 160 | — | 3 | 2 | 1 | — | FUNCIONAL (probado) |
 | `tools/route_geometry.py` | 259 | — | 1 | 2 | 1 | — | FUNCIONAL (probado) |

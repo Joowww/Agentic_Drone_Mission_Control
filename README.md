@@ -26,7 +26,7 @@ agentes. No hay ningún procedimiento para hardware físico.
 | Documento | Contenido |
 |---|---|
 | [Guía general del proyecto](docs/GUIA_COMPLETA_TFG.md) | objetivo, problema, arquitectura, tecnologías, agentes, LLM, validación, autorización, SITL, observación, visor y limitaciones |
-| [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 465 módulos |
+| [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 467 módulos |
 | [Manual de instalación y demostraciones](docs/MANUAL_INSTALACION_Y_DEMOS.md) | entorno, tests, modo offline, inferencia opcional, visor, replay, evaluación, SITL y diagnóstico |
 | [Evaluación científica](docs/EVALUACION_CIENTIFICA.md) | hipótesis, metodología, benchmarks D1 y D2, adaptación, SITL, amenazas a la validez y conclusiones demostradas |
 | [Estado final y pendientes](docs/ESTADO_FINAL_Y_PENDIENTES.md) | matriz de funcionalidades, clasificación y prioridades para cerrar el TFG |
@@ -50,6 +50,10 @@ Planificar una misión de forma determinista, sin vehículos ni modelo:
 .venv/bin/python -m multiagent.supervisor plan --scenario multiagent/fixtures/supervisor/sitl_joint_native.scenario.json \
   --out /tmp/tfg-plan --text "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
 ```
+
+La misma planificación puede partir de ficheros `.plan` de QGroundControl, uno por vehículo:
+`--qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_01.plan …` (ver el
+[contrato](docs/contracts/supervisor-qgc-input-v1.md)).
 
 El resto de los procedimientos, con sus resultados esperados, está en el
 [manual](docs/MANUAL_INSTALACION_Y_DEMOS.md).

@@ -84,6 +84,27 @@ TEXT="Planifica una inspección de la zona con dos drones y un rover. Divide la 
 - pedir 1,5 m/s para el rover produce `NEEDS_CLARIFICATION`: el límite del escenario nunca se amplía;
 - en `missions/` hay ejemplos de `.plan` y de misiones JSON del menú interactivo (`python main.py`).
 
+**Entrada desde ficheros `.plan` de QGroundControl** (en lugar del texto, uno por vehículo):
+
+```bash
+.venv/bin/python -m multiagent.supervisor plan \
+  --scenario multiagent/fixtures/supervisor/sitl_joint_native.scenario.json --out /tmp/tfg-qgc \
+  --qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_01.plan \
+  --qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_02.plan \
+  --qgc-plan multiagent/fixtures/supervisor/qgc_input/rover_01.plan
+```
+
+**Resultado esperado:**
+- `"status": "PLANNED"` y `"deviations": []`;
+- `inputs/qgc-import.json` enlaza el hash de cada fichero con la intención y el manifiesto.
+
+**Detalles:**
+- el vehículo se puede fijar con `--qgc-plan drone_01=FICHERO`;
+- un fichero no admitido (otro comando, PX4, un punto no declarado, una altitud por encima del límite…) devuelve el
+  código 3 con `"status": "REJECTED"` y no crea misión.
+
+Contrato: [`docs/contracts/supervisor-qgc-input-v1.md`](contracts/supervisor-qgc-input-v1.md).
+
 **Flujo integrado sin ejecución:**
 
 ```bash

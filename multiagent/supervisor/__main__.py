@@ -2,6 +2,7 @@
 
   python -m multiagent.supervisor registry  --scenario S
   python -m multiagent.supervisor plan      --scenario S --out DIR (--text T | --text-file F) [--hermes-intent J]
+  python -m multiagent.supervisor plan      --scenario S --out DIR --qgc-plan [VEHICLE=]FILE.plan [--qgc-plan ...]
   python -m multiagent.supervisor approve   --mission M --vehicle V --operator ID --session SID --statement TEXT
                                             [--mode OFFLINE_TEST|OPERATIONAL] [--valid-minutes N] [--session-minutes N]
   python -m multiagent.supervisor execute   --mission M --session SID --executor test-double|real
@@ -43,6 +44,8 @@ def main(argv=None) -> int:
     pp = sub.add_parser("plan")
     pp.add_argument("--scenario", required=True); pp.add_argument("--out", required=True)  # noqa: E702
     pp.add_argument("--text"); pp.add_argument("--text-file"); pp.add_argument("--hermes-intent")  # noqa: E702
+    pp.add_argument("--qgc-plan", action="append", default=[], metavar="[VEHICLE=]FILE",
+                    help="QGroundControl .plan as the mission input (one per vehicle; instead of --text)")
     pp.add_argument('--experimental-analysis', action='store_true', help='advisory confined analysis, never authorization')
     pp.add_argument('--analysis-backend', choices=('local', 'opensandbox'), default='local')
     pp.add_argument("--llm-intent", action="store_true",
@@ -74,6 +77,27 @@ def main(argv=None) -> int:
         sup = Supervisor(args.scenario, out_root=Path("."))
         print(json.dumps(sup.registry, indent=2))
         return 0
+    if args.cmd == "plan" and args.qgc_plan:
+        if args.text or args.text_file or args.hermes_intent or args.llm_intent:
+            p.error("--qgc-plan replaces --text/--text-file and cannot be combined with a model intent")
+        from .planning_runtime import supervisor_options
+        from . import qgc_input
+        try:options=supervisor_options(os.environ)
+        except ValueError as error:p.error(str(error))
+        if options:
+            p.error("--qgc-plan cannot be combined with hierarchical inference (the file is the intent)")
+        sup = Supervisor(args.scenario, out_root=Path(args.out),
+                         analysis_config=AnalysisConfig(args.experimental_analysis, args.analysis_backend))
+        try:
+            out = qgc_input.plan_from_files(sup, [qgc_input.parse_spec(s) for s in args.qgc_plan])
+        except qgc_input.QgcInputRejected as rejected:
+            print(json.dumps({"status": "REJECTED", "findings": rejected.record["findings"],
+                              "files": [{k: f.get(k) for k in ("name", "sha256", "role", "vehicle_id")}
+                                        for f in rejected.record["files"]],
+                              "note": "nothing was planned; no mission directory was created"}, indent=2))
+            return 3
+        print(json.dumps(out, indent=2))
+        return 0 if out["status"] == "PLANNED" else 2
     if args.cmd == "plan":
         if bool(args.text) == bool(args.text_file):
             p.error("give exactly one of --text / --text-file")

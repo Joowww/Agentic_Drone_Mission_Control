@@ -198,6 +198,22 @@ bloquea**. No hay sustitución silenciosa por heurística, salvo en la estrategi
 
 ## 9. Cómo se valida un plan
 
+**Entradas de misión.** El Supervisor acepta dos entradas:
+- una petición en texto;
+- ficheros `.plan` de QGroundControl, uno por vehículo (`--qgc-plan`).
+
+**Los `.plan` de entrada:**
+- se leen con el importador existente y se llevan al marco del sitio;
+- cada punto de paso debe ser un punto declarado;
+- se convierten en la misma intención que produce el texto (`source = QGC_PLAN_FILE`), así que los agentes y los
+  validadores son los mismos;
+- se rechaza explícitamente lo que el Supervisor no puede representar: otros comandos, PX4, ala fija, varias
+  altitudes, puntos no declarados…;
+- los cambios que propongan los agentes respecto al fichero quedan registrados como desviaciones;
+- `inputs/qgc-import.json` enlaza el hash del fichero con la intención y el manifiesto.
+
+Contrato: [`supervisor-qgc-input-v1.md`](contracts/supervisor-qgc-input-v1.md).
+
 Una aprobación no es una validación, ni al revés. Se valida en cuatro capas:
 
 | Capa | Qué comprueba |

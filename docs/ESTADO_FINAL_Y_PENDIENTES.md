@@ -27,7 +27,7 @@ Estado a 29/11/2026, rama `main` consolidada.
 | Proveedor AIDA | sí | sí (dobles) | no | credencial y prueba real | P3 | idem |
 | Hermes y MCP de solo planificación | sí | sí | piloto real (Hermes y Ollama, 08/11; MCP STDIO, 28/11) | — | — | `evaluation/observability/hermes_ollama_local_pilot_2026_11_08_r02`, `generative_planning_20261128/mcp-real` |
 | Exportación `.plan` (Copter V2, Rover V1) con verificador | sí | sí | importación en QGC 5.1.5 | — | — | `qgc_first_import_2026_10_27`, `qgc_import_hermes_two_drones_2026_10_30` |
-| Importación `.plan` → modelo interno | sí (`inputs/qgroundcontrol_adapter.py`) | sí | offline | integrar la importación en el flujo del Supervisor como entrada alternativa al texto | P1 | `tests/test_qgroundcontrol_exporter.py` |
+| Importación `.plan` como entrada del Supervisor (`tfg.supervisor-qgc-input/1`) | sí (`multiagent/supervisor/qgc_input.py`, sobre `inputs/qgroundcontrol_adapter.py`) | sí (24 tests) | offline (ida y vuelta idéntica byte a byte) | — | — | `tests/test_supervisor_qgc_input.py`, `docs/contracts/supervisor-qgc-input-v1.md` |
 | Ejecución GUIDED multivehículo en SITL | sí | sí | SITL | — | — | `run.json` del vuelo |
 | Ejecución AUTO (carga y lectura de vuelta de la misión) | no (etapa `LOADED_AUTO` = `NOT_AVAILABLE`) | — | no | implementar la carga con revisión de seguridad | P2 | `docs/sitl-plan-transfer-handoff.md` |
 | Admisión en vivo (identidad, procedencia, pre-arm) | sí | sí | SITL | — | — | `admission.py` |
@@ -56,7 +56,8 @@ Estado a 29/11/2026, rama `main` consolidada.
 
 ### Completado
 
-Arquitectura jerárquica; validación determinista; exportación `.plan` y su verificación; primera misión de los
+Arquitectura jerárquica; validación determinista; exportación `.plan` y su verificación; entrada `.plan` del
+Supervisor (ida y vuelta); primera misión de los
 agentes en SITL; dependencias aire-suelo; verificación de finalización; benchmarks D1 y D2; motor de adaptación
 offline; observación con procedencia y relojes; visor; resultados compatibles con SafeFlight.
 
@@ -72,9 +73,6 @@ offline; observación con procedencia y relojes; visor; resultados compatibles c
 **Proveedores remotos:** EETAC y AIDA.
 
 ### Parcial
-
-**Importación de `.plan` como entrada del Supervisor:** el lector existe; falta conectarlo como alternativa al
-texto.
 
 **Observación viva:** el lector en vivo existe y está probado con un vehículo de prueba; falta el enganche en el
 adaptador.
@@ -108,9 +106,8 @@ adaptador.
 
 ## 3. Qué falta para terminar el TFG (prioridad P1)
 
-1. **Consolidar la entrada `.plan`.** Conectar `inputs/qgroundcontrol_adapter.py` como alternativa a la petición en
-   texto: un `.plan` importado → validación por vehículo → manifiesto. Con tests y un ejemplo. Es seguro (offline) y
-   reutiliza los validadores existentes.
+1. ~~**Consolidar la entrada `.plan`.**~~ **Hecho:** `--qgc-plan` (ver
+   [`supervisor-qgc-input-v1.md`](contracts/supervisor-qgc-input-v1.md)).
 2. **Integración con SafeFlight.**
    - Prueba entre aplicaciones del snapshot `supervisor-view/2`.
    - Acordar procedencia, HOLD/MANUAL, velocidad y progreso.
