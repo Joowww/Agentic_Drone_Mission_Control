@@ -127,8 +127,10 @@ adaptador.
      ([`PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md`](PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md)). Falta que SafeFlight lo lea y
      lo muestre. La referencia para el consumidor, con la relación entre los dos documentos y fixtures
      emparejadas, está en [`REFERENCIA_SAFEFLIGHT_OBSERVACION.md`](REFERENCIA_SAFEFLIGHT_OBSERVACION.md).
-   - Falta: una salida MAVLink pasiva por instancia SITL hacia el observador y sus tasas `SR1_*` (cambio del perfil
-     de arranque, con revisión), la prueba con dos SITL y un informe de finalización de confianza en vivo.
+   - Falta: una salida MAVLink pasiva por instancia SITL hacia el observador y sus tasas (cambio del lanzador, con
+     revisión), la prueba con dos SITL y un informe de finalización de confianza en vivo. Propuesta revisable, sin
+     aplicar: [`PROPUESTA_OBSERVACION_DOS_SITL.md`](PROPUESTA_OBSERVACION_DOS_SITL.md). En el ArduPilot instalado
+     las tasas del canal 1 son `MAV2_*`, no `SR1_*`.
    - Publicación del objetivo activo por el ejecutor (para `waypoint_error_m`).
 4. **Habilitar la autorización operativa:**
    - una cuenta de operador separada (idealmente con clave en hardware) y el almacén de confianza;
@@ -153,7 +155,21 @@ adaptador.
 
 ## 5. Incidencias conocidas de la batería de pruebas
 
-### 5.1 `tests/test_rover_post_reboot_close.py`: los 23 fallos preexistentes (resuelto el 30/11/2026)
+### 5.1 `tests/test_rover_post_reboot_close.py`: los 23 fallos preexistentes (incidencia cerrada el 30/11/2026)
+
+**Cierre de la incidencia de tests, no de la limitación del rover.** Batería normal sobre `44b3ed2b6`: **7501
+correctos, 0 fallos y 36 omitidos**. De esas omisiones, **23** son las pruebas antiguas del cierre posterior al
+reinicio, que solo se ejecutan en el entorno aislado de investigación (`TFG_RESEARCH_PASSIVE_POLICY=1`); las otras
+13 son las omisiones previas por datos locales o servicios opcionales. Al mismo tiempo:
+- la política pasiva sigue deshabilitada (`PASSIVE_SCOPE_POLICY_ENABLED = False`), igual que
+  `SITL_TRIAL_POLICY_ENABLED` y `OPERATIONAL_ROVER_ENABLED`;
+- la herramienta operativa de cierre **no** se ha reactivado: sigue negándose siempre;
+- las pruebas de rechazo seguro (grupo A) se ejecutan en la batería normal;
+- el rover sigue **sin un contrato independiente de finalización** suficientemente acreditado para el observador.
+  En la observación nunca es `COMPLETED`; solo el registro histórico lo da por completado a partir del run.
+
+Corregir los tests no habilita ninguna función del rover.
+
 
 **Situación anterior, que se conserva como registro.** Hasta `5821eba4f`, la batería completa en la carpeta principal
 (con los datos locales no versionados) daba **23 fallos**, todos de este fichero: 7348 pasaban en `8a8dbbb82` y

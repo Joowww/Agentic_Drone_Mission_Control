@@ -269,7 +269,9 @@ Escribe:
    - El ejecutor sigue con su TCP 5760/5770 sin cambios.
    - Es una modificación del perfil de arranque (`tools/simulation_profiles.py`). Necesita su propia revisión y
      autorización.
-2. **Tasas de mensajes en ese puerto.** Configurarlas en los parámetros de SITL (`SR1_*`).
+2. **Tasas de mensajes en ese puerto.** Configurarlas en los parámetros de SITL. En el ArduPilot instalado, las del
+   canal 1 son `MAV2_*` (antes `SR1_*`), y `EXTENDED_SYS_STATE` se pide con `message-intervals-chan1.txt`. Propuesta
+   detallada: [`PROPUESTA_OBSERVACION_DOS_SITL.md`](../PROPUESTA_OBSERVACION_DOS_SITL.md).
    - El observador no las puede pedir, porque no envía nada (no manda `REQUEST_DATA_STREAM`).
    - Sin ellas solo llega el latido.
 3. **Comprobar en vivo:**
