@@ -152,33 +152,49 @@ adaptador.
 
 ## 5. Incidencias conocidas de la batería de pruebas
 
-### 5.1 `tests/test_rover_post_reboot_close.py`: 23 fallos preexistentes
+### 5.1 `tests/test_rover_post_reboot_close.py`: los 23 fallos preexistentes (resuelto el 30/11/2026)
 
-**Ejecución de la batería completa en la carpeta principal** (con los datos locales no versionados): 7348 pasan,
-**23 fallan** y 13 se omiten. La batería completa **no** es verde.
-
-**Los 23 fallos son todos de `tests/test_rover_post_reboot_close.py`.** Son incompatibilidades entre un test antiguo y
-la política actual, no regresiones:
+**Situación anterior, que se conserva como registro.** Hasta `5821eba4f`, la batería completa en la carpeta principal
+(con los datos locales no versionados) daba **23 fallos**, todos de este fichero: 7348 pasaban en `8a8dbbb82` y
+7489 en `5821eba4f`, con 13 omitidos.
 
 | Comprobación | Resultado |
 |---|---|
-| El mismo fichero sobre `8a8dbbb82` (antes de la entrada `.plan`) | 23 fallan y 6 pasan |
-| El mismo fichero sobre `209ee3028` | los mismos 23 identificadores de test fallan |
-| Causa (`tools/rover_post_reboot_close.py:150`) | la herramienta exige `PASSIVE_SCOPE_POLICY_ENABLED = True`, pero la política se dejó en `False` a propósito (`835702e64`). La herramienta se niega (`VehicleBusy: Policies changed`), que es el comportamiento correcto |
-| Por qué no aparecían en la consolidación | fuera de la carpeta principal esos tests se omiten por falta de los datos locales (`runtime/`), por eso el recuento de entonces fue de 0 fallos con 812 omitidos |
+| El mismo fichero sobre `8a8dbbb82`, `209ee3028` y `5821eba4f` | los mismos 23 identificadores fallan y 6 pasan |
+| Causa (`tools/rover_post_reboot_close.py:150`) | la herramienta exige `PASSIVE_SCOPE_POLICY_ENABLED = True`. Los tests se escribieron con la política activa (`99a9ece10`) y la política se cerró a propósito (`835702e64`). La herramienta se niega (`VehicleBusy: Policies changed`), que es el comportamiento correcto |
+| Por qué no aparecían en la consolidación | fuera de la carpeta principal esos tests se omiten por falta de los datos locales (`runtime/`) |
 
-**Decisión:** no se cambia la política pasiva para que pasen. El cierre posterior al reinicio del rover queda fuera
-de uso mientras la política sea `False`.
+**Tratamiento, sin cambiar la política:** el fichero separa dos grupos.
 
-**Opciones pendientes de decidir:**
-- marcar esos tests como dependientes de la política;
-- retirar la herramienta.
+| Grupo | Qué comprueba | Cuándo se ejecuta |
+|---|---|---|
+| **A. Rechazo seguro con la política actual** | que la constante sigue en `False` en el código; que `prepare` se niega sin escribir nada; que `apply` se niega antes de escribir la intención, aunque reciba una autorización bien formada, vigente y de este arranque; que la reserva, la sesión (`UNCONFIRMED`) y los guardas no cambian | siempre |
+| **B. Los 23 tests originales del cierre** | el comportamiento completo del cierre cuando la política estaba activa | solo con `TFG_RESEARCH_PASSIVE_POLICY=1`, y solo dentro del sandbox del test |
 
-**Reproducir:**
+**Garantías del entorno de investigación (B):**
+- directorios de cerrojos y sesiones temporales;
+- Docker sustituido por un stub que solo responde a `docker inspect`;
+- backend prohibido;
+- la política se pone a `True` solo en la memoria del proceso de test, con `monkeypatch`, y el fixture comprueba que
+  los cerrojos están dentro del sandbox. La constante del código no se toca.
+
+Sin la variable, los 23 se omiten con un motivo explícito (no es un skip indiscriminado: solo esos tests, con un
+único marcador). Con la variable pasan los 32.
+
+**Resultado actual del fichero:**
 
 ```bash
 .venv/bin/python -m pytest -q tests/test_rover_post_reboot_close.py
 ```
+→ 9 pasan, 23 se omiten (B).
+
+```bash
+TFG_RESEARCH_PASSIVE_POLICY=1 .venv/bin/python -m pytest -q tests/test_rover_post_reboot_close.py
+```
+→ 32 pasan.
+
+**El cierre posterior al reinicio del rover sigue fuera de uso** mientras la política sea `False`. Retirar la
+herramienta sigue siendo una opción, pendiente de decidir.
 
 ## 6. Mejoras opcionales o visuales (P3)
 

@@ -47,3 +47,9 @@ Pruebas focalizadas:
 .venv/bin/python -B -m pytest -q -p no:cacheprovider \
  tests/test_rover_post_reboot_close.py tests/test_rover_stop_cooldown_finalize.py
 ```
+
+**Estado actual (30/11/2026):** `PASSIVE_SCOPE_POLICY_ENABLED` está en `False` a propósito (`835702e64`), así que
+esta herramienta se niega siempre (`Policies changed`) antes de escribir nada. Las pruebas de ese rechazo se
+ejecutan siempre. Las pruebas originales del cierre solo se ejecutan con `TFG_RESEARCH_PASSIVE_POLICY=1`, dentro de
+su sandbox y con la política activada solo en memoria
+([ESTADO_FINAL_Y_PENDIENTES.md](ESTADO_FINAL_Y_PENDIENTES.md) §5.1).
