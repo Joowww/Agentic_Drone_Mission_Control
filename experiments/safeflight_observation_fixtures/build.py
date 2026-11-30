@@ -11,6 +11,11 @@ Deterministic: rebuilding reproduces every file byte for byte.
                                          (observation_replay) at event 14:44:45.585Z (drones COMPLETED, rover RUNNING),
                                          on the replay publication clock with a fixed origin (2027-01-15T09:00:00Z)
   rejected/*.json                        what the reader must refuse
+  paired/<instant>/{current.json, observation.json, relation.json}
+                                         the two documents SafeFlight reads side by side (the verified mission record
+                                         and the paced replay at that instant) and the reference relation of both
+                                         (observation_replay.relate): in_flight (drones RUNNING, record COMPLETED),
+                                         end_of_replay (drones AGREE, rover RECORD_ONLY)
 There is no LIVE fixture: a live observation exists only while frames arrive (tests/test_live_observation.py receives
 them on a loopback socket). Nothing is executed or sent.
 """
@@ -47,6 +52,18 @@ def build() -> dict[str, bytes]:
     files["replay_paced_three_vehicles/observation.json"] = sx.document_bytes(paced)
     index["replay_paced_three_vehicles/observation.json"] = {"reader": "ACCEPT", "source_class": "REPLAY",
                                                              "replay_clock": True}
+
+    current = (ROOT / "tests/contract_fixtures/safeflight_mission_v1/exchange/completed/current.json").read_bytes()
+    pairs = {}
+    for name, t in (("in_flight", player.event_origin + 60.0), ("end_of_replay", player.ticks()[-1])):
+        fresh = orp.Player(base.MISSION, base.RUN, tel, speed=1.0, interval=1.0, clock_mode="replay")
+        obs_doc = lo.seal_view(fresh.view_at(t, replay_origin=PACED_ORIGIN))
+        files[f"paired/{name}/current.json"] = current
+        files[f"paired/{name}/observation.json"] = sx.document_bytes(obs_doc)
+        relation = orp.relate(sx.parse(current)[0], obs_doc)
+        files[f"paired/{name}/relation.json"] = (json.dumps(relation, indent=2, sort_keys=True) + "\n").encode()
+        pairs[f"paired/{name}"] = {"status": relation["status"],
+                                   "relations": {k: v["relation"] for k, v in relation["vehicles"].items()}}
 
     seq = {}
 
@@ -98,7 +115,7 @@ def build() -> dict[str, bytes]:
         index[name] = {"reader": "REJECT", "reason": reason}
     files["index.json"] = (json.dumps({
         "schema": "tfg.safeflight-observation-fixtures/1", "contract": "docs/contracts/live-observation-v1.md",
-        "builder": "experiments/safeflight_observation_fixtures/build.py", "fixtures": index},
+        "builder": "experiments/safeflight_observation_fixtures/build.py", "fixtures": index, "pairs": pairs},
         indent=2, sort_keys=True) + "\n").encode()
     files["SHA256SUMS"] = ("\n".join(f"{hashlib.sha256(d).hexdigest()}  {n}" for n, d in sorted(files.items())) + "\n").encode()
     return files

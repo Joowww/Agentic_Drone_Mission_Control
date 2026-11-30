@@ -1,0 +1,69 @@
+{
+  "execution_id": "EXE-240672bc97e8",
+  "mission_id": "SUP-20261128T143626Z-cfd65e71bf",
+  "mission_record_content": "HISTORICAL_RECORD",
+  "observation_event_utc": "2026-11-28T14:45:24.551640+00:00",
+  "observation_live": false,
+  "observation_source_class": "REPLAY",
+  "schema": "tfg.safeflight-document-relation/1",
+  "status": "RELATED",
+  "vehicles": {
+    "drone_01": {
+      "explanation": "both accredit the completion",
+      "mission_record": {
+        "basis": [
+          "REAL_SITL_RUN_REVERIFIED",
+          "COPTER_COMPLETION_CONTRACT_CONFIRMED"
+        ],
+        "state": "COMPLETED"
+      },
+      "observation": {
+        "class": "DERIVED",
+        "rule": "trusted completion report confirmed",
+        "state": "COMPLETED"
+      },
+      "relation": "AGREE",
+      "sysid": 1,
+      "vehicle_id": "drone_01",
+      "view_id": "drone_01"
+    },
+    "drone_02": {
+      "explanation": "both accredit the completion",
+      "mission_record": {
+        "basis": [
+          "REAL_SITL_RUN_REVERIFIED",
+          "COPTER_COMPLETION_CONTRACT_CONFIRMED"
+        ],
+        "state": "COMPLETED"
+      },
+      "observation": {
+        "class": "DERIVED",
+        "rule": "trusted completion report confirmed",
+        "state": "COMPLETED"
+      },
+      "relation": "AGREE",
+      "sysid": 2,
+      "vehicle_id": "drone_02",
+      "view_id": "drone_02"
+    },
+    "rover_01": {
+      "explanation": "the verified run record says COMPLETED; the observation does not accredit it (no current heartbeat from the bound vehicle): it needs the coordinator RESULT with a trusted completion report, or the observed instant is earlier",
+      "mission_record": {
+        "basis": [
+          "REAL_SITL_RUN_REVERIFIED",
+          "ROVER_COMPLETION_FROM_RUN_RECORD (no independent rover completion contract yet)"
+        ],
+        "state": "COMPLETED"
+      },
+      "observation": {
+        "class": "UNKNOWN",
+        "rule": "no current heartbeat from the bound vehicle",
+        "state": "UNKNOWN"
+      },
+      "relation": "RECORD_ONLY",
+      "sysid": 3,
+      "vehicle_id": "rover_01",
+      "view_id": "rover"
+    }
+  }
+}
