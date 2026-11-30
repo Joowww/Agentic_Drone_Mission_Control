@@ -304,7 +304,10 @@ de pared.
 - registra posición, actitud y cada altitud por separado; la AGL solo sale de datos de terreno o de un telémetro;
 - el estado de la tarea lo sigue calculando `task_observer`;
 - puede publicar `observation.json` para SafeFlight, separado del histórico `current.json`;
-- probado con replay sellado y un socket local; **no con SITL vivo**.
+- probado con replay sellado y un socket local; **no con SITL vivo**;
+- `observation_replay.py` reproduce a ritmo el vuelo sellado de dos drones y un rover hacia `observation.json`, con
+  verificación previa de la grabación y un reloj de reproducción que conserva las horas originales
+  ([contrato](contracts/live-observation-v1.md) §10).
 
 **El puente y el motor de adaptación:**
 - el puente `tfg.observation-bridge/1` entrega las observaciones al motor `MissionAdaptation`;

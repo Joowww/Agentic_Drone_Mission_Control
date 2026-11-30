@@ -239,9 +239,13 @@ El hash garantiza **integridad estructural** frente a truncados, copias parciale
 Por eso el lector aplica además todas las reglas del §5, y ningún documento, por bien formado que esté, concede
 autoridad. Un `APPROVED` sellado e intercambiado no es una aprobación. El control de arranque
 (`multi_vehicle.check_approval`) lo rechaza igual que la ausencia de aprobación, y ningún módulo del Supervisor ni
-del ejecutor lee `current.json`. El único otro módulo que usa el intercambio es el publicador de observaciones
-(`live_observation.py`), que escribe solo `observation.json` (`live-observation-v1.md` §6). Hay un test que
-comprueba las dos cosas.
+del ejecutor lee `current.json`. Los otros módulos que usan el intercambio son:
+- el publicador de observaciones (`live_observation.py`), que escribe solo `observation.json`
+  (`live-observation-v1.md` §6);
+- el replay de vuelos grabados (`observation_replay.py`), que puede publicar una vez este documento histórico
+  (`--with-mission`) y lee `current.json` solo en su diagnóstico de solo lectura (`inspect`).
+
+Ninguno llega a aprobaciones, retenciones ni al ejecutor. Hay tests que comprueban todo esto.
 
 ### 8.3 Publicación
 

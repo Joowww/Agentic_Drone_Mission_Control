@@ -26,11 +26,12 @@ agentes. No hay ningún procedimiento para hardware físico.
 | Documento | Contenido |
 |---|---|
 | [Guía general del proyecto](docs/GUIA_COMPLETA_TFG.md) | objetivo, problema, arquitectura, tecnologías, agentes, LLM, validación, autorización, SITL, observación, visor y limitaciones |
-| [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 474 módulos |
+| [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 475 módulos |
 | [Manual de instalación y demostraciones](docs/MANUAL_INSTALACION_Y_DEMOS.md) | entorno, tests, modo offline, inferencia opcional, visor, replay, evaluación, SITL y diagnóstico |
 | [Evaluación científica](docs/EVALUACION_CIENTIFICA.md) | hipótesis, metodología, benchmarks D1 y D2, adaptación, SITL, amenazas a la validez y conclusiones demostradas |
 | [Estado final y pendientes](docs/ESTADO_FINAL_Y_PENDIENTES.md) | matriz de funcionalidades, clasificación y prioridades para cerrar el TFG |
 | [Integración con SafeFlight](docs/INTEGRACION_SAFEFLIGHT.md) | identificadores, datos exportados, interfaces implementadas y propuestas |
+| [SafeFlight en Windows/WSL](docs/PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md) | ubicación, permisos, escritura atómica, frecuencia, validación, desconexión y diagnóstico de los ficheros compartidos |
 | [Consolidación del repositorio](docs/CONSOLIDACION_REPOSITORIO.md) | ramas revisadas, criterios, comprobaciones, commits y vuelta atrás |
 | [Índice histórico](docs/INDEX.md) | mapa de la documentación y las evidencias anteriores (registros de su fecha) |
 | Contratos | [`docs/contracts/`](docs/contracts/) |

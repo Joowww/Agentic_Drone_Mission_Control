@@ -10,7 +10,9 @@
 | | |
 |---|---|
 | Código | `multiagent/supervisor/live_observation.py` |
-| Tests | `tests/test_live_observation.py` |
+| Replay multivehículo a ritmo (§10) | `multiagent/supervisor/observation_replay.py` |
+| Tests | `tests/test_live_observation.py`, `tests/test_observation_replay.py` |
+| Procedimiento Windows/WSL | `docs/PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md` |
 | Fixtures para SafeFlight | `tests/contract_fixtures/safeflight_observation_v1/` |
 | Constructor de las fixtures | `experiments/safeflight_observation_fixtures/build.py` |
 
@@ -151,7 +153,10 @@ la extensión `observation` (`tfg.safeflight-observation/1`) y **nunca** una ext
 - `mode`: los modos que el consumidor no admite, como HOLD o MANUAL del rover, salen como `UNKNOWN`;
 - `armed`;
 - `errors`: los campos `UNKNOWN` con su motivo;
-- `timestamp`: la recepción más reciente.
+- `timestamp`: la recepción más reciente. En un replay a ritmo (§10) es el instante de publicación de esa recepción.
+
+El `timestamp` de la vista es la recepción más reciente o, en el replay a ritmo, el instante observado; nunca es
+anterior a los datos que lleva.
 
 **Extensión `observation`:**
 
@@ -162,7 +167,8 @@ la extensión `observation` (`tfg.safeflight-observation/1`) y **nunca** una ext
 | `is_execution_record` | `false` |
 | `authority` | `"NONE"` |
 | `commands_sent`, `execution_authorized` | 0 y `false` |
-| `vehicles[]` | SYSID, componente, procedencia, `event_id` de los registros, clase de cada campo, las tres altitudes por separado (`agl_m` es `null` sin fuente), actitud y contadores del enlace |
+| `vehicles[]` | SYSID, componente, procedencia, `event_id` de los registros, clase de cada campo, las tres altitudes por separado (`agl_m` es `null` sin fuente), actitud, rumbo (`heading_deg`), batería (`battery_percent`), estado de aterrizaje (`landed_state`) y contadores del enlace; cada valor es `null` si su campo no es `OBSERVED` |
+| `replay_clock` | **solo** en un replay a ritmo (§10): los instantes originales de cada dato y cómo se calculó cada instante de publicación |
 
 **Bloque `exchange`:** `tfg.safeflight-observation-exchange/1`, con:
 - el mismo hash canónico que `current.json`;
@@ -186,7 +192,8 @@ la extensión `observation` (`tfg.safeflight-observation/1`) y **nunca** una ext
 - un `run_id` que no empiece por `OBS-`;
 - estados fuera de los cuatro de la tarea;
 - un `COMPLETED` sintético o sin el registro de la tarea;
-- un AGL que no sea `OBSERVED`.
+- un AGL que no sea `OBSERVED`;
+- un `replay_clock` en una vista que no sea `REPLAY`, o cuyos instantes no se puedan recalcular (§10.2).
 
 **Qué tiene que hacer SafeFlight para mostrarla:**
 1. Leer `observation.json` con el mismo procedimiento que `current.json` (`safeflight-mission-v1.md` §8.4), con el
@@ -274,3 +281,134 @@ Escribe:
    `COMPLETED`, y es intencionado.
 6. **Lo que depende de la autorización operativa:** sigue deshabilitada, y sin ella no hay ejecuciones SITL nuevas
    (`ESTADO_FINAL_Y_PENDIENTES.md`, P1).
+
+## 10. Replay multivehículo a ritmo (`observation_replay`)
+
+**Qué hace:** relee el vuelo sellado de tres vehículos `EXE-240672bc97e8` (`drone_01` SYSID 1, `drone_02` SYSID 2,
+`rover_01` SYSID 3) y publica su observación en `observation.json` cada intervalo, a la velocidad elegida, para
+verla evolucionar en SafeFlight sin arrancar ninguna simulación.
+
+**No es otro observador:** cada vehículo tiene su `LinkObserver` y su `TlogReplay`; el estado de la tarea sale de
+`task_observer` por `observe`; la vista y el fichero son los de §6. Un test comprueba que, en los mismos instantes,
+da campos idénticos a `replay_execution` (el replay de un instante).
+
+### 10.1 Verificación previa (`verify_recording`)
+
+Antes de reproducir una sola trama se comprueba todo; si falla algo, se rechaza el replay completo y no se publica
+nada:
+- `run.json` sellado en el `SHA256SUMS` de la evidencia, `REAL_SITL`, con su misión, y con `RUN_START`/`RUN_END`;
+- los vehículos del `run.json` son exactamente los del manifiesto, con SYSID distintos;
+- el hash del plan de cada vehículo coincide con el del manifiesto;
+- cada `tlog` está sellado **y** coincide con el hash que el propio `run.json` registró;
+- los informes de finalización están sellados y coinciden con el `run.json`;
+- ninguna trama con CRC incorrecto;
+- ningún latido de autopiloto de otro SYSID, y el `MAV_TYPE` encaja con la clase (multicóptero o rover);
+- ninguna grabación fuera de la ventana del run (±5 s), ni ficheros de vehículos que no están en el run.
+
+Resultado sobre el vuelo real: 36 comprobaciones, todas correctas.
+
+### 10.2 Tiempo de reproducción frente al tiempo del evento
+
+**Tiempo del evento:** la hora de recepción de cada trama durante el vuelo original (28/11/2026, ~14:43:09–14:45:20
+UTC), tal como quedó en el `tlog`. Es la base de todas las reglas: antigüedad de cada campo (3 s), latidos,
+finalización desde la decisión `RESULT` del coordinador.
+
+**Tiempo de publicación:** cuándo este proceso publica la observación de ese instante. Con `--clock replay` (por
+defecto):
+
+```
+publicación = replay_origin + (evento − event_origin) / speed
+```
+
+- `event_origin`: el primer instante en el que todos los vehículos tienen tramas, más `--from`;
+- `replay_origin`: la hora de inicio del proceso;
+- todos los `timestamp` de la vista son instantes de publicación, y el bloque `observation.replay_clock` guarda:
+  `event_origin_utc`, `replay_origin_utc`, `speed`, `event_utc` (el instante observado) y `vehicles_event_utc` (la
+  recepción original de cada vehículo).
+
+**Por qué:** el consumidor de SafeFlight calcula la antigüedad con su propio reloj (más de 5 s es `stale`). Con las
+horas originales, los tres vehículos le aparecerían caducados desde el primer instante. Con el reloj de
+reproducción ve los datos frescos mientras se reproducen, y la vista sigue diciendo `REPLAY`, `live: false` y
+`REPLAY_OBSERVATION`.
+
+**El lector lo comprueba** (`check_replay_clock`, dentro de `read_view`): solo en `REPLAY`; la velocidad en
+(0, 100]; cada `timestamp` debe ser exactamente el instante de publicación de su `*_event_utc`; los vehículos del
+bloque son los de la vista. Una vista con un `timestamp` desplazado se rechaza aunque se vuelva a sellar.
+
+Con `--clock event` la vista conserva las horas originales (sin `replay_clock`). Sirve para comprobaciones y
+archivo; SafeFlight la mostraría como caducada.
+
+**Las antigüedades se miden en tiempo del evento:** `age_s` y `heartbeat_age_s` dicen cuánto tiempo había pasado en
+el vuelo original, no en la reproducción. A velocidad 0,5, un dato de 1 s de antigüedad tarda 2 s de reloj en
+envejecer.
+
+### 10.3 Ritmo, carga y parada
+
+- `--speed`: segundos de evento por segundo de reloj (0,5 = mitad de velocidad; máximo 100). `--speed 0` solo con
+  `--clock event`: sin esperas, para pruebas.
+- `--interval`: segundos de reloj entre publicaciones, entre 0,2 y 4 (por debajo de los 5 s del consumidor). Por
+  defecto 1 s: una publicación por segundo, de unos 9 KB.
+- Cada tick avanza `interval × speed` segundos de evento. La secuencia de vistas depende solo de la grabación, la
+  ventana, el paso y el origen; no de lo que tarde cada tick.
+- Entre ticks el proceso espera en un `Event` (sin bucle activo). Las tramas se leen una vez al principio (unas
+  43.000, ~2 MB) y cada tick solo avanza el cursor de cada vehículo.
+- Ctrl+C o `SIGTERM`: termina tras la publicación en curso, con estado `STOPPED`. Cada publicación es un reemplazo
+  atómico (§6), así que nunca queda un fichero a medias ni un temporal.
+- Una vista anterior a la publicada no la sustituye: el replay se para con `REFUSED_OLDER_THAN_PUBLISHED` y el
+  fichero queda como estaba. Un `observation.json` corrupto se sustituye por una vista válida.
+
+### 10.4 Qué se ve en el vuelo real
+
+Transiciones medidas con un tick cada 0,2 s de evento (`tests/test_observation_replay.py`):
+
+| Hora del evento | `drone_01` | `drone_02` | `rover_01` |
+|---|---|---|---|
+| 14:43:09,6 | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` |
+| 14:43:18,4 | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| 14:43:51,2 | `RUNNING` (armado) | `RUNNING` (armado) | `NOT_STARTED` |
+| 14:44:35,0 | `UNKNOWN`: aterrizado, desarmado, sin `RESULT` todavía | `RUNNING` | `NOT_STARTED` |
+| 14:44:36,0 | `COMPLETED` (tras `RESULT` 14:44:35,93) | `RUNNING` | `NOT_STARTED` |
+| 14:44:39,0 | `COMPLETED` | `UNKNOWN`: aterrizado, sin `RESULT` | `NOT_STARTED` |
+| 14:44:40,0 | `COMPLETED` | `COMPLETED` (tras `RESULT` 14:44:39,94) | `NOT_STARTED` |
+| 14:44:42,0 | `COMPLETED` | `COMPLETED` | `RUNNING` |
+| 14:45:20,6 | `COMPLETED` | `COMPLETED` | `UNKNOWN`: acaba su grabación y el run no registró un informe de finalización de confianza del rover, así que **nunca** es `COMPLETED` |
+
+Un aterrizaje o un desarme nunca da `COMPLETED`: solo la decisión `RESULT` del coordinador con el informe de
+finalización de confianza. Después de su grabación, los campos de los drones pasan a `STALE` y su estado se mantiene.
+
+El documento de misión (`current.json`, con `--with-mission`) sí da los tres `COMPLETED`: es el registro histórico
+reverificado (`HISTORICAL_RECORD`), un documento distinto.
+
+**AGL:** desconocida en toda la grabación. `TERRAIN_REPORT` llega vacío y no hay telémetro hacia abajo; la altitud
+relativa y la MSL se publican por separado y nunca se convierten en AGL.
+
+**En el primer instante** solo el rover tiene una trama decodificable; los drones aparecen en la vista desde el
+segundo tick.
+
+### 10.5 Uso
+
+```bash
+mkdir -p /tmp/sf-exchange && chmod 700 /tmp/sf-exchange
+.venv/bin/python -m multiagent.supervisor.observation_replay verify \
+  --flight evaluation/first_agent_sitl_flight_20261128 --execution EXE-240672bc97e8 \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission
+.venv/bin/python -m multiagent.supervisor.observation_replay play \
+  --flight evaluation/first_agent_sitl_flight_20261128 --execution EXE-240672bc97e8 \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission \
+  --exchange-dir /tmp/sf-exchange --speed 0.5 --interval 1 --from 35 --with-mission
+.venv/bin/python -m multiagent.supervisor.observation_replay inspect --exchange-dir /tmp/sf-exchange
+```
+
+- `play` imprime una línea por publicación con el instante del evento y los tres estados.
+- `--from`/`--to`: ventana en segundos de evento (`--from 35` empieza poco antes del despegue).
+- `--report <fichero nuevo>`: informe final, escrito de forma atómica; nunca sobrescribe otro.
+- Código de salida: 0 terminado o parado; 2 rechazado antes de empezar; 3 vista anterior a la publicada.
+
+### 10.6 Límites de procedencia
+
+- Es una **simulación** ArduPilot SITL grabada, no un vuelo físico: `data_domain` y `provenance` lo dicen en cada
+  registro (`REPLAY_RECORDED_SITL`).
+- `LIVE` describe el canal de recepción (recibido ahora en un puerto propio), no un origen autenticado. Un replay
+  nunca es `LIVE`: la clase la fija el código según la fuente, no un parámetro.
+- El sello `SHA256SUMS` y el hash del `run.json` dan integridad frente a ediciones accidentales o parciales, no
+  autenticidad: quien controle la carpeta de evidencias podría volver a sellarla de forma coherente.

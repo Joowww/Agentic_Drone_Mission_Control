@@ -261,6 +261,29 @@ mkdir -p /tmp/sf-exchange
 `/tmp/sf-exchange/observation.json` con `REPLAY_OBSERVATION`. La escucha en vivo (`listen --udp …`) está preparada
 pero no se ha ejecutado contra SITL ([contrato](contracts/live-observation-v1.md) §8–9).
 
+**Replay a ritmo de los tres vehículos para SafeFlight.** Clase: solo lectura; no arranca nada ni envía nada.
+
+```bash
+mkdir -p /tmp/sf-exchange && chmod 700 /tmp/sf-exchange
+.venv/bin/python -m multiagent.supervisor.observation_replay play \
+  --flight evaluation/first_agent_sitl_flight_20261128 --execution EXE-240672bc97e8 \
+  --mission evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission \
+  --exchange-dir /tmp/sf-exchange --speed 0.5 --interval 1 --from 35 --with-mission
+.venv/bin/python -m multiagent.supervisor.observation_replay inspect --exchange-dir /tmp/sf-exchange
+```
+
+**Resultado esperado:**
+- antes de empezar, 36 comprobaciones de integridad y coherencia de la grabación; si falla una, no se publica nada;
+- `current.json`: el registro histórico reverificado (`HISTORICAL_RECORD`, los tres `COMPLETED`), una sola vez;
+- `observation.json`: una vista por segundo durante unos 3 min (100 s de vuelo a media velocidad), siempre
+  `REPLAY_OBSERVATION`, con las horas de publicación en `timestamp` y las originales en `observation.replay_clock`;
+- los drones pasan a `RUNNING`, aterrizan y solo son `COMPLETED` tras la decisión `RESULT` del coordinador; el
+  rover llega a `RUNNING` y nunca a `COMPLETED` en la observación (no hay informe de finalización de confianza);
+- Ctrl+C para en cualquier momento sin dejar ficheros a medias.
+
+Detalles en el [contrato](contracts/live-observation-v1.md) §10, y cómo compartirlo con SafeFlight en Windows en
+[PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md](PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md).
+
 ## 7. Evaluación científica
 
 **Clase:** solo lectura. Regenera tablas y gráficos a partir de las trazas, sin llamadas de red.

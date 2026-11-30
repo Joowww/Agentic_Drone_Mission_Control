@@ -267,7 +267,13 @@ def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
             assert problems, candidate
     importers = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "multiagent").rglob("*.py")
                  if "safeflight_exchange" in p.read_text(encoding="utf-8") and p.name != "safeflight_exchange.py"}
-    # the only other user is the observation publisher, which writes observation.json and never reads current.json
-    assert set(importers) <= {"live_observation.py"}
-    assert not any(re.search(r"\bsx\.(read_current|parse|publish)\(|\bCURRENT\b", text) for text in importers.values())
+    # the other users are the observation publisher (writes observation.json, never reads current.json) and the
+    # recorded-flight replay, which publishes the historical mission document and reads current.json only in its
+    # read-only diagnosis; neither reaches approvals, holds or the executor (tests/test_observation_replay.py)
+    assert set(importers) <= {"live_observation.py", "observation_replay.py"}
+    assert not re.search(r"\bsx\.(read_current|parse|publish)\(|\bCURRENT\b", importers["live_observation.py"])
+    replay = importers.get("observation_replay.py", "")
+    assert "sx.read_current(" not in replay
+    inspect_src = replay.split("def inspect(", 1)[1].split("\n# ---", 1)[0] if replay else ""
+    assert replay.count("sx.parse(") == inspect_src.count("sx.parse(")
 
