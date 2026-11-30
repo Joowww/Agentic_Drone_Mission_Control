@@ -6,6 +6,10 @@ Deterministic: rebuilding reproduces every file byte for byte.
   replay_real_sitl/observation.json      the sealed REAL_SITL flight EXE-240672bc97e8 re-read through the link layer
                                          at 14:44:10Z (drones flying, rover not started): REPLAY_OBSERVATION
   synthetic_two_drones/observation.json  hand-built frames of two drones: SYNTHETIC_OBSERVATION
+  replay_paced_three_vehicles/observation.json
+                                         the same flight through the paced multi-vehicle replay
+                                         (observation_replay) at event 14:44:45.585Z (drones COMPLETED, rover RUNNING),
+                                         on the replay publication clock with a fixed origin (2027-01-15T09:00:00Z)
   rejected/*.json                        what the reader must refuse
 There is no LIVE fixture: a live observation exists only while frames arrive (tests/test_live_observation.py receives
 them on a loopback socket). Nothing is executed or sent.
@@ -20,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests/contract_fixtures/safeflight_observation_v1"
 T0 = 1_800_000_000.0
+PACED_ORIGIN = 1_800_003_600.0                           # 2027-01-15T09:00:00Z
 
 
 def build() -> dict[str, bytes]:
@@ -35,6 +40,13 @@ def build() -> dict[str, bytes]:
     replay = lo.seal_view(lo.safeflight_view(r["records"], session_id="REPLAY-EXE-240672bc97e8"))
     files["replay_real_sitl/observation.json"] = sx.document_bytes(replay)
     index["replay_real_sitl/observation.json"] = {"reader": "ACCEPT", "source_class": "REPLAY"}
+
+    from multiagent.supervisor import observation_replay as orp
+    player = orp.Player(base.MISSION, base.RUN, tel, speed=1.0, interval=1.0, clock_mode="replay")
+    paced = lo.seal_view(player.view_at(player.event_origin + 96.0, replay_origin=PACED_ORIGIN))
+    files["replay_paced_three_vehicles/observation.json"] = sx.document_bytes(paced)
+    index["replay_paced_three_vehicles/observation.json"] = {"reader": "ACCEPT", "source_class": "REPLAY",
+                                                             "replay_clock": True}
 
     seq = {}
 
@@ -72,13 +84,16 @@ def build() -> dict[str, bytes]:
     edited["vehicles"][0]["position"]["lat"] = -35.0
     approved = copy.deepcopy(replay)
     approved["vehicles"][0]["state"] = "APPROVED"
+    shifted = copy.deepcopy(paced)
+    shifted["vehicles"][2]["timestamp"] = shifted["timestamp"]          # rover claims a later event than recorded
     for name, data, reason in (
             ("rejected/claims_mission_record.json", resealed(mission), "CARRIES_A_MISSION_RECORD"),
             ("rejected/edited_without_new_hash.json", sx.document_bytes(edited), "CONTENT_HASH_MISMATCH"),
             ("rejected/state_approved.json", resealed(approved), "STATE"),
             ("rejected/historical_current_json.json",
              (ROOT / "tests/contract_fixtures/safeflight_mission_v1/exchange/completed/current.json").read_bytes(),
-             "OBSERVATION_EXCHANGE_SCHEMA")):
+             "OBSERVATION_EXCHANGE_SCHEMA"),
+            ("rejected/replay_clock_inconsistent.json", resealed(shifted), "REPLAY_CLOCK")):
         files[name] = data
         index[name] = {"reader": "REJECT", "reason": reason}
     files["index.json"] = (json.dumps({

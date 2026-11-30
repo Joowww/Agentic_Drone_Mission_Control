@@ -652,9 +652,13 @@ def replay_execution(mission_dir: Path, run_dir: Path, telemetry_root: Path, *, 
 
 
 # ------------------------------------------------------------------------------------------ SafeFlight view
-def safeflight_view(records: list[dict], *, session_id: str, aliases: dict | None = None) -> dict:
+def safeflight_view(records: list[dict], *, session_id: str, aliases: dict | None = None,
+                    as_of: float | None = None) -> dict:
     """``safeflight.supervisor-view/2`` with the ``tfg.safeflight-observation/1`` extension, from this module's
-    records. Never a ``mission`` extension: an observation is not the historical execution record."""
+    records. Never a ``mission`` extension: an observation is not the historical execution record.
+
+    The view timestamp is the newest observed field, or ``as_of`` (the observation instant) when given; it is
+    never earlier than the data it carries."""
     aliases = sm.DEFAULT_ALIASES if aliases is None else aliases
     telemetry = {r["vehicle_id"]: r for r in records if r["payload"].get("profile") == PROFILE}
     tasks = {r["vehicle_id"]: r for r in records if to.is_snapshot(r)}
@@ -698,10 +702,15 @@ def safeflight_view(records: list[dict], *, session_id: str, aliases: dict | Non
                                            "relative_home_m": val("altitude_relative_home_m"),
                                            "agl_m": val("altitude_agl_m"),
                                            "agl_source": f["altitude_agl_m"].get("message") or f["altitude_agl_m"].get("reason")},
-                             "attitude_deg": val("attitude_deg"),
+                             "attitude_deg": val("attitude_deg"), "heading_deg": val("heading_deg"),
+                             "battery_percent": val("battery_percent"), "landed_state": val("landed_state"),
                              "link": {k: link[k] for k in ("heartbeat_age_s", "heartbeat_losses", "duplicates",
                                                            "lost_estimate", "crc_errors", "reboots", "delayed_dropped")}})
     first = next(iter(telemetry.values()))
+    if as_of is not None:
+        if as_of < newest:
+            raise NotObservable(f"AS_OF_BEFORE_DATA {_utc(as_of)} < {_utc(newest)}")
+        newest = as_of
     return {"schema": "safeflight.supervisor-view/2", "run_id": f"OBS-{session_id}", "timestamp": _utc(newest),
             "vehicles": vehicles,
             "observation": {"schema": VIEW_EXTENSION, "source_class": cls, "live": cls == "LIVE",
@@ -730,8 +739,8 @@ def read_view(doc: dict) -> dict:
     ext = doc["observation"]
     if not isinstance(ext, dict) or ext.get("schema") != VIEW_EXTENSION:
         bad("EXTENSION_SCHEMA")
-    if set(ext) != EXT_KEYS:
-        bad(f"EXTENSION_FIELDS {sorted(set(ext) ^ EXT_KEYS)}")
+    if set(ext) - {"replay_clock"} != EXT_KEYS:
+        bad(f"EXTENSION_FIELDS {sorted((set(ext) - {'replay_clock'}) ^ EXT_KEYS)}")
     if ext["source_class"] not in CONTENT:
         bad(f"SOURCE_CLASS {ext['source_class']!r} (UNKNOWN is never published)")
     if ext["live"] is not (ext["source_class"] == "LIVE"):
@@ -755,8 +764,80 @@ def read_view(doc: dict) -> dict:
             bad("PROVENANCE")
         if e["altitudes"]["agl_m"] is not None and e["field_classes"].get("altitude_agl_m") != "OBSERVED":
             bad("AGL_NOT_OBSERVED")
+    if "replay_clock" in ext:
+        try:
+            check_replay_clock(doc)
+        except (KeyError, TypeError, ValueError) as exc:
+            bad(f"REPLAY_CLOCK {type(exc).__name__}: {str(exc)[:120]}")
     return {"source_class": ext["source_class"], "run_id": doc["run_id"], "timestamp": doc["timestamp"],
             "vehicles": {e["vehicle_id"]: e["task_state"]["value"] for e in ext["vehicles"]}}
+
+
+# ------------------------------------------------------------------------------- replay publication clock
+REPLAY_CLOCK = "tfg.replay-clock/1"
+MAX_REPLAY_SPEED = 100.0
+
+
+def _ts(value: str) -> float:
+    return sm._when(value).timestamp()
+
+
+def replay_time(event_ts: float, *, event_origin: float, replay_origin: float, speed: float) -> float:
+    """Publication instant of an event instant: replay_origin + (event - event_origin) / speed, in microseconds."""
+    return round((replay_origin + (event_ts - event_origin) / speed) * 1e6) / 1e6
+
+
+def rebase_view(view: dict, *, event_origin: float, replay_origin: float, speed: float) -> dict:
+    """The same REPLAY view on the publication clock of a paced replay, so that a reader that judges freshness with
+    its own wall clock sees it as current while it is being replayed. Every original event instant is kept in the
+    ``replay_clock`` block and a reader can recompute each publication instant from it (``check_replay_clock``)."""
+    ext = view["observation"]
+    if ext["source_class"] != "REPLAY":
+        raise NotObservable("REPLAY_CLOCK_ONLY_FOR_REPLAY: live and synthetic views keep their own instants")
+    if not (0 < speed <= MAX_REPLAY_SPEED):
+        raise NotObservable(f"REPLAY_SPEED {speed}")
+    out = copy.deepcopy(view)
+    at = lambda v: _utc(replay_time(_ts(v), event_origin=event_origin, replay_origin=replay_origin, speed=speed))  # noqa: E731
+    events = {}
+    for item, e in zip(out["vehicles"], out["observation"]["vehicles"]):
+        events[e["vehicle_id"]] = item["timestamp"]
+        item["timestamp"] = at(item["timestamp"])
+    out["observation"]["replay_clock"] = {
+        "schema": REPLAY_CLOCK, "publication_clock": "REPLAY_SCHEDULE", "speed": speed,
+        "event_origin_utc": _utc(event_origin), "replay_origin_utc": _utc(replay_origin),
+        "event_utc": view["timestamp"], "vehicles_event_utc": events,
+        "meaning": "timestamps are publication instants of a replay; the *_event_utc values are when it happened"}
+    out["timestamp"] = at(view["timestamp"])
+    return out
+
+
+def check_replay_clock(doc: dict) -> dict:
+    """A rebased view must let its reader recover every original instant and recompute every publication instant."""
+    ext = doc["observation"]
+    c = ext["replay_clock"]
+    if ext["source_class"] != "REPLAY":
+        raise ValueError("only a REPLAY view is rebased")
+    keys = {"schema", "publication_clock", "speed", "event_origin_utc", "replay_origin_utc", "event_utc",
+            "vehicles_event_utc", "meaning"}
+    if set(c) != keys or c["schema"] != REPLAY_CLOCK or c["publication_clock"] != "REPLAY_SCHEDULE":
+        raise ValueError("fields or schema")
+    speed = c["speed"]
+    if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not 0 < speed <= MAX_REPLAY_SPEED:
+        raise ValueError("speed")
+    eo, ro = _ts(c["event_origin_utc"]), _ts(c["replay_origin_utc"])
+    when = lambda v: replay_time(_ts(v), event_origin=eo, replay_origin=ro, speed=speed)  # noqa: E731
+    if abs(when(c["event_utc"]) - _ts(doc["timestamp"])) > 2e-6:
+        raise ValueError("view timestamp is not the replay instant of event_utc")
+    ids = [e["vehicle_id"] for e in ext["vehicles"]]
+    if sorted(c["vehicles_event_utc"]) != sorted(ids):
+        raise ValueError("vehicles_event_utc does not name exactly the observed vehicles")
+    for item, vid in zip(doc["vehicles"], ids):
+        ev = c["vehicles_event_utc"][vid]
+        if _ts(ev) > _ts(c["event_utc"]) + 1e-6 or _ts(ev) < eo - MAX_FIELD_AGE_S:
+            raise ValueError(f"{vid} event instant outside the replayed window")
+        if abs(when(ev) - _ts(item["timestamp"])) > 2e-6:
+            raise ValueError(f"{vid} timestamp is not the replay instant of its event")
+    return c
 
 
 def seal_view(view: dict) -> dict:
@@ -807,7 +888,8 @@ def publish_view(directory, view: dict, *, access: str | None = None) -> dict:
             raise NotObservable(f"OLDER_THAN_PUBLISHED: {doc['timestamp']} <= {prev['timestamp']}")
     sx._replace_atomically(directory, data, mode, name=OBSERVATION_FILE, validate=parse_view)
     return {"status": "PUBLISHED", "path": str(path), "content": doc["exchange"]["content"],
-            "timestamp": doc["timestamp"], "content_sha256": doc["exchange"]["content_sha256"]}
+            "timestamp": doc["timestamp"], "content_sha256": doc["exchange"]["content_sha256"],
+            "file_sha256": _sha_bytes(data), "bytes": len(data), **sx._mode_report(path, mode)}
 
 
 # -------------------------------------------------------------------------------------------------------- CLI
