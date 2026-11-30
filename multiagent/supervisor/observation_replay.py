@@ -308,6 +308,66 @@ def play(player: Player, exchange_dir, *, access: str | None = None, stop: threa
     return report
 
 
+# ---------------------------------------------------------------------- relation of the two documents
+RELATION = "tfg.safeflight-document-relation/1"
+
+
+def relate(current: dict, observation: dict) -> dict:
+    """How the mission document (current.json) and the observation (observation.json) relate, vehicle by vehicle.
+
+    Both documents must already have passed their readers. They answer different questions: the mission record says
+    what the verified run recorded; the observation says what the link showed, and accredits COMPLETED only from the
+    coordinator's RESULT with a trusted completion report. So "record COMPLETED, observation not" is an expected
+    difference with an explanation (RECORD_ONLY), never a contradiction; "observation COMPLETED, record not" is one."""
+    m, ext = current["mission"], observation["observation"]
+    out = {"schema": RELATION, "mission_id": m["mission_id"], "execution_id": m["execution_id"],
+           "observation_source_class": ext["source_class"], "observation_live": ext["live"],
+           "observation_event_utc": (ext.get("replay_clock") or {}).get("event_utc", observation["timestamp"]),
+           "mission_record_content": current["exchange"]["content"], "vehicles": {}}
+    if (m["mission_id"], m["execution_id"]) != (ext["mission_id"], ext["execution_id"]):
+        out["status"] = "UNRELATED"
+        out["reason"] = "different mission or execution: show them apart, never joined"
+        return out
+    observed = {e["vehicle_id"]: (e, item) for e, item in zip(ext["vehicles"], observation["vehicles"])}
+    problems = []
+    for rv in m["vehicles"]:
+        vid = rv["source_vehicle_id"]
+        rec = {"vehicle_id": vid, "view_id": rv["vehicle_id"], "sysid": rv["sysid"],
+               "mission_record": {"state": rv["state"], "basis": rv.get("state_basis", [])}}
+        if vid not in observed:
+            rec.update(relation="NOT_OBSERVED", explanation="no observation of this vehicle at this instant")
+            out["vehicles"][vid] = rec
+            continue
+        e, item = observed[vid]
+        if e["sysid"] != rv["sysid"] or (item.get("plan") or {}).get("sha256") != rv["plan"]["sha256"] \
+                or e["view_id"] != rv["vehicle_id"]:
+            problems.append(vid)
+            rec.update(relation="IDENTITY_MISMATCH", explanation="SYSID, view id or plan differ between the documents")
+            out["vehicles"][vid] = rec
+            continue
+        ts_ = e["task_state"]
+        rec["observation"] = {"state": ts_["value"], "class": ts_["class"], "rule": ts_["rule"]}
+        record_done, observed_done = rv["state"] == "COMPLETED", ts_["value"] == "COMPLETED"
+        if observed_done and not record_done:
+            problems.append(vid)
+            rec.update(relation="CONTRADICTION",
+                       explanation="the observation accredits a completion the verified record does not have")
+        elif observed_done:
+            rec.update(relation="AGREE", explanation="both accredit the completion")
+        elif record_done:
+            rec.update(relation="RECORD_ONLY",
+                       explanation="the verified run record says COMPLETED; the observation does not accredit it "
+                                   f"({ts_['rule']}): it needs the coordinator RESULT with a trusted completion "
+                                   "report, or the observed instant is earlier")
+        else:
+            rec.update(relation="NO_COMPLETION_CLAIM", explanation="neither document claims a completion")
+        out["vehicles"][vid] = rec
+    out["status"] = "INCONSISTENT" if problems else "RELATED"
+    if problems:
+        out["reason"] = f"identity or completion disagreement for {sorted(problems)}"
+    return out
+
+
 # -------------------------------------------------------------------------------------------- diagnosis
 SAFEFLIGHT_STALE_S = 5.0
 
@@ -347,6 +407,9 @@ def inspect(directory, *, now: float | None = None) -> dict:
                             replay_speed=(ext.get("replay_clock") or {}).get("speed"))
         out["files"][name] = info
     out["status"] = "REJECTED" if any(f.get("status") == "REJECTED" for f in out["files"].values()) else "OK"
+    if all(out["files"][n].get("status") == "VALID" for n in readers):
+        out["relation"] = relate(sx.parse((directory / sx.CURRENT).read_bytes())[0],
+                                 lo.parse_view((directory / lo.OBSERVATION_FILE).read_bytes()))
     return out
 
 

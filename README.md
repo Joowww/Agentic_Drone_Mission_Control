@@ -31,6 +31,7 @@ agentes. No hay ningún procedimiento para hardware físico.
 | [Evaluación científica](docs/EVALUACION_CIENTIFICA.md) | hipótesis, metodología, benchmarks D1 y D2, adaptación, SITL, amenazas a la validez y conclusiones demostradas |
 | [Estado final y pendientes](docs/ESTADO_FINAL_Y_PENDIENTES.md) | matriz de funcionalidades, clasificación y prioridades para cerrar el TFG |
 | [Integración con SafeFlight](docs/INTEGRACION_SAFEFLIGHT.md) | identificadores, datos exportados, interfaces implementadas y propuestas |
+| [Referencia para el consumidor SafeFlight](docs/REFERENCIA_SAFEFLIGHT_OBSERVACION.md) | contrato, fixtures, ids, tiempos, estados, AGL, validación y relación entre `observation.json` y `current.json` |
 | [SafeFlight en Windows/WSL](docs/PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md) | ubicación, permisos, escritura atómica, frecuencia, validación, desconexión y diagnóstico de los ficheros compartidos |
 | [Consolidación del repositorio](docs/CONSOLIDACION_REPOSITORIO.md) | ramas revisadas, criterios, comprobaciones, commits y vuelta atrás |
 | [Índice histórico](docs/INDEX.md) | mapa de la documentación y las evidencias anteriores (registros de su fecha) |

@@ -509,3 +509,90 @@ def test_inspect_reports_both_files_as_safeflight_reads_them(tmp_path):
     bad = orp.inspect(tmp_path)
     assert bad["status"] == "REJECTED" and "EXCHANGE_LABELS" in bad["files"]["observation.json"]["reason"]
     assert orp.main(["inspect", "--exchange-dir", str(tmp_path)]) == 1
+
+
+# ------------------------------------------------------------------- the two documents side by side
+FIXTURES = ROOT / "tests/contract_fixtures/safeflight_observation_v1"
+CURRENT_DONE = ROOT / "tests/contract_fixtures/safeflight_mission_v1/exchange/completed/current.json"
+
+
+def _pair(name):
+    d = FIXTURES / "paired" / name
+    return (sx.parse((d / "current.json").read_bytes())[0], lo.parse_view((d / "observation.json").read_bytes()),
+            json.loads((d / "relation.json").read_bytes()))
+
+
+def test_the_committed_pairs_relate_as_declared():
+    index = json.loads((FIXTURES / "index.json").read_bytes())["pairs"]
+    for key, expect in index.items():
+        cur, obs, relation = _pair(key.split("/", 1)[1])
+        assert orp.relate(cur, obs) == relation
+        assert relation["status"] == expect["status"]
+        assert {k: v["relation"] for k, v in relation["vehicles"].items()} == expect["relations"]
+        assert obs["observation"]["source_class"] == "REPLAY" and obs["observation"]["live"] is False
+        assert obs["observation"]["authority"] == "NONE" and obs["exchange"]["live_telemetry"] is False
+        assert cur["exchange"]["content"] == "HISTORICAL_RECORD" and cur["mission"]["state"] == "COMPLETED"
+
+
+def test_the_record_may_complete_the_rover_while_the_observation_does_not():
+    cur, obs, relation = _pair("end_of_replay")
+    assert [v["state"] for v in cur["vehicles"]] == ["COMPLETED"] * 3
+    rover = relation["vehicles"]["rover_01"]
+    assert rover["observation"]["state"] == "UNKNOWN" and rover["relation"] == "RECORD_ONLY"
+    assert any("ROVER_COMPLETION_FROM_RUN_RECORD" in b for b in rover["mission_record"]["basis"])
+    assert all(relation["vehicles"][d]["relation"] == "AGREE" for d in ("drone_01", "drone_02"))
+    for vid, r in relation["vehicles"].items():                                   # joined by identity, not by name
+        assert r["sysid"] == {"drone_01": 1, "drone_02": 2, "rover_01": 3}[vid]
+
+
+def test_the_observation_never_completes_the_rover_at_any_instant(full_event_run):
+    for _t, v in full_event_run:
+        rover = next(e for e in v["observation"]["vehicles"] if e["vehicle_id"] == "rover_01")
+        assert rover["task_state"]["value"] != "COMPLETED"
+
+
+@pytest.mark.parametrize("edit, status, relation", [
+    (lambda c, o: c["mission"]["vehicles"][0].update(state="RUNNING"), "INCONSISTENT", "CONTRADICTION"),
+    (lambda c, o: o["observation"]["vehicles"][0].update(sysid=9), "INCONSISTENT", "IDENTITY_MISMATCH"),
+    (lambda c, o: o["vehicles"][0]["plan"].update(sha256="0" * 64), "INCONSISTENT", "IDENTITY_MISMATCH"),
+])
+def test_real_disagreements_are_reported(edit, status, relation):
+    cur, obs, _ = _pair("end_of_replay")
+    edit(cur, obs)
+    r = orp.relate(cur, obs)
+    assert r["status"] == status and r["vehicles"]["drone_01"]["relation"] == relation
+
+
+def test_documents_of_different_executions_are_never_joined():
+    cur, obs, _ = _pair("end_of_replay")
+    obs["observation"]["execution_id"] = "EXE-000000000000"
+    r = orp.relate(cur, obs)
+    assert r["status"] == "UNRELATED" and r["vehicles"] == {}
+
+
+def test_inspect_relates_the_two_published_files(tmp_path):
+    mission = sm.export(MISSION, execution_id=EXE, approvals=FLIGHT / "approvals", run_dir=RUN, telemetry=TEL / EXE)
+    clock = FakeClock()
+    p = player(speed=4.0, interval=1.0)
+    orp.play(p, tmp_path, stop=clock, clock=clock, mission_snapshot=mission)
+    r = orp.inspect(tmp_path, now=clock.now)
+    assert r["status"] == "OK" and r["relation"]["status"] == "RELATED"
+    assert {k: v["relation"] for k, v in r["relation"]["vehicles"].items()} == {
+        "drone_01": "AGREE", "drone_02": "AGREE", "rover_01": "RECORD_ONLY"}
+
+
+def test_a_current_publication_date_never_makes_a_replay_live(tmp_path):
+    """The replay clock puts today's date on the view; class, flag, labels and provenance stay REPLAY."""
+    clock = FakeClock(t0=__import__("time").time())
+    orp.play(player(speed=1.0, interval=1.0, start_offset=50.0, end_offset=53.0), tmp_path, stop=clock, clock=clock)
+    doc = lo.parse_view((tmp_path / "observation.json").read_bytes())
+    assert abs(ts(doc["timestamp"]) - clock.now) < 5
+    ext = doc["observation"]
+    assert ext["source_class"] == "REPLAY" and ext["live"] is False and doc["exchange"]["live_telemetry"] is False
+    assert doc["exchange"]["content"] == "REPLAY_OBSERVATION"
+    assert all(e["provenance"] == "REPLAY_RECORDED_SITL" for e in ext["vehicles"])
+    assert ext["replay_clock"]["event_utc"].startswith("2026-11-28")
+    forged = json.loads(json.dumps(doc))
+    forged["observation"].update(source_class="LIVE", live=True)
+    with pytest.raises(lo.NotObservable):
+        lo.read_view(forged)

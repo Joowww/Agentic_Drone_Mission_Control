@@ -45,7 +45,7 @@ Estado a 29/11/2026, rama `main` consolidada.
 | Proyección SafeFlight y flujo de flota v2 | sí | sí (copia fijada del consumidor) | offline | prueba entre aplicaciones; procedencia y HOLD en el consumidor | P1 | `docs/INTEGRACION_SAFEFLIGHT.md` |
 | Snapshot de misión para SafeFlight (`tfg.safeflight-mission/1`) e intercambio por fichero (`tfg.safeflight-exchange/1`) | sí | sí (62 tests; copia fijada del consumidor; publicación y lectura en procesos distintos; `current.json` solo legible por el propietario salvo `--file-access`) | offline: misión del primer vuelo `PLANNED` y su ejecución REAL_SITL `COMPLETED` reverificada, publicadas en un directorio de intercambio | extremo SafeFlight: leer `current.json`, conservar, validar y mostrar la extensión | P1 | `docs/contracts/safeflight-mission-v1.md`, `tests/contract_fixtures/safeflight_mission_v1/` |
 | Observación MAVLink de solo lectura (`tfg.link-observation/1`) y vista `observation.json` | sí | sí (39 tests; reutiliza `task_observer`; LIVE por socket UDP local) | replay sellado de `EXE-240672bc97e8`; **no probado con SITL vivo** | salida MAVLink pasiva por instancia SITL y tasas `SR1_*`; extremo SafeFlight | P1 | `docs/contracts/live-observation-v1.md`, `tests/contract_fixtures/safeflight_observation_v1/` |
-| Replay a ritmo de la ejecución de tres vehículos hacia `observation.json` | sí | sí (40 tests; verificación previa de la grabación, reloj de reproducción, parada limpia, diagnóstico `inspect`) | vuelo sellado `EXE-240672bc97e8`, sin arrancar nada | lectura y presentación en SafeFlight (`PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md`) | P1 | `multiagent/supervisor/observation_replay.py`, `docs/contracts/live-observation-v1.md` §10 |
+| Replay a ritmo de la ejecución de tres vehículos hacia `observation.json` | sí | sí (49 tests; verificación previa de la grabación, reloj de reproducción, parada limpia, diagnóstico `inspect`, relación con `current.json`) | vuelo sellado `EXE-240672bc97e8`, sin arrancar nada | lectura y presentación en SafeFlight (`PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md`) | P1 | `multiagent/supervisor/observation_replay.py`, `docs/contracts/live-observation-v1.md` §10 |
 | Resultados y recibos SafeFlight | sí | sí | SITL | — | — | `results.py` |
 | Cámaras virtuales | parcial (detector puro sobre imágenes sintéticas) | sí | offline | simulador con cámara y RTF suficiente | P2 | `multiagent/camera_observation.py` |
 | Fotografías georreferenciadas | no | — | no | contrato `tfg.camera-capture/1` (propuesto) e implementación | P2 | `INTEGRACION_SAFEFLIGHT.md` §6 |
@@ -125,7 +125,8 @@ adaptador.
    - Hecho: el replay a ritmo de la ejecución histórica de dos drones y un rover hacia `observation.json`
      (`observation_replay.py`, §10), con su procedimiento para Windows/WSL
      ([`PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md`](PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md)). Falta que SafeFlight lo lea y
-     lo muestre.
+     lo muestre. La referencia para el consumidor, con la relación entre los dos documentos y fixtures
+     emparejadas, está en [`REFERENCIA_SAFEFLIGHT_OBSERVACION.md`](REFERENCIA_SAFEFLIGHT_OBSERVACION.md).
    - Falta: una salida MAVLink pasiva por instancia SITL hacia el observador y sus tasas `SR1_*` (cambio del perfil
      de arranque, con revisión), la prueba con dos SITL y un informe de finalización de confianza en vivo.
    - Publicación del objetivo activo por el ejecutor (para `waypoint_error_m`).

@@ -235,7 +235,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `experiments/safeflight_mission_fixtures/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
 | `experiments/safeflight_mission_fixtures/build.py` | 120 | Build the tfg.safeflight-mission/1 fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_mission_v1). | 5 | 0 | 0 | sí | EXPERIMENTAL |
 | `experiments/safeflight_observation_fixtures/__init__.py` | 1 | — | 0 | 0 | 0 | — | PAQUETE |
-| `experiments/safeflight_observation_fixtures/build.py` | 116 | Build the observation-view fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_observation_v1). | 6 | 0 | 1 | sí | EXPERIMENTAL |
+| `experiments/safeflight_observation_fixtures/build.py` | 133 | Build the observation-view fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_observation_v1). | 6 | 0 | 1 | sí | EXPERIMENTAL |
 
 ### `graph/`
 
@@ -404,7 +404,7 @@ Se conservan: ninguno participa en el flujo actual y eliminarlos no forma parte 
 | `multiagent/supervisor/native_evidence.py` | 197 | Read-only, hash-pinned import of a recorded three-vehicle native SITL run. Never starts an executor. | 5 | 1 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/observability.py` | 48 | Supervisor trace export through the existing Opik exporter, local unless explicitly sent. | 3 | 0 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/observation_adapter.py` | 226 | Read-only adapter: recorded runs, live MAVLink vehicle state and declared scenarios -> tfg.mission-observation/1, and delivery of an observation to the EXISTING supervisor channel (Supervisor.review_agent_result). | 4 | 7 | 3 | — | FUNCIONAL (probado) |
-| `multiagent/supervisor/observation_replay.py` | 425 | Paced replay of a sealed multi-vehicle REAL_SITL execution into SafeFlight's ``observation.json``. | 6 | 1 | 1 | sí | FUNCIONAL (probado) |
+| `multiagent/supervisor/observation_replay.py` | 488 | Paced replay of a sealed multi-vehicle REAL_SITL execution into SafeFlight's ``observation.json``. | 6 | 1 | 1 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/observation_scenarios.py` | 187 | Offline scenarios rendered as tfg.mission-observation/1 timelines. No SITL, no MAVLink, no model calls. | 4 | 0 | 0 | sí | FUNCIONAL (sin test directo) |
 | `multiagent/supervisor/operator_auth.py` | 311 | Verifiable operator authorization (``tfg.operator-authorization/1``): Ed25519 signatures checked by the CONSUMER. | 0 | 5 | 3 | sí | FUNCIONAL (probado) |
 | `multiagent/supervisor/pipeline_demo.py` | 308 | Fresh-checkout end-to-end demo using the actual MCP supervisor and isolated workers. | 10 | 6 | 4 | sí | FUNCIONAL (probado) |

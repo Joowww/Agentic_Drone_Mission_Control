@@ -404,7 +404,23 @@ mkdir -p /tmp/sf-exchange && chmod 700 /tmp/sf-exchange
 - `--report <fichero nuevo>`: informe final, escrito de forma atómica; nunca sobrescribe otro.
 - Código de salida: 0 terminado o parado; 2 rechazado antes de empezar; 3 vista anterior a la publicada.
 
-### 10.6 Límites de procedencia
+### 10.6 Relación con `current.json`
+
+Los dos documentos responden a preguntas distintas y pueden no coincidir sin contradecirse:
+- `current.json` (registro histórico reverificado) da los tres vehículos `COMPLETED`; el rover, por el registro del
+  run (`ROVER_COMPLETION_FROM_RUN_RECORD`);
+- la observación solo acredita `COMPLETED` con la decisión `RESULT` y un informe de finalización de confianza, que
+  el rover no tiene: el rover queda `UNKNOWN`.
+
+`observation_replay.relate` (esquema `tfg.safeflight-document-relation/1`) es la relación de referencia. Une los
+documentos por misión y ejecución, y cada vehículo por id de origen, SYSID, `view_id` y SHA-256 del plan. Clasifica
+cada vehículo en `AGREE`, `RECORD_ONLY`, `NO_COMPLETION_CLAIM`, `NOT_OBSERVED`, `CONTRADICTION` o
+`IDENTITY_MISMATCH`; las dos últimas hacen el conjunto `INCONSISTENT`, y otra ejecución lo hace `UNRELATED`.
+`inspect` la incluye cuando los dos ficheros son válidos. Las fixtures `paired/in_flight` y `paired/end_of_replay`
+traen los dos documentos y la relación esperada. Referencia completa para el consumidor:
+[`REFERENCIA_SAFEFLIGHT_OBSERVACION.md`](../REFERENCIA_SAFEFLIGHT_OBSERVACION.md).
+
+### 10.7 Límites de procedencia
 
 - Es una **simulación** ArduPilot SITL grabada, no un vuelo físico: `data_domain` y `provenance` lo dicen en cada
   registro (`REPLAY_RECORDED_SITL`).
