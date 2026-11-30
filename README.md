@@ -33,6 +33,7 @@ agentes. No hay ningún procedimiento para hardware físico.
 | [Integración con SafeFlight](docs/INTEGRACION_SAFEFLIGHT.md) | identificadores, datos exportados, interfaces implementadas y propuestas |
 | [Referencia para el consumidor SafeFlight](docs/REFERENCIA_SAFEFLIGHT_OBSERVACION.md) | contrato, fixtures, ids, tiempos, estados, AGL, validación y relación entre `observation.json` y `current.json` |
 | [SafeFlight en Windows/WSL](docs/PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md) | ubicación, permisos, escritura atómica, frecuencia, validación, desconexión y diagnóstico de los ficheros compartidos |
+| [Propuesta: observación pasiva de SITL vivos](docs/PROPUESTA_OBSERVACION_DOS_SITL.md) | propuesta revisable, **no aplicada**: puertos, tasas `MAV2_*`, pasividad y qué requiere autorización operativa |
 | [Consolidación del repositorio](docs/CONSOLIDACION_REPOSITORIO.md) | ramas revisadas, criterios, comprobaciones, commits y vuelta atrás |
 | [Índice histórico](docs/INDEX.md) | mapa de la documentación y las evidencias anteriores (registros de su fecha) |
 | Contratos | [`docs/contracts/`](docs/contracts/) |
