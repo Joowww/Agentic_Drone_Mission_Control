@@ -26,6 +26,8 @@ agentes. No hay ningún procedimiento para hardware físico.
 | Documento | Contenido |
 |---|---|
 | [Guía general del proyecto](docs/GUIA_COMPLETA_TFG.md) | objetivo, problema, arquitectura, tecnologías, agentes, LLM, validación, autorización, SITL, observación, visor y limitaciones |
+| [Arquitectura del paquete](docs/ARCHITECTURE.md) | capas de `src/mission_control`, regla de dependencias, orden `mission-control` y lo que queda fuera del paquete |
+| [Cómo contribuir](CONTRIBUTING.md) | entorno, dónde va el código nuevo, pruebas y evidencias |
 | [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 475 módulos |
 | [Manual de instalación y demostraciones](docs/MANUAL_INSTALACION_Y_DEMOS.md) | entorno, tests, modo offline, inferencia opcional, visor, replay, evaluación, SITL y diagnóstico |
 | [Evaluación científica](docs/EVALUACION_CIENTIFICA.md) | hipótesis, metodología, benchmarks D1 y D2, adaptación, SITL, amenazas a la validez y conclusiones demostradas |
@@ -44,7 +46,8 @@ agentes. No hay ningún procedimiento para hardware físico.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
 .venv/bin/python -m pytest -q
-.venv/bin/python -m webapp.server --port 8765      # http://127.0.0.1:8765/story.html
+.venv/bin/python -m pip install -e . --no-deps    # orden mission-control
+.venv/bin/mission-control viewer --port 8765          # http://127.0.0.1:8765/story.html
 ```
 
 Planificar una misión de forma determinista, sin vehículos ni modelo:
@@ -65,15 +68,13 @@ El resto de los procedimientos, con sus resultados esperados, está en el
 
 | Ruta | Contenido |
 |---|---|
-| `multiagent/supervisor/` | Supervisor y agentes, inferencia, validación, autorización, retención, coordinador multivehículo, SITL, observación, adaptación y SafeFlight |
-| `operator_console/` | revisión y firma de autorizaciones de operador (fuera del paquete de los agentes) |
-| `inputs/` | exportación e importación de QGroundControl `.plan` |
-| `webapp/` | visor de solo lectura |
-| `tools/` | escenario agrícola, servidor MCP de Hermes, ciclo de vida del simulador, scripts SITL e inventario |
-| `observability/` | captura de Hermes, contrato de eventos, OpenTelemetry, Opik y PlotJuggler |
+| `src/mission_control/` | el sistema, por capas: dominio, seguridad, planificación (agentes e inferencia), trazas, autorización, ejecución, observación, supervisor, adaptadores (QGroundControl, SafeFlight, Hermes), escenarios, menú e interfaces ([arquitectura](docs/ARCHITECTURE.md)) |
+| `tools/` | backend ROS 2 (ciclo de vida del simulador, cerrojos, prevuelo, rover y trazas XRCE), servidor MCP del contenedor de planificación y scripts SITL multivehículo |
+| `multiagent/` | línea histórica de agentes, benchmark y pilotos que la evaluación aún usa ([candidatos a retirar](docs/CODIGO_A_RETIRAR.md)) |
+| `observability/` | contrato de eventos, OpenTelemetry, Opik y PlotJuggler |
 | `experiments/` | evaluaciones reproducibles |
 | `evaluation/` | evidencias selladas (`SHA256SUMS`); no se modifican |
-| `models/`, `planning/`, `graph/`, `sessions/`… | línea inicial de planificación de una misión y menú `main.py` |
+| `simulation/`, `deploy/` | Gazebo y ROS 2, imágenes y composición |
 
 ## Reglas que el repositorio mantiene
 

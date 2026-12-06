@@ -6,8 +6,9 @@ con el contrato congelado del ejecutor candidato. **PREPARED_OFFLINE_ONLY es una
 preparación de prueba, nunca autorización de movimiento ni ejecución SITL.**
 
 La base de agentes permanece en `86b8cb6ae24fe1b379268837bd182eef6c061cd6`.
-La revisión concreta de `integration/multivehicle-staging-candidate` está fijada
-por commit y SHA de cada archivo en `executor_contract/source.json`. La
+La revisión concreta de `integration/multivehicle-staging-candidate` queda
+identificada por el commit `EXECUTOR_CONTRACT_COMMIT` (en la 2.0 se retiró la fijación por
+SHA de cada archivo, `executor_contract/source.json`; ver decisión D7). La
 [inspección previa](AGENT_EXECUTOR_INTERFACE_BASELINE.md) identifica las
 diferencias entre los contratos. No se ha incorporado el runtime a los agentes.
 
