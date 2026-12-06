@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "tfg.agri-scenario-distribution/1"
 H3B = "evaluation/observability/agri_scenario_h3b_nous_2026_10_24"
 ENTRIES = [  # (path, kind, purpose)
-    ("main.py", "entry", "main menu option 5 opens the scenario flow"),
+    ("src/mission_control/interactive/menu.py", "entry", "main menu option 5 opens the scenario flow"),
     ("src/mission_control/scenarios/agri/flow.py", "code", "scenario entry: query, demo, menu, resume checks, outputs manifest"),
     ("src/mission_control/scenarios/agri/graph.py", "code", "LangGraph scenario flow: stages, transitions, report"),
     ("src/mission_control/scenarios/agri/summary.py", "code", "binding, validation, scenario view, R1 preparation and dimensions, report"),
@@ -97,7 +97,7 @@ EXPORT_ENTRIES = [  # 27/10/2026, added to ENTRIES for the agri_flow_site_export
     ("evaluation/observability/agri_site_fleet_export_2026_10_27", "optional_evidence",
      "first packages (profile V1, superseded): verify reports PROFILE_SUPERSEDED after integrity"),
 ]
-APP_ENTRYPOINTS = ("main", "mission_control.scenarios.agri.flow", "mission_control.scenarios.package", "tools.qgc_plan_compare",
+APP_ENTRYPOINTS = ("mission_control.__main__", "mission_control.interactive.menu", "mission_control.scenarios.agri.flow", "mission_control.scenarios.package", "tools.qgc_plan_compare",
                    "mission_control.scenarios.agri.summary", "reporting.agri_experiment_comparison",
                    "tools.agri_scenario_distribution")
 APP_DATA_ENTRIES = [  # 27/10/2026: inputs and evidence of the offline walkthrough inside the application image
@@ -201,7 +201,7 @@ def _set_entries(entry_set: str, root: Path = ROOT) -> list[tuple[str, str, str]
         entrypoints, data, label = PLANNER_ENTRYPOINTS, PLANNER_DATA_ENTRIES, "planning"
     else:
         return SETS[entry_set]
-    code = [(rel, "entry" if rel == "main.py" else "code", f"static import closure of the {label} entrypoints")
+    code = [(rel, "entry" if rel == "src/mission_control/interactive/menu.py" else "code", f"static import closure of the {label} entrypoints")
             for rel in module_closure(root, entrypoints)]
     listed = {rel for rel, _, _ in code}
     unique = []

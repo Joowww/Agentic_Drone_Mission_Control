@@ -160,7 +160,7 @@ except Exception as exc:
 grep -q "^REJECTED" "$WORK/16_ollama_invalid.log" && result 16_ollama_invalid_rejected PASS "$(grep -o 'REJECTED.*' "$WORK/16_ollama_invalid.log")" \
     || result 16_ollama_invalid_rejected FAIL "see 16_ollama_invalid.log"
 "${C[@]}" rm -sf fake-provider >/dev/null 2>&1
-printf '3\nMisión de prueba\nexit\n' | "${C[@]}" run --rm -T hermes-test main.py > "$WORK/17_menu_ollama_absent.log" 2>&1
+printf '3\nMisión de prueba\nexit\n' | "${C[@]}" run --rm -T hermes-test -m mission_control menu > "$WORK/17_menu_ollama_absent.log" 2>&1
 grep -q "PLANNER ERROR" "$WORK/17_menu_ollama_absent.log" && result 17_menu_provider_absent PASS "menu option 3 reports [PLANNER ERROR] and continues" \
     || result 17_menu_provider_absent FAIL "see 17_menu_ollama_absent.log"
 

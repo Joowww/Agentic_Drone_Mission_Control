@@ -725,7 +725,7 @@ class Supervisor:
                     "global_validation": state.get("global_validation"), "deviations_from_request": deviations,
                     "orchestrator_proposal": self.orchestrator_proposal(state) if plan else None,
                     "authorization": {"required": True, "granted": False,
-                                      "how": "per vehicle: python -m multiagent.supervisor approve"},
+                                      "how": "per vehicle: mission-control supervisor approve"},
                     "movement_authorized": False, "commands_sent": 0}
         pl.write_json(mdir / "proposal.json", proposal)
         pl.write_json(mdir / "decisions.json", state.get("decisions") or [])

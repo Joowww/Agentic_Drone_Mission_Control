@@ -64,4 +64,4 @@ WORKDIR /opt/tfg
 USER 1000:1000
 # Same arguments as python3 (-m MODULE / -c CODE / SCRIPT); an early Ctrl+C ends with a message, not a traceback.
 ENTRYPOINT ["python3", "/opt/tfg/deploy/app/entry.py"]
-CMD ["main.py"]
+CMD ["-m", "mission_control", "menu"]

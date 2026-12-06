@@ -425,7 +425,7 @@ def test_global_status_rules():
 # ---------------------------------------------------------------------------------------------- interfaces
 def test_cli_single_command_plan_approve_execute_status(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    run = lambda *a: subprocess.run([sys.executable, "-m", "multiagent.supervisor", *a], cwd=ROOT, env=env,  # noqa: E731
+    run = lambda *a: subprocess.run([sys.executable, "-m", "mission_control", "supervisor", *a], cwd=ROOT, env=env,  # noqa: E731
                                     capture_output=True, text=True, timeout=300)
     p = run("plan", "--scenario", str(SCENARIO), "--out", str(tmp_path), "--text", TEXT_C)
     assert p.returncode == 0, p.stderr

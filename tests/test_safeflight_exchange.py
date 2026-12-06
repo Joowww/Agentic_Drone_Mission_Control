@@ -269,7 +269,8 @@ def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
     users = re.compile(r"adapters\.safeflight\.exchange|adapters\.safeflight import exchange")
     importers = {p.name: p.read_text(encoding="utf-8") for p in [*(ROOT / "multiagent").rglob("*.py"),
                                                                 *(ROOT / "src/mission_control").rglob("*.py")]
-                 if users.search(p.read_text(encoding="utf-8")) and p != exchange}
+                 if users.search(p.read_text(encoding="utf-8")) and p not in (exchange, ROOT / "src/mission_control/interfaces/cli/main.py")}
+    # (interfaces/cli/main.py only names the module for the mission-control safeflight subcommand)
     # the other users are the observation publisher (writes observation.json, never reads current.json) and the
     # recorded-flight replay, which publishes the historical mission document and reads current.json only in its
     # read-only diagnosis; neither reaches approvals, holds or the executor (tests/test_observation_replay.py)

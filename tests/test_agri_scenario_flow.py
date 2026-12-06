@@ -301,7 +301,7 @@ def test_interrupted_cli_run_resumes_once_with_the_same_admission(tmp_path, monk
 
 @pytest.mark.parametrize("profile", ["offline", None])
 def test_main_menu_marks_llm_and_store_options_unavailable_only_in_the_offline_profile(monkeypatch, capsys, profile):
-    import main as entry
+    from mission_control.interactive import menu as entry
     if profile:
         monkeypatch.setenv("TFG_PROFILE", profile)
     else:
@@ -408,7 +408,7 @@ def test_app_image_set_is_the_import_closure_and_matches_the_build_allowlist(tmp
     from tools import agri_scenario_distribution as dist
     root = Path(dist.__file__).resolve().parents[1]
     files = dist.module_closure()
-    assert {"main.py", "src/mission_control/scenarios/agri/flow.py", "src/mission_control/scenarios/package.py", "tools/qgc_plan_compare.py",
+    assert {"src/mission_control/interactive/menu.py", "src/mission_control/scenarios/agri/flow.py", "src/mission_control/scenarios/package.py", "tools/qgc_plan_compare.py",
             "reporting/agri_experiment_comparison.py", "src/mission_control/scenarios/agri/graph.py"} <= set(files)
     assert not any(f.startswith("tests/") for f in files)
     assert (root / "deploy/app/Dockerfile.dockerignore").read_text(encoding="utf-8") == dist.dockerignore_text()
