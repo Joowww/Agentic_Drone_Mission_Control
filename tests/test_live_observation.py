@@ -1,4 +1,4 @@
-"""Read-only MAVLink observation (multiagent.supervisor.live_observation): link layer, provenance, telemetry fields,
+"""Read-only MAVLink observation (mission_control.observation.live): link layer, provenance, telemetry fields,
 reuse of the accredited task observer, SafeFlight observation view and the boundaries that keep it from commanding."""
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ import time
 
 import pytest
 
-from multiagent.supervisor import adaptation_bridge, observation_adapter
-from multiagent.supervisor import live_observation as lo
-from multiagent.supervisor import safeflight_exchange as sx
-from multiagent.supervisor import task_observer as to
-from multiagent.supervisor.mission_story import tlog_frames
-from multiagent.supervisor.observation_adapter import Sequencer
+from mission_control.supervisor import adaptation_bridge
+from mission_control.observation import adapter as observation_adapter
+from mission_control.observation import live as lo
+from mission_control.adapters.safeflight import exchange as sx
+from mission_control.observation import task_observer as to
+from mission_control.observation.mission_story import tlog_frames
+from mission_control.observation.adapter import Sequencer
 from tests import test_safeflight_mission_snapshot as base
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -360,7 +361,7 @@ def test_listen_receives_records_and_publishes(tmp_path):
 # ------------------------------------------------------------------ boundaries: an observation is never an order
 
 def test_the_module_has_no_send_path():
-    tree = ast.parse((ROOT / "multiagent/supervisor/live_observation.py").read_text())
+    tree = ast.parse((ROOT / "src/mission_control/observation/live.py").read_text())
     calls = {n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
     assert not calls & {"send", "sendto", "sendall", "sendmsg", "mavlink_connection", "write_bytes_to_link"}
     imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names}

@@ -24,7 +24,7 @@ import secrets
 
 from multiagent.supervisor import multi_vehicle as mv, plan_continuity as pc
 from mission_control.authorization import plan_hold as ph
-from multiagent.supervisor.executor_preparation_demo import fixture_records
+from mission_control.interfaces.cli.preparation_demo import fixture_records
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPT = ROOT / "evaluation/observation_adaptation_20261128"

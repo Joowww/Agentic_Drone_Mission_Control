@@ -4,7 +4,7 @@ validators, the QGC generator and the executor bridge already use. Existing proj
   natural language        -> the Mission Orchestrator itself (interpret_brief/4, provenance contract); this module only
                              labels the source. Hermes' deterministic parser (mission_control.planning.plan_parser) is
                              available for comparison of the fields it extracts.
-  QGroundControl .plan    -> inputs.qgroundcontrol_adapter.load_qgroundcontrol_plan (Hermes' importer, unchanged)
+  QGroundControl .plan    -> mission_control.adapters.qgc.plan_import.load_qgroundcontrol_plan (Hermes' importer, unchanged)
                              -> MissionDefinition -> from_mission_definition()
   structured (internal)   -> mission_control.domain.mission.MissionDefinition -> from_mission_definition()
 
@@ -137,9 +137,9 @@ def _from_md(md, *, site, context, source, sensor_by_action, waypoint_semantics,
 
 def from_qgc_plan(path: Path, *, site, context, import_context, sensor_by_action: dict | None = None,
                   waypoint_semantics: dict | None = None) -> dict:
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
     source = {"kind": "QGC_PLAN", "path": str(path), "sha256": None,
-              "importer": "inputs.qgroundcontrol_adapter.load_qgroundcontrol_plan (Hermes)"}
+              "importer": "mission_control.adapters.qgc.plan_import.load_qgroundcontrol_plan (Hermes)"}
     try:
         data = Path(path).read_bytes()
         source["sha256"] = hashlib.sha256(data).hexdigest()

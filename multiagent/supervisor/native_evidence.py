@@ -12,8 +12,8 @@ from pathlib import Path
 import stat
 import uuid
 from mission_control.domain import plans
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor.fleet_exchange import FleetReader, envelope
+from mission_control.observation.evidence_bundle import VerifiedBundle
+from mission_control.adapters.safeflight.fleet_exchange import FleetReader, envelope
 from multiagent.supervisor.pipeline_demo import save, refresh_artifacts, replay_bundle
 
 EXECUTION='EXE-0c16b23d00c1'

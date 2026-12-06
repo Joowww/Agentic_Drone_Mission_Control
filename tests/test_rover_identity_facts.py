@@ -6,8 +6,8 @@ import shutil
 
 import pytest
 
-from reporting import agri_scenario_summary as summary
-from reporting.rover_identity_facts import BOTH, POI_ONLY, identity_facts
+from mission_control.scenarios.agri import summary
+from mission_control.scenarios.agri.rover_identity_facts import BOTH, POI_ONLY, identity_facts
 
 ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / "simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f"

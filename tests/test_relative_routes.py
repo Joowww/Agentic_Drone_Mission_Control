@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from mission_control.domain.mission_draft import MissionPlanDraft
 from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
-import tools.hermes_mission_planning as planning
+import mission_control.adapters.hermes.mission_planning as planning
 from mission_control.domain.route_geometry import haversine_distance_km, calculate_initial_bearing_deg
 
 

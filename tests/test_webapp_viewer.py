@@ -9,7 +9,8 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from webapp import data, server
+from mission_control.interfaces.web import data
+from mission_control.interfaces.web import server
 
 ROUTE = "fe03b239-7b22-48a0-b531-c0bf22e308fb"
 H01 = "SUP-20261124T215735Z-9c3e8ce770"
@@ -119,7 +120,7 @@ def test_ai_generated_mission_is_planned_until_a_session_of_its_exact_plan_exist
 
 def test_multi_vehicle_runs_are_listed_with_their_true_state(base, tmp_path, monkeypatch):
     from multiagent.supervisor import multi_vehicle as mv
-    from multiagent.supervisor.graph import Supervisor
+    from mission_control.supervisor.graph import Supervisor
     from pathlib import Path as P
     scenario = P(__file__).resolve().parents[1] / "multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json"
     out = Supervisor(scenario, out_root=tmp_path).plan(

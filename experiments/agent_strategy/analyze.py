@@ -8,7 +8,7 @@ from pathlib import Path
 import statistics
 
 from experiments.generative_planning.evaluate import wilson
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from mission_control.observation.evidence_bundle import VerifiedBundle
 from experiments.agent_strategy.evaluate import read, lines, save, sha, evidence_metrics, ROOT
 
 

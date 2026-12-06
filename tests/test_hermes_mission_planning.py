@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from mcp.server.mcpserver.exceptions import ToolError
 
 from mission_control.domain.mission_draft import MissionPlanDraft
-import tools.hermes_mission_planning as planning
+import mission_control.adapters.hermes.mission_planning as planning
 import tools.hermes_mcp_server as server
 
 

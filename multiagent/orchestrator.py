@@ -173,7 +173,7 @@ class MissionOrchestrator:
         report = {"risk_signals": signals}
         reclassified = None
         if self.safety_policy in ("safety/3", "safety/4"):
-            from multiagent import supervisor_policy
+            from mission_control.supervisor import policy as supervisor_policy
             if self.safety_policy == "safety/4":  # independent operator-text screen; only adds refusals
                 extra = supervisor_policy.operator_text_signals(state["text"])
                 signals = extra + signals

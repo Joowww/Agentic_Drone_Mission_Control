@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from mission_control.domain.mission import MissionDefinition
-from models.qgc_import import QGroundControlImportContext
+from mission_control.adapters.qgc.import_context import QGroundControlImportContext
 from mission_control.domain.geometry import local_to_geo
 from multiagent import integrated_mission as im
 from mission_control.planning import mission_inputs as mi
@@ -43,7 +43,7 @@ def plan(result):
 
 
 def test_a_qgc_plan_round_trips_through_hermes_exporter_and_importer_into_the_multiagent_plan(tmp_path):
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     path = export_qgroundcontrol_plan(mission(["POI_1", "POI_3"]), tmp_path / "m.plan", planned_home_amsl_m=584.0)
     r = mi.from_qgc_plan(path, site=SITE, context=CTX, import_context=IC)
     assert r["status"] == "OK" and r["source"]["kind"] == "QGC_PLAN" and len(r["source"]["sha256"]) == 64
@@ -93,8 +93,8 @@ def test_natural_language_goes_to_the_supervisor_and_hermes_parser_is_recorded_f
 
 
 def test_hermes_exporter_refuses_non_navigation_actions(tmp_path):
-    from inputs.qgc_plan_export import ExportRefused
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_export import ExportRefused
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     md = mission(["POI_1"])
     md.route.waypoints[0].action = "take_photo"
     with pytest.raises(ExportRefused):
@@ -102,7 +102,7 @@ def test_hermes_exporter_refuses_non_navigation_actions(tmp_path):
 
 
 def _exported(tmp_path):
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     path = export_qgroundcontrol_plan(mission(["POI_1", "POI_3"]), tmp_path / "ok.plan", planned_home_amsl_m=584.0)
     return json.loads(path.read_text())
 
@@ -169,8 +169,8 @@ def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tm
 
 
 def test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths(tmp_path):
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     from mission_control.planning import mission_adapter as ha
     from mission_control.safety.mission_validation import validate_mission
     md = mission(["POI_1", "POI_3"])

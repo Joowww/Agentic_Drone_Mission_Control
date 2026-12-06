@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from multiagent.supervisor import mission_story as ms
+from mission_control.observation import mission_story as ms
 
 FLIGHT = "real-sitl-EXE-240672bc97e8"
 utc = lambda s: datetime.fromisoformat(s)
@@ -117,7 +117,7 @@ def test_unknown_or_traversing_ids_are_refused(bad):
 
 
 def test_viewer_api_serves_the_story_and_stays_read_only():
-    from webapp import server
+    from mission_control.interfaces.web import server
     srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"

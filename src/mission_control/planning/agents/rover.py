@@ -7,7 +7,7 @@ existing coordination contract). The proposal is the existing scenario-template 
 
 What it never does: import or call the rover controller, read reservations or locks, transform the site frame into
 the rover's odometry frame (not accredited), or authorize anything. Execution stays with the R1 coordinator
-(tools.agri_ground_coordinator), the operator authorization and the executor's own gates.
+(mission_control.scenarios.agri.ground_coordinator), the operator authorization and the executor's own gates.
 """
 from __future__ import annotations
 

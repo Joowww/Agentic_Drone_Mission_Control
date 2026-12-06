@@ -28,7 +28,7 @@ from mission_control.authorization import approval as appr
 from multiagent.supervisor import executors as ex
 from mission_control.domain import plans as pl
 from multiagent.supervisor import results as res
-from multiagent.supervisor.graph import Supervisor, _now
+from mission_control.supervisor.graph import Supervisor, _now
 from mission_control.safety.plan_analysis import AnalysisConfig
 
 
@@ -81,7 +81,7 @@ def main(argv=None) -> int:
         if args.text or args.text_file or args.hermes_intent or args.llm_intent:
             p.error("--qgc-plan replaces --text/--text-file and cannot be combined with a model intent")
         from mission_control.planning.inference.runtime import supervisor_options
-        from multiagent.supervisor import qgc_input
+        from mission_control.supervisor import qgc_input
         try:options=supervisor_options(os.environ)
         except ValueError as error:p.error(str(error))
         if options:

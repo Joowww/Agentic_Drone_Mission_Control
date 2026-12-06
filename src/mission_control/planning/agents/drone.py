@@ -12,7 +12,7 @@ from __future__ import annotations
 from contextlib import redirect_stdout
 import io
 
-from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
+from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes
 from mission_control.domain.fleet import QGC_PROFILE
 from mission_control.planning.scenario_instance import sha256
 

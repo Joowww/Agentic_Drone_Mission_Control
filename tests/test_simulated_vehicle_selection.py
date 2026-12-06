@@ -13,7 +13,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from planning.verified_preflight import verified_source
 from reporting.virtual_preflight_analysis import analyze_executor_result
 import graph.virtual_preflight_graph as graph

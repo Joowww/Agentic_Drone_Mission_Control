@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from pydantic import ConfigDict
 
-from editing.mission_update_service import apply_mission_update
+from mission_control.interactive.update_service import apply_mission_update
 from mission_control.domain.mission_update import MissionUpdate, WaypointUpdate, WaypointAddition
 from mission_control.persistence.artifact_store import (
     Conflict, atomic_json, boundary, child, file_mutex, fingerprint, prior_request,

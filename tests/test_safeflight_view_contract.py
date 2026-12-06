@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from multiagent.supervisor.fleet_exchange import FleetReader,envelope,seconds
-from multiagent.supervisor.safeflight_view import project,write_atomic
+from mission_control.adapters.safeflight.fleet_exchange import FleetReader,envelope,seconds
+from mission_control.adapters.safeflight.view import project,write_atomic
 
 FIX=Path(__file__).parent/'contract_fixtures'
 PIN=json.loads((FIX/'safeflight_view_v2_pin.json').read_bytes())

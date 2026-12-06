@@ -75,7 +75,7 @@ class Case:
 # ------------------------------------------------------------------ real TFG building blocks
 
 def _import_context():
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     return QGroundControlImportContext(battery_percent=90, battery_consumption_percent_per_minute=1.0, wind_speed_kmh=0,
                                        wind_direction_from_deg=0, minimum_battery_reserve_percent=20,
                                        maximum_wind_speed_kmh=30, maximum_altitude_m=50)
@@ -100,7 +100,7 @@ def _set_altitude(doc, value):
 
 
 def _langgraph(case: Case, mission, parent):
-    from graph.waypoint_mission_graph import waypoint_mission_graph
+    from mission_control.interactive.waypoint_graph import waypoint_mission_graph
     final, nodes = langgraph_adapter.traced_invoke(waypoint_mission_graph, {"mission": mission},
                                                    mission_id=case.base.mission_id, attempt_id=case.base.attempt_id,
                                                    parent_event_id=parent, plan_sha256=case.base.plan_sha256,
@@ -184,7 +184,7 @@ def case_a_valid_plan_altitude():
 
 
 def _hermes_direct(case_id, change, *, site_path=SITE, require_accredited=False, extra=None):
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
     from mission_control.domain.site import Site
     from tools.operating_area import operating_area_decision
     path, sha = _plan_variant(change)

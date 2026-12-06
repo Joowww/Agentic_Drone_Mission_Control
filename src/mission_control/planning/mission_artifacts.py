@@ -43,7 +43,7 @@ def checked_mission_record(directory, filename, *, relocated=False):
 
 def load_finalization(draft_id, finalization_id, drafts_root=None):
     """``drafts_root``: another store's ``drafts`` directory (relocated snapshot); default: this project's store."""
-    from tools import hermes_mission_planning as drafts
+    from mission_control.adapters.hermes import mission_planning as drafts
     base = drafts._directory(draft_id) if drafts_root is None else child(Path(drafts_root), draft_id)
     directory = child(base, finalization_id)
     record = checked_mission_record(directory, "finalization.json", relocated=drafts_root is not None)
@@ -80,7 +80,7 @@ def artifact_for_input(mission_path, mission_sha256):
     Loading happens before reservation/spawn. Any known damaged sidecar is an
     error, never silently reclassified as an unrelated mission.
     """
-    from tools import hermes_mission_planning as drafts
+    from mission_control.adapters.hermes import mission_planning as drafts
     from mission_control.planning import mission_revisions as revisions
     path = Path(mission_path).resolve()
     record = None

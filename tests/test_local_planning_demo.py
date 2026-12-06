@@ -218,7 +218,7 @@ def test_review_flags_tools_outside_the_demo_server(tmp_path, monkeypatch):
 
 def test_planning_result_reads_the_backend_records(tmp_path, monkeypatch):
     """Real planning backend (no model): an H1 sector A draft is finalized and reported from its files."""
-    import tools.hermes_mission_planning as planning
+    import mission_control.adapters.hermes.mission_planning as planning
     from mission_control.domain.mission_draft import MissionPlanDraft
     monkeypatch.setattr(planning, "DRAFT_ROOT", tmp_path)
     draft = MissionPlanDraft.model_validate({

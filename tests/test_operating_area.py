@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
 from mission_control.domain.mission import MissionDefinition
-from models.qgc_import import QGroundControlImportContext
+from mission_control.adapters.qgc.import_context import QGroundControlImportContext
 from mission_control.domain.site import Exclusion, Site
 from mission_control.domain.geometry import local_to_geo
 from mission_control.safety.mission_validation import validate_mission

@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from inputs.qgroundcontrol_adapter import (
+from mission_control.adapters.qgc.plan_import import (
     load_qgroundcontrol_plan,
 )
-from models.qgc_import import (
+from mission_control.adapters.qgc.import_context import (
     QGroundControlImportContext,
 )
 

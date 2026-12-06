@@ -21,7 +21,7 @@ async def demo(out):
     if out.exists():raise FileExistsError('new demo evidence directory required')
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix='tfg-supervisor-mcp-') as private:
-        params=StdioServerParameters(command=sys.executable,args=['-B','-m','multiagent.supervisor.mcp_server'],
+        params=StdioServerParameters(command=sys.executable,args=['-B','-m','mission_control.adapters.hermes.mcp_server'],
             env={'TFG_SUPERVISOR_OUT':private,'TFG_SUPERVISOR_SCENARIO':str(SCENARIO),
                  'TFG_PLAN_ANALYSIS':'1','TFG_LLM_PROVIDER':''})
         async with stdio_client(params)as (read,write):

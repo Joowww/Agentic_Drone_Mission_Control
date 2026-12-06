@@ -1,4 +1,4 @@
-"""Offline tests of the application acceptance route tools.mission_report_query.
+"""Offline tests of the application acceptance route mission_control.adapters.hermes.report_query.
 
 The Hermes CLI is a DOUBLE (a fake ``runner`` returning ``hermes sessions export`` JSONL); sessions are
 SYNTHETIC in the persisted-message shape (role/content/tool_calls/tool_call_id). The tool result is the
@@ -12,7 +12,7 @@ import subprocess
 import pytest
 
 from mission_control.tracing.capture import run
-from tools import mission_report_query as q
+from mission_control.adapters.hermes import report_query as q
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEW = json.loads((ROOT / "evaluation" / "observability" / "hermes_mcp_structured_trial_v2_prepared_2026_10_23"

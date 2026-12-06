@@ -8,9 +8,12 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import adaptation_bridge as ab, mission_observation as mo, mission_story as ms, multi_vehicle as mv
-from multiagent.supervisor.mission_adaptation import ExecutionEvent, MissionAdaptation
-from multiagent.supervisor.executor_preparation_demo import SCENARIO
+from multiagent.supervisor import multi_vehicle as mv
+from mission_control.supervisor import adaptation_bridge as ab
+from mission_control.observation import mission_observation as mo
+from mission_control.observation import mission_story as ms
+from mission_control.supervisor.adaptation import ExecutionEvent, MissionAdaptation
+from mission_control.interfaces.cli.preparation_demo import SCENARIO
 
 ROOT = Path(__file__).resolve().parents[1]
 EV = ROOT / "evaluation/observation_adaptation_20261128"

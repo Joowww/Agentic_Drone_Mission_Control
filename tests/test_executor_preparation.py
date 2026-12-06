@@ -14,10 +14,10 @@ import pytest
 
 from mission_control.authorization import approval
 from mission_control.domain import plans
-from multiagent.supervisor.agent_exchange import digest, verify_messages
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor import executor_preparation as ep
-from multiagent.supervisor.executor_preparation_demo import fixture_records, planning_bundle, run
+from mission_control.supervisor.agent_exchange import digest, verify_messages
+from mission_control.observation.evidence_bundle import VerifiedBundle
+from mission_control.supervisor import executor_preparation as ep
+from mission_control.interfaces.cli.preparation_demo import fixture_records, planning_bundle, run
 from multiagent.supervisor import plan_dispatch as dispatch
 from mission_control.tracing import events
 
@@ -286,7 +286,7 @@ def test_adapter_has_no_effectful_calls_or_hidden_network(demonstration, tmp_pat
 
 
 def test_conversation_and_trace_integrity_and_viewer_keep_stages_separate(demonstration, monkeypatch):
-    from webapp import data
+    from mission_control.interfaces.web import data
     monkeypatch.setattr(data, 'PIPELINES', demonstration)
     for case in ('success', 'failure', 'replanned', 'stale-approval'):
         view = data.pipeline_view(case)
@@ -305,7 +305,7 @@ def test_conversation_and_trace_integrity_and_viewer_keep_stages_separate(demons
 
 def test_native_and_gazebo_envelopes_are_distinct_and_unchanged(demonstration):
     from multiagent.supervisor import plan_dispatch as gazebo
-    from multiagent.supervisor.executor_preparation_demo import SCENARIO
+    from mission_control.interfaces.cli.preparation_demo import SCENARIO
     assert load(SCENARIO)['rover_limits']['max_speed_mps'] == .5
     path = demonstration / 'success/mission'
     assert dispatch.dispatch_mission(path, rover_profile='SITL_NATIVE')['global'] == 'ALL_VALIDATED_NOT_EXECUTED'
@@ -352,7 +352,8 @@ def test_viewer_http_api_exposes_offline_stages_and_cannot_execute(demonstration
     import urllib.request
     import urllib.error
     from http.server import ThreadingHTTPServer
-    from webapp import data, server
+    from mission_control.interfaces.web import data
+    from mission_control.interfaces.web import server
     monkeypatch.setattr(data, 'PIPELINES', demonstration)
     srv = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True); thread.start()

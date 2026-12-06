@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 import sys
 
-from inputs.qgc_plan_export import verify_plan
+from mission_control.adapters.qgc.plan_export import verify_plan
 from mission_control.planning.scenario_instance import mission_bytes
 
 from mission_control.planning.agents.messages import load_context
@@ -192,7 +192,7 @@ def _plan_input(plan: Path, manifest: Path | None) -> int:
     supervisor, Drone Agent and validators. STRUCTURED_INPUT: no model is called. A .plan cannot carry the
     conditional rover task: that is reported, not invented."""
     import hashlib
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     from multiagent import integrated_mission as im, plan_semantics as ps
     from mission_control.planning import mission_inputs as mi
     from multiagent.orchestrator import MissionOrchestrator

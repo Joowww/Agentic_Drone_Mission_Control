@@ -84,7 +84,7 @@ def test_actual_supervisor_mcp_stdio_integration(tmp_path):
 
 
 def test_profile_exposes_analysis_only_by_explicit_flag():
-    from multiagent.supervisor.mcp_server import hermes_profile_entry
+    from mission_control.adapters.hermes.mcp_server import hermes_profile_entry
     regular=next(iter(hermes_profile_entry('/python','/private').values()))
     experimental=next(iter(hermes_profile_entry('/python','/private',experimental_analysis=True).values()))
     assert 'supervisor_analyze_plan' not in regular['tools']['include']

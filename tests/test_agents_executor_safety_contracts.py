@@ -16,7 +16,7 @@ import pytest
 from multiagent.supervisor import multi_vehicle as mv
 from mission_control.authorization import admission
 from mission_control.authorization import approval
-from multiagent.supervisor.graph import Supervisor
+from mission_control.supervisor.graph import Supervisor
 from tests.sitl_operator_approvals import operator_records
 
 

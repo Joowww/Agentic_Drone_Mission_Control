@@ -2,9 +2,9 @@
 from pathlib import Path
 import argparse
 from unittest.mock import patch
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.agents import RoverAgent
-from multiagent.supervisor.agent_exchange import CoordinationConfig
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.agents import RoverAgent
+from mission_control.supervisor.agent_exchange import CoordinationConfig
 from mission_control.planning.inference.planning_inference import InferenceConfig, PlanningInference
 from experiments.agent_strategy.evaluate import (
     read,

@@ -143,7 +143,7 @@ rc=$?
 
 echo "== [6] Recorrido Ollama del menú (opciones 1/3) contra el doble"
 run 15_ollama_extract.log hermes-test -c "
-from agents.mission_planner import extract_mission_plan_draft
+from mission_control.interactive.mission_planner import extract_mission_plan_draft
 d = extract_mission_plan_draft('Misión agri_demo_001 H1 sector A (TEST DOUBLE)')
 print('EXTRACTED', d.mission_id, d.vehicle_id, d.cruise_speed_kmh)"
 grep -q "EXTRACTED agri_demo_001_h1_sector_a drone_01 35.0" "$WORK/15_ollama_extract.log" \
@@ -151,7 +151,7 @@ grep -q "EXTRACTED agri_demo_001_h1_sector_a drone_01 35.0" "$WORK/15_ollama_ext
     || result 15_ollama_double_extraction FAIL "see 15_ollama_extract.log"
 provider invalid
 run 16_ollama_invalid.log hermes-test -c "
-from agents.mission_planner import extract_mission_plan_draft
+from mission_control.interactive.mission_planner import extract_mission_plan_draft
 try:
     extract_mission_plan_draft('x')
     print('UNEXPECTED_SUCCESS')

@@ -4,7 +4,7 @@ from pathlib import Path
 from mission_control.persistence.artifact_store import boundary, identifier, read_object, sha256
 from mission_control.planning.mission_artifacts import load_finalization, load_revision, load_link
 from mission_control.planning import mission_revisions as revisions
-from tools import hermes_mission_planning as drafts
+from mission_control.adapters.hermes import mission_planning as drafts
 from tools import virtual_preflight_jobs as jobs
 from tools.mission_external_view import external_mission_state
 from tools.mission_response_views import ResponseView, summarize_mission_state

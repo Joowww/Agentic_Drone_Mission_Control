@@ -17,9 +17,9 @@ import pytest
 from multiagent.supervisor import multi_vehicle as mv
 from mission_control.authorization import operator_auth as oa
 from mission_control.authorization import plan_hold as ph
-from multiagent.supervisor import safeflight_mission as sm
-from multiagent.supervisor.safeflight_view import write_atomic
-from operator_console import console
+from mission_control.adapters.safeflight import mission as sm
+from mission_control.adapters.safeflight.view import write_atomic
+from mission_control.interfaces.cli import operator_console as console
 from tests.sitl_operator_approvals import TEST_KEY, TEST_OPERATOR, TEST_TRUST, operator_records, use_test_trust
 
 ROOT = Path(__file__).resolve().parents[1]

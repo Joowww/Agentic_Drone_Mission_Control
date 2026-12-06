@@ -104,7 +104,7 @@ def adapter_cases(scratch: Path, out: Path) -> dict:
 
 def plan_semantics(out: Path) -> dict:
     from multiagent import integrated_mission as im, plan_semantics as ps
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     out.mkdir()
     ctx = im.load_context(im.CONTEXT)
     site, _ = im._site_fleet(ctx)

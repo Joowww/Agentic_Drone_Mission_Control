@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import mission_report as mr
+from mission_control.observation import mission_report as mr
 
 H01 = Path("/home/joelm/tfg-supervisor-runs/out/SUP-20261124T215735Z-9c3e8ce770")
 LIFE = Path("/home/joelm/TFG/Agentic_Drone_Mission_Control/missions/generated/simulation_lifecycle")

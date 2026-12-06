@@ -409,7 +409,7 @@ def test_admission_rejects_fifo_without_opening_it_in_blocking_mode(admitted, mo
 
 
 def test_historical_passed_async_artifacts_are_consistent_and_lookup_is_read_only(admitted):
-    from inputs.json_loader import load_mission_json
+    from mission_control.adapters.files.json_loader import load_mission_json
     from reporting.virtual_preflight_analysis import analyze_executor_result
     directory = jobs.LEGACY_ROOT / "virtual_preflight_2026_10_17"
     mission_path = directory / "passed_async_mission.json"

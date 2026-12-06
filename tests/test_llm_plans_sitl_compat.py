@@ -143,7 +143,7 @@ def test_admission_still_requires_current_live_observations():
 
 
 def test_the_recorded_flight_is_never_labelled_as_llm_planned():
-    from multiagent.supervisor import mission_story as ms
+    from mission_control.observation import mission_story as ms
     s = ms.story("real-sitl-EXE-240672bc97e8")
     assert s["planning_kind"] == "HEURISTIC" and "ningún LLM" in s["banner"]
     msgs = [json.loads(l) for l in (ROOT / "evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission/agents/messages.jsonl").read_text().splitlines()]

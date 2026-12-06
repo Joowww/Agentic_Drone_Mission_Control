@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.graph import Supervisor
+from mission_control.supervisor.graph import Supervisor
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json"

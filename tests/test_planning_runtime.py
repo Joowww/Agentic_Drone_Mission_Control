@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 import pytest
-from multiagent.supervisor import mcp_server
+from mission_control.adapters.hermes import mcp_server
 from mission_control.planning.inference import runtime
 from mission_control.planning.inference.planning_inference import PlanningInference
-from multiagent.supervisor.executor_preparation_demo import SCENARIO,TEXT
+from mission_control.interfaces.cli.preparation_demo import SCENARIO,TEXT
 from tests.test_planning_inference import FixtureModel
 
 

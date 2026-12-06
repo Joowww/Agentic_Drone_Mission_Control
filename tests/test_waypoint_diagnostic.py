@@ -129,7 +129,7 @@ def test_executor_keeps_wait_diagnostic_and_existing_recovery(observations, monk
     mission_file.write_text("{}")
     accept_current(monkeypatch)
     from pathlib import Path
-    from inputs.json_loader import load_mission_json
+    from mission_control.adapters.files.json_loader import load_mission_json
     mission = load_mission_json(str(Path(__file__).resolve().parents[1] /
                                    "missions/examples/simulation_navigation_smoke.json"))
     with pytest.raises(executor.WaypointWaitError) as failed:

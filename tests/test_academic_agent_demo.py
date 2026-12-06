@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from multiagent.supervisor.academic_demo import run
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from mission_control.observation.evidence_bundle import VerifiedBundle
 
 
 def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path,monkeypatch):
@@ -15,7 +15,7 @@ def test_single_command_demo_keeps_planning_and_native_replay_separate(tmp_path,
     assert native['original_global']=='COMPLETED'and native['status']=='REPLAY_FINISHED'
     for case in ('nominal','reorder','invalid','native-replay'):assert VerifiedBundle(tmp_path/'academic'/case).verify()>0
     assert json.loads((tmp_path/'academic/reorder/pipeline.json').read_bytes())['agent_metrics']['replan_proposals']==1
-    from webapp import data
+    from mission_control.interfaces.web import data
     monkeypatch.setattr(data,'PIPELINES',tmp_path/'academic')
     view=data.pipeline_view('native-replay')
     original=json.loads((tmp_path/'academic/native-replay/source/mission/request.json').read_bytes())

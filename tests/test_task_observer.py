@@ -10,10 +10,12 @@ import time
 
 import pytest
 
-from multiagent.supervisor import adaptation_bridge as ab, mission_observation as mo, plan_continuity as pc
-from multiagent.supervisor import task_observer as to
-from multiagent.supervisor.executor_preparation_demo import SCENARIO, fixture_records
-from multiagent.supervisor.mission_adaptation import MissionAdaptation
+from multiagent.supervisor import plan_continuity as pc
+from mission_control.supervisor import adaptation_bridge as ab
+from mission_control.observation import mission_observation as mo
+from mission_control.observation import task_observer as to
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, fixture_records
+from mission_control.supervisor.adaptation import MissionAdaptation
 
 ROOT = Path(__file__).resolve().parents[1]
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"

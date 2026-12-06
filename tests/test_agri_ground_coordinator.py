@@ -9,11 +9,12 @@ import pytest
 
 REAL_POPEN = subprocess.Popen  # captured at import, before fixtures replace it for the aerial doubles
 
-from reporting import agri_scenario_summary as summary
+from mission_control.scenarios.agri import summary
 from tests.test_agri_scenario import _real_view, declared, h2, scenario  # noqa: F401 (pytest fixtures)
 from tests.test_preflight_sequences import run, start
-from tools import agri_ground_coordinator as coordinator
-from tools import agri_ground_demo as demo
+from mission_control.scenarios.agri import ground_coordinator as coordinator
+from mission_control.scenarios.agri import ground_demo as demo
+from mission_control.paths import pythonpath
 from tools import preflight_sequences as seq
 
 
@@ -207,7 +208,7 @@ def test_ground_report_is_derived_from_records_and_keeps_h2_incomplete(views, tm
 CONCURRENT = r'''
 import json, sys, time
 from pathlib import Path
-from tools import agri_ground_coordinator as coordinator, agri_ground_demo as demo
+from mission_control.scenarios.agri import ground_coordinator as coordinator, ground_demo as demo
 root, view_file, counter = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 class FileCountingDouble(demo.TestDoubleGroundExecutor):
     def admit(self, task):
@@ -231,7 +232,7 @@ def test_two_coordinator_processes_create_at_most_one_admission_intent(views, tm
     script.write_text(CONCURRENT)
     procs = [REAL_POPEN([sys.executable, str(script), str(root), str(view_file), str(counter)],
                         cwd=str(coordinator.PROJECT_ROOT), stdout=subprocess.PIPE, text=True,
-                        env={**os.environ, "PYTHONPATH": str(coordinator.PROJECT_ROOT)})
+                        env={**os.environ, "PYTHONPATH": pythonpath(coordinator.PROJECT_ROOT)})
              for _ in range(2)]
     outputs = sorted(p.communicate(timeout=60)[0].strip() for p in procs)
     assert outputs == ["CREATED", "EXISTING"]

@@ -73,9 +73,9 @@ def handoff_extra(snapshot: Path, ledger_dir: Path) -> dict:
 
 
 def mission_inputs(out: Path) -> dict:
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     from mission_control.domain.mission import MissionDefinition
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     from mission_control.domain.geometry import local_to_geo
     from multiagent import integrated_mission as im
     from mission_control.planning import mission_inputs as mi

@@ -17,14 +17,14 @@ from unittest.mock import Mock
 import pytest
 
 import graph.virtual_preflight_graph as graph
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.domain.mission_draft import MissionPlanDraft
 from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
-from reporting import agri_scenario_summary as summary
+from mission_control.scenarios.agri import summary
 from tests.test_preflight_sequences import run, start
 from tests.test_virtual_preflight import completed_result
-from tools import hermes_mission_planning as planning
-from tools.mission_report_query import _UNTRUSTED_PREAMBLE
+from mission_control.adapters.hermes import mission_planning as planning
+from mission_control.adapters.hermes.report_query import _UNTRUSTED_PREAMBLE
 from tools import preflight_sequence_worker as coordinator
 from tools import preflight_sequences as seq
 from tools import virtual_preflight_jobs as jobs

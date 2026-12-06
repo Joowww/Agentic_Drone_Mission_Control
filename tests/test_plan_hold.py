@@ -18,7 +18,7 @@ import pytest
 
 from multiagent.supervisor import multi_vehicle as mv, plan_continuity as pc
 from mission_control.authorization import plan_hold as ph
-from multiagent.supervisor.executor_preparation_demo import fixture_records
+from mission_control.interfaces.cli.preparation_demo import fixture_records
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPT = ROOT / "evaluation/observation_adaptation_20261128"
@@ -315,7 +315,7 @@ def test_a_tampered_store_blocks_its_run_but_not_a_run_of_another_manifest(tmp_p
 
 # ------------------------------------------------------------------------------------------------- viewer
 def test_the_viewer_keeps_the_four_facts_apart_and_the_evidence_is_sealed():
-    from multiagent.supervisor import mission_story as ms
+    from mission_control.observation import mission_story as ms
     assert ms.seal_status(ms.HOLDS)["verified"]
     rows = {r["id"]: r["status"] for r in ms.stories() if r["presentation"] == "PLAN_HOLD"}
     assert rows == {"hold-A-v1-safe": "NONE", "hold-B-production-no-authentication": "REQUESTED",

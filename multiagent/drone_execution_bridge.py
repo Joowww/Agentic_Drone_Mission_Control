@@ -28,7 +28,8 @@ def request_execution(adapted: dict, *, mission_dir: Path, request_key: str, mod
                "authorization_statement": authorization_statement,
                "missions": [{"vehicle_id": v, "mission_json": b.decode(), "mission_sha256": by[v]["mission_sha256"],
                              "start_delay_s": by[v]["start_delay_s"]} for v, b in files.items()]}
-    env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    from mission_control.paths import pythonpath
+    env = {**os.environ, "PYTHONPATH": pythonpath(ROOT)}
     p = subprocess.run([sys.executable, "-B", "-m", "tools.multiagent_drone_sequence"], input=json.dumps(request),
                        capture_output=True, text=True, cwd=ROOT, env=env, timeout=timeout_s)
     if p.returncode != 0:

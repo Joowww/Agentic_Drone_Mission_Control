@@ -16,7 +16,7 @@ import statistics
 from threading import Event
 import time
 
-from multiagent.supervisor.graph import Supervisor
+from mission_control.supervisor.graph import Supervisor
 from multiagent.supervisor import multi_vehicle as mv
 from mission_control.tracing.events import verify
 from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan

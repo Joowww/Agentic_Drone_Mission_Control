@@ -4,7 +4,7 @@ exports and the H2 executor runs). No parallel planner: every mission is REBUILT
 to the one the Drone Agent validated (its recorded mission_sha256). Then the real checks run:
 
   mission_control.safety.mission_validation.validate_mission     Hermes' deterministic validation (FEASIBLE / APPROVED)
-  inputs.qgc_plan_export.build_plan                     the strict QGroundControl .plan profile
+  mission_control.adapters.qgc.plan_export.build_plan                     the strict QGroundControl .plan profile
   mission_control.domain.vehicle_binding.resolve_mission_vehicle       logical drone -> SITL interface (drone_01->v1, drone_02->v2)
 
 This package never imports vehicle-control or executor modules (tests/test_multiagent_agents.py enforces it). What
@@ -126,7 +126,7 @@ def adapt_proposal(proposal: dict, *, context, site, fleet, source: dict, cancel
 
 
 def _drone_record(t: dict, problem, site) -> dict:
-    from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
+    from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes
     from mission_control.planning.allocation import route_candidate
     from mission_control.planning.scenario_instance import mission_bytes, sha256
     from mission_control.domain.vehicle_binding import VehicleSelectionError, resolve_mission_vehicle

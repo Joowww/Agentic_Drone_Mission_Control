@@ -1,7 +1,7 @@
 """Viewer reader over recorded generative planning: only recorded calls, messages and decisions, correctly classed."""
 import pytest
 
-from multiagent.supervisor import mission_story as ms
+from mission_control.observation import mission_story as ms
 
 
 def test_demo_selection_offers_the_four_academic_cases():

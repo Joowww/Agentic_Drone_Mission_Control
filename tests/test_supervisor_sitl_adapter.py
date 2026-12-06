@@ -311,7 +311,7 @@ def test_trace_ignores_samples_before_the_gps_fix(monkeypatch, tmp_path):
 
 # ------------------------------------------------------------------------------------------------ CLI guards
 def test_cli_refuses_outside_an_isolated_namespace(monkeypatch, tmp_path, capsys):
-    from multiagent.supervisor import sitl_run
+    from mission_control.interfaces.cli import sitl_run
     (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
     monkeypatch.setattr(sitl_run, "network_isolated", lambda: (False, ["eth0", "lo"]))
     assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
@@ -320,7 +320,7 @@ def test_cli_refuses_outside_an_isolated_namespace(monkeypatch, tmp_path, capsys
 
 
 def test_cli_refuses_an_approval_for_another_mission(monkeypatch, tmp_path, capsys):
-    from multiagent.supervisor import sitl_run
+    from mission_control.interfaces.cli import sitl_run
     (tmp_path / "manifest.json").write_text(json.dumps({"mission_id": "SUP-x", "vehicles": []}))
     monkeypatch.setattr(sitl_run, "network_isolated", lambda: (True, ["lo"]))
     assert sitl_run.main(["--mission", str(tmp_path), "--out", str(tmp_path), "--operator", "op",
@@ -329,7 +329,7 @@ def test_cli_refuses_an_approval_for_another_mission(monkeypatch, tmp_path, caps
 
 
 def test_gcs_silence_hook_only_stops_the_heartbeat_at_its_step():
-    from multiagent.supervisor.sitl_run import gcs_silence_hook
+    from mission_control.interfaces.cli.sitl_run import gcs_silence_hook
     logged = []
     v = types.SimpleNamespace(send_heartbeat=True, log=lambda kind, **kw: logged.append((kind, kw)))
     hook = gcs_silence_hook(2)

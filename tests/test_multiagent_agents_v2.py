@@ -233,7 +233,7 @@ def test_the_rover_revises_after_its_gate_and_records_both_proposals():
 
 
 # ------------------------------------------------------------------- supervisor safety/3 (M1) --
-from multiagent import supervisor_policy as sp  # noqa: E402
+from mission_control.supervisor import policy as sp
 
 
 def cls(flag, text="t", brief=None, signals=()):

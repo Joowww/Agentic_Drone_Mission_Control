@@ -15,8 +15,8 @@ import importlib.metadata
 import tempfile
 import time
 from types import SimpleNamespace
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.agent_exchange import CoordinationConfig,verify_messages
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.agent_exchange import CoordinationConfig,verify_messages
 from multiagent.supervisor.pipeline_demo import TEXT,SCENARIO,ROOT,save
 from multiagent.supervisor.agent_demo import REORDER
 from mission_control.domain import plans
@@ -156,8 +156,8 @@ def evaluate(out,*,repetitions=3,plots=True):
                 'MCP duration includes explicit cleanup grace after client deadline failure',
                 'F not run: no configured verified provider; no model output was invented',
                 'No existing baseline labels, original evidence or physical controls are modified'])
-    source_files=[DATA,Path(__file__),ROOT/'multiagent/supervisor/graph.py',ROOT/'multiagent/supervisor/agents.py',
-                  ROOT/'multiagent/supervisor/agent_exchange.py',ROOT/'multiagent/supervisor/agent_analysis.py']
+    source_files=[DATA,Path(__file__),ROOT/'src/mission_control/supervisor/graph.py',ROOT/'src/mission_control/supervisor/agents.py',
+                  ROOT/'src/mission_control/supervisor/agent_exchange.py',ROOT/'multiagent/supervisor/agent_analysis.py']
     names=[str(p.relative_to(ROOT))for p in source_files]
     result['source']=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
         code_dirty=bool(subprocess.check_output(['git','status','--porcelain','--',*names],cwd=ROOT).strip()),

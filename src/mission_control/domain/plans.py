@@ -1,9 +1,9 @@
 """Per-vehicle ``.plan`` files and the global mission manifest (tfg.multiagent.mission-manifest/1).
 
 Files of one mission directory (``<out>/<mission_id>/``):
-  plans/drone_1.plan, plans/drone_2.plan   ArduCopter (inputs.qgc_plan_export, QGC_PLAN_ARDUCOPTER_V2)
+  plans/drone_1.plan, plans/drone_2.plan   ArduCopter (mission_control.adapters.qgc.plan_export, QGC_PLAN_ARDUCOPTER_V2)
   plans/drone_N.mission.json               the MissionDefinition bytes the H2 executor runs (bound by sha256)
-  plans/rover.plan                         ArduRover (inputs.qgc_rover_plan_export, QGC_PLAN_ARDUROVER_V1)
+  plans/rover.plan                         ArduRover (mission_control.adapters.qgc.rover_plan_export, QGC_PLAN_ARDUROVER_V1)
   manifest.json                            vehicles, files, hashes, dependencies, execution order
 
 Immutability: plan files are written once (an existing file with other bytes is an error, never overwritten) and

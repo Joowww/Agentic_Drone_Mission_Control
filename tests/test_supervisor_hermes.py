@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from multiagent.supervisor import hermes_profile as hp
-from multiagent.supervisor import mcp_server
+from mission_control.adapters.hermes import mcp_server
 
 TEXT = ("Planifica la inspección de una parcela agrícola utilizando dos drones y un rover. Divide el terreno en dos "
         "sectores aéreos y asigna tres puntos terrestres al rover. Todos deben regresar a su punto de origen.")

@@ -33,10 +33,10 @@ PACED_ORIGIN = 1_800_003_600.0                           # 2027-01-15T09:00:00Z
 
 
 def build() -> dict[str, bytes]:
-    from multiagent.supervisor import live_observation as lo
-    from multiagent.supervisor import safeflight_exchange as sx
-    from multiagent.supervisor import task_observer as to
-    from multiagent.supervisor.observation_adapter import Sequencer
+    from mission_control.observation import live as lo
+    from mission_control.adapters.safeflight import exchange as sx
+    from mission_control.observation import task_observer as to
+    from mission_control.observation.adapter import Sequencer
     from tests import test_safeflight_mission_snapshot as base
 
     tel = base.FLIGHT / "telemetry"
@@ -46,7 +46,7 @@ def build() -> dict[str, bytes]:
     files["replay_real_sitl/observation.json"] = sx.document_bytes(replay)
     index["replay_real_sitl/observation.json"] = {"reader": "ACCEPT", "source_class": "REPLAY"}
 
-    from multiagent.supervisor import observation_replay as orp
+    from mission_control.observation import replay as orp
     player = orp.Player(base.MISSION, base.RUN, tel, speed=1.0, interval=1.0, clock_mode="replay")
     paced = lo.seal_view(player.view_at(player.event_origin + 96.0, replay_origin=PACED_ORIGIN))
     files["replay_paced_three_vehicles/observation.json"] = sx.document_bytes(paced)

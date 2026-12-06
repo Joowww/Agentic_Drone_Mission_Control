@@ -13,7 +13,7 @@ import yaml
 
 from mission_control.planning.inference import model_adapters as m
 from multiagent.supervisor import hermes_profile as hp
-from multiagent.supervisor import mcp_server
+from mission_control.adapters.hermes import mcp_server
 
 SECRET = "mcp-model-secret-0123456789abcdef"
 TEXT = ("Planifica la inspección de una parcela agrícola utilizando dos drones y un rover. Divide el terreno en dos "

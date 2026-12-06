@@ -14,7 +14,7 @@ import pytest
 import graph.virtual_preflight_graph as graph
 import mission_control.planning.mission_revisions as revisions
 import tools.hermes_mcp_server as server
-import tools.hermes_mission_planning as drafts
+import mission_control.adapters.hermes.mission_planning as drafts
 import tools.mission_state as status
 import tools.virtual_preflight_jobs as jobs
 import tools.virtual_preflight_worker as worker
@@ -45,8 +45,8 @@ def exportable(monkeypatch):
     Real session/Hermes missions have no planned-home AMSL and their export is refused (qgc_plan_path null).
     """
     from functools import partial
-    import sessions.structured_mission_session as session
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    import mission_control.interactive.session as session
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     monkeypatch.setattr(session, "export_qgroundcontrol_plan",
                         partial(export_qgroundcontrol_plan, planned_home_amsl_m=584.0))
 

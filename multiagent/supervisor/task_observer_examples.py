@@ -18,12 +18,10 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from multiagent.supervisor import (
-    adaptation_bridge as ab,
-    plan_continuity as pc,
-    task_observer as to,
-)
-from multiagent.supervisor.mission_adaptation import MissionAdaptation
+from multiagent.supervisor import plan_continuity as pc
+from mission_control.supervisor import adaptation_bridge as ab
+from mission_control.observation import task_observer as to
+from mission_control.supervisor.adaptation import MissionAdaptation
 
 ROOT = Path(__file__).resolve().parents[2]
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"

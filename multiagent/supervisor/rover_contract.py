@@ -65,8 +65,8 @@ def build_request(*, vehicle: dict, plan_path: str, plan_bytes: bytes, ground: d
 
 def importer_warnings(plan_path: Path) -> list[str]:
     """The project importer (the one the contract says to reuse) must accept the plan without warnings."""
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     ctx = QGroundControlImportContext(battery_percent=100, battery_consumption_percent_per_minute=1,
                                       wind_speed_kmh=0, wind_direction_from_deg=0,
                                       minimum_battery_reserve_percent=0, maximum_wind_speed_kmh=1,

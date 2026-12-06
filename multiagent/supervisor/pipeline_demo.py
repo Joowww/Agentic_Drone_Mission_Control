@@ -19,7 +19,7 @@ import uuid
 from multiagent.supervisor import multi_vehicle as mv
 from mission_control.authorization import approval
 from mission_control.domain import plans
-from multiagent.supervisor.fleet_exchange import FleetReader, envelope
+from mission_control.adapters.safeflight.fleet_exchange import FleetReader, envelope
 
 TEXT=('Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el '
       'rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.')
@@ -92,9 +92,9 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
     result=dict(schema='tfg.pipeline-demo/1',run_id=execution_id,mission_id=None,status='STARTING',
         interpretation='DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE',backend=backend,
         data_kind='SIMULATED_ADAPTER',stages=[],physical_commands_sent=0,opik_remote_sent=False,errors=[])
-    source_files=[Path(__file__),Path(mv.__file__),ROOT/'multiagent/supervisor/fleet_exchange.py',
-        ROOT/'multiagent/supervisor/completion.py',ROOT/'multiagent/supervisor/fleet_replay.py',
-        ROOT/'multiagent/supervisor/evidence_bundle.py',ROOT/'experiments/agent_sandbox/pilot/validator.py',
+    source_files=[Path(__file__),Path(mv.__file__),ROOT/'src/mission_control/adapters/safeflight/fleet_exchange.py',
+        ROOT/'multiagent/supervisor/completion.py',ROOT/'src/mission_control/observation/fleet_replay.py',
+        ROOT/'src/mission_control/observation/evidence_bundle.py',ROOT/'experiments/agent_sandbox/pilot/validator.py',
         ROOT/'experiments/agent_sandbox/pilot/worker.py']
     result['source']=dict(files_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()for p in source_files})
     try:
@@ -127,7 +127,7 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
     try:
         record('request_received',request=text)
         with tempfile.TemporaryDirectory(prefix='tfg-mission-pipeline-')as private:
-            params=StdioServerParameters(command=sys.executable,args=['-B','-m','multiagent.supervisor.mcp_server'],cwd=ROOT,
+            params=StdioServerParameters(command=sys.executable,args=['-B','-m','mission_control.adapters.hermes.mcp_server'],cwd=ROOT,
                 env={'TFG_SUPERVISOR_OUT':private,'TFG_SUPERVISOR_SCENARIO':SCENARIO,'TFG_PLAN_ANALYSIS':'1',
                      'TFG_LLM_PROVIDER':'','TFG_SUPERVISOR_RUN_ID':execution_id})
             record('mcp_connection',status='STARTED')
@@ -219,8 +219,8 @@ def refresh_artifacts(out):
 
 def replay_bundle(source,out):
     """A new replay report around unchanged recorded bytes. No planning or execution is invoked."""
-    from multiagent.supervisor.evidence_bundle import VerifiedBundle
-    from multiagent.supervisor.fleet_replay import from_pipeline
+    from mission_control.observation.evidence_bundle import VerifiedBundle
+    from mission_control.observation.fleet_replay import from_pipeline
     if out.exists():raise FileExistsError('output directory must be new')
     try:
         bundle=VerifiedBundle(source);bundle.verify();recorded=bundle.json('pipeline.json')
@@ -248,7 +248,7 @@ def replay_bundle(source,out):
 
 
 def replay_telemetry(source,out,*,sysid,link_id,vehicle_class):
-    from multiagent.supervisor.fleet_replay import from_telemetry
+    from mission_control.observation.fleet_replay import from_telemetry
     if out.exists():raise FileExistsError('output directory must be new')
     try:
         session=from_telemetry(source,out/'fleet-v2',sysid=sysid,link_id=link_id,vehicle_class=vehicle_class)
@@ -287,7 +287,7 @@ def main():
     if a.telemetry_export:r=replay_telemetry(a.telemetry_export,a.out,sysid=a.sysid,link_id=a.link_id,vehicle_class=a.vehicle_class)
     else:r=replay_bundle(a.replay_bundle,a.out)if a.replay_bundle else asyncio.run(run(a.out,text=a.text,operator=a.operator,backend=a.backend,fault=a.fault))
     if not is_replay and'execution'in r:
-        from multiagent.supervisor.fleet_replay import from_pipeline
+        from mission_control.observation.fleet_replay import from_pipeline
         try:
             mirror=from_pipeline(a.out,a.out/'fleet-v2');r['fleet_v2_replay_id']=mirror['replay_id']
             r['stages'].append(dict(stage='fleet_v2_export',status='PASS'))

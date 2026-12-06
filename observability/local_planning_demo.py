@@ -1,7 +1,7 @@
 """Local Hermes + Ollama planning demo: isolated profile, recorded turns, review and a static local view.
 
 Chain: operator -> Hermes (profile tfg-demo-local) -> Ollama on loopback -> planning-only MCP server
-(tools.hermes_demo_planning_server) -> MissionDefinition -> LangGraph validation -> finalization ->
+(mission_control.adapters.hermes.draft_server) -> MissionDefinition -> LangGraph validation -> finalization ->
 capture plugin -> review (capture_summary) -> Opik dry-run (hermes_capture_run opik-dry-run) -> view.html.
 
 Subcommands (every one prints JSON; none sends anything off the machine):
@@ -38,6 +38,7 @@ from urllib.parse import urlparse
 
 import yaml
 
+from mission_control.paths import pythonpath
 from mission_control.tracing.capture import summary as capture_summary
 from mission_control.tracing.capture import run as hcr
 from mission_control.tracing.export import langsmith as common
@@ -45,7 +46,7 @@ from mission_control.tracing.export import langsmith as common
 PROFILE_NAME = "tfg-demo-local"
 CASE = hcr.LOCAL_DEMO_CASE
 SERVER = hcr.LOCAL_DEMO_SERVER
-SERVER_MODULE = "tools.hermes_demo_planning_server"
+SERVER_MODULE = "mission_control.adapters.hermes.draft_server"
 DRAFT_ROOT_ENV = "TFG_DEMO_DRAFT_ROOT"
 DEFAULT_MODEL = "qwen3-4b-instruct-64k"
 DEFAULT_BASE_URL = "http://127.0.0.1:11435/v1"
@@ -82,7 +83,7 @@ def render_config(*, repo: Path, python: Path, draft_root: Path, base_url: str =
         "tools": {"tool_search": {"enabled": "off"}},
         "mcp_servers": {SERVER: {
             "command": str(python), "args": ["-m", SERVER_MODULE],
-            "env": {"PYTHONPATH": str(repo), DRAFT_ROOT_ENV: str(draft_root)}, "enabled": True,
+            "env": {"PYTHONPATH": pythonpath(repo), DRAFT_ROOT_ENV: str(draft_root)}, "enabled": True,
             "tools": {"include": list(hcr.case_tools(CASE)), "resources": False, "prompts": False}}},
         "plugins": {"enabled": [hcr.PLUGIN_NAME]},
         "auxiliary": {"title_generation": {"enabled": False}},
@@ -150,7 +151,7 @@ def prepare_profile(*, home: Path, repo: Path = REPO_ROOT, python: Path | None =
 
 def _profile_python_import(entry: dict, timeout: float = 60) -> dict:
     """Which file the configured interpreter really imports for the server module (no server start)."""
-    code = ("import json, tools.hermes_demo_planning_server as m, tools.hermes_mission_planning as p; "
+    code = ("import json, mission_control.adapters.hermes.draft_server as m, mission_control.adapters.hermes.mission_planning as p; "
             "print(json.dumps({'server': m.__file__, 'planning': p.__file__}))")
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONDONTWRITEBYTECODE": "1", **entry.get("env", {})}
     out = subprocess.run([entry["command"], "-B", "-c", code], env=env, capture_output=True, text=True,
@@ -199,7 +200,7 @@ def verify_profile(*, home: Path = DEFAULT_HOME, repo: Path = REPO_ROOT, agent: 
           and entry.get("enabled") is True and not entry.get("lazy"), f"args={entry.get('args')}")
     check("server_tools_filter", entry.get("tools") == hcr.tools_filter(hcr.case_tools(CASE)),
           f"tools={entry.get('tools')}")
-    check("server_code_is_this_checkout", env.get("PYTHONPATH") == str(repo)
+    check("server_code_is_this_checkout", env.get("PYTHONPATH") == pythonpath(repo)
           and Path(str(entry.get("command", ""))).is_file(), f"PYTHONPATH={env.get('PYTHONPATH')}")
     draft_root = Path(str(env.get(DRAFT_ROOT_ENV, "")))
     private = (draft_root.is_absolute() and draft_root.is_dir()
@@ -224,8 +225,8 @@ def verify_profile(*, home: Path = DEFAULT_HOME, repo: Path = REPO_ROOT, agent: 
           f"Hermes {hcr.VERIFIED_HERMES_COMMIT[:10]}" if not mismatched else f"changed: {mismatched}")
     provenance = _profile_python_import(entry) if entry.get("command") else {"ok": False}
     check("server_module_provenance", provenance.get("ok") and provenance.get("server") == str(
-        repo / "tools" / "hermes_demo_planning_server.py") and provenance.get("planning") == str(
-        repo / "tools" / "hermes_mission_planning.py"), provenance)
+        repo / "src/mission_control/adapters/hermes/draft_server.py") and provenance.get("planning") == str(
+        repo / "src/mission_control/adapters/hermes/mission_planning.py"), provenance)
     return {"mode": "verify-profile", "profile_home": str(home), "ok": all(c["ok"] for c in checks),
             "checks": checks, "config_sha256": hcr._sha(raw) if raw else None,
             "model": model.get("default"), "base_url": model.get("base_url"), "draft_root": str(draft_root),
@@ -321,7 +322,7 @@ def run_turn(*, home: Path = DEFAULT_HOME, hermes_bin: Path = hcr.DEFAULT_BIN, r
               "model_configured": report["model"], "base_url_configured": report["base_url"],
               "profile_config_sha256": report["config_sha256"], "verified_hermes_commit": hcr.VERIFIED_HERMES_COMMIT,
               "argv_without_prompt": [a for a in argv if a != prompt], "timeout_s": timeout,
-              "server_source_sha256": hcr._file_sha(REPO_ROOT / "tools" / "hermes_demo_planning_server.py"),
+              "server_source_sha256": hcr._file_sha(REPO_ROOT / "src/mission_control/adapters/hermes/draft_server.py"),
               "hermes_invocations": 1, "automatic_retry": False,
               "drafts_before": _draft_listing(draft_root)}
     record["started_at_utc"] = hcr._utc_now()
@@ -380,7 +381,7 @@ def planning_result(draft_root: Path, draft_ids) -> dict:
             "compatibility_defaults": record.get("compatibility_defaults"),
             "_mission_path": record["mission_path"], "_finalization_path": str(path)})
     return {"drafts": drafts, "finalizations": finals,
-            "source": "draft_state.json and finalization.json written by tools.hermes_mission_planning"}
+            "source": "draft_state.json and finalization.json written by mission_control.adapters.hermes.mission_planning"}
 
 
 def review(*, evidence_dir: Path, run_dir: Path | None = None, capture_dir: Path | None = None,
@@ -483,7 +484,7 @@ def ollama_probe(*, base_url: str = DEFAULT_BASE_URL, model: str = DEFAULT_MODEL
     url = urlparse(base_url)
     if url.scheme != "http" or url.hostname not in LOOPBACK:
         raise DemoError("ollama-probe only talks to a loopback http endpoint")
-    from tools import hermes_demo_planning_server as server
+    from mission_control.adapters.hermes import draft_server as server
     tools = [{"type": "function", "function": {"name": t.name, "description": t.description,
                                                 "parameters": t.input_schema}}
              for t in asyncio.run(server.mcp.list_tools())]

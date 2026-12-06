@@ -32,7 +32,7 @@ import time
 
 import yaml
 
-from multiagent.supervisor import mcp_server
+from mission_control.adapters.hermes import mcp_server
 from mission_control.planning.inference import providers
 from mission_control.domain.plans import check_manifest
 

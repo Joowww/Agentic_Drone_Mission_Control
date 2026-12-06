@@ -10,7 +10,7 @@ from mission_control.safety.mission_validation import (
 )
 from tools.simulation_status import check_bound_simulation_ready
 from tools.active_simulation import vehicle_in_binding
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 
 

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-import tools.hermes_demo_planning_server as demo
-import tools.hermes_mission_planning as planning
+import mission_control.adapters.hermes.draft_server as demo
+import mission_control.adapters.hermes.mission_planning as planning
 
 ROOT = Path(__file__).resolve().parents[1]
 OPERATIONAL_MODULES = (
@@ -19,7 +19,7 @@ OPERATIONAL_MODULES = (
     "tools.simulation_status", "tools.virtual_preflight", "tools.virtual_preflight_jobs",
     "tools.preflight_sequences", "tools.execution_reconciliation", "tools.legacy_administrative_retirement",
     "tools.mission_execution_gate", "tools.mission_state", "mission_control.planning.mission_revisions",
-    "reporting.agri_scenario_summary", "tools.hermes_mcp_server",
+    "mission_control.scenarios.agri.summary", "tools.hermes_mcp_server",
 )
 OPERATIONAL_TOOLS = {
     "start_simulation", "restart_simulation", "stop_simulation", "check_simulation_ready",
@@ -71,7 +71,7 @@ def test_wrappers_forward_to_the_same_backend(monkeypatch):
 
 
 def test_import_loads_no_operational_module_in_a_fresh_interpreter():
-    code = ("import json, sys, tools.hermes_demo_planning_server; "
+    code = ("import json, sys, mission_control.adapters.hermes.draft_server; "
             "print(json.dumps(sorted(sys.modules)))")
     out = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, capture_output=True, text=True,
                          check=True, env={**os.environ, "PYTHONPATH": str(ROOT)})
@@ -86,8 +86,8 @@ def test_source_imports_only_the_planning_backend():
     modules = [n.module if isinstance(n, ast.ImportFrom) else a.name
                for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))
                for a in (n.names if isinstance(n, ast.Import) else [None])]
-    assert modules == ["__future__", "os", "sys", "pathlib", "mcp.server", "mission_control.domain.mission_draft",
-                       "mission_control.planning.draft_provenance", "tools.hermes_mission_planning"]
+    assert modules == ["__future__", "mission_control.paths", "os", "sys", "pathlib", "mcp.server", "mission_control.domain.mission_draft",
+                       "mission_control.planning.draft_provenance", "mission_control.adapters.hermes.mission_planning"]
 
 
 def test_draft_root_is_required_absolute_private_and_outside_repo(tmp_path, monkeypatch):
@@ -125,7 +125,7 @@ def test_planning_round_trip_writes_only_inside_the_private_root(tmp_path, monke
 
 def test_server_script_refuses_to_start_without_private_root():
     env = {k: v for k, v in os.environ.items() if k != demo.DRAFT_ROOT_ENV}
-    out = subprocess.run([sys.executable, "-B", "-m", "tools.hermes_demo_planning_server"], cwd=ROOT,
+    out = subprocess.run([sys.executable, "-B", "-m", "mission_control.adapters.hermes.draft_server"], cwd=ROOT,
                          capture_output=True, text=True, env={**env, "PYTHONPATH": str(ROOT)},
                          stdin=subprocess.DEVNULL, timeout=60)
     assert out.returncode != 0 and demo.DRAFT_ROOT_ENV in out.stderr

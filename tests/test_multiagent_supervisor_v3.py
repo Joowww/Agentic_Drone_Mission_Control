@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from multiagent import integrated_mission as im, precision_demo as pd, supervisor_policy as sp
+from multiagent import integrated_mission as im, precision_demo as pd
+from mission_control.supervisor import policy as sp
 from mission_control.planning.inference import model_adapters as models
 from mission_control.planning.inference import prompts
 from mission_control.planning.inference import supervisor_prompts

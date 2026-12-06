@@ -102,7 +102,7 @@ def plan_multiagent_mission(context: str, text: str) -> dict:
     """Run the existing deterministic supervisor on an allow-listed synthetic context; zero commands.
 
     Plain function, NOT exposed by the module-level server nor by any role (capability policy). Hermes reaches the
-    supervisor through multiagent.supervisor.mcp_server instead.
+    supervisor through mission_control.adapters.hermes.mcp_server instead.
     """
     from mission_control.planning.inference.interpreters import RulesInterpreter
     from multiagent.orchestrator import MissionOrchestrator

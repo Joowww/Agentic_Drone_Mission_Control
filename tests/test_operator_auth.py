@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from multiagent.supervisor import multi_vehicle as mv
 from mission_control.authorization import operator_auth as oa
 from mission_control.authorization import plan_hold as ph
-from operator_console import console as oc
+from mission_control.interfaces.cli import operator_console as oc
 
 ROOT = Path(__file__).resolve().parents[1]
 MISSION = ROOT / "evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission"
@@ -331,8 +331,8 @@ def test_agents_executor_mcp_and_viewer_cannot_reach_the_signer():
         text = f.read_text()
         assert not any(s in text for s in signing), f"{f} can sign"
     import re
-    names = re.findall(r'add_tool\([^\n]*?name="([^"]+)"', (ROOT / "multiagent/supervisor/mcp_server.py").read_text(), re.S)
-    names += re.findall(r'^\s+name="([^"]+)"', (ROOT / "multiagent/supervisor/mcp_server.py").read_text(), re.M)
+    names = re.findall(r'add_tool\([^\n]*?name="([^"]+)"', (ROOT / "src/mission_control/adapters/hermes/mcp_server.py").read_text(), re.S)
+    names += re.findall(r'^\s+name="([^"]+)"', (ROOT / "src/mission_control/adapters/hermes/mcp_server.py").read_text(), re.M)
     assert names and not any(re.search("sign|approv|hold|release|authoriz|execute", n) for n in names), names
 
 

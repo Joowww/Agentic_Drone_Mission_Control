@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.safety.mission_validation import (
     ERRORS,
     EXECUTION_STATUS,

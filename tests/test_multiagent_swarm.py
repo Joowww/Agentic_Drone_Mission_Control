@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from inputs.qgc_plan_export import build_plan, plan_bytes, verify_plan
+from mission_control.adapters.qgc.plan_export import build_plan, plan_bytes, verify_plan
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
 from mission_control.planning.agents.messages import load_context

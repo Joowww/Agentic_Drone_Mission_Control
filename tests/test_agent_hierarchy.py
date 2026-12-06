@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import pytest
 from mission_control.authorization import approval
-from multiagent.supervisor.agent_exchange import AgentExchange, CoordinationConfig, SpecialistMemory, digest
-from multiagent.supervisor.agents import DroneAgent, RoverAgent
-from multiagent.supervisor.graph import Supervisor, _now
+from mission_control.supervisor.agent_exchange import AgentExchange, CoordinationConfig, SpecialistMemory, digest
+from mission_control.supervisor.agents import DroneAgent, RoverAgent
+from mission_control.supervisor.graph import Supervisor, _now
 from multiagent.supervisor.pipeline_demo import TEXT, SCENARIO
 from mission_control.tracing.trace import Tracer
 from tests.test_supervisor_integration import scenario, SCENARIO as PARCEL
@@ -145,7 +145,7 @@ def test_changed_plan_cannot_reuse_its_previous_approval(tmp_path):
 
 
 def test_budget_exhaustion_is_fail_closed(tmp_path,monkeypatch):
-    import multiagent.supervisor.graph as graph
+    import mission_control.supervisor.graph as graph
     original=AgentExchange
     def expired(*args,**kw):
         result=original(*args,**kw);result.started-=100;return result

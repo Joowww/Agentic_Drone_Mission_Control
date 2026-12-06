@@ -8,7 +8,9 @@ import types
 
 import pytest
 
-from multiagent.supervisor import mission_observation as mo, observation_adapter as oa, mission_story as ms
+from mission_control.observation import mission_observation as mo
+from mission_control.observation import adapter as oa
+from mission_control.observation import mission_story as ms
 
 ROOT = Path(__file__).resolve().parents[1]
 OBS = ROOT / "evaluation/mission_observation_20261128"

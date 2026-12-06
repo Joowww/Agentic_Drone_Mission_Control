@@ -1,7 +1,7 @@
 """Drone observation -> validated rover task proposal, OFFLINE and SYNTHETIC end to end.
 
 The aerial dependency is the conserved H2 record re-identified as the SYNTHETIC demo sequence
-(tools.agri_ground_demo.synthetic_views, the same view the offline demo uses). The observation,
+(mission_control.scenarios.agri.ground_demo.synthetic_views, the same view the offline demo uses). The observation,
 the drone-frame -> odom transformation and the rover start pose are SYNTHETIC test data. The
 existing R1 preparation and ground coordinator are used unchanged. Nothing is admitted, reserved
 or sent; no camera or detector exists.
@@ -13,9 +13,11 @@ from pathlib import Path
 import pytest
 
 from mission_control.persistence.artifact_store import sha256
-from reporting import agri_scenario_summary as summary
-from tools import agri_ground_coordinator as coordinator, agri_ground_demo as demo
-from tools import agri_observation_task as obs_task, agri_scenario_flow as flow
+from mission_control.scenarios.agri import summary
+from mission_control.scenarios.agri import ground_coordinator as coordinator
+from mission_control.scenarios.agri import ground_demo as demo
+from tools import agri_observation_task as obs_task
+from mission_control.scenarios.agri import flow
 from tools import rover_ground_executor as ground, vehicle_execution_lock as locks
 from tools.rover_motion_binding import assess
 from tools.rover_target_frame import start_pose

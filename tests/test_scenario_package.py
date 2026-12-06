@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes, verify_plan
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes, verify_plan
+from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.scenario_template import ScenarioTemplate
 from mission_control.planning.scenario_instance import (
     H2_ROOT, approval_draft, check_approval, coordination_checks, historical_h2_instance, instantiate,
 )
-from tools.scenario_package import build_package, main, verify_package
+from mission_control.scenarios.package import build_package, main, verify_package
 
 FLEET = Path("missions/fleets/agri_demo_fleet.json")
 TEMPLATES = Path("missions/templates")
@@ -204,7 +204,7 @@ def test_no_return_lands_at_the_last_waypoint_like_the_executor(tmp_path):
     (4, "command", 20, "not part of"),
 ])
 def test_mavlink_expectations_catch_shared_mistakes(tmp_path, index, field, value, fragment):
-    from inputs.qgc_plan_export import check_mavlink_item
+    from mission_control.adapters.qgc.plan_export import check_mavlink_item
     mission = load_mission_json("missions/examples/agri_demo_001_sector_a.json")
     plan, _ = build_plan(mission, planned_home_amsl_m=100.0)
     plan["mission"]["items"][index][field] = value
@@ -224,7 +224,7 @@ def test_superseded_v1_package_is_reported_not_reverified():
 
 
 def test_summary_shows_margin_parameters_and_approval(tmp_path):
-    from tools.scenario_package import summary_lines
+    from mission_control.scenarios.package import summary_lines
     _package(tmp_path, "s")
     text = "\n".join(summary_lines(tmp_path / "s"))
     assert "margin NOT_ACCREDITED" in text and "WP_RADIUS_M" in text and "operator approval ABSENT" in text
@@ -298,7 +298,7 @@ def test_cli_validate_and_refuse(tmp_path, capsys):
 
 
 def test_menu_reuses_the_cli(tmp_path):
-    from tools import agri_scenario_flow as flow
+    from mission_control.scenarios.agri import flow
     answers = ["3", "b", "", str(SITE_V1), "", "", str(tmp_path / "m"), "3", "d", str(tmp_path / "m"), "4"]
     lines = []
 
@@ -392,7 +392,7 @@ def test_finalized_blocks_on_an_incomplete_site_or_a_wrong_takeoff_point(tmp_pat
 
 
 def test_menu_packages_finalized_missions_through_the_cli(tmp_path):
-    from tools import agri_scenario_flow as flow
+    from mission_control.scenarios.agri import flow
     answers = ["3", "f", str(R2 / "store"), f"drone_01={SECTOR_A}@TAKEOFF_A drone_02={SECTOR_B}@TAKEOFF_B", "", "",
                str(R2), str(SITE_V1), "", "", str(tmp_path / "m"), "4"]
     lines = []
@@ -410,7 +410,7 @@ REHEARSAL = SITES / "synthetic_hermes_rehearsal_v1.site.json"
 
 
 def test_finalized_two_drones_on_the_synthetic_rehearsal_site(tmp_path, capsys):
-    from tools.scenario_package import summary_lines
+    from mission_control.scenarios.package import summary_lines
     v1 = SITE_V1.read_bytes()
     assert main(_finalized_args(tmp_path / "p", site=REHEARSAL)) == 0
     manifest = json.loads((tmp_path / "p/manifest.json").read_text())

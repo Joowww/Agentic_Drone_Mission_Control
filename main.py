@@ -1,18 +1,18 @@
 import os
 
-from agents.mission_planner import (
+from mission_control.interactive.mission_planner import (
     extract_mission_plan_draft,
 )
-from inputs.json_loader import (
+from mission_control.adapters.files.json_loader import (
     load_mission_json,
 )
-from inputs.qgroundcontrol_adapter import (
+from mission_control.adapters.qgc.plan_import import (
     load_qgroundcontrol_plan,
 )
 from mission_control.domain.mission_draft import (
     MissionPlanDraft,
 )
-from models.qgc_import import (
+from mission_control.adapters.qgc.import_context import (
     QGroundControlImportContext,
 )
 from mission_control.planning.mission_service import (
@@ -20,10 +20,10 @@ from mission_control.planning.mission_service import (
     get_missing_planning_fields,
     merge_mission_plan_drafts,
 )
-from sessions.structured_mission_session import (
+from mission_control.interactive.session import (
     run_structured_mission_session,
 )
-from tools.agri_scenario_flow import (
+from mission_control.scenarios.agri.flow import (
     run_interactive as run_agri_scenario,
 )
 

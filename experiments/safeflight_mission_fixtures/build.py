@@ -29,7 +29,7 @@ EXE = "EXE-0123456789ab"
 def main() -> None:
     from mission_control.authorization import operator_auth as oa
     from mission_control.authorization import plan_hold as ph
-    from multiagent.supervisor import safeflight_mission as sm
+    from mission_control.adapters.safeflight import mission as sm
     from tests import test_safeflight_mission_snapshot as t
     from tests.sitl_operator_approvals import TEST_TRUST, operator_records, use_test_trust
 
@@ -81,7 +81,7 @@ def main() -> None:
 
 def _exchange_fixtures(snaps):
     """<fixtures>/exchange: current.json files exactly as safeflight_exchange.publish writes them, and broken copies."""
-    from multiagent.supervisor import safeflight_exchange as sx
+    from mission_control.adapters.safeflight import exchange as sx
     out = OUT / "exchange"
     index, files = {}, {}
     for state, name in (("PLANNED", "planned.json"), ("COMPLETED", "completed_real_sitl.json")):

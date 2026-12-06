@@ -13,7 +13,7 @@ from unittest.mock import Mock
 import pytest
 
 import graph.virtual_preflight_graph as graph
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from tools import preflight_sequences as seq
 from tools import preflight_sequence_worker as coordinator
 from tools import virtual_preflight_jobs as jobs

@@ -1,7 +1,7 @@
 """What a QGroundControl .plan can and cannot carry for this project's missions, and a semantics manifest for the rest.
 
 Investigation (07/11/2026), against MAVLink common.xml as shipped with pymavlink 2.4.50 (read-only) and the project's
-own exporter profile (inputs/qgc_plan_export.py: NAV_TAKEOFF 22, NAV_WAYPOINT 16, DO_CHANGE_SPEED 178, NAV_LAND 21):
+own exporter profile (src/mission_control/adapters/qgc/plan_export.py: NAV_TAKEOFF 22, NAV_WAYPOINT 16, DO_CHANGE_SPEED 178, NAV_LAND 21):
 
   action / field      MAVLink candidates that EXIST                          why it is still not representable here
   navigate            NAV_WAYPOINT (16)                                       represented
@@ -35,7 +35,7 @@ from pathlib import Path
 
 SCHEMA = "tfg.multiagent.plan-semantics/1"
 COORD_TOL_DEG = 1e-7  # the exporter writes 8 decimals; degE7 transport quantization is ~1.1e-7
-MAVLINK_SOURCE = "MAVLink common.xml in pymavlink 2.4.50 (read-only); exporter profile inputs/qgc_plan_export.py"
+MAVLINK_SOURCE = "MAVLink common.xml in pymavlink 2.4.50 (read-only); exporter profile src/mission_control/adapters/qgc/plan_export.py"
 WHY = {
     "take_photo": ("IMAGE_START_CAPTURE (2000) / DO_DIGICAM_CONTROL (203) exist but address a camera instance id, not a "
                    "sensor type; no camera inventory is declared, they are outside the exporter profile and the "
@@ -64,7 +64,7 @@ def representability(md, sensors: dict | None = None) -> list[dict]:
 
 def export_with_manifest(md, plan_path: Path, *, planned_home_amsl_m: float, sensors: dict | None = None,
                          accept_navigation_only: bool = False) -> dict:
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     plan_path = Path(plan_path)
     lost = representability(md, sensors)
     semantic = [r for r in lost if r["field"] != "waypoint_id"]
@@ -92,7 +92,7 @@ def export_with_manifest(md, plan_path: Path, *, planned_home_amsl_m: float, sen
 
 def import_with_manifest(plan_path: Path, manifest_path: Path | None, *, site, context, import_context) -> dict:
     from mission_control.planning import mission_inputs as mi
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
     plan_path = Path(plan_path)
     if manifest_path is None:
         r = mi.from_qgc_plan(plan_path, site=site, context=context, import_context=import_context)

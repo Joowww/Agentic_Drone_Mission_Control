@@ -8,8 +8,8 @@ from pathlib import Path
 import shutil
 import statistics
 import time
-from multiagent.supervisor.evidence_bundle import VerifiedBundle,sha
-from multiagent.supervisor.fleet_replay import from_pipeline,from_telemetry,reconstruct
+from mission_control.observation.evidence_bundle import VerifiedBundle,sha
+from mission_control.observation.fleet_replay import from_pipeline,from_telemetry,reconstruct
 
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT/'multiagent/fixtures/fleet'

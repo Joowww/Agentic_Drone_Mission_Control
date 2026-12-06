@@ -22,11 +22,11 @@ import threading
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint, sha256
-from reporting import agri_scenario_summary as summary
+from mission_control.scenarios.agri import summary
 from tests.test_rover_ground_executor import setup  # noqa: F401 (the rover's isolated executor fixture)
 from tests.test_rover_navigation import BIND, Clock, Session
-from tools import agri_ground_coordinator as coordinator
-from tools import agri_ground_demo as demo
+from mission_control.scenarios.agri import ground_coordinator as coordinator
+from mission_control.scenarios.agri import ground_demo as demo
 from tools import rover_ground_executor as ground
 from tools import vehicle_execution_lock as locks
 from tools.rover_control import RoverLimits

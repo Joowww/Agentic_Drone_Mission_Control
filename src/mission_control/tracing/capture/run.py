@@ -298,7 +298,7 @@ QUERY_CASE_ID = "mcp-mission-query"
 # (generate_draft_route only wraps it) and finalize_mission_draft returns mission_path, mission_sha256 and
 # the validation, so these two tools suffice; get_mission_state is not needed. Everything operational,
 # execution, reconciliation, revision and redundant validation stays unregistered. No result
-# expectation: the artifacts are accepted afterwards by reporting.agri_scenario_summary.bind_scenario.
+# expectation: the artifacts are accepted afterwards by mission_control.scenarios.agri.summary.bind_scenario.
 PLANNING_TOOLS = ("update_mission_draft", "finalize_mission_draft")
 AGRI_PLANNING_PROMPT = (
     "Prepara dos misiones de planificación para el escenario agrícola de demostración agri_demo_001. Usa solo "
@@ -328,9 +328,9 @@ TRIAL_CASES["agri-planning-h1"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "24068e725d9f104b5325ec166b081a4ba4e4c1bb849cf2913095d73b045a0491",
         "tools/hermes_mission_planning.py": "63f47b38a08e67f529ac6da6e49181c20cc1fced2bd7529e74c64e175f378a54",
-        "src/mission_control/domain/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
-        "src/mission_control/planning/mission_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
-        "src/mission_control/safety/mission_validation.py": "9e7ac22529abc0e05bd4e17e2b8b94d8c7b21774c59cf870394b12de9b22fdf8",
+        "planning/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
+        "planning/mission_plan_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
+        "tools/hermes_mission_validation.py": "9e7ac22529abc0e05bd4e17e2b8b94d8c7b21774c59cf870394b12de9b22fdf8",
     },
     "writes": ("missions/generated/drafts/<draft_id>/: draft.json, draft_state.json, draft.lock; and per "
                "finalization <finalization_id>/: source_draft.json, source_draft_state.json, mission.json, "
@@ -343,7 +343,7 @@ TRIAL_CASES["agri-planning-h1"] = {
 # The view has no sequence order, scenario summary or rover task, so those facts are supplied as
 # application context (from plan.json and scenario_summary.json); record.started_at in the view is the
 # job's admission time, not the flight start. The answer is accepted afterwards by
-# reporting.agri_scenario_summary accept-h3 against the session's real results and the saved summary.
+# mission_control.scenarios.agri.summary accept-h3 against the session's real results and the saved summary.
 H3_RUN_IDS = ("2f7db1f6-ef92-4302-b1ae-ec5566e24757", "febf7c4f-27c8-4486-bd3b-63ce0a5f261a")
 AGRI_H3_PROMPT = (
     f"Paso 1: llama a {TRIAL_REGISTRY_NAME} con run_id=\"{H3_RUN_IDS[0]}\" y view=\"external\".\n"
@@ -394,9 +394,9 @@ TRIAL_CASES["agri-planning-container"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "7083b65763f8279e6a9641ed83241685698745278e1af61fd5976f4817a9ad7e",
         "tools/hermes_mission_planning.py": "63f47b38a08e67f529ac6da6e49181c20cc1fced2bd7529e74c64e175f378a54",
-        "src/mission_control/domain/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
-        "src/mission_control/planning/mission_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
-        "src/mission_control/safety/mission_validation.py": "a4720d052aa3885fdcf23ed66e1f34aa3cb45bc7f07bc6d6d0439ba5d2298d26",
+        "planning/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
+        "planning/mission_plan_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
+        "tools/hermes_mission_validation.py": "a4720d052aa3885fdcf23ed66e1f34aa3cb45bc7f07bc6d6d0439ba5d2298d26",
     },
 }
 TRIAL_CASES["agri-scenario-h3"]["superseded_by"] = "agri-scenario-h3b"
@@ -438,7 +438,7 @@ TRIAL_CASES["agri-scenario-h3b"] = {
 
 
 # Executed once on 2026-10-24 (evaluation/observability/agri_scenario_h3b_nous_2026_10_24); its pins describe
-# that run. reporting/agri_scenario_summary.py changed afterwards (deterministic report), so it is closed.
+# that run. src/mission_control/scenarios/agri/summary.py changed afterwards (deterministic report), so it is closed.
 TRIAL_CASES["agri-scenario-h3b"]["superseded_by"] = "executed 2026-10-24 (evaluation/observability/agri_scenario_h3b_nous_2026_10_24)"
 
 
@@ -456,7 +456,7 @@ TRIAL_CASES["agri-scenario-pilot-real"] = {
     },
 }
 # Executed on 2026-10-24 (pilot-real-r01..r10, evaluation/observability/agri_scenario_pilot_nous_2026_10_24);
-# its pins describe those runs. reporting/agri_scenario_summary.py changed afterwards (reached_points fix).
+# its pins describe those runs. src/mission_control/scenarios/agri/summary.py changed afterwards (reached_points fix).
 TRIAL_CASES["agri-scenario-pilot-real"]["superseded_by"] = \
     "executed 2026-10-24 (evaluation/observability/agri_scenario_pilot_nous_2026_10_24)"
 
@@ -496,7 +496,7 @@ def case_server(trial_case: str) -> str:
 
 # Local Hermes + Ollama planning demo (PREPARED 08/11/2026). Unlike the cases above it does NOT edit a
 # habitual home temporarily: it runs in its own permanent profile (tfg-demo-local) whose config already
-# offers only the planning-only server tfg-demo-planning (tools/hermes_demo_planning_server.py, which
+# offers only the planning-only server tfg-demo-planning (src/mission_control/adapters/hermes/draft_server.py, which
 # registers nothing else), Tool Search off and the capture plugin enabled. Two operator turns in ONE
 # Hermes session: the first omits the three safety limits (Hermes must ask for them), the second supplies
 # them and asks for finalization. Mission data: H1 sector A (agri_demo_001, FEASIBLE/APPROVED on 24/10).
@@ -545,7 +545,7 @@ def register_query_case(run_id: str) -> str:
     trials (only get_mission_state, Tool Search off, temporary config restored, one invocation).
 
     No fixed expectation: acceptance compares the answer with the REAL result of that same turn
-    (tools.mission_report_query), so the plugin gets no result-expectation file. The run must exist."""
+    (mission_control.adapters.hermes.report_query), so the plugin gets no result-expectation file. The run must exist."""
     try:
         canonical = isinstance(run_id, str) and str(UUID(run_id)) == run_id
     except ValueError:
@@ -627,6 +627,12 @@ class CaptureError(Exception):
 
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _recorded(repo: Path, rel: str) -> Path:
+    """A source named by the path recorded when a case was prepared, at its current location."""
+    from mission_control.paths import relocations
+    return repo / rel if (repo / rel).exists() else repo / relocations().get(rel, rel)
 
 
 def _file_sha(path: Path):
@@ -943,7 +949,7 @@ def preflight(*, home: Path = DEFAULT_HOME, hermes_bin: Path = DEFAULT_BIN, veri
         if case.get("pinned_sources"):
             # Recorded, not enforced: source files are not byte-pinned. The preflight reports which of the
             # sources the case was prepared against changed since, so the run's evidence names them.
-            changed = sorted(rel for rel, digest in case["pinned_sources"].items() if _file_sha(repo / rel) != digest)
+            changed = sorted(rel for rel, digest in case["pinned_sources"].items() if _file_sha(_recorded(repo, rel)) != digest)
             check("trial_server_sources_recorded", True,
                   f"changed since the case was prepared: {changed}" if changed
                   else f"{len(case['pinned_sources'])} recorded server source(s) unchanged")

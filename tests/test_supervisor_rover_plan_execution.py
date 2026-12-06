@@ -330,7 +330,7 @@ def test_not_started_combined_report_is_incomplete_not_failure():
 # ---------------------------------------------------------------- rover_readiness MCP tool (read-only)
 
 def _session(tmp_path, monkeypatch, *, control=True, state="FINISHED", trial=None):
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     sid = "45127bdf-2e63-4a13-b2e4-b03ae2587e2a"
     root = tmp_path / "missions/generated/simulation_lifecycle" / sid
     root.mkdir(parents=True)
@@ -362,7 +362,7 @@ def test_rover_readiness_never_invents_a_result(tmp_path, monkeypatch, kw, state
 
 
 def test_rover_readiness_rejects_non_uuid():
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     with pytest.raises(ValueError):
         mcp_server.rover_readiness("../../etc")
 

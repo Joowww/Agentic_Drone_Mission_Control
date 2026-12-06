@@ -13,7 +13,7 @@ from mission_control.planning.draft_provenance import InputAttribution
 from mission_control.planning.mission_artifacts import load_finalization
 from mission_control.domain.relative_routes import RelativeRouteRequest
 from mission_control.persistence.artifact_store import sha256
-import tools.hermes_mission_planning as planning
+import mission_control.adapters.hermes.mission_planning as planning
 import tools.mission_state as state
 from tests.test_hermes_mission_planning import complete
 from tests.test_relative_routes import rectangle

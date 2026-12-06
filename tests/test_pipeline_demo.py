@@ -42,7 +42,8 @@ def test_no_real_backend_is_admitted_without_session(tmp_path):
 
 
 def test_viewer_uses_manifest_and_rejects_mutated_evidence(nominal,monkeypatch):
-    from webapp import data,server
+    from mission_control.interfaces.web import data
+    from mission_control.interfaces.web import server
     out,r=nominal;monkeypatch.setattr(data,'PIPELINES',out.parent)
     srv=ThreadingHTTPServer(('127.0.0.1',0),server.Handler);thread=threading.Thread(target=srv.serve_forever,daemon=True);thread.start()
     base=f'http://127.0.0.1:{srv.server_address[1]}'
@@ -71,7 +72,7 @@ def test_viewer_uses_manifest_and_rejects_mutated_evidence(nominal,monkeypatch):
 
 
 def test_view_read_model_has_individual_plans_trajectories_and_actual_events(nominal,monkeypatch):
-    from webapp import data
+    from mission_control.interfaces.web import data
     out,r=nominal;monkeypatch.setattr(data,'PIPELINES',out.parent)
     view=data.pipeline_view('nominal')
     assert len(view['vehicles'])==3 and view['authority_granted']is False
@@ -84,7 +85,7 @@ def test_view_read_model_has_individual_plans_trajectories_and_actual_events(nom
 def test_replay_mode_never_calls_planner_or_executor(nominal,tmp_path,monkeypatch):
     from multiagent.supervisor.pipeline_demo import replay_bundle
     from multiagent.supervisor import multi_vehicle
-    from webapp import data
+    from mission_control.interfaces.web import data
     def forbidden(*args,**kwargs):raise AssertionError('replay reached an execution path')
     monkeypatch.setattr(multi_vehicle,'run_mission',forbidden)
     source,_=nominal;out=tmp_path/'replay';r=replay_bundle(source,out)
@@ -100,7 +101,7 @@ def test_replay_mode_never_calls_planner_or_executor(nominal,tmp_path,monkeypatc
 def test_real_telemetry_replay_is_visible_without_a_fabricated_plan(tmp_path,monkeypatch):
     from multiagent.supervisor.pipeline_demo import replay_telemetry
     from multiagent.supervisor import multi_vehicle
-    from webapp import data
+    from mission_control.interfaces.web import data
     def forbidden(*args,**kwargs):raise AssertionError('telemetry replay reached executor')
     monkeypatch.setattr(multi_vehicle,'run_mission',forbidden)
     source=Path(__file__).resolve().parents[1]/'multiagent/fixtures/fleet/recorded_copter_export'

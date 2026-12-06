@@ -13,10 +13,10 @@ import time
 from mission_control.planning.inference.model_adapters import ModelResponse, urllib_get
 from multiagent.supervisor import multi_vehicle
 from mission_control.domain import plans
-from multiagent.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT, fixture_records
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.mission_adaptation import MissionAdaptation, STRATEGIES
+from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT, fixture_records
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.adaptation import MissionAdaptation, STRATEGIES
 from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -94,7 +94,7 @@ def run(out,config=InferenceConfig(),*,already_reserved=0):
     reference=json.loads(REFERENCE.read_bytes());plans.write_json(out/'reference.json',reference)
     plans.write_json(out/'live-budget.json',dict(attempts=already_reserved,cap=24))
     source=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        configuration=asdict(config),budget_initial_reserved=already_reserved,code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'src/mission_control/planning/inference/planning_inference.py']},
+        configuration=asdict(config),budget_initial_reserved=already_reserved,code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'src/mission_control/supervisor/adaptation.py',ROOT/'src/mission_control/planning/inference/planning_inference.py']},
         observation_clock='Synthetic reference clock fixed per case and identical across strategies; not live telemetry',
         provider_mode='REAL_LOCAL_INFERENCE'if config.provider!='none'else'SYNTHETIC_MODEL_CONTROLS_ONLY',commands_sent=0,execution_authorized=False)
     if config.provider=='ollama':
@@ -135,7 +135,7 @@ def run(out,config=InferenceConfig(),*,already_reserved=0):
                 candidate_ground_order=case.get('candidate_ground_order'),interrupt=interrupt)
         except Interrupted:
             cycle.close()
-            script='from multiagent.supervisor.mission_adaptation import MissionAdaptation; import json,sys; c=MissionAdaptation(sys.argv[1]); print(json.dumps(c.recover()))'
+            script='from mission_control.supervisor.adaptation import MissionAdaptation; import json,sys; c=MissionAdaptation(sys.argv[1]); print(json.dumps(c.recover()))'
             child=subprocess.run([sys.executable,'-c',script,str(trial)],capture_output=True,text=True,check=True,timeout=20)
             recovery=json.loads(child.stdout);result=recovery['results'][0]
             cycle=MissionAdaptation(trial)

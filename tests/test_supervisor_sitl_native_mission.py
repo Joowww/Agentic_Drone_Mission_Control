@@ -9,7 +9,7 @@ import pytest
 
 from multiagent.supervisor import multi_vehicle as mv
 from multiagent.supervisor import plan_dispatch as pd
-from multiagent.supervisor.graph import Supervisor
+from mission_control.supervisor.graph import Supervisor
 
 
 @pytest.fixture(autouse=True)

@@ -16,7 +16,7 @@ mkdir -p "$OUT"
 # execution ID, verified against an enabled trust store. They live in a WORKING COPY of the mission (never in the
 # versioned evidence). Without operational authorization enabled and the three signed envelopes nothing is started.
 EXECUTION_ID=${EXECUTION_ID:?set EXECUTION_ID=EXE-<12 hex>, chosen before approving}
-if ! PYTHONPATH="$ROOT" "$PY" -m mission_control.authorization.operator_auth status \
+if ! PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m mission_control.authorization.operator_auth status \
      | python3 -c "import json,sys;sys.exit(0 if json.load(sys.stdin)['enabled'] else 1)"; then
   echo "NOT STARTED: operational authorization is DISABLED on this host" >&2
   echo "  (python -m mission_control.authorization.operator_auth status; docs/contracts/operator-authorization-v1.md)" >&2
@@ -30,7 +30,7 @@ for v in drone_01 drone_02 rover_01; do
   f="$WORK/approvals/$v.approval.json"
   if [[ -f "$f" ]] && python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('schema')=='tfg.operator-authorization/1' else 1)" "$f"; then continue; fi
   missing=1
-  echo "operator, in an interactive terminal: PYTHONPATH=$ROOT $PY -m operator_console review --mission $WORK --action APPROVE_START --vehicle $v --execution $EXECUTION_ID --out <review_dir>  &&  python -m operator_console sign --review <review_dir> --key <key outside the project> --operator-id <id> --out $f"
+  echo "operator, in an interactive terminal: PYTHONPATH=$ROOT:$ROOT/src $PY -m operator_console review --mission $WORK --action APPROVE_START --vehicle $v --execution $EXECUTION_ID --out <review_dir>  &&  python -m operator_console sign --review <review_dir> --key <key outside the project> --operator-id <id> --out $f"
 done
 [[ $missing == 0 ]] || { echo "NOT STARTED: the operator must review and sign the authorizations above, then rerun with the same EXECUTION_ID" >&2; exit 4; }
 MISSION="$WORK"
@@ -42,7 +42,7 @@ status=0
 bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" drone_01,drone_02,rover_01 --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
 new=$(comm -13 <(echo "$before") <(ls "$OUT/runs" | sort) | grep '__EXE-' | head -1)
 echo "run: $OUT/runs/$new"
-PYTHONPATH="$ROOT" "$PY" -m multiagent.supervisor.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?
+PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m multiagent.supervisor.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?
 python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('verify:',d['global'],'verified' if d['verified'] else 'NOT VERIFIED',sum(c['ok'] for c in d['checks']),'/',len(d['checks']),'checks',[c['check'] for c in d['checks'] if not c['ok']])" "$OUT/runs/$new.verify.json"
-echo "viewer: cd $ROOT && TFG_MULTI_VEHICLE_RUNS=$OUT/runs:$ROOT/evaluation/multivehicle_sitl_runs/runs PYTHONPATH=$ROOT $PY -m webapp.server --port 8765"
+echo "viewer: cd $ROOT && TFG_MULTI_VEHICLE_RUNS=$OUT/runs:$ROOT/evaluation/multivehicle_sitl_runs/runs PYTHONPATH=$ROOT:$ROOT/src $PY -m mission_control.interfaces.web.server --port 8765"
 exit $status

@@ -19,7 +19,7 @@ from mission_control.authorization import approval as appr
 from multiagent.supervisor import executors as ex
 from mission_control.domain import plans as pl
 from multiagent.supervisor import results as res
-from multiagent.supervisor.graph import Supervisor, _now
+from mission_control.supervisor.graph import Supervisor, _now
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json"
@@ -443,7 +443,7 @@ def test_cli_single_command_plan_approve_execute_status(tmp_path):
 
 
 def test_mcp_facade_exposes_planning_only(tmp_path, monkeypatch):
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     out = tmp_path / "private"
     out.mkdir(mode=0o700)
     monkeypatch.setenv("TFG_SUPERVISOR_OUT", str(out))
@@ -475,7 +475,9 @@ def test_registry_never_claims_undemonstrated_capabilities():
 def test_supervisor_package_never_imports_vehicle_control():
     forbidden = ("rclpy", "tools.rover_", "tools.vehicle_execution_lock", "tools.ros2_flight_control",
                  "tools.simulation_", "tools.mission_execution_gate", "tools.preflight_sequence")
-    for path in (ROOT / "multiagent/supervisor").glob("*.py"):
+    from mission_control.paths import relocations
+    moved = [ROOT / new for old, new in relocations().items() if old.startswith("multiagent/supervisor/") and new.endswith(".py")]
+    for path in [*(ROOT / "multiagent/supervisor").glob("*.py"), *moved]:
         for node in ast.walk(ast.parse(path.read_text())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                 [node.module or ""] if isinstance(node, ast.ImportFrom) else []
@@ -486,14 +488,14 @@ def test_supervisor_package_never_imports_vehicle_control():
 def test_mcp_stdio_session_like_hermes(tmp_path):
     """The same transport Hermes uses: a stdio MCP client starts the server process and calls the tools."""
     import asyncio
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     out = tmp_path / "private"
     out.mkdir(mode=0o700)
 
     async def session():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "multiagent.supervisor.mcp_server"],
+        params = StdioServerParameters(command=sys.executable, args=["-m", "mission_control.adapters.hermes.mcp_server"],
                                        env={"PYTHONPATH": str(ROOT), "TFG_SUPERVISOR_OUT": str(out),
                                             "PATH": os.environ.get("PATH", "")}, cwd=str(ROOT))
         async with stdio_client(params) as (r, w):

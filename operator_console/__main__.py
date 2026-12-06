@@ -1,2 +1,2 @@
-from operator_console.console import main
+from mission_control.interfaces.cli.operator_console import main
 raise SystemExit(main())

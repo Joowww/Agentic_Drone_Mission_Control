@@ -16,7 +16,7 @@ import tools.mission_state as state
 import tools.mission_response_views as views
 import tools.virtual_preflight_jobs as jobs
 import mission_control.planning.mission_revisions as revisions
-import tools.hermes_mission_planning as drafts
+import mission_control.adapters.hermes.mission_planning as drafts
 from tools.vehicle_execution_lock import restriction
 
 ROOT = Path(__file__).resolve().parents[1]

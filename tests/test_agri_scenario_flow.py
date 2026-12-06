@@ -1,4 +1,4 @@
-"""Scenario flow (graph.agri_scenario_graph via tools.agri_scenario_flow): stage boundaries, capability separation,
+"""Scenario flow (mission_control.scenarios.agri.graph via mission_control.scenarios.agri.flow): stage boundaries, capability separation,
 idempotent restart and the distributable reproduction. Controller/executor behaviour is tested elsewhere.
 
 REAL: the conserved H1/H2 copies and the recorded H3b capture (read-only). SYNTHETIC: every demo run (its own
@@ -12,9 +12,9 @@ import sys
 import pytest
 
 from mission_control.tracing.capture.run import write_manifest
-from reporting import agri_scenario_summary as summary
-from tools import agri_ground_coordinator as coordinator
-from tools import agri_scenario_flow as flow
+from mission_control.scenarios.agri import summary
+from mission_control.scenarios.agri import ground_coordinator as coordinator
+from mission_control.scenarios.agri import flow
 from tools import preflight_sequences
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -354,7 +354,7 @@ def test_disk_full_leaves_a_partial_tmp_that_is_never_consumed_and_resume_is_saf
 
 
 def test_report_write_failure_is_an_error_not_a_completed_flow(tmp_path, monkeypatch, capsys):
-    import graph.agri_scenario_graph as scenario_graph
+    import mission_control.scenarios.agri.graph as scenario_graph
 
     def refuse(*args, **kwargs):
         raise PermissionError("read-only output")
@@ -367,7 +367,7 @@ def test_report_write_failure_is_an_error_not_a_completed_flow(tmp_path, monkeyp
 
 
 def test_a_different_previous_report_is_kept_never_silently_overwritten(tmp_path):
-    from graph.agri_scenario_graph import _write_report
+    from mission_control.scenarios.agri.graph import _write_report
     (tmp_path / "scenario_report.md").write_text("old")
     result = _write_report(tmp_path, "new")
     assert Path(result["previous_report_kept"]).read_text() == "old"
@@ -408,8 +408,8 @@ def test_app_image_set_is_the_import_closure_and_matches_the_build_allowlist(tmp
     from tools import agri_scenario_distribution as dist
     root = Path(dist.__file__).resolve().parents[1]
     files = dist.module_closure()
-    assert {"main.py", "tools/agri_scenario_flow.py", "tools/scenario_package.py", "tools/qgc_plan_compare.py",
-            "reporting/agri_experiment_comparison.py", "graph/agri_scenario_graph.py"} <= set(files)
+    assert {"main.py", "src/mission_control/scenarios/agri/flow.py", "src/mission_control/scenarios/package.py", "tools/qgc_plan_compare.py",
+            "reporting/agri_experiment_comparison.py", "src/mission_control/scenarios/agri/graph.py"} <= set(files)
     assert not any(f.startswith("tests/") for f in files)
     assert (root / "deploy/app/Dockerfile.dockerignore").read_text(encoding="utf-8") == dist.dockerignore_text()
     inventory = dist.build_inventory(entry_set="app_image")

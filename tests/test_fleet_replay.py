@@ -4,8 +4,8 @@ from datetime import datetime,timezone
 import json
 from pathlib import Path
 import pytest
-from multiagent.supervisor.fleet_exchange import FleetReader,envelope
-from multiagent.supervisor.fleet_replay import from_pipeline,from_telemetry,reconstruct
+from mission_control.adapters.safeflight.fleet_exchange import FleetReader,envelope
+from mission_control.observation.fleet_replay import from_pipeline,from_telemetry,reconstruct
 
 ROOT=Path(__file__).resolve().parents[1]
 PIPELINE=ROOT/'multiagent/fixtures/fleet/three_vehicle_pipeline'

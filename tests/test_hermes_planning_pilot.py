@@ -6,7 +6,7 @@ import pytest
 
 from mission_control.tracing.capture import run as capture
 from reporting import hermes_planning_pilot as pilot
-from tools import hermes_mission_planning as planning
+from mission_control.adapters.hermes import mission_planning as planning
 
 
 @pytest.fixture(scope="module")

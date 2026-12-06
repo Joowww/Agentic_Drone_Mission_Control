@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from multiagent.supervisor.agent_demo import demo
 from multiagent.supervisor.agent_analysis import analyze,check_result
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from mission_control.observation.evidence_bundle import VerifiedBundle
 from multiagent.supervisor.pipeline_demo import SCENARIO
 from experiments.agent_architecture.evaluate import trial,DATA
-from webapp import data
+from mission_control.interfaces.web import data
 
 
 def test_problem_demo_has_real_proposals_revalidation_and_viewer_conversation(tmp_path,monkeypatch):

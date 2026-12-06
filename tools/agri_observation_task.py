@@ -4,7 +4,7 @@ Vertical slice of the agricultural scenario: a drone reports a red or yellow car
 checks the observation (identity, provenance, age, coherence, frame, accredited transformation,
 mission, rover availability, bounds, duplicates) and, only if everything holds, turns it into the
 R1 inputs that the EXISTING ground coordination already evaluates
-(reporting.agri_scenario_summary.prepare_ground_task through tools.agri_ground_coordinator).
+(mission_control.scenarios.agri.summary.prepare_ground_task through mission_control.scenarios.agri.ground_coordinator).
 The coordinator then still needs an operator authorization, and the executor its own gates.
 
 What does NOT exist and is never assumed here:
@@ -268,7 +268,7 @@ def observation_to_ground_task(observation, *, view, context, ledger, executor, 
 
     The request is expected to be BLOCKED (authorization absent): nothing is admitted, reserved or sent.
     """
-    from tools import agri_ground_coordinator as coordinator
+    from mission_control.scenarios.agri import ground_coordinator as coordinator
     validation = validate_observation(observation, context=context, ledger=ledger, now_utc=now_utc, policy=policy)
     trace = [{'step': 'validate', 'status': validation['status'], 'reasons': validation['reasons']}]
     if validation['status'] != 'ACCEPTED':
@@ -330,8 +330,9 @@ def example_inputs(now_utc):
 def example_case(now_utc):
     """The example's SYNTHETIC inputs: aerial view, red-card observation, context and rover mission (no I/O writes)."""
     from mission_control.persistence.artifact_store import sha256
-    from reporting import agri_scenario_summary as summary
-    from tools import agri_ground_demo as demo, agri_scenario_flow as flow
+    from mission_control.scenarios.agri import summary
+    from mission_control.scenarios.agri import ground_demo as demo
+    from mission_control.scenarios.agri import flow
     sequence, _ = flow.archived_sequence(flow.ARCHIVE)
     binding = flow.archived_bindings(flow.ARCHIVE, flow.BINDING_RECORD)
     view = demo.synthetic_views(sequence, binding)['base']  # SYNTHETIC re-identified copy of the H2 record
@@ -360,7 +361,8 @@ def run_example(out_dir: Path, *, now_utc=None, case=None):
     import json
     from datetime import timezone
     from mission_control.persistence.artifact_store import sha256
-    from tools import agri_ground_coordinator as coordinator, agri_ground_demo as demo
+    from mission_control.scenarios.agri import ground_coordinator as coordinator
+    from mission_control.scenarios.agri import ground_demo as demo
     out_dir = Path(out_dir)
     if out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f'{out_dir} exists and is not empty: use a NEW directory')

@@ -12,8 +12,8 @@ import tempfile
 import threading
 
 from mission_control.domain import plans
-from webapp import data
-from webapp.server import Handler
+from mission_control.interfaces.web import data
+from mission_control.interfaces.web.server import Handler
 
 
 class Rows(HTMLParser):
@@ -80,7 +80,7 @@ def capture(source, out, browser, *, windows_temp_root=None, cases=('success','f
         source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root).decode().strip(),
         capture_source_sha256=plans.sha256_file(Path(__file__)),
         viewer_source_sha256={name:plans.sha256_file(root / name) for name in
-            ('webapp/data.py', 'webapp/static/experiments.html', 'webapp/static/experiments.js')},
+            ('src/mission_control/interfaces/web/data.py', 'webapp/static/experiments.html', 'webapp/static/experiments.js')},
         results=results, scope='Actual offline viewer rendering. No new flight, SITL connection or hardware validation.')
     plans.write_json(out / 'results.json', report)
     return report

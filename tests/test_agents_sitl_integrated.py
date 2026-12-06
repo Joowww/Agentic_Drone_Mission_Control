@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import agents_sitl, multi_vehicle as mv
+from multiagent.supervisor import multi_vehicle as mv
+from mission_control.interfaces.cli import agents_sitl
 
 
 def stage(doc, name, index=-1):

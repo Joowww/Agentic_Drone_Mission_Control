@@ -8,17 +8,17 @@ import json
 
 import pytest
 
-from inputs.json_loader import load_mission_json
-from inputs.qgc_plan_export import build_plan, plan_bytes
-from inputs.qgroundcontrol_adapter import (
+from mission_control.adapters.files.json_loader import load_mission_json
+from mission_control.adapters.qgc.plan_export import build_plan, plan_bytes
+from mission_control.adapters.qgc.plan_import import (
     load_qgroundcontrol_plan,
 )
-from inputs.qgroundcontrol_exporter import (
+from mission_control.adapters.qgc.exporter import (
     ExportRefused,
     build_qgroundcontrol_plan,
     export_qgroundcontrol_plan,
 )
-from models.qgc_import import (
+from mission_control.adapters.qgc.import_context import (
     QGroundControlImportContext,
 )
 

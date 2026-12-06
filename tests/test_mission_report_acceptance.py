@@ -1,4 +1,4 @@
-"""Offline tests for observability.mission_report_acceptance.validate_mission_report.
+"""Offline tests for mission_control.adapters.hermes.report_acceptance.validate_mission_report.
 
 The observed result is the real external view archived in the v2 preparation (byte-identical to what
 the model receives in v3/v4); call records and answers are SYNTHETIC. No Hermes, MCP or provider."""
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from mission_control.tracing.capture import run
-from observability.mission_report_acceptance import NOT_VALIDATED, TOOL, VALIDATED, validate_mission_report
+from mission_control.adapters.hermes.report_acceptance import NOT_VALIDATED, TOOL, VALIDATED, validate_mission_report
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEW = json.loads((ROOT / "evaluation" / "observability" / "hermes_mcp_structured_trial_v2_prepared_2026_10_23"

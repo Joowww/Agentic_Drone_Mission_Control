@@ -29,7 +29,7 @@ async def analyze(mission,out,*,scenario,deadline_s=5.0,retries=0,fault=None):
     manifest=json.loads((mission/'manifest.json').read_bytes());rows=[]
     with tempfile.TemporaryDirectory(prefix='tfg-agent-analysis-')as tmp:
         private=Path(tmp);shutil.copytree(mission,private/manifest['mission_id'])
-        params=StdioServerParameters(command=sys.executable,args=['-B','-m','multiagent.supervisor.mcp_server'],cwd=ROOT,
+        params=StdioServerParameters(command=sys.executable,args=['-B','-m','mission_control.adapters.hermes.mcp_server'],cwd=ROOT,
             env={'TFG_SUPERVISOR_OUT':str(private),'TFG_SUPERVISOR_SCENARIO':str(scenario),'TFG_PLAN_ANALYSIS':'1',
                  'TFG_PLAN_ANALYSIS_TIMEOUT_S':'2','TFG_LLM_PROVIDER':''})
         async with stdio_client(params)as(read,write):

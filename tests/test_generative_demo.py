@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from multiagent.supervisor.generative_demo import run_case
 from mission_control.planning.inference.planning_inference import InferenceConfig
-from multiagent.supervisor.executor_preparation import prepare,refresh_artifacts
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from mission_control.supervisor.executor_preparation import prepare,refresh_artifacts
+from mission_control.observation.evidence_bundle import VerifiedBundle
 from mission_control.domain import plans
 from tests.test_planning_inference import FixtureModel
 
@@ -24,7 +24,7 @@ def test_generated_package_is_revalidated_by_existing_offline_adapter(tmp_path,c
 
 
 def test_viewer_exposes_real_provenance_fields_and_does_not_infer_flight(tmp_path,monkeypatch):
-    from webapp import data
+    from mission_control.interfaces.web import data
     run_case(tmp_path/'llm',config=InferenceConfig(provider='ollama'),adapter=FixtureModel())
     monkeypatch.setattr(data,'PIPELINES',tmp_path)
     view=data.pipeline_view('llm')

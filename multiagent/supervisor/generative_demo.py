@@ -10,11 +10,11 @@ import subprocess
 import time
 from unittest.mock import patch
 from mission_control.planning.inference.model_adapters import ModelResponse
-from multiagent.supervisor.graph import Supervisor
+from mission_control.supervisor.graph import Supervisor
 from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig
-from multiagent.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
-from multiagent.supervisor.executor_preparation import refresh_artifacts, save
+from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT
+from mission_control.supervisor.executor_preparation import refresh_artifacts, save
 from mission_control.domain import plans
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -50,7 +50,7 @@ def run_case(out,case='nominal',variant='D',config=InferenceConfig(),*,adapter=N
         enabled=variant!='A',replan=variant!='C',max_replans=1,budget_s=60),inference=inference)
     start=time.perf_counter()
     if case=='tool_failure':
-        from multiagent.supervisor.agents import DroneAgent
+        from mission_control.supervisor.agents import DroneAgent
         def unavailable(*args,**kwargs):raise OSError('CONTROLLED_OFFLINE_VALIDATOR_FAILURE')
         with patch.object(DroneAgent,'propose',unavailable):result=supervisor.plan(text)
     else:result=supervisor.plan(text)

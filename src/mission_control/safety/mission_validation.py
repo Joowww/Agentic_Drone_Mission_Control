@@ -6,7 +6,7 @@ result via the command line.
 
 No LLM is used for mission safety decisions; every safety verdict is
 produced by the deterministic models/sessions pipeline
-(``sessions.structured_mission_session.evaluate_structured_mission``).
+(``mission_control.interactive.session.evaluate_structured_mission``).
 
 When ``--export-qgc`` is supplied the wrapper additionally exports a
 QGroundControl ``.plan`` file for the validated mission:
@@ -14,7 +14,7 @@ QGroundControl ``.plan`` file for the validated mission:
 * FEASIBLE  -> APPROVED  ->  ``<mission_id>.plan``
 * NOT FEASIBLE -> BLOCKED ->  ``<mission_id>_candidate.plan``
 
-The export uses the strict exporter (``inputs.qgc_plan_export``). A mission
+The export uses the strict exporter (``mission_control.adapters.qgc.plan_export``). A mission
 without an AMSL source for its planned home is REFUSED: ``qgc_plan_path`` is
 null and ``qgc_export`` gives the reasons.
 """
@@ -28,9 +28,9 @@ import sys
 
 from pydantic import ValidationError
 
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.domain.mission import MissionDefinition
-from sessions.structured_mission_session import (
+from mission_control.interactive.session import (
     evaluate_structured_mission,
     export_validated_mission_plan,
 )

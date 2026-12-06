@@ -2,7 +2,7 @@
 contacts a simulator or commands anything. Each wraps an EXISTING function (no validator is duplicated):
 site points (mission_control.domain.site), route + battery/wind validation (swarm.route_candidate -> site_validation +
 hermes_mission_validation), separation (deconfliction.deconflict), the deterministic reference allocation
-(swarm.allocate), an in-memory .plan preview (inputs.qgc_plan_export.build_plan), ground route validation
+(swarm.allocate), an in-memory .plan preview (mission_control.adapters.qgc.plan_export.build_plan), ground route validation
 (site_validation.validate_ground_route) and the rover dependency check.
 
 ToolRunner enforces, per agent: the role's allow-list (a tool of another role or an operational name is
@@ -69,7 +69,7 @@ def _quiet(fn, *a, **k):
 
 def drone_tools(problem) -> list[Tool]:
     """Tools bound to one swarm problem (mission_control.planning.allocation.SwarmProblem)."""
-    from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
+    from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes
     from mission_control.planning.deconfliction import deconflict
     from mission_control.planning.agents.references import resolve_sequence
     from mission_control.planning.allocation import allocate, eligibility, route_candidate
