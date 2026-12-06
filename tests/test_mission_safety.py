@@ -1,10 +1,10 @@
-from editing.deterministic_update_parser import (
+from mission_control.interactive.update_parser import (
     parse_deterministic_mission_update,
 )
-from editing.mission_update_service import (
+from mission_control.interactive.update_service import (
     apply_mission_update,
 )
-from safety.mission_safety_analysis import (
+from mission_control.safety.mission_analysis import (
     evaluate_mission_safety,
 )
 

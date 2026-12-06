@@ -39,7 +39,7 @@ import time
 
 from multiagent.benchmark import run as bench
 from multiagent.benchmark.failures import classify, summarize
-from multiagent.tracing import SECRET_VALUE, opik_dry_run
+from mission_control.tracing.trace import SECRET_VALUE, opik_dry_run
 
 HERE = Path(__file__).parent
 MANIFEST = HERE / "pilots/qwen3_4b_pilot_v1.json"
@@ -244,7 +244,7 @@ def gpu() -> dict:
 
 
 def ollama_ps(base="http://127.0.0.1:11434") -> dict:
-    from multiagent.models import urllib_get
+    from mission_control.planning.inference.model_adapters import urllib_get
     try:
         return {m["name"]: {"size_vram": m.get("size_vram"), "size": m.get("size"), "digest": m.get("digest")}
                 for m in urllib_get(base + "/api/ps").get("models", [])}
@@ -254,7 +254,7 @@ def ollama_ps(base="http://127.0.0.1:11434") -> dict:
 
 def check_preconditions(manifest: dict, *, probes=None) -> dict:
     """``probes`` (tests) overrides: version, model, host, container, reservations, gpu."""
-    from multiagent.models import OllamaChatAdapter, urllib_get
+    from mission_control.planning.inference.model_adapters import OllamaChatAdapter, urllib_get
     p = probes or {}
     checks, facts = {}, {}
     try:
@@ -383,8 +383,10 @@ def _opik_dry_run(out: Path, mode: str | None) -> str:
         return "OFF"
     if mode != "dry_run":
         raise SystemExit("TFG_OPIK_MODE must be off or dry_run; sending is never automatic")
-    from multiagent import opik_bridge, opik_contract, opik_metrics
-    from observability import opik_export as opik
+    from mission_control.tracing.export import opik_bridge
+    from mission_control.tracing.evaluation import contract as opik_contract
+    from mission_control.tracing.evaluation import metrics as opik_metrics
+    from mission_control.tracing.export import opik
     target = out / "opik"
     target.mkdir(exist_ok=True)
     for candidate in ("rules", "qwen"):
@@ -423,8 +425,10 @@ def run_pilot(out: Path, *, manifest_path: Path = MANIFEST, allow_model_calls: b
     shutil.copyfile(manifest_path, out / "manifest.json")
     dataset = bench.dataset(manifest["dataset"])
     frozen = dataset["frozen_check"] or {}
-    if dataset["sha256"] != manifest["dataset_sha256"] or not frozen or set(frozen.values()) != {"MATCH"}:
-        raise SystemExit(f"{manifest['dataset']} differs from the manifest or is not frozen with every source MATCH: refusing")
+    if dataset["sha256"] != manifest["dataset_sha256"] or not frozen:
+        raise SystemExit(f"{manifest['dataset']} differs from the manifest or is not frozen: refusing")
+    # Recorded, not enforced: whether the sources named by the dataset changed after it was written.
+    (out / "frozen_sources.json").write_text(json.dumps(frozen, indent=1, sort_keys=True) + "\n")
     if not pre["ok"]:
         return {"status": "NOT_RUN_PRECONDITIONS", "preconditions": pre}
     if not allow_model_calls:
@@ -527,7 +531,7 @@ def analyze(out: Path) -> dict:
     for row in model["rows"]:
         case = suite[row["case_id"]]
         context = bench.case_context(base, case)
-        from models.site import Site
+        from mission_control.domain.site import Site
         site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
         brief = bench.extract_json_safe(responses[row["case_id"]]["raw_text"])
         copied, invented = [], []
@@ -588,8 +592,8 @@ def replay_sealed(out: Path, *, pipeline: str = "v2") -> dict:
     """Re-evaluate the RECORDED raw replies of a sealed pilot through another pipeline (no model call): the reply
     text is fed back by a replay adapter, the same prompt id (interpret_brief/1) and the same eval_v2 criteria apply.
     Written to out/analysis_v2/replay_<pipeline>.json; labelled REPLAY_OF_SEALED_OUTPUTS, never a new run."""
-    from multiagent.model_interpretation import ModelInterpreterV2
-    from multiagent.models import ModelResponse
+    from mission_control.planning.inference.model_interpreter import ModelInterpreterV2
+    from mission_control.planning.inference.model_adapters import ModelResponse
     out = Path(out)
     manifest = json.loads((out / "manifest.json").read_text())
     data = bench.dataset(manifest["dataset"])

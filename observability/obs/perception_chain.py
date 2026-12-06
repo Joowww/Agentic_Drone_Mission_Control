@@ -43,7 +43,8 @@ LABELS = {"perception": "SYNTHETIC_FIXTURE (no camera, no detector)",
 
 
 def _context():
-    from multiagent import integrated_mission as im, perception
+    from multiagent import integrated_mission as im
+    from mission_control.planning.agents import perception
     ctx = im.load_context(im.CONTEXT)
     site, fleet = im._site_fleet(ctx)
     return im, perception, ctx, site, fleet
@@ -206,7 +207,7 @@ def case_k2_duplicate_observation():
 
 def case_k3_coordinates_match_no_point():
     def off(o, site, now):
-        from multiagent import perception
+        from mission_control.planning.agents import perception
         return perception.fixture_observation(site=site, drone=DRONE, poi=POI, now=now, offset_m=(3.0, 0.0))
     case, r, _ = chain("K3_coordinates_match_no_point", observation_change=off)
     return case, {"input": "card 3 m from POI_3 (no declared point within 1 m)"}, \

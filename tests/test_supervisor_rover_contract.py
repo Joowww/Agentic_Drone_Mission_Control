@@ -9,10 +9,10 @@ import subprocess
 
 import pytest
 
-from multiagent.supervisor import approval as appr
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor import rover_contract as rc
-from multiagent.supervisor.graph import Supervisor, _now
+from mission_control.authorization import approval as appr
+from mission_control.domain import plans as pl
+from mission_control.execution import rover_contract as rc
+from mission_control.supervisor.graph import Supervisor, _now
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json"

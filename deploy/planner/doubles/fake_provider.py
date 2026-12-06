@@ -28,7 +28,7 @@ SCENARIO = os.environ.get("FAKE_SCENARIO", "planning")
 RECORDS = os.environ.get("FAKE_RECORDS", "/tmp/fake_provider_requests.jsonl")
 DELAY_S = float(os.environ.get("FAKE_DELAY_S", "60"))
 MODEL = "tfg-test-double"
-# Operator data of the H1 planning prompt (observability.hermes_capture_run.AGRI_PLANNING_PROMPT), mission 1.
+# Operator data of the H1 planning prompt (mission_control.tracing.capture.run.AGRI_PLANNING_PROMPT), mission 1.
 H1_SECTOR_A = {
     "mission_id": "agri_demo_001_h1_sector_a", "name": "agri_demo_001 H1 sector A", "vehicle_id": "drone_01",
     "vehicle_type": "multirotor", "autopilot": "ArduPilot", "cruise_speed_kmh": 35.0, "battery_percent": 100.0,

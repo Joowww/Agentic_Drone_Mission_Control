@@ -8,7 +8,9 @@ import types
 
 import pytest
 
-from multiagent.supervisor import mission_observation as mo, observation_adapter as oa, mission_story as ms
+from mission_control.observation import mission_observation as mo
+from mission_control.observation import adapter as oa
+from mission_control.observation import mission_story as ms
 
 ROOT = Path(__file__).resolve().parents[1]
 OBS = ROOT / "evaluation/mission_observation_20261128"
@@ -115,7 +117,7 @@ def live(last_hb, sysid=1):
 
 
 def test_live_reading_is_read_only_and_reports_staleness():
-    from multiagent.supervisor.multi_vehicle import BASELINE_FLEET as F
+    from mission_control.execution.coordinator import BASELINE_FLEET as F
     fresh = oa.live_vehicle("drone_01", F["drone_01"], live(99.5), mission_id="SUP-x", execution_id="EXE-aaaaaaaaaaaa",
                             plan_sha256=None, sequence=1, now_monotonic=100.0)
     assert [e["kind"] for e in fresh] == ["VEHICLE_STATE"] and fresh[0]["provenance"] == "LIVE_MAVLINK"

@@ -5,7 +5,7 @@ import json
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 
 
 def render(source,out):

@@ -46,34 +46,34 @@ TEMPLATE=missions/templates/agri_poi_visit_v1.json
 QGC=evaluation/observability/qgc_first_import_2026_10_27
 
 step a_query REAL_HISTORICAL "Consulta del escenario H2 (copias conservadas): aéreo completado, R1 pendiente" \
-    0 "Escenario: AERIAL_COMPLETED_GROUND_PENDING" -- -m tools.agri_scenario_flow query --out /work/a_query
+    0 "Escenario: AERIAL_COMPLETED_GROUND_PENDING" -- -m mission_control.scenarios.agri.flow query --out /work/a_query
 step b_demo SYNTHETIC "Demo sintética nominal (TEST_DOUBLE; nunca una ejecución física)" \
-    0 "Escenario: SYNTHETIC_COMPLETE" -- -m tools.agri_scenario_flow demo --variant complete --out /work/b_demo
+    0 "Escenario: SYNTHETIC_COMPLETE" -- -m mission_control.scenarios.agri.flow demo --variant complete --out /work/b_demo
 step c1_demo_lost SYNTHETIC "Demo con respuesta de admisión perdida (incertidumbre)" \
-    0 "admission reply lost" -- -m tools.agri_scenario_flow demo --variant lost_admission_response --out /work/c_demo
+    0 "admission reply lost" -- -m mission_control.scenarios.agri.flow demo --variant lost_admission_response --out /work/c_demo
 step c2_resume SYNTHETIC "Reanudación sobre el mismo almacenamiento (recuperación)" \
-    0 "Coordinador R1: VERIFIED_SYNTHETIC" -- -m tools.agri_scenario_flow demo --variant lost_admission_response \
+    0 "Coordinador R1: VERIFIED_SYNTHETIC" -- -m mission_control.scenarios.agri.flow demo --variant lost_admission_response \
     --out /work/c_demo --resume
 step c3_single_admission SYNTHETIC "Comprobación: una sola admisión tras la recuperación" \
     0 "admit_calls=1 jobs=1" -- -c "import json; d = json.load(open('/work/c_demo/executor_test_double.json')); \
 print(f\"admit_calls={d['admit_calls']} jobs={len(d['jobs'])}\"); assert d['admit_calls'] == 1 and len(d['jobs']) == 1"
 step d_validate_site SYNTHETIC "Validación del emplazamiento sintético" \
-    0 '"status": "VALID"' -- -m tools.scenario_package validate-site $SITE/synthetic_orchard_v1.site.json
+    0 '"status": "VALID"' -- -m mission_control.scenarios.package validate-site $SITE/synthetic_orchard_v1.site.json
 step e1_dronelab_site TEMPLATE "Plantilla DroneLab: validación (datos sin medir)" \
-    1 '"status": "INCOMPLETE"' -- -m tools.scenario_package validate-site $SITE/dronelab.template.site.json
+    1 '"status": "INCOMPLETE"' -- -m mission_control.scenarios.package validate-site $SITE/dronelab.template.site.json
 step e2_dronelab_package TEMPLATE "Plantilla DroneLab: exportación rechazada por datos ausentes" \
-    0 "BLOCKED_MISSING_DATA" -- -m tools.scenario_package package --template $TEMPLATE \
+    0 "BLOCKED_MISSING_DATA" -- -m mission_control.scenarios.package package --template $TEMPLATE \
     --site $SITE/dronelab.template.site.json --fleet $FLEET --target field --out /work/e_dronelab
 step f_package SYNTHETIC "Exportación de un paquete SITL para dos drones" \
-    0 "A2 drone_02: GENERATED" -- -m tools.scenario_package package --template $TEMPLATE \
+    0 "A2 drone_02: GENERATED" -- -m mission_control.scenarios.package package --template $TEMPLATE \
     --site $SITE/synthetic_orchard_v1.site.json --fleet $FLEET --target sitl --out /work/f_package
 step g_verify SYNTHETIC "Verificación del paquete exportado" \
-    0 '"status": "INTEGRITY_VERIFIED"' -- -m tools.scenario_package verify /work/f_package
+    0 '"status": "INTEGRITY_VERIFIED"' -- -m mission_control.scenarios.package verify /work/f_package
 step h_compare REAL_HISTORICAL "Comparación de los archivos conservados de la primera importación en QGC" \
     0 "NO_SEMANTIC_DIFFERENCES" -- -m tools.qgc_plan_compare $QGC/comparison/original.plan \
     $QGC/qgc_saved/drone_01.qgc_resaved.plan --out /work/h_compare
 step i1_scenario_report REAL_HISTORICAL "Informe determinista del escenario (vista H2 conservada)" \
-    0 "# Informe determinista del escenario agri_demo_001" -- -m reporting.agri_scenario_summary report \
+    0 "# Informe determinista del escenario agri_demo_001" -- -m mission_control.scenarios.agri.summary report \
     --view-file evaluation/observability/agri_scenario_view_h2_2026_10_24/scenario_view.json
 step i2_comparison REAL_HISTORICAL "Comparación experimental (evidencia conservada, sin inferencias)" \
     0 "" -- -m reporting.agri_experiment_comparison comparison --out /work/i_reports/comparison.md \

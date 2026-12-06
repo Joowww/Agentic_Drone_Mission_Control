@@ -9,9 +9,10 @@ import shutil
 import subprocess
 import tempfile
 import time
-from .graph import Supervisor
-from .agent_exchange import CoordinationConfig
-from .pipeline_demo import TEXT,SCENARIO,ROOT,save,refresh_artifacts
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.agent_exchange import CoordinationConfig
+from multiagent.supervisor.pipeline_demo import TEXT, SCENARIO, ROOT, save, refresh_artifacts
+from mission_control.paths import source_path
 
 REORDER='multiagent/fixtures/supervisor/agent_reorder.scenario.json'
 
@@ -32,10 +33,10 @@ def demo(out,*,case='nominal',mode='replanning',with_mcp=False,tool_fault=None,t
         calls=[]
         analysis_error=None
         if with_mcp and planned['status']=='PLANNED':
-            from .agent_analysis import analyze
+            from multiagent.supervisor.agent_analysis import analyze
             try:calls=asyncio.run(analyze(out/'mission',out/'mcp',scenario=scenario,retries=tool_retries,fault=tool_fault))
             except Exception as error:analysis_error=dict(type=type(error).__name__,reason='MCP_SESSION_UNAVAILABLE')
-        source_paths=['multiagent/supervisor/'+n for n in ('agent_exchange.py','agents.py','graph.py','agent_demo.py','agent_analysis.py')]
+        source_paths=[str(source_path('multiagent/supervisor/'+n).relative_to(ROOT))for n in ('agent_exchange.py','agents.py','graph.py','agent_demo.py','agent_analysis.py')]
         source=dict(files_sha256={n:hashlib.sha256((ROOT/n).read_bytes()).hexdigest()for n in source_paths},
                     git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
                     code_dirty=bool(subprocess.check_output(['git','status','--porcelain','--',*source_paths],cwd=ROOT).strip()))

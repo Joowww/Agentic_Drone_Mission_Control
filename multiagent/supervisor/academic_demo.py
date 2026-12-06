@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-from .agent_demo import demo
-from .native_evidence import import_recorded
-from .pipeline_demo import ROOT,save
+from multiagent.supervisor.agent_demo import demo
+from multiagent.supervisor.native_evidence import import_recorded
+from multiagent.supervisor.pipeline_demo import ROOT, save
 
 
 def run(out,*,with_mcp=True):

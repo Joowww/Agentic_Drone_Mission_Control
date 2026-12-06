@@ -14,8 +14,10 @@ import sys
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import multi_vehicle as mv, operator_auth as oa, plan_hold as ph
-from operator_console import console as oc
+from mission_control.execution import coordinator as mv
+from mission_control.authorization import operator_auth as oa
+from mission_control.authorization import plan_hold as ph
+from mission_control.interfaces.cli import operator_console as oc
 
 ROOT = Path(__file__).resolve().parents[1]
 MISSION = ROOT / "evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission"
@@ -194,8 +196,8 @@ def test_replay_is_stopped_by_bindings_and_the_existing_one_start_claims(keys, t
     with pytest.raises(mv.RunRefused, match="EXECUTION_ID_ALREADY_USED"):
         _run(tmp_path, {"drone_01": e}, exe) and _run(tmp_path, {"drone_01": e}, exe)   # same execution twice
     # a second process (restart) with the same authorization and the same runs root: the claim on disk refuses it
-    code = ("import json,sys;sys.path[:0]=[%r,%r];import test_operator_auth as t;from multiagent.supervisor import operator_auth as oa,"
-            "multi_vehicle as mv;k=t.Keys();oa.trust_store=lambda:json.load(open(sys.argv[3]));"
+    code = ("import json,sys;sys.path[:0]=[%r,%r];import test_operator_auth as t;from mission_control.authorization import operator_auth as oa;"
+            "from mission_control.execution import coordinator as mv;k=t.Keys();oa.trust_store=lambda:json.load(open(sys.argv[3]));"
             "e=json.load(open(sys.argv[2]));exe=e['payload']['execution_id'];"
             "o=mv.run_mission(t.MISSION,t.Accredited(),{'drone_01':e},execution_id=exe,out_root=sys.argv[1],rover_profile='SITL_NATIVE')"
             ) % (str(ROOT), str(ROOT / "tests"))
@@ -275,7 +277,7 @@ def test_holds_survive_a_restart_and_absence_of_trust_never_enables(holds, tmp_p
     _hold(tmp_path, env(holds.alice, action="HOLD"))
     store = tmp_path / "trust.json"
     store.write_text(json.dumps(holds.trust))
-    code = ("import json,sys;sys.path.insert(0,%r);from multiagent.supervisor import operator_auth as oa, plan_hold as ph;"
+    code = ("import json,sys;sys.path.insert(0,%r);from mission_control.authorization import operator_auth as oa, plan_hold as ph;"
             "import pathlib;m=json.loads(pathlib.Path(%r).read_bytes());"
             "t=json.loads(open(sys.argv[2]).read()) if sys.argv[2] else None;"
             "ph.operator_authenticator=(lambda:oa.HoldAuthenticator(t)) if t else (lambda:None);"
@@ -329,8 +331,8 @@ def test_agents_executor_mcp_and_viewer_cannot_reach_the_signer():
         text = f.read_text()
         assert not any(s in text for s in signing), f"{f} can sign"
     import re
-    names = re.findall(r'add_tool\([^\n]*?name="([^"]+)"', (ROOT / "multiagent/supervisor/mcp_server.py").read_text(), re.S)
-    names += re.findall(r'^\s+name="([^"]+)"', (ROOT / "multiagent/supervisor/mcp_server.py").read_text(), re.M)
+    names = re.findall(r'add_tool\([^\n]*?name="([^"]+)"', (ROOT / "src/mission_control/adapters/hermes/mcp_server.py").read_text(), re.S)
+    names += re.findall(r'^\s+name="([^"]+)"', (ROOT / "src/mission_control/adapters/hermes/mcp_server.py").read_text(), re.M)
     assert names and not any(re.search("sign|approv|hold|release|authoriz|execute", n) for n in names), names
 
 

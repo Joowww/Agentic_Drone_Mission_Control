@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import integrated_mission as im, perception as pc
-from multiagent.contracts import load_context
+from multiagent import integrated_mission as im
+from mission_control.planning.agents import perception as pc
+from mission_control.planning.agents.messages import load_context
 
 CTX = load_context(im.CONTEXT)
 SITE, FLEET = im._site_fleet(CTX)

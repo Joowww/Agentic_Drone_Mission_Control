@@ -34,16 +34,16 @@ SCHEMA = "tfg.agri-scenario-distribution/1"
 H3B = "evaluation/observability/agri_scenario_h3b_nous_2026_10_24"
 ENTRIES = [  # (path, kind, purpose)
     ("main.py", "entry", "main menu option 5 opens the scenario flow"),
-    ("tools/agri_scenario_flow.py", "code", "scenario entry: query, demo, menu, resume checks, outputs manifest"),
-    ("graph/agri_scenario_graph.py", "code", "LangGraph scenario flow: stages, transitions, report"),
-    ("reporting/agri_scenario_summary.py", "code", "binding, validation, scenario view, R1 preparation and dimensions, report"),
-    ("tools/agri_ground_coordinator.py", "code", "R1 coordinator: durable records, idempotency, acceptance"),
-    ("tools/agri_ground_demo.py", "code", "TEST_DOUBLE ground executor and demo inputs (synthetic only)"),
-    ("observability/hermes_capture_run.py", "code", "SHA256SUMS verification of the evidence directories"),
-    ("observability/mission_query_cases.py", "code", "imported by the scenario summary (answer parsing)"),
+    ("src/mission_control/scenarios/agri/flow.py", "code", "scenario entry: query, demo, menu, resume checks, outputs manifest"),
+    ("src/mission_control/scenarios/agri/graph.py", "code", "LangGraph scenario flow: stages, transitions, report"),
+    ("src/mission_control/scenarios/agri/summary.py", "code", "binding, validation, scenario view, R1 preparation and dimensions, report"),
+    ("src/mission_control/scenarios/agri/ground_coordinator.py", "code", "R1 coordinator: durable records, idempotency, acceptance"),
+    ("src/mission_control/scenarios/agri/ground_demo.py", "code", "TEST_DOUBLE ground executor and demo inputs (synthetic only)"),
+    ("src/mission_control/tracing/capture/run.py", "code", "SHA256SUMS verification of the evidence directories"),
+    ("src/mission_control/tracing/capture/query_cases.py", "code", "imported by the scenario summary (answer parsing)"),
     ("tools/rover_passive_journal.py", "code", "measured facts from a finished /3 capture (query --capture-*)"),
     ("tools/agri_scenario_distribution.py", "code", "this inventory and its check"),
-    ("reporting/rover_identity_facts.py", "code", "facts of a closed rover identity session (query --identity-trial-root)"),
+    ("src/mission_control/scenarios/agri/rover_identity_facts.py", "code", "facts of a closed rover identity session (query --identity-trial-root)"),
     ("tools/rover_ground_executor.py", "code_rover_uncommitted",
      "executor facts read by the R1 preparation; the HEAD version reports navigation unsupported (owner: rover subsystem)"),
     ("tools/rover_control.py", "code_rover_uncommitted",
@@ -65,17 +65,17 @@ ENTRIES = [  # (path, kind, purpose)
      "NOT_AVAILABLE and nothing else changes"),
 ]
 EXPORT_ENTRIES = [  # 27/10/2026, added to ENTRIES for the agri_flow_site_export set
-    ("inputs/qgc_plan_export.py", "code", "strict QGC_PLAN_ARDUCOPTER_V2 exporter, MAVLink expectations, verifier"),
-    ("inputs/qgroundcontrol_exporter.py", "code", "session/Hermes export entry, delegates to the strict exporter"),
-    ("sessions/structured_mission_session.py", "code", "session export: REFUSED/EXPORTED with reasons"),
-    ("tools/hermes_mission_validation.py", "code", "validation result carries qgc_export"),
-    ("models/site.py", "code", "site.json model"),
-    ("models/fleet.py", "code", "fleet.json model"),
-    ("models/scenario_template.py", "code", "scenario template model"),
-    ("planning/site_geometry.py", "code", "geometry and local frame conversion"),
-    ("planning/site_validation.py", "code", "site and route checks"),
-    ("planning/scenario_instance.py", "code", "instantiation, historical H2 rebase, approval binding"),
-    ("tools/scenario_package.py", "code", "package/verify/summary CLI"),
+    ("src/mission_control/adapters/qgc/plan_export.py", "code", "strict QGC_PLAN_ARDUCOPTER_V2 exporter, MAVLink expectations, verifier"),
+    ("src/mission_control/adapters/qgc/exporter.py", "code", "session/Hermes export entry, delegates to the strict exporter"),
+    ("src/mission_control/interactive/session.py", "code", "session export: REFUSED/EXPORTED with reasons"),
+    ("src/mission_control/safety/mission_validation.py", "code", "validation result carries qgc_export"),
+    ("src/mission_control/domain/site.py", "code", "site.json model"),
+    ("src/mission_control/domain/fleet.py", "code", "fleet.json model"),
+    ("src/mission_control/domain/scenario_template.py", "code", "scenario template model"),
+    ("src/mission_control/domain/geometry.py", "code", "geometry and local frame conversion"),
+    ("src/mission_control/safety/site_validation.py", "code", "site and route checks"),
+    ("src/mission_control/planning/scenario_instance.py", "code", "instantiation, historical H2 rebase, approval binding"),
+    ("src/mission_control/scenarios/package.py", "code", "package/verify/summary CLI"),
     ("missions/sites/synthetic_orchard_v1.site.json", "example", "SYNTHETIC site"),
     ("missions/sites/synthetic_orchard_v2.site.json", "example", "SYNTHETIC site, POI_1 moved"),
     ("missions/sites/synthetic_hermes_rehearsal_v1.site.json", "example",
@@ -97,8 +97,8 @@ EXPORT_ENTRIES = [  # 27/10/2026, added to ENTRIES for the agri_flow_site_export
     ("evaluation/observability/agri_site_fleet_export_2026_10_27", "optional_evidence",
      "first packages (profile V1, superseded): verify reports PROFILE_SUPERSEDED after integrity"),
 ]
-APP_ENTRYPOINTS = ("main", "tools.agri_scenario_flow", "tools.scenario_package", "tools.qgc_plan_compare",
-                   "reporting.agri_scenario_summary", "reporting.agri_experiment_comparison",
+APP_ENTRYPOINTS = ("main", "mission_control.scenarios.agri.flow", "mission_control.scenarios.package", "tools.qgc_plan_compare",
+                   "mission_control.scenarios.agri.summary", "reporting.agri_experiment_comparison",
                    "tools.agri_scenario_distribution")
 APP_DATA_ENTRIES = [  # 27/10/2026: inputs and evidence of the offline walkthrough inside the application image
     ("requirements.txt", "dependencies", "direct runtime dependencies"),
@@ -133,10 +133,10 @@ APP_DATA_ENTRIES = [  # 27/10/2026: inputs and evidence of the offline walkthrou
 IMAGE_KINDS = {"entry", "code", "code_rover_uncommitted", "dependencies", "reference", "example", "evidence"}
 # 27/10/2026, planning profile (deploy/planner): the offline set plus the project's MCP server, the existing Hermes
 # capture runner and its plugin, the example inputs and the profile's own launcher and config template.
-PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("tools.hermes_mcp_server", "observability.hermes_capture_run")
+PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("tools.hermes_mcp_server", "mission_control.tracing.capture.run")
 PLANNER_DATA_ENTRIES = [
     *[(rel, kind, purpose) for rel, kind, purpose in APP_DATA_ENTRIES if kind != "distribution"],
-    *[(f"observability/hermes_capture/{name}", "code", "Hermes capture plugin data (existing runner)")
+    *[(f"src/mission_control/tracing/capture/hermes_plugin/{name}", "code", "Hermes capture plugin data (existing runner)")
       for name in ("plugin.yaml", "event.schema.json", "tool-offer.schema.json", "tool-result-check.schema.json")],
     *[(f"missions/examples/{name}", "example", "example mission input (menu option 2)")
       for name in ("precision_agriculture_demo.json", "simulation_navigation_3waypoint.json",
@@ -160,7 +160,9 @@ def module_closure(root: Path = ROOT, entrypoints=APP_ENTRYPOINTS) -> list[str]:
     """Project .py files reachable by static imports (including function-level ones) from the entrypoints, plus the
     __init__.py of their packages. Third-party and standard-library imports are not followed."""
     def source(name):
-        for candidate in (root / (name.replace(".", "/") + ".py"), root / name.replace(".", "/") / "__init__.py"):
+        rel = name.replace(".", "/")
+        for candidate in (root / (rel + ".py"), root / rel / "__init__.py",
+                          root / "src" / (rel + ".py"), root / "src" / rel / "__init__.py"):
             if candidate.is_file():
                 return candidate
         return None

@@ -1,7 +1,7 @@
 """Operating-area decision (spatial validation contract tfg.operating-area-decision/2), offline and not wired into
 Hermes or J4.
 
-The area is never invented: it comes only from a declared ``tfg.site/1`` (models.site.Site). The decision states
+The area is never invented: it comes only from a declared ``tfg.site/1`` (mission_control.domain.site.Site). The decision states
 separately WHAT KIND of area it is and WHERE the mission lies:
 
   area_kind        ACCREDITED  site, perimeter, geo reference and orientation VERIFIED_DECLARED **and** a valid
@@ -26,9 +26,9 @@ import json
 import math
 from pathlib import Path
 
-from models.mission_definition import MissionDefinition
-from models.site import Site
-from planning.site_geometry import BOUNDARY, INSIDE, MAX_RADIUS_M, OUTSIDE, geo_to_local, point_location, segment_within
+from mission_control.domain.mission import MissionDefinition
+from mission_control.domain.site import Site
+from mission_control.domain.geometry import BOUNDARY, INSIDE, MAX_RADIUS_M, OUTSIDE, geo_to_local, point_location, segment_within
 
 SCHEMA = "tfg.operating-area-decision/2"
 VERIFIED = "VERIFIED_DECLARED"
@@ -53,7 +53,7 @@ def _decision(status, kind, blocked, reason, site, **extra):
             "blocked": blocked, "site_id": getattr(site, "site_id", None), "site_status": getattr(site, "status", None),
             "reason": reason, "points": extra.get("points", []), "legs_outside": extra.get("legs_outside", []),
             "exclusions_crossed": extra.get("exclusions_crossed", []),
-            "geometry": f"planning.site_geometry (executor linear model, valid to {MAX_RADIUS_M:.0f} m)"}
+            "geometry": f"mission_control.domain.geometry (executor linear model, valid to {MAX_RADIUS_M:.0f} m)"}
 
 
 def operating_area_decision(mission: MissionDefinition, site: Site | None, *, require_accredited: bool,
@@ -128,7 +128,7 @@ def from_multiagent(proposal: dict | None, error: str | None = None) -> dict:
 def validate_mission_in_area(mission: MissionDefinition, site: Site | None, *, require_accredited: bool,
                              registry=None) -> dict:
     """validate_mission unchanged, plus the area decision. An area block can only make the result stricter."""
-    from tools.hermes_mission_validation import validate_mission
+    from mission_control.safety.mission_validation import validate_mission
     result = dict(validate_mission(mission))
     area = operating_area_decision(mission, site, require_accredited=require_accredited, registry=registry)
     result["operating_area"] = area

@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from planning.artifact_store import fingerprint, sha256
+from mission_control.persistence.artifact_store import fingerprint, sha256
 from tools import vehicle_execution_lock as locks
 from tools import rover_ground_executor as ground
 from tools import simulation_lifecycle as lifecycle

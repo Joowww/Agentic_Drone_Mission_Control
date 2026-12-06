@@ -70,8 +70,8 @@ def _quiet(fn, *args, **kwargs):
 # ------------------------------------------------------------------ stage 1 --
 def stage_mission(out, state):
     stage = Stage(1, 'Entrada y validación de misión (LangGraph)', 'CHAINED -> 2')
-    from inputs.json_loader import load_mission_json
-    from graph.waypoint_mission_graph import waypoint_mission_graph as graph
+    from mission_control.adapters.files.json_loader import load_mission_json
+    from mission_control.interactive.waypoint_graph import waypoint_mission_graph as graph
     mission = load_mission_json(str(MISSION))
     state['mission'] = mission
     stage.check('misión JSON cargada como MissionDefinition', mission.mission_id == 'simulation_navigation_3waypoint_001',
@@ -97,9 +97,9 @@ def stage_mission(out, state):
 # ------------------------------------------------------------------ stage 2 --
 def stage_qgc(out, state):
     stage = Stage(2, 'QGroundControl .plan: exportación estricta, verificación y reimportación', 'CHAINED <- 1')
-    from inputs.qgc_plan_export import build_plan, plan_bytes, refusal_reasons, verify_plan
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.plan_export import build_plan, plan_bytes, refusal_reasons, verify_plan
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     from tools.qgc_plan_compare import compare_plans
     mission = state['mission']
     reasons = refusal_reasons(mission)

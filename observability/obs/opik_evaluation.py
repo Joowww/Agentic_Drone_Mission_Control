@@ -71,7 +71,7 @@ def evaluate(case_id: str, events: list[ObsEvent], *, case_input: dict, expected
                  "reason": f"{case_id}: expected {expected.get('outcome')}, observed {observed.get('outcome')}",
                  "source": "sdk"} for name, value in s.items()] if trace else []
     from datetime import datetime
-    from observability import opik_export
+    from mission_control.tracing.export import opik as opik_export
     key = dry["destination"]["key"]
     anchor = datetime.fromisoformat(trace["start_time"].replace("Z", "+00:00")) if trace else None
     uid = (lambda scope: opik_export.deterministic_uuid7(key, scope, anchor)) if anchor else (lambda scope: None)  # noqa: E731

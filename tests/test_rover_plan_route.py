@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_demo_control as demo
 from tools import rover_control as control, rover_ros2_adapter as ros
 from tools import rover_plan_route as pr

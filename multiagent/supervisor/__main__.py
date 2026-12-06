@@ -24,12 +24,12 @@ import os
 from pathlib import Path
 import sys
 
-from multiagent.supervisor import approval as appr
-from multiagent.supervisor import executors as ex
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor import results as res
-from multiagent.supervisor.graph import Supervisor, _now
-from multiagent.supervisor.sandbox_analysis import AnalysisConfig
+from mission_control.authorization import approval as appr
+from mission_control.execution import requests as ex
+from mission_control.domain import plans as pl
+from mission_control.execution import results as res
+from mission_control.supervisor.graph import Supervisor, _now
+from mission_control.safety.plan_analysis import AnalysisConfig
 
 
 def _sup_for(mission: Path) -> Supervisor:
@@ -80,8 +80,8 @@ def main(argv=None) -> int:
     if args.cmd == "plan" and args.qgc_plan:
         if args.text or args.text_file or args.hermes_intent or args.llm_intent:
             p.error("--qgc-plan replaces --text/--text-file and cannot be combined with a model intent")
-        from .planning_runtime import supervisor_options
-        from . import qgc_input
+        from mission_control.planning.inference.runtime import supervisor_options
+        from mission_control.supervisor import qgc_input
         try:options=supervisor_options(os.environ)
         except ValueError as error:p.error(str(error))
         if options:
@@ -104,7 +104,7 @@ def main(argv=None) -> int:
         text = args.text or Path(args.text_file).read_text(encoding="utf-8")
         intent = json.loads(Path(args.hermes_intent).read_text()) if args.hermes_intent else None
         provenance = {"source": "HERMES_INTENT_FILE"} if intent is not None else None
-        from .planning_runtime import supervisor_options
+        from mission_control.planning.inference.runtime import supervisor_options
         try:options=supervisor_options(os.environ)
         except ValueError as error:p.error(str(error))
         if options and (intent is not None or args.llm_intent):
@@ -112,7 +112,7 @@ def main(argv=None) -> int:
         if args.llm_intent:
             if intent is not None:
                 p.error("--hermes-intent and --llm-intent are exclusive")
-            from multiagent.supervisor import providers
+            from mission_control.planning.inference import providers
             client = providers.ProviderClient.from_env()
             intent, provenance = providers.model_intent(client, text)
         out = Supervisor(args.scenario, out_root=Path(args.out),
@@ -159,7 +159,7 @@ def main(argv=None) -> int:
         print(json.dumps(glob, indent=2))
         return 0
     if args.cmd == "run-sim":
-        from multiagent.supervisor import multi_vehicle as mv
+        from mission_control.execution import coordinator as mv
         mission = Path(args.mission)
         man = json.loads((mission / "manifest.json").read_bytes())
         execution_id = mv.new_execution_id()

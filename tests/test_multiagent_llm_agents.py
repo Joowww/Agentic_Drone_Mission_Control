@@ -7,11 +7,14 @@ import time
 
 import pytest
 
-from multiagent import agent_tools, llm_agents, models, simulated_llm as sim
+from mission_control.planning.agents import tools as agent_tools
+from mission_control.planning.inference import llm_agents
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.inference import simulated_llm as sim
 from multiagent.benchmark import run as bench
-from multiagent.contracts import load_context
-from multiagent.llm_agents import AgentModelConfig, MultiAgentConfig, build_orchestrator
-from multiagent.tracing import Tracer, opik_dry_run, opik_plan
+from mission_control.planning.agents.messages import load_context
+from mission_control.planning.inference.llm_agents import AgentModelConfig, MultiAgentConfig, build_orchestrator
+from mission_control.tracing.trace import Tracer, opik_dry_run, opik_plan
 from multiagent import scenarios
 
 TIGHT = scenarios.FIXTURES / "swarm_3_tight.context.json"
@@ -142,7 +145,7 @@ def test_tool_budget_operational_names_cross_role_tools_and_bad_arguments():
 
 
 def test_failing_and_slow_tools_are_structured_errors(monkeypatch):
-    from multiagent.swarm import Objective, SwarmProblem
+    from mission_control.planning.allocation import Objective, SwarmProblem
     ctx = load_context(TIGHT)
     site, fleet = scenarios._world(ctx)
     problem = SwarmProblem(site, fleet, ctx, [Objective("A1", "POI_1", "rgb")], list(ctx.drones), 0.0)

@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from multiagent.supervisor import sitl_verify
+from mission_control.execution import sitl_verify
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evaluation/multivehicle_sitl_runs"

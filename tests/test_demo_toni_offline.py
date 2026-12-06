@@ -128,7 +128,7 @@ def test_no_side_effects_no_network_no_processes(tmp_path, monkeypatch):
 
 def test_importing_the_module_loads_nothing_heavy():
     probe = ('import sys, tools.demo_toni_offline; '
-             'print([m for m in ("graph.waypoint_mission_graph", "tools.agri_observation_task", '
+             'print([m for m in ("mission_control.interactive.waypoint_graph", "tools.agri_observation_task", '
              '"tools.rover_ground_executor", "rclpy", "langchain_ollama") if m in sys.modules])')
     result = subprocess.run([sys.executable, '-c', probe], cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0 and result.stdout.strip() == '[]'

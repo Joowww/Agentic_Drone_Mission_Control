@@ -68,9 +68,9 @@ def deconfliction_replay(results: Path) -> dict:
     """REPLAY with the deterministic code (no model): rebuild the recorded routes from the declared context, check
     they equal the sealed route_local, re-run the deconfliction and test every smaller delay on the declared grid."""
     from multiagent import integrated_mission as im
-    from multiagent.agent_tools import _quiet
-    from multiagent.deconfliction import conflicts_between, deconflict, timeline
-    from multiagent.swarm import Objective, SwarmProblem, route_candidate
+    from mission_control.planning.agents.tools import _quiet
+    from mission_control.planning.deconfliction import conflicts_between, deconflict, timeline
+    from mission_control.planning.allocation import Objective, SwarmProblem, route_candidate
     pa = _load(Path(results) / "demo", "phase_a_proposal.json")
     ctx = im.load_context(im.CONTEXT)
     site, fleet = im._site_fleet(ctx)

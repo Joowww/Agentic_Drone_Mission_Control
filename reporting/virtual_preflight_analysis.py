@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import math
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from tools.simulation_mission_executor import (
     ALTITUDE_TOLERANCE_M,
     HORIZONTAL_TOLERANCE_M,
     _horizontal_distance_metres,
 )
-from tools.simulation_mission_mapper import map_mission_route_to_simulation
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.domain.mission_mapper import map_mission_route_to_simulation
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 
 
 def _number(value: object) -> bool:

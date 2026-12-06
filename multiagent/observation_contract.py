@@ -217,7 +217,7 @@ def admit(raw: dict, ctx: AdmissionContext, *, now: datetime) -> Admission:
 def context_from_site(site, context, *, mission_id: str, attempt_id: str, drones, policy: AdmissionPolicy | None = None,
                       transforms: dict | None = None) -> AdmissionContext:
     """From the TFG's declared site (POIs, operating perimeter) and operating context."""
-    from planning.site_geometry import INSIDE, point_location
+    from mission_control.domain.geometry import INSIDE, point_location
     poly = site.operation_perimeter.polygon if getattr(site, "operation_perimeter", None) is not None else None
     return AdmissionContext(
         mission_id=mission_id, attempt_id=attempt_id, drones=frozenset(drones), site_frame=site.local_frame.frame_id,

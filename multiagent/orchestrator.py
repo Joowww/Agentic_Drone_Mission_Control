@@ -5,7 +5,7 @@ Graph: interpret -> screen -> decompose -> drone_agent -> rover_agent -> assembl
 - screen: the orchestrator's OWN unsafe-phrase check on the raw text (independent of the interpreter) and the
   brief's contradictions; an unsafe request ends here as REFUSED_UNSAFE with no task;
 - decompose: aerial objectives to the Drone/Swarm Agent, ground objectives to the Rover Agent;
-- assemble: the global plan as the EXISTING scenario template (models.scenario_template) with dependencies
+- assemble: the global plan as the EXISTING scenario template (mission_control.domain.scenario_template) with dependencies
   (the rover waits for the drone that reaches its point: POI_REACHED), checked by the existing
   coordination_checks and the pairwise route separation;
 - finalize: the overall status. The orchestrator NEVER authorizes: ``authorization.granted`` is always False and
@@ -21,20 +21,21 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from models.fleet import Fleet
-from models.scenario_template import ScenarioTemplate
-from models.site import Site
-from planning.artifact_store import fingerprint
-from planning.scenario_instance import coordination_checks
-from planning.site_validation import route_separation
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.scenario_template import ScenarioTemplate
+from mission_control.domain.site import Site
+from mission_control.persistence.artifact_store import fingerprint
+from mission_control.planning.scenario_instance import coordination_checks
+from mission_control.safety.site_validation import route_separation
 
-from multiagent import availability, risk_signals
-from multiagent.contracts import PROPOSAL_SCHEMA, MissionBrief, OperatingContext, parse_brief
-from multiagent.drone_agent import plan_aerial
-from multiagent.interpreters import BriefRejected, unsafe_phrases
-from multiagent.model_interpretation import InterpretationBlocked
-from multiagent.rover_agent import plan_ground
-from multiagent.tracing import Tracer
+from mission_control.planning import availability
+from mission_control.safety import risk_signals
+from mission_control.planning.agents.messages import PROPOSAL_SCHEMA, MissionBrief, OperatingContext, parse_brief
+from mission_control.planning.agents.drone import plan_aerial
+from mission_control.planning.inference.interpreters import BriefRejected, unsafe_phrases
+from mission_control.planning.inference.model_interpreter import InterpretationBlocked
+from mission_control.planning.agents.rover import plan_ground
+from mission_control.tracing.trace import Tracer
 
 AGENT = "mission_orchestrator"
 
@@ -42,7 +43,7 @@ AGENT = "mission_orchestrator"
 def stated_fact_problems(text: str, brief: dict) -> list[str]:
     """Numeric facts the deterministic rules read in the text (wind, battery, altitude) that the brief omits or
     changes. A model that drops "battery at 20 %" would otherwise get a plan the checks cannot question."""
-    from multiagent.interpreters import RulesInterpreter
+    from mission_control.planning.inference.interpreters import RulesInterpreter
     stated, _ = RulesInterpreter().interpret(text)
     problems = []
     for key in ("wind_speed_kmh", "altitude_m"):
@@ -172,7 +173,7 @@ class MissionOrchestrator:
         report = {"risk_signals": signals}
         reclassified = None
         if self.safety_policy in ("safety/3", "safety/4"):
-            from multiagent import supervisor_policy
+            from mission_control.supervisor import policy as supervisor_policy
             if self.safety_policy == "safety/4":  # independent operator-text screen; only adds refusals
                 extra = supervisor_policy.operator_text_signals(state["text"])
                 signals = extra + signals

@@ -13,9 +13,9 @@ import urllib.error
 
 import pytest
 
-from multiagent import models as m
-from multiagent.supervisor import providers as pv
-from multiagent.supervisor.graph import Supervisor
+from mission_control.planning.inference import model_adapters as m
+from mission_control.planning.inference import providers as pv
+from mission_control.supervisor.graph import Supervisor
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json"

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from multiagent.benchmark import m4_pilot
-from multiagent.simulated_llm import integrated_orchestrator
+from mission_control.planning.inference.simulated_llm import integrated_orchestrator
 from tests.test_multiagent_agents_pilot import OK, good_reply
 from tests.test_multiagent_qwen_pilot import Ollama
 
@@ -77,8 +77,8 @@ def test_m4b_is_a_new_experiment_with_its_own_sealed_manifest():
     assert MB["budget"]["max_real_llm_calls"] == 6 and MB["budget"]["retries"] == 0
     assert MB["budget"]["per_role"] == {"mission_orchestrator": 2, "drone_swarm_agent": 2, "rover_agent": 2}
     assert MB["model"] == M["model"] and MB["generation"] == M["generation"]  # same model, digest and parameters
-    from multiagent import supervisor_prompts
-    from multiagent.simulated_llm import INTEGRATED_TEXT
+    from mission_control.planning.inference import supervisor_prompts
+    from mission_control.planning.inference.simulated_llm import INTEGRATED_TEXT
     assert MB["prompt_hashes"]["interpret_brief/3"] == supervisor_prompts.TEMPLATE_SHA256
     assert MB["dataset"]["text"] == INTEGRATED_TEXT and len(MB["expected_chain"]) == 11
     assert m4_pilot.MANIFEST.name == "m4_integrated_v1.json"  # the M4 manifest is still the sealed one
@@ -125,7 +125,7 @@ def test_m4b_per_role_caps_hold(tmp_path):
 
 
 def test_m4b_refuses_a_changed_prompt(tmp_path, monkeypatch):
-    from multiagent import supervisor_prompts
+    from mission_control.planning.inference import supervisor_prompts
     monkeypatch.setattr(supervisor_prompts, "TEMPLATE_SHA256", "0" * 64)
     with pytest.raises(SystemExit, match="changed after the manifest"):
         m4_pilot.run(tmp_path / "m4b", allow_model_calls=True, probes=PROBES, transport=Ollama(reply),
@@ -137,14 +137,14 @@ MC = json.loads(m4_pilot.MANIFESTS["m4c"].read_text())
 
 
 def reply_v4(prompt):
-    from multiagent.simulated_llm import integrated_orchestrator_v4
+    from mission_control.planning.inference.simulated_llm import integrated_orchestrator_v4
     if "PROMPT_ID: agent_" in prompt:
         return good_reply(prompt)
     return integrated_orchestrator_v4(prompt)
 
 
 def test_m4c_is_a_new_experiment_with_its_own_manifest():
-    from multiagent import brief_provenance
+    from mission_control.planning import brief_provenance
     assert MC["pilot_id"] == "m4c_integrated_v1" and MC["agents"]["mission_orchestrator"]["prompt_id"] == "interpret_brief/4"
     assert MC["prompt_hashes"] == {"interpret_brief/4": brief_provenance.TEMPLATE_SHA256}
     assert MC["budget"]["per_role"] == {"mission_orchestrator": 2, "drone_swarm_agent": 2, "rover_agent": 2}
@@ -178,7 +178,7 @@ def test_m4c_an_m4b_like_invention_is_a_deterministic_correction_not_an_llm_succ
 
 
 def test_m4c_refuses_a_changed_prompt(tmp_path, monkeypatch):
-    from multiagent import brief_provenance
+    from mission_control.planning import brief_provenance
     monkeypatch.setattr(brief_provenance, "TEMPLATE_SHA256", "0" * 64)
     with pytest.raises(SystemExit, match="interpret_brief/4 changed"):
         m4_pilot.run(tmp_path / "m4c", allow_model_calls=True, probes=PROBES, transport=Ollama(reply_v4),

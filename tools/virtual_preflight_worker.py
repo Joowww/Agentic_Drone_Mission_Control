@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import traceback
-from tools.simulated_vehicle import recorded_report_selection
+from mission_control.domain.vehicle_binding import recorded_report_selection
 
 from tools import virtual_preflight_jobs as jobs
 from tools.vehicle_execution_lock import (

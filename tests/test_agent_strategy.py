@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import pytest
 from experiments.agent_strategy import evaluate as e
-from multiagent.supervisor.planning_inference import InferenceConfig
+from mission_control.planning.inference.planning_inference import InferenceConfig
 
 CASES = {c['id']: c for c in e.read(e.REFERENCE)['cases']}
 

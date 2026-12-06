@@ -7,7 +7,7 @@ no global or invented coordinates are accepted, and no frame is inferred.
 """
 import math
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools.rover_control import RoverControlError, number, projected_ground_heading, transform_ground_point
 
 SCHEMA = 'tfg.rover.odom-goal/1'

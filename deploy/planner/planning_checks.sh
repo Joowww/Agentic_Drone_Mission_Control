@@ -143,7 +143,7 @@ rc=$?
 
 echo "== [6] Recorrido Ollama del menú (opciones 1/3) contra el doble"
 run 15_ollama_extract.log hermes-test -c "
-from agents.mission_planner import extract_mission_plan_draft
+from mission_control.interactive.mission_planner import extract_mission_plan_draft
 d = extract_mission_plan_draft('Misión agri_demo_001 H1 sector A (TEST DOUBLE)')
 print('EXTRACTED', d.mission_id, d.vehicle_id, d.cruise_speed_kmh)"
 grep -q "EXTRACTED agri_demo_001_h1_sector_a drone_01 35.0" "$WORK/15_ollama_extract.log" \
@@ -151,7 +151,7 @@ grep -q "EXTRACTED agri_demo_001_h1_sector_a drone_01 35.0" "$WORK/15_ollama_ext
     || result 15_ollama_double_extraction FAIL "see 15_ollama_extract.log"
 provider invalid
 run 16_ollama_invalid.log hermes-test -c "
-from agents.mission_planner import extract_mission_plan_draft
+from mission_control.interactive.mission_planner import extract_mission_plan_draft
 try:
     extract_mission_plan_draft('x')
     print('UNEXPECTED_SUCCESS')
@@ -175,7 +175,7 @@ lines_before=$(wc -l < "$WORK/fake_provider_requests.jsonl" 2>/dev/null || echo 
 # HERMES_HOME of the container is set to a DIFFERENT, empty and read-only home (/hermes/planning of the image):
 # only --hermes-home names the trial home. A child that inherited the container value could not succeed.
 TFG_PLANNING_STORE="$WORK/store_runner" run 20_runner_execute.log -e HERMES_HOME=/hermes/planning hermes-test \
-    -m observability.hermes_capture_run capture --mcp-tool-trial --trial-case agri-planning-container \
+    -m mission_control.tracing.capture.run capture --mcp-tool-trial --trial-case agri-planning-container \
     --hermes-home /work/trial_double --hermes-bin "$HERMES" --private-root /work/runner_private --timeout 300 \
     --run-id double-runner-check --execute
 python3 - "$WORK" "$lines_before" > "$WORK/20_21_analysis.txt" <<'PY'
@@ -200,7 +200,7 @@ grep -q "completa · validación FEASIBLE/APPROVED · exportación .plan REFUSED
     && [ -z "$(find "$WORK/store_runner" -name '*.plan')" ] \
     && result 22_runner_persisted_refused PASS "another container reads the finalization; qgc_export REFUSED, no .plan" \
     || result 22_runner_persisted_refused FAIL "see 22_runner_status.log"
-run 23_runner_review.log hermes-test -m observability.hermes_capture_run review --mcp-tool-trial \
+run 23_runner_review.log hermes-test -m mission_control.tracing.capture.run review --mcp-tool-trial \
     --trial-case agri-planning-container --private-dir "/work/runner_private/$(ls "$WORK/runner_private" | head -1)" \
     --evidence-dir /work/runner_review
 grep -q '"mcp_tool_trial_verdict": "PLANNING_CALLS_WITHIN_ALLOWED_TOOLS"' "$WORK/23_runner_review.log" \

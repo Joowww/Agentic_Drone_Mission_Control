@@ -7,7 +7,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from . import reference_eval as ref,lineage,science,demo
+from experiments.agent_sandbox.consolidation import reference_eval as ref, lineage, science, demo
 
 OLD=lineage.REPO/'evaluation/consolidation_20261127'
 
@@ -60,9 +60,9 @@ def run(out,repetitions=5,figures=True):
     if out.exists():raise FileExistsError('new evidence output required')
     out.mkdir(parents=True)
     code=[Path(__file__),Path(ref.__file__),Path(lineage.__file__),Path(science.__file__)]+[lineage.REPO/p for p in (
-        'experiments/agent_sandbox/pilot/validator.py','multiagent/supervisor/completion.py',
-        'multiagent/supervisor/multi_vehicle.py','multiagent/supervisor/results.py','multiagent/supervisor/executors.py',
-        'multiagent/supervisor/sandbox_analysis.py')]
+        'experiments/agent_sandbox/pilot/validator.py','src/mission_control/execution/completion.py',
+        'src/mission_control/execution/coordinator.py','src/mission_control/execution/results.py','src/mission_control/execution/requests.py',
+        'src/mission_control/safety/plan_analysis.py')]
     source={str(p.relative_to(lineage.REPO)):hashlib.sha256(p.read_bytes()).hexdigest()for p in code}
     head=subprocess.run(['git','rev-parse','HEAD'],cwd=lineage.REPO,check=True,capture_output=True,text=True).stdout.strip()
     dirty=subprocess.run(['git','diff','--quiet','HEAD','--',*source],cwd=lineage.REPO).returncode!=0

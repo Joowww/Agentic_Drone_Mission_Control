@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.graph import Supervisor
-from webapp import data
+from mission_control.execution import coordinator as mv
+from mission_control.supervisor.graph import Supervisor
+from mission_control.interfaces.web import data
 
 
 @pytest.fixture(autouse=True)

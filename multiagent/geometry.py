@@ -1,5 +1,5 @@
 """From a pixel detection to an observation in the site frame (tfg.multiagent.observation/1), with every frame,
-unit, transform and hypothesis explicit. multiagent.perception stays the source of truth: this module only BUILDS the
+unit, transform and hypothesis explicit. mission_control.planning.agents.perception stays the source of truth: this module only BUILDS the
 observation; the perception gate validates it (freshness, uncertainty, bounds, POI match, sources).
 
 Frames and conventions (metres, right-handed, unit quaternions x, y, z, w; R(q) maps child-frame vectors into parent):
@@ -22,7 +22,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from multiagent import perception
+from mission_control.planning.agents import perception
 
 
 class _Strict(BaseModel):

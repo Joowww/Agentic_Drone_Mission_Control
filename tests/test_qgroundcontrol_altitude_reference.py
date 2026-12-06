@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
 
 
 def _plan_variant(tmp_path, qgc_plan_path, change):
@@ -100,7 +100,7 @@ def test_import_leaves_the_input_file_unchanged(tmp_path, qgc_plan_path, qgc_con
     ("Altitude", [40]), ("Altitude", float("nan")), ("Altitude", True),
 ])
 def test_invalid_vertical_fields_are_rejected_without_coercion(field, value):
-    from inputs.qgroundcontrol_adapter import _item_altitude_m
+    from mission_control.adapters.qgc.plan_import import _item_altitude_m
     item = {"command": 16, "frame": 3, "params": [0, 0, 0, 0, 0, 0, 40]}
     if field == "altitude":
         item["params"][6] = value

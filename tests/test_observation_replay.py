@@ -1,5 +1,5 @@
 """Paced replay of the sealed three-vehicle REAL_SITL flight EXE-240672bc97e8 into SafeFlight's observation.json
-(multiagent.supervisor.observation_replay). Offline: recorded files only; nothing is started, connected or sent."""
+(mission_control.observation.replay). Offline: recorded files only; nothing is started, connected or sent."""
 from __future__ import annotations
 
 import ast
@@ -12,11 +12,11 @@ import struct
 
 import pytest
 
-from multiagent.supervisor import live_observation as lo
-from multiagent.supervisor import observation_replay as orp
-from multiagent.supervisor import safeflight_exchange as sx
-from multiagent.supervisor import safeflight_mission as sm
-from multiagent.supervisor.observation_adapter import Sequencer
+from mission_control.observation import live as lo
+from mission_control.observation import replay as orp
+from mission_control.adapters.safeflight import exchange as sx
+from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.adapter import Sequencer
 from tests import test_safeflight_mission_snapshot as base
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -451,7 +451,7 @@ def test_the_published_file_respects_size_and_permissions(tmp_path):
 
 # --------------------------------------------------------------------------------------- no command path
 def test_the_replay_module_has_no_path_to_a_vehicle_or_an_authorization():
-    src = (ROOT / "multiagent/supervisor/observation_replay.py").read_text()
+    src = (ROOT / "src/mission_control/observation/replay.py").read_text()
     tree = ast.parse(src)
     imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     imported |= {(n.module or "") + ":" + a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)

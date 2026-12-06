@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from inputs.json_loader import (
+from mission_control.adapters.files.json_loader import (
     load_mission_json,
 )
-from inputs.json_saver import (
+from mission_control.adapters.files.json_saver import (
     save_mission_json,
 )
 

@@ -4,13 +4,13 @@ import argparse
 import json
 import os
 from pathlib import Path
-from multiagent.tracing import opik_dry_run, opik_plan, redact
+from mission_control.tracing.trace import opik_dry_run, opik_plan, redact
 
 
 def export_trace(records, out: Path, *, project='tfg-multiagent-supervisor', workspace=None,
                  send=False, endpoint=None, api_key=None, allow_synthetic=False,
                  allow_unknown_provenance=False, transport=None):
-    from observability import opik_export as opik
+    from mission_control.tracing.export import opik
     if out.exists():raise FileExistsError('export evidence directory must be new')
     if send and (not endpoint or not workspace):
         raise ValueError('sending requires an explicit endpoint and workspace')
@@ -37,7 +37,7 @@ def main():
     records=[json.loads(l) for l in a.trace.read_text().splitlines()if l.strip()]
     key=None
     if a.send:
-        from observability.opik_export import API_KEY_ENV
+        from mission_control.tracing.export.opik import API_KEY_ENV
         key=os.environ.get(API_KEY_ENV)
     report=export_trace(records,a.out,project=a.project,workspace=a.workspace,send=a.send,endpoint=a.endpoint,
                         api_key=key,allow_synthetic=a.allow_synthetic,allow_unknown_provenance=a.allow_unknown_provenance)

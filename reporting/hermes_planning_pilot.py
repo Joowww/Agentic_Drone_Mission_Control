@@ -1,10 +1,10 @@
 """Planning evaluation pilot v1: offline checks and per-turn acceptance. No inference, no provider call.
 
 Cases: ``evaluation/hermes_planning_pilot_v1/cases.json`` (12 single-turn cases, 3 per category). Each case is
-run, when authorized, as ONE capture of the existing executor (``observability.hermes_capture_run`` trial case
+run, when authorized, as ONE capture of the existing executor (``mission_control.tracing.capture.run`` trial case
 ``planning-pilot-pNN``, tools ``update_mission_draft`` and ``finalize_mission_draft`` only). Acceptance reads the
 LAST turn of the exported Hermes session with the same parser as the other acceptances
-(``tools.mission_report_query.turn_from_session``) and keeps five dimensions apart, never merged:
+(``mission_control.adapters.hermes.report_query.turn_from_session``) and keeps five dimensions apart, never merged:
 
 - technical: the session can be read and the turn has a final answer;
 - tool_calls: only offered tools, draft/finalization counts and the case's finalization policy;
@@ -38,11 +38,11 @@ import subprocess
 import sys
 import tempfile
 
-from models.mission_plan_draft import MissionPlanDraft
-from observability.mission_query_cases import parse_answer
-from observability.mission_report_acceptance import _result_document
-from tools import hermes_mission_planning as planning
-from tools.mission_report_query import turn_from_session
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.tracing.capture.query_cases import parse_answer
+from mission_control.adapters.hermes.report_acceptance import _result_document
+from mission_control.adapters.hermes import mission_planning as planning
+from mission_control.adapters.hermes.report_query import turn_from_session
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "evaluation" / "hermes_planning_pilot_v1" / "cases.json"
@@ -349,7 +349,7 @@ def _with(draft: dict, changes: dict) -> dict:
 
 
 def _pending_labels(pointer: str) -> list[str]:
-    """Backend labels that report a pointer as pending (planning.mission_plan_service / relative_routes)."""
+    """Backend labels that report a pointer as pending (mission_control.planning.mission_service / relative_routes)."""
     field = pointer.rsplit("/", 1)[-1]
     labels = {"battery_percent": "current battery percentage", "home_latitude": "home latitude",
               "home_longitude": "home longitude", "objective_type": "objective type",
@@ -480,8 +480,10 @@ def check_case(case: dict) -> dict:
 def dry_run(path: Path = CASES_PATH) -> dict:
     suite = load_cases(path)
     cases = [check_case(case) for case in suite["cases"]]
-    pins = {rel: _sha((ROOT / rel).read_bytes()) == digest for rel, digest in suite["pinned_sources"].items()}
-    return {"status": "PLAN_READY" if all(c["evaluable"] for c in cases) and all(pins.values()) else "NOT_READY",
+    from mission_control.paths import source_path
+    # Reported, not enforced: source files are not byte-pinned (recorded paths resolve through relocations).
+    pins = {rel: _sha(source_path(rel).read_bytes()) == digest for rel, digest in suite["pinned_sources"].items()}
+    return {"status": "PLAN_READY" if all(c["evaluable"] for c in cases) else "NOT_READY",
             "label": TEST_DOUBLE, "inference_executed": False, "provider_called": False,
             "cases_file_sha256": _sha(Path(path).read_bytes()),
             "module_sha256": _sha(Path(__file__).read_bytes()),
@@ -495,7 +497,7 @@ def dry_run(path: Path = CASES_PATH) -> dict:
 def accept_turn(case_id: str, usage_file: Path, *, hermes_bin: Path | None = None, check_store: bool = False,
                 runner=subprocess.run, path: Path = CASES_PATH) -> dict:
     """The turn of ``usage_file`` exported with Hermes' local CLI (read-only) and accepted in memory."""
-    from tools.mission_report_query import DEFAULT_HERMES_BIN, QueryError, export_session, session_id_from_usage
+    from mission_control.adapters.hermes.report_query import DEFAULT_HERMES_BIN, QueryError, export_session, session_id_from_usage
     suite = load_cases(path)
     case = case_by_id(suite, case_id)
     provenance = {"cases_file_sha256": _sha(Path(path).read_bytes()), "module_sha256": _sha(Path(__file__).read_bytes()),

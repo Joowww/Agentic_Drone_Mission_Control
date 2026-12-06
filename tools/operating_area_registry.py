@@ -19,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from models.site import Site
+from mission_control.domain.site import Site
 
 SCHEMA = "tfg.operating-area-registration/1"
 DEFAULT_ROOT = Path(__file__).resolve().parents[1] / "missions" / "sites" / "registry"

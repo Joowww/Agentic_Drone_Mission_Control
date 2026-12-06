@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from models.mission_definition import MissionDefinition
-from models.qgc_import import QGroundControlImportContext
-from planning.site_geometry import local_to_geo
-from multiagent import integrated_mission as im, mission_inputs as mi
+from mission_control.domain.mission import MissionDefinition
+from mission_control.adapters.qgc.import_context import QGroundControlImportContext
+from mission_control.domain.geometry import local_to_geo
+from multiagent import integrated_mission as im
+from mission_control.planning import mission_inputs as mi
 from multiagent.orchestrator import MissionOrchestrator
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
+from mission_control.paths import PROJECT_ROOT
 
 CTX = im.load_context(im.CONTEXT)
 SITE, FLEET = im._site_fleet(CTX)
@@ -26,7 +28,7 @@ def geo(pid):
 
 
 def mission(points, vehicle="qgc_vehicle"):
-    base = json.loads((Path(mi.__file__).parents[1] / "missions/examples/agri_demo_001_sector_b.json").read_text())
+    base = json.loads((PROJECT_ROOT / "missions/examples/agri_demo_001_sector_b.json").read_text())
     hl, hn = geo("TAKEOFF_B")
     base["vehicle"]["vehicle_id"] = vehicle
     base["route"] = {"mode": "waypoints", "home": {"latitude": hl, "longitude": hn, "altitude_m": 0.0},
@@ -41,7 +43,7 @@ def plan(result):
 
 
 def test_a_qgc_plan_round_trips_through_hermes_exporter_and_importer_into_the_multiagent_plan(tmp_path):
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     path = export_qgroundcontrol_plan(mission(["POI_1", "POI_3"]), tmp_path / "m.plan", planned_home_amsl_m=584.0)
     r = mi.from_qgc_plan(path, site=SITE, context=CTX, import_context=IC)
     assert r["status"] == "OK" and r["source"]["kind"] == "QGC_PLAN" and len(r["source"]["sha256"]) == 64
@@ -72,7 +74,7 @@ def test_an_undeclared_point_is_left_to_the_planner_and_asks_for_clarification()
 
 
 def test_a_mission_of_another_site_is_rejected_with_a_structured_finding():
-    md = MissionDefinition.model_validate(json.loads((Path(mi.__file__).parents[1] /
+    md = MissionDefinition.model_validate(json.loads((PROJECT_ROOT /
                                                       "missions/examples/agri_demo_001_sector_b.json").read_text()))
     r = mi.from_mission_definition(md, site=SITE, context=CTX, source={"kind": "MISSION_DEFINITION"})
     assert r["status"] == "REJECTED" and r["findings"][0]["kind"] == "OUTSIDE_SITE_GEOREFERENCE" and r["brief"] is None
@@ -91,8 +93,8 @@ def test_natural_language_goes_to_the_supervisor_and_hermes_parser_is_recorded_f
 
 
 def test_hermes_exporter_refuses_non_navigation_actions(tmp_path):
-    from inputs.qgc_plan_export import ExportRefused
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_export import ExportRefused
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     md = mission(["POI_1"])
     md.route.waypoints[0].action = "take_photo"
     with pytest.raises(ExportRefused):
@@ -100,7 +102,7 @@ def test_hermes_exporter_refuses_non_navigation_actions(tmp_path):
 
 
 def _exported(tmp_path):
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     path = export_qgroundcontrol_plan(mission(["POI_1", "POI_3"]), tmp_path / "ok.plan", planned_home_amsl_m=584.0)
     return json.loads(path.read_text())
 
@@ -167,10 +169,10 @@ def test_the_plan_altitude_reaches_the_planner_and_is_never_silently_replaced(tm
 
 
 def test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths(tmp_path):
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
-    from multiagent import hermes_mission_adapter as ha
-    from tools.hermes_mission_validation import validate_mission
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
+    from mission_control.planning import mission_adapter as ha
+    from mission_control.safety.mission_validation import validate_mission
     md = mission(["POI_1", "POI_3"])
     for wp in md.route.waypoints:
         wp.altitude_m = 12.0

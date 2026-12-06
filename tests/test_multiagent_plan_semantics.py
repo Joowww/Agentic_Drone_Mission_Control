@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from models.mission_definition import MissionDefinition
-from models.qgc_import import QGroundControlImportContext
-from planning.site_geometry import MAX_RADIUS_M, geo_to_local, local_to_geo
-from multiagent import integrated_mission as im, mission_inputs as mi, plan_semantics as ps
+from mission_control.domain.mission import MissionDefinition
+from mission_control.adapters.qgc.import_context import QGroundControlImportContext
+from mission_control.domain.geometry import MAX_RADIUS_M, geo_to_local, local_to_geo
+from multiagent import integrated_mission as im, plan_semantics as ps
+from mission_control.planning import mission_inputs as mi
 from multiagent.orchestrator import MissionOrchestrator
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
+from mission_control.paths import PROJECT_ROOT
 
 CTX = im.load_context(im.CONTEXT)
 SITE, _ = im._site_fleet(CTX)
@@ -27,7 +29,7 @@ def geo(pid):
 
 
 def mission(actions):
-    base = json.loads((Path(mi.__file__).parents[1] / "missions/examples/agri_demo_001_sector_b.json").read_text())
+    base = json.loads((PROJECT_ROOT / "missions/examples/agri_demo_001_sector_b.json").read_text())
     hl, hn = geo("TAKEOFF_B")
     base["vehicle"]["vehicle_id"] = "qgc_vehicle"
     base["route"] = {"mode": "waypoints", "home": {"latitude": hl, "longitude": hn, "altitude_m": 0.0},
@@ -101,8 +103,8 @@ def test_a_navigation_only_mission_loses_only_the_waypoint_names(tmp_path):
 
 @pytest.mark.parametrize("action", ["take_photo", "loiter", "survey", "inspect"])
 def test_every_non_navigation_action_has_a_stated_reason_and_hermes_still_refuses_it(tmp_path, action):
-    from inputs.qgc_plan_export import ExportRefused
-    from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
+    from mission_control.adapters.qgc.plan_export import ExportRefused
+    from mission_control.adapters.qgc.exporter import export_qgroundcontrol_plan
     md = mission([("POI_1", action)])
     assert ps.representability(md)[0]["why"] == ps.WHY[action]
     with pytest.raises(ExportRefused):

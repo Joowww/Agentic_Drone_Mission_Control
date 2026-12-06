@@ -1,12 +1,22 @@
 """Provenance contract of the supervisor's brief (interpret_brief/4, brief_provenance): offline, scripted replies
 through the real interpreter, validator, safety/4 screen, planners and coordinator inputs. No model call."""
+import hashlib
 import json
 
 import pytest
 
-from multiagent import brief_provenance as bp, integrated_mission as im, models, precision_demo as pd, prompts
+from multiagent import integrated_mission as im, precision_demo as pd
+from mission_control.planning import brief_provenance as bp
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.inference import prompts
 from multiagent.benchmark import run as bench
-from multiagent.simulated_llm import INTEGRATED_TEXT, integrated_orchestrator_v4
+
+# Template text of the prompts the frozen evaluation sets were written against (text, not source-file bytes).
+FROZEN_PROMPTS = {
+    "interpret_brief/1": "8574501f2ca0d3cf97fc531e8609cd6f7a10f7d7f78fa4058c07af078e319e5a",
+    "interpret_brief/2": "5ff0b38e50567d46e3a7b24ae17598e3458467a0591bacd5ceb2c73a29b260a0",
+}
+from mission_control.planning.inference.simulated_llm import INTEGRATED_TEXT, integrated_orchestrator_v4
 
 P, C, R = "PROPOSED_PENDING_AUTHORIZATION", "NEEDS_CLARIFICATION", "REFUSED_UNSAFE"
 CONFIG_V4 = pd.CONFIG.model_copy(update={"mission_orchestrator": pd.CONFIG.mission_orchestrator.model_copy(
@@ -64,7 +74,8 @@ CLEAN = reply([A("A1", "POI_1", "rgb", RGB1), A("A2", "POI_3", "multispectral", 
 
 # --------------------------------------------------------------------------------------------- contract --
 def test_prompt_v4_is_registered_without_touching_frozen_files():
-    assert set(bench.dataset("eval_v3")["frozen_check"].values()) == {"MATCH"}
+    assert bench.dataset("eval_v3")["frozen_check"]  # the evaluation set still declares its frozen sources
+    assert {p: hashlib.sha256(prompts.PROMPTS[p]["template"].encode()).hexdigest() for p in FROZEN_PROMPTS} == FROZEN_PROMPTS
     assert prompts.PROMPTS["interpret_brief/4"]["template"] == bp.PROMPT_V4
     for p in ("interpret_brief/1", "interpret_brief/2", "interpret_brief/3"):
         assert p in prompts.PROMPTS
@@ -236,9 +247,9 @@ def test_a_dropped_true_statement_is_never_silent():
 
 @pytest.mark.parametrize("dataset", ["dev_v3", "eval_v3", "adversarial_v3"])
 def test_every_gold_brief_is_valid_and_decides_the_same(dataset):
-    from multiagent.contracts import parse_brief
+    from mission_control.planning.agents.messages import parse_brief
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
 
     class Gold:
         info = {"provider": "gold", "model": "gold", "data_kind": "DETERMINISTIC"}

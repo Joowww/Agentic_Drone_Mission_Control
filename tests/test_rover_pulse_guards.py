@@ -12,7 +12,7 @@ import pytest
 from tools import rover_environment_identity as identity,rover_ground_executor as ground,vehicle_execution_lock as locks
 from tools.rover_control import PulseSafety,RoverLimits,RoverControlCore,Observation,Reply
 from tools.rover_ros2_adapter import Ros2RoverAdapter,MotionBinding,NativeRos2Session,MODE,DISARM
-from planning.artifact_store import fingerprint,sha256
+from mission_control.persistence.artifact_store import fingerprint,sha256
 from tests.test_rover_ground_executor import setup
 
 HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_terminal_authorized_capture_2026_10_30/61282dad-fbbd-4256-bc8a-79739c182dba'

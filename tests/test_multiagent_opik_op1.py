@@ -5,8 +5,9 @@ import json
 
 import pytest
 
-from multiagent import opik_bridge as bridge, opik_op1 as op1
-from observability import opik_export as opik
+from multiagent import opik_op1 as op1
+from mission_control.tracing.export import opik_bridge as bridge
+from mission_control.tracing.export import opik
 
 EPOCH = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
 

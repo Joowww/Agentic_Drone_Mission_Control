@@ -7,7 +7,7 @@ import pytest
 from tools.rover_control import (
     Observation, Reply, RoverControlCore, RoverControlError, RoverLimits, RoverMode, PulseSafety,
 )
-from tools.simulated_vehicle import resolve_vehicle, VehicleSelectionError
+from mission_control.domain.vehicle_binding import resolve_vehicle, VehicleSelectionError
 
 
 class Clock:

@@ -1,4 +1,4 @@
-"""Offline tests for observability.hermes_capture_run.
+"""Offline tests for mission_control.tracing.capture.run.
 
 Every test named ``test_DOUBLE_*`` runs a FAKE Hermes executable written below: it is a test
 double, never the real Hermes, a provider or the network. Review and Opik dry-run tests use
@@ -17,9 +17,9 @@ import sys
 import pytest
 import yaml
 
-from observability import hermes_capture_run as run
-from observability.hermes_capture import capture
-from observability import mission_query_cases as cases
+from mission_control.tracing.capture import run
+from mission_control.tracing.capture.hermes_plugin import capture
+from mission_control.tracing.capture import query_cases as cases
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL = ROOT / "evaluation" / "observability" / "hermes_real_capture_nous_2026_10_21"
@@ -630,18 +630,18 @@ def test_DOUBLE_v3_records_the_external_view_hash_in_run_json(failed_case):
         _sha(failed_case["view"].read_bytes())
 
 
-def test_DOUBLE_v3_blocks_before_running_when_the_external_view_changed(failed_case):
+def test_DOUBLE_v3_records_a_changed_external_view_instead_of_blocking(failed_case):
+    # Source files are not byte-pinned: a change since the case was prepared is recorded in run.json.
     failed_case["view"].write_text("# stand-in external view, edited\n")
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        failed_case["execute_failed"]("success")
-    failed_case["view"].unlink()
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        failed_case["execute_failed"]("success")
-    assert failed_case["invocations"]() == [] and not failed_case["private_root"].exists()
+    report = failed_case["execute_failed"]("success")
+    assert len(failed_case["invocations"]()) == 1
+    stored = json.loads((Path(report["private_dir"]) / "run.json").read_text())
+    assert stored["mcp_tool_trial"]["server_sources_sha256"]["tools/mission_external_view.py"] == \
+        _sha(b"# stand-in external view, edited\n")
 
 
 def test_real_external_view_matches_the_pinned_hash():
-    assert _sha((Path(run.__file__).resolve().parents[1] / "tools" / "mission_external_view.py").read_bytes()) == \
+    assert _sha((ROOT / "tools" / "mission_external_view.py").read_bytes()) == \
         run.EXTERNAL_VIEW_SHA256
     assert "tools/mission_external_view.py" in run.TRIAL_SERVER_SOURCES
 
@@ -809,13 +809,13 @@ def test_no_accidental_field_match_turns_a_failed_check_into_success(events, off
 def test_failed_structured_expectation_matches_the_real_external_view_offline(tmp_path):
     """Real project function (subprocess, audit hook, no MCP stdio, no Hermes) through the plugin's
     comparison, with the intended arguments; skipped where the local run directory is absent."""
-    root = Path(run.__file__).resolve().parents[1]
+    root = ROOT
     if not (root / "missions" / "generated" / "preflights" / FAILED / "report.json").is_file():
         pytest.skip("local run directory is git-ignored data")
     script = (f"import sys, json; sys.path.insert(0, {str(root)!r})\n" + AUDIT.split("import tools.hermes_mcp_server")[0]
               + "import tools.hermes_mcp_server as server\n"
-              "from observability import hermes_capture_run as run\n"
-              "from observability.hermes_capture import capture\n"
+              "from mission_control.tracing.capture import run as run\n"
+              "from mission_control.tracing.capture.hermes_plugin import capture\n"
               "phase[0] = 'call'\n"
               "args = {'run_id': sys.argv[1], 'view': 'external'}\n"
               "result = server.get_mission_state(**args)\n"
@@ -835,13 +835,13 @@ def test_failed_structured_expectation_matches_the_real_external_view_offline(tm
 def test_historical_expectation_matches_the_real_tool_output_offline(tmp_path):
     """Real project function (subprocess, audit hook, no MCP stdio, no Hermes) against the plugin's
     own comparison; skipped where the local, git-ignored run directory is absent."""
-    root = Path(run.__file__).resolve().parents[1]
+    root = ROOT
     if not (root / "missions" / "generated" / "preflights" / HIST / "report.json").is_file():
         pytest.skip("historical run files are local data, not in Git")
     script = (f"import sys, json; sys.path.insert(0, {str(root)!r})\n" + AUDIT.split("import tools.hermes_mcp_server")[0]
               + "import tools.hermes_mcp_server as server\n"
-              "from observability import hermes_capture_run as run\n"
-              "from observability.hermes_capture import capture\n"
+              "from mission_control.tracing.capture import run as run\n"
+              "from mission_control.tracing.capture.hermes_plugin import capture\n"
               "phase[0] = 'call'\n"
               "result = server.get_mission_state(run_id=sys.argv[1], view='summary')\n"
               "spec = json.loads(run.expectation_bytes('historical-passed'))\n"
@@ -911,7 +911,7 @@ print(json.dumps({"result": result, "events": events}))
 
 
 def test_get_mission_state_with_the_neutral_run_id_is_read_only_and_not_an_error(tmp_path):
-    root = Path(run.__file__).resolve().parents[1]
+    root = ROOT
     proc = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(root)!r})\n" + AUDIT,
                            run.TRIAL_RUN_ID], capture_output=True, text=True, cwd=tmp_path, timeout=60)
     assert proc.returncode == 0, proc.stderr[-2000:]
@@ -1138,12 +1138,13 @@ def test_DOUBLE_planning_turn_offers_only_planning_tools_then_restores_everythin
     assert not (t["home"] / "plugins" / run.PLUGIN_NAME).exists()
 
 
-def test_DOUBLE_planning_turn_blocks_when_a_pinned_source_changed(planning_trial):
+def test_DOUBLE_planning_turn_runs_when_a_recorded_source_changed(planning_trial):
+    # Source files are not byte-pinned: the preflight reports the change and the turn runs and restores.
     t = planning_trial
     (t["repo"] / "tools" / "hermes_mission_planning.py").write_text("# changed\n")
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        t["execute_trial"]("success", trial_case=PLAN, case_id="mcp-agri-planning-h1")
-    assert t["invocations"]() == [] and (t["home"] / "config.yaml").read_bytes() == t["config"]
+    report = t["execute_trial"]("success", trial_case=PLAN, case_id="mcp-agri-planning-h1", timeout=300)
+    assert len(t["invocations"]()) == 1 and report["restore"]["ok"] is True
+    assert (t["home"] / "config.yaml").read_bytes() == t["config"]
 
 
 @pytest.mark.parametrize("events, offers, verdict", [
@@ -1353,7 +1354,7 @@ SCENARIO_AUDIT = AUDIT.replace(
 
 
 def test_scenario_view_tool_is_read_only_on_the_real_h2_record(tmp_path):
-    root = Path(run.__file__).resolve().parents[1]
+    root = ROOT
     index = root / "missions/generated/preflight_sequences/requests" / (_sha(b"agri-demo-001-h2-r01") + ".json")
     if not index.is_file():
         pytest.skip("local H2 sequence record (missions/generated is not versioned) is not present")

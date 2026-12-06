@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from multiagent import human_authorization as ha
+from mission_control.authorization import human_authorization as ha
 
 ROVER_V2_CONTRACT_COMMIT = "1514053da"
 ROVER_V2_CONTRACT_FILES = ("tools/rover_mission_payload.py", "tools/rover_agent_adapter.py",

@@ -1,4 +1,4 @@
-"""QGroundControl .plan files as the Supervisor's mission input (multiagent.supervisor.qgc_input)."""
+"""QGroundControl .plan files as the Supervisor's mission input (mission_control.supervisor.qgc_input)."""
 from __future__ import annotations
 
 import copy
@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 from multiagent.supervisor import __main__ as cli
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor import qgc_input as qi
-from multiagent.supervisor.graph import Supervisor
-from planning.site_geometry import local_to_geo
+from mission_control.domain import plans as pl
+from mission_control.supervisor import qgc_input as qi
+from mission_control.supervisor.graph import Supervisor
+from mission_control.domain.geometry import local_to_geo
 
 SCENARIO = "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
 TEXT = ("Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el "

@@ -11,9 +11,9 @@ import subprocess
 import sys
 from uuid import UUID, uuid4
 
-from planning.mission_artifacts import artifact_for_input
-from models.mission_definition import MissionDefinition
-from tools.simulated_vehicle import checked_selection, resolve_mission_vehicle, recorded_report_selection
+from mission_control.planning.mission_artifacts import artifact_for_input
+from mission_control.domain.mission import MissionDefinition
+from mission_control.domain.vehicle_binding import checked_selection, resolve_mission_vehicle, recorded_report_selection
 
 from tools.vehicle_execution_lock import (
     PROJECT_ROOT, VehicleBusy, atomic_json, file_mutex, identity_alive,

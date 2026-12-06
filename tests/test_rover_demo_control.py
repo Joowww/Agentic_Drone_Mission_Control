@@ -7,7 +7,7 @@ import math
 from types import SimpleNamespace
 import pytest
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_demo_control as demo, rover_demo_target as target
 from tools import rover_control as control, rover_ros2_adapter as ros
 from tools import rover_sitl_trial_policy as policy, rover_ground_executor as ground

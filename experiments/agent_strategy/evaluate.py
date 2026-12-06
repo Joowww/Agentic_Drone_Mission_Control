@@ -11,12 +11,12 @@ import subprocess
 import time
 from unittest.mock import patch
 
-from multiagent.models import ModelResponse
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_messages
-from multiagent.supervisor.planning_inference import InferenceConfig, PlanningInference
-from multiagent.supervisor import scenario as sc
-from multiagent.supervisor import plans
+from mission_control.planning.inference.model_adapters import ModelResponse
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.agent_exchange import CoordinationConfig, verify_messages
+from mission_control.planning.inference.planning_inference import InferenceConfig, PlanningInference
+from mission_control.domain import scenario as sc
+from mission_control.domain import plans
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name('cases.json')
@@ -210,7 +210,7 @@ def execute_strategy(case, variant, out, config, budget, *, lexical_control=Fals
         if lexical_control:
             text = text.replace('un trío de puntos terrestres', 'tres puntos terrestres')
         if fault == 'validator_unavailable':
-            from multiagent.supervisor.agents import DroneAgent
+            from mission_control.supervisor.agents import DroneAgent
             with patch.object(DroneAgent, 'propose', side_effect=OSError('CONTROLLED_OFFLINE_VALIDATOR_FAILURE')):
                 try:
                     result = supervisor.plan(text)

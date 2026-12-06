@@ -1,6 +1,6 @@
 """P2. Opik projection of tfg.obs events, built with the TFG exporter's own primitives. DRY RUN: never sends.
 
-Reused unchanged from observability/opik_export.py (snapshot 0c0c54a30): ``make_destination``,
+Reused unchanged from src/mission_control/tracing/export/opik.py (snapshot 0c0c54a30): ``make_destination``,
 ``deterministic_uuid7`` (UUIDv7 layout, per-destination ids), ``OpikPlan``, ``batch_bodies``, ``body_bytes`` and
 ``check_export_allowed`` (the gate: synthetic or unknown provenance need explicit consent). Sending stays in the
 existing ``opik_export.send`` (HTTPS POST with durable record and uncertain state), which needs an API key, a
@@ -25,7 +25,7 @@ from observability.obs.contract import Category, DataDomain, ObsEvent
 from observability.obs import otel
 SOURCE_COMMIT = "IN_TREE"
 
-from observability import opik_export as opik
+from mission_control.tracing.export import opik
 
 FEEDBACK_PATH = "/v1/private/traces/feedback-scores"
 KIND_BY_DOMAIN = {DataDomain.SYNTHETIC_FIXTURE: "synthetic_fixture", DataDomain.OFFLINE_REAL_CODE: "tfg_offline_real_code",
@@ -157,4 +157,4 @@ def dry_run(events: list[ObsEvent], **kw) -> dict:
                        "spans": opik.batch_bodies("spans", plan.spans),
                        "feedback_scores": [{"scores": scores}] if scores else []},
             "paths": {**opik.BATCH_PATHS, "feedback_scores": FEEDBACK_PATH},
-            "send": "not performed: observability.opik_export.send with its gate, after explicit authorization"}
+            "send": "not performed: mission_control.tracing.export.opik.send with its gate, after explicit authorization"}

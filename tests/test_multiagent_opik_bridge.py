@@ -9,10 +9,11 @@ import shutil
 
 import pytest
 
-from multiagent import opik_bridge as bridge, opik_datasets
+from mission_control.tracing.export import opik_bridge as bridge
+from mission_control.tracing.evaluation import datasets as opik_datasets
 from multiagent.benchmark import pilot
-from observability import opik_export as opik
-from observability.langsmith_export import ExportError
+from mission_control.tracing.export import opik
+from mission_control.tracing.export.langsmith import ExportError
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = ROOT / "multiagent/benchmark/results/pilot_qwen3_4b_v1_2026-11-04_c00b737d3"

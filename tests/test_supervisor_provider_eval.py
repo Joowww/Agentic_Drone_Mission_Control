@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from multiagent import models as m
+from mission_control.planning.inference import model_adapters as m
 from multiagent.supervisor import provider_eval as pe
-from multiagent.supervisor import providers as pv
+from mission_control.planning.inference import providers as pv
 
 SECRET = "s3cr3t-token-value"
 

@@ -21,7 +21,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from reporting import agri_scenario_summary as summary
+from mission_control.scenarios.agri import summary
 
 ROOT = summary.PROJECT_ROOT
 EVIDENCE = ROOT / "evaluation/observability"
@@ -201,7 +201,7 @@ def _pilot() -> dict:
             "protocol_prompt": protocol.get("prompt_sha256") or (protocol.get("fixed_inputs") or {}).get("prompt_sha256"),
             "amendment": {"after": amendment.get("after"), "driver_changes": amendment.get("driver_changes"),
                           "unchanged": amendment.get("unchanged")},
-            "sources": {"report": "reporting.agri_scenario_summary.pilot_report(" + _rel(PILOT) + ", " + _rel(PILOT_AUDIT) + ")",
+            "sources": {"report": "mission_control.scenarios.agri.summary.pilot_report(" + _rel(PILOT) + ", " + _rel(PILOT_AUDIT) + ")",
                         "protocol": _rel(PILOT / "protocol.json"), "amendment": _rel(PILOT / "protocol_amendment_01.json")}}
 
 

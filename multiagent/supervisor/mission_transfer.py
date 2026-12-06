@@ -22,7 +22,7 @@ from pathlib import Path
 import re
 import shutil
 
-from multiagent.supervisor import plan_dispatch as pd
+from mission_control.execution import dispatch as pd
 
 SCHEMA = "tfg.multiagent.mission-transfer/1"
 RESULT_SCHEMA = "tfg.multiagent.mission-transfer-result/1"

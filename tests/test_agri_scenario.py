@@ -17,22 +17,22 @@ from unittest.mock import Mock
 import pytest
 
 import graph.virtual_preflight_graph as graph
-from inputs.json_loader import load_mission_json
-from models.mission_plan_draft import MissionPlanDraft
-from planning.relative_routes import RelativeRouteRequest, generate_relative_route
-from reporting import agri_scenario_summary as summary
+from mission_control.adapters.files.json_loader import load_mission_json
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
+from mission_control.scenarios.agri import summary
 from tests.test_preflight_sequences import run, start
 from tests.test_virtual_preflight import completed_result
-from tools import hermes_mission_planning as planning
-from tools.mission_report_query import _UNTRUSTED_PREAMBLE
+from mission_control.adapters.hermes import mission_planning as planning
+from mission_control.adapters.hermes.report_query import _UNTRUSTED_PREAMBLE
 from tools import preflight_sequence_worker as coordinator
 from tools import preflight_sequences as seq
 from tools import virtual_preflight_jobs as jobs
 from tools import vehicle_execution_lock as locks
-from tools.hermes_mission_validation import validate_mission_file
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.safety.mission_validation import validate_mission_file
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 from tools.simulation_mission_executor import _execution_compatibility_errors
-from tools.simulation_mission_mapper import _calculate_local_offset_metres
+from mission_control.domain.mission_mapper import _calculate_local_offset_metres
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "missions/examples"
 REFERENCE = [EXAMPLES / "agri_demo_001_sector_a.json", EXAMPLES / "agri_demo_001_sector_b.json"]
@@ -918,7 +918,7 @@ def test_SYNTHETIC_pilot_cases_fix_expected_code_results_and_are_evaluable(decla
 
 
 def test_pilot_real_case_is_closed_and_pins_the_sources_frozen_by_its_protocol():
-    from observability import hermes_capture_run as capture_run
+    from mission_control.tracing.capture import run as capture_run
     case = capture_run.TRIAL_CASES["agri-scenario-pilot-real"]
     assert case["superseded_by"].startswith("executed 2026-10-24") and case["tools"] == ("get_scenario_view",)
     assert case["prompt"] == capture_run.TRIAL_CASES["agri-scenario-h3b"]["prompt"]

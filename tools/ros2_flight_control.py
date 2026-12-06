@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from tools.execution_diagnostics import last_ros_call
 from pathlib import Path
 
-from tools.simulated_vehicle import validate_interface
+from mission_control.domain.vehicle_binding import validate_interface
 from tools.vehicle_execution_lock import assert_execution_authority
 
 

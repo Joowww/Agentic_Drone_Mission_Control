@@ -196,7 +196,7 @@ def ground_close_reference(job):
 
 def ground_close(owner,action,selected,target,barrier):
     from tools import rover_ground_executor as ground
-    from planning.artifact_store import fingerprint
+    from mission_control.persistence.artifact_store import fingerprint
     job,_,request,_=ground._checked(ground.directory(owner))
     reference=job.get('ground_close_reference')
     if (action!='stop' or selected.name!='two_drones_rover' or request.get('kind')!='ROVER_PULSE_V1'

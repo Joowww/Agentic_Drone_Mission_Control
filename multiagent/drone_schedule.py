@@ -1,6 +1,6 @@
 """Temporal coordination of the planned drone missions: a state machine driven by an injected clock and by
 ACCREDITED events, re-checking separation with the same model as the planning deconfliction
-(multiagent.deconfliction). It decides when a drone MAY be started; it never starts, arms or commands anything.
+(mission_control.planning.deconfliction). It decides when a drone MAY be started; it never starts, arms or commands anything.
 
 Not a reactive swarm controller: with no real telemetry it can only hold, permit or ask for an abort.
 
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta
 import hashlib
 import json
 
-from multiagent import deconfliction as dc
+from mission_control.planning import deconfliction as dc
 
 SCHEMA = "tfg.multiagent.drone-schedule/1"
 STATES = ("PLANNED", "READY", "START_PERMITTED", "ARMED", "AIRBORNE", "LANDED", "COMPLETED", "FAILED", "CANCELLED",

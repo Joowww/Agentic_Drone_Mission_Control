@@ -18,7 +18,7 @@ from datetime import datetime
 from observability.obs.contract import Category, Clock, DataDomain, Evaluation, Identity, ObsEvent, Provenance, Status, event_id_for
 SOURCE_COMMIT = "IN_TREE"
 
-from multiagent.tracing import execution_kind
+from mission_control.tracing.trace import execution_kind
 
 OK_STATUSES = {"OK", "PASS", "FEASIBLE", "INFO", "NOT_APPLICABLE", "DECONFLICTED_BY_START_DELAY", "DECONFLICTED",
                "ACCEPTED", "AGREES"}  # gate verdicts (drone/rover proposal gates, observation gate, rover agreement)
@@ -70,7 +70,7 @@ def from_records(records: list[dict], *, mission_id: str, attempt_id: str, plan_
             time=Clock(domain="HOST_UTC", utc=datetime.fromisoformat(r["started_utc"])),
             duration_s=r.get("duration_s"), duration_clock="PERF_COUNTER_THIS_PROCESS" if r.get("duration_s") is not None else None,
             parent_event_id=ids.get(r.get("parent_span_id")), input=r.get("input"), output=r.get("output"),
-            provenance=Provenance(data_domain=DataDomain.OFFLINE_REAL_CODE, producer=f"multiagent.tracing@{SOURCE_COMMIT[:9]}",
+            provenance=Provenance(data_domain=DataDomain.OFFLINE_REAL_CODE, producer=f"mission_control.tracing.trace@{SOURCE_COMMIT[:9]}",
                                   source_ref=f"tracer:{r['run_id']}#{r['span_id']}"),
             evaluation=evaluation,
             attributes={"tracer_kind": kind, "tracer_status": r["status"], "execution_kind": execution_kind(r),

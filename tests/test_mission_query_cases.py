@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from observability import hermes_capture_run as run
-from observability import mission_query_cases as cases
+from mission_control.tracing.capture import run
+from mission_control.tracing.capture import query_cases as cases
 from tools.mission_external_view import external_mission_state
 
 ROOT = Path(__file__).resolve().parents[1]

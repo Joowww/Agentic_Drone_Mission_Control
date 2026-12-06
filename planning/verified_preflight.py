@@ -1,12 +1,12 @@
 """Read final evidence and its exact snapshot without trusting embedded paths."""
 import json
 
-from models.mission_definition import MissionDefinition
-from planning.artifact_store import identifier, sha256
+from mission_control.domain.mission import MissionDefinition
+from mission_control.persistence.artifact_store import identifier, sha256
 from reporting.virtual_preflight_analysis import analyze_executor_result
-from tools.hermes_mission_validation import validate_mission
+from mission_control.safety.mission_validation import validate_mission
 from tools.virtual_preflight_jobs import TERMINAL, locate_preflight_report
-from tools.simulated_vehicle import recorded_report_selection, resolve_mission_vehicle
+from mission_control.domain.vehicle_binding import recorded_report_selection, resolve_mission_vehicle
 
 
 def verified_source(run_id):

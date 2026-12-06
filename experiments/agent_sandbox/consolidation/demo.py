@@ -11,7 +11,7 @@ import platform
 import subprocess
 import importlib.metadata
 
-from . import reference_eval,lineage,runtime_prepare
+from experiments.agent_sandbox.consolidation import reference_eval, lineage, runtime_prepare
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -40,7 +40,7 @@ def verify(root):
 def run(out,repetitions=5,figures=False):
     if out.exists():raise FileExistsError('use a new output directory')
     out.mkdir(parents=True)
-    code_files=list(Path(__file__).parent.glob('*.py'))+[lineage.REPO/p for p in ('experiments/agent_sandbox/pilot/local.py','experiments/agent_sandbox/pilot/validator.py','experiments/agent_sandbox/pilot/worker.py','experiments/agent_sandbox/pilot/opensandbox_executor.py','multiagent/supervisor/multi_vehicle.py')]
+    code_files=list(Path(__file__).parent.glob('*.py'))+[lineage.REPO/p for p in ('experiments/agent_sandbox/pilot/local.py','experiments/agent_sandbox/pilot/validator.py','experiments/agent_sandbox/pilot/worker.py','experiments/agent_sandbox/pilot/opensandbox_executor.py','src/mission_control/execution/coordinator.py')]
     modules={str(p.relative_to(lineage.REPO)):sha(p.read_bytes())for p in code_files}
     head=subprocess.run(['git','rev-parse','HEAD'],cwd=lineage.REPO,check=True,capture_output=True,text=True).stdout.strip()
     code_dirty=subprocess.run(['git','diff','--quiet','HEAD','--',*modules],cwd=lineage.REPO).returncode!=0
@@ -56,7 +56,7 @@ def run(out,repetitions=5,figures=False):
     lineage.build(out/'lineage',out/'reference/coordination')
     runtime_prepare.prepare(out/'runtime')
     if figures:
-        from .science import build
+        from experiments.agent_sandbox.consolidation.science import build
         build(out/'science',out/'reference',out/'lineage')
     errors=verify(out)
     result=dict(schema='tfg.experimental-consolidation/1',unique_reference_cases=r['summary']['unique_cases'],

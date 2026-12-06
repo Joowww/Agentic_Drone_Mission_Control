@@ -19,9 +19,14 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from . import adaptation_bridge as ab, multi_vehicle as mv
-from .executor_preparation_demo import SCENARIO, fixture_records, planning_bundle
-from .observation_adapter import Sequencer
+from mission_control.execution import coordinator as mv
+from mission_control.supervisor import adaptation_bridge as ab
+from mission_control.interfaces.cli.preparation_demo import (
+    SCENARIO,
+    fixture_records,
+    planning_bundle,
+)
+from mission_control.observation.adapter import Sequencer
 
 CASES = {
     "nominal": {"title": "Misión nominal: drone_01 completado y el resto disponible", "battery_01": 80.0, "drone_02_available": True},

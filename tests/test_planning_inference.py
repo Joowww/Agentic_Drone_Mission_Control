@@ -8,13 +8,14 @@ import socket
 
 import pytest
 
-from multiagent.models import ModelResponse
-from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_messages
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
-from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
-from multiagent.supervisor import plans, approval
-from multiagent.tracing import Tracer
+from mission_control.planning.inference.model_adapters import ModelResponse
+from mission_control.supervisor.agent_exchange import CoordinationConfig, verify_messages
+from mission_control.supervisor.graph import Supervisor
+from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT
+from mission_control.authorization import approval
+from mission_control.domain import plans
+from mission_control.tracing.trace import Tracer
 
 
 class FixtureModel:
@@ -134,7 +135,7 @@ def test_model_alternative_cannot_exceed_the_new_route_limit(tmp_path):
 
 
 def test_actual_validator_tool_exception_remains_a_tool_failure(tmp_path,monkeypatch):
-    from multiagent.supervisor.agents import DroneAgent
+    from mission_control.supervisor.agents import DroneAgent
     def unavailable(*args,**kwargs):raise OSError('explicit offline validator tool failure')
     monkeypatch.setattr(DroneAgent,'propose',unavailable)
     s,r,e,a=run(tmp_path)

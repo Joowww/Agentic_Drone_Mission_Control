@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
+from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
 
 
 def _variant(tmp_path, qgc_plan_path, index, value):

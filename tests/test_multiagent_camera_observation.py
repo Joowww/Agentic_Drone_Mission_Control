@@ -4,7 +4,8 @@ from datetime import timedelta
 
 import pytest
 
-from multiagent import camera_observation as co, geometry, integrated_mission as im, perception, synthetic_scenes
+from multiagent import camera_observation as co, geometry, integrated_mission as im, synthetic_scenes
+from mission_control.planning.agents import perception
 from tests.test_multiagent_coordinator import NOW, coord, g, through_validated
 
 CTX = im.load_context(im.CONTEXT)

@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from multiagent import opik_bridge as ob, opik_pilots as op
+from multiagent import opik_pilots as op
+from mission_control.tracing.export import opik_bridge as ob
 
 
 def test_the_module_has_no_send_path():

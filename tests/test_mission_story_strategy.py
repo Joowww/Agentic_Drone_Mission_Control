@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from multiagent.supervisor import mission_story as ms
+from mission_control.observation import mission_story as ms
 
 
 @pytest.fixture(scope="module")
@@ -59,7 +59,7 @@ def test_failed_prompt_logging_limitation_is_reported_not_repaired(ext):
 
 
 def test_original_figures_are_served_unchanged_and_nothing_else():
-    from webapp import server
+    from mission_control.interfaces.web import server
     srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"

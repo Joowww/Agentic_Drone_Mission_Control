@@ -104,7 +104,8 @@ def run_area(name: str, python: str) -> dict:
 def _env():
     import os
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(ROOT)
+    from mission_control.paths import pythonpath
+    env["PYTHONPATH"] = pythonpath(ROOT)
     return env
 
 

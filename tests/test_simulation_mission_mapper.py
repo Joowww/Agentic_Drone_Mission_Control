@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     GeoPoint,
     Waypoint,
 )
-from tools.simulation_mission_mapper import (
+from mission_control.domain.mission_mapper import (
     map_waypoint_to_simulation,
 )
 

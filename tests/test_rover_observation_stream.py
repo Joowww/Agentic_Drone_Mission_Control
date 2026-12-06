@@ -8,7 +8,7 @@ from dataclasses import asdict
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
 import pytest
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_observation_stream as stream, rover_ros2_adapter as ros
 from tests.test_rover_control import Clock
 from tests.test_rover_transport_preparation import fake_ros

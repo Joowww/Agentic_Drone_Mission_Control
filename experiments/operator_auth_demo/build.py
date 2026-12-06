@@ -16,8 +16,9 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import multi_vehicle as mv, operator_auth as oa
-from operator_console import console as oc
+from mission_control.execution import coordinator as mv
+from mission_control.authorization import operator_auth as oa
+from mission_control.interfaces.cli import operator_console as oc
 
 ROOT = Path(__file__).resolve().parents[2]
 MISSION = ROOT / "evaluation/first_agent_sitl_review_20261128/proposal/real-sitl-mission"

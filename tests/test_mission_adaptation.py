@@ -6,11 +6,12 @@ import subprocess
 import sys
 
 import pytest
-from multiagent.supervisor.mission_adaptation import MissionAdaptation, Observation, classify
-from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor import plans, multi_vehicle
+from mission_control.supervisor.adaptation import MissionAdaptation, Observation, classify
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT
+from mission_control.supervisor.graph import Supervisor
+from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.execution import coordinator as multi_vehicle
+from mission_control.domain import plans
 
 
 @pytest.fixture(scope='module')
@@ -144,7 +145,7 @@ def test_fresh_process_recovery(source,tmp_path,checkpoint):
     path=tmp_path/'event.json';plans.write_json(path,event);cycle.close()
     # Abrupt exit in our own offline worker: no context cleanup or SQLite.close.
     worker="""import os,sys
-from multiagent.supervisor.mission_adaptation import MissionAdaptation
+from mission_control.supervisor.adaptation import MissionAdaptation
 c=MissionAdaptation(sys.argv[1])
 def interrupt(at):
  if at==sys.argv[3]:os._exit(71)
@@ -152,7 +153,7 @@ c.process(sys.argv[2],interrupt=interrupt)
 """
     died=subprocess.run([sys.executable,'-c',worker,str(tmp_path/'session'),str(path),checkpoint],capture_output=True,text=True,timeout=20)
     assert died.returncode==71,died.stderr
-    code='from multiagent.supervisor.mission_adaptation import MissionAdaptation; import json,sys; c=MissionAdaptation(sys.argv[1]); print(json.dumps(c.recover()))'
+    code='from mission_control.supervisor.adaptation import MissionAdaptation; import json,sys; c=MissionAdaptation(sys.argv[1]); print(json.dumps(c.recover()))'
     child=subprocess.run([sys.executable,'-c',code,str(tmp_path/'session')],capture_output=True,text=True,check=True,timeout=20)
     result=json.loads(child.stdout)['results'][0]
     assert result['action']==('NEW_VERSION_PENDING_REVIEW' if checkpoint=='CANDIDATE_READY' else 'INTERVENTION_REQUIRED')
@@ -168,9 +169,9 @@ def test_classification_does_not_guess_from_missing_fields():
 @pytest.mark.parametrize('retries',[0,1])
 @pytest.mark.parametrize('failure',['malformed','timeout'])
 def test_failed_prompt_hash_is_snapshot_for_each_attempt(retries,failure):
-    from multiagent.models import ModelResponse
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig,InferenceRejected
-    from multiagent.tracing import Tracer
+    from mission_control.planning.inference.model_adapters import ModelResponse
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig,InferenceRejected
+    from mission_control.tracing.trace import Tracer
     class BadProvider:
         def complete(self,*args,**kwargs):
             if failure=='timeout':raise TimeoutError('controlled')
@@ -225,8 +226,8 @@ def test_adaptation_after_confirmed_execution_omits_only_finished_objectives(sou
 
 
 def test_invalid_llm_reply_blocks_preparation(source,tmp_path):
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig
-    from multiagent.models import ModelResponse
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig
+    from mission_control.planning.inference.model_adapters import ModelResponse
     class Truncated:
         def complete(self,*args,**kwargs):return ModelResponse('{"intent":',0,'controlled','synthetic','SYNTHETIC',finish_reason='length')
     cycle=session(tmp_path,source,'LLM_REPAIR')
@@ -243,7 +244,7 @@ def test_journal_change_detected_on_restart(source,tmp_path):
 
 def test_control_reassignment_is_valid_then_domain_rejected_for_low_battery(source,tmp_path):
     from experiments.mission_adaptation.demo import ControlReply
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig
     cycle=session(tmp_path,source,'LLM_REPAIR');event=event_for(source[1]);complete_synthetic_drone(source[1],event)
     next(o for o in event['observations'] if o['vehicle_id']=='drone_01')['battery_percent']=20.
     result=process(cycle,tmp_path,event,inference_factory=lambda:PlanningInference(InferenceConfig(provider='ollama'),adapter=ControlReply()))

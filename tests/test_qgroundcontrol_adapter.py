@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from inputs.qgroundcontrol_adapter import (
+from mission_control.adapters.qgc.plan_import import (
     load_qgroundcontrol_plan,
 )
 

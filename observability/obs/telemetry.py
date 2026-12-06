@@ -9,7 +9,7 @@ dataset already separates clocks, frames and data classes; this module keeps tho
 * ROS header stamps (``ROS_HEADER_STAMP``) are a different clock with no recorded correspondence to host UTC: they
   go to a separate file with its own axis and are never merged into the HOST_UTC series.
 * Frame: local north/east/up in metres around the SIMULATION home, i.e. the executor's own commanded return point
-  (``return_home`` target), with the executor's linear model (tools.simulation_mission_mapper, 111320 m/deg and
+  (``return_home`` target), with the executor's linear model (mission_control.domain.mission_mapper, 111320 m/deg and
   cos(latitude)). Up = altitude AMSL minus the AMSL altitude of the first position read (on the ground, disarmed).
 * Planned targets: the mission's declared waypoints mapped with the same TFG function; commanded targets: the exact
   arguments of each ``navigate``/``return_home`` command. Both are kept; their difference is a consistency check.
@@ -29,7 +29,7 @@ import math
 from pathlib import Path
 
 
-from tools.simulation_mission_mapper import METERS_PER_DEGREE_LATITUDE
+from mission_control.domain.mission_mapper import METERS_PER_DEGREE_LATITUDE
 
 EVENT_CODES = {"guided": 1, "arm": 2, "takeoff": 3, "navigate": 4, "return_home": 5, "land": 6,
                "SEQUENCE_ADMITTED": 10, "J4_START_FINISHED": 11, "J4_STOP_STARTED": 12, "EXECUTION_FINISHED": 13}

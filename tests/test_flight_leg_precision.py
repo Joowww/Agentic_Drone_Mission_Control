@@ -6,12 +6,12 @@ rejected as if the leg could not be flown.
 """
 import pytest
 
-import tools.mission_energy_analysis as energy
-from models.mission_definition import MissionDefinition
-from safety.mission_safety_analysis import evaluate_mission_safety
-from tools.flight_dynamics import calculate_flight_time
-from tools.hermes_mission_validation import validate_mission
-from tools.route_flight_analysis import analyze_mission_flight
+import mission_control.safety.energy as energy
+from mission_control.domain.mission import MissionDefinition
+from mission_control.safety.mission_analysis import evaluate_mission_safety
+from mission_control.domain.flight_dynamics import calculate_flight_time
+from mission_control.safety.mission_validation import validate_mission
+from mission_control.domain.route_analysis import analyze_mission_flight
 
 M_PER_DEG = 111_320.0
 HOME = {"latitude": 41.275, "longitude": 1.987, "altitude_m": 0.0}

@@ -13,12 +13,12 @@ import sys
 
 import pytest
 
-from inputs import qgc_rover_plan_export as rx
-from multiagent.supervisor import approval as appr
-from multiagent.supervisor import executors as ex
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor import results as res
-from multiagent.supervisor.graph import Supervisor, _now
+from mission_control.adapters.qgc import rover_plan_export as rx
+from mission_control.authorization import approval as appr
+from mission_control.execution import requests as ex
+from mission_control.domain import plans as pl
+from mission_control.execution import results as res
+from mission_control.supervisor.graph import Supervisor, _now
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = Path(os.environ.get("SAFEFLIGHT_DESKTOP_REPO", "/mnt/c/Users/joelm/SafeFlightDesktop-GitHub"))

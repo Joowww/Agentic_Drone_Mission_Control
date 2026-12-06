@@ -5,11 +5,11 @@ from pydantic import Field
 
 from mcp.server import MCPServer
 
-from models.mission_plan_draft import MissionPlanDraft
-from planning.relative_routes import RelativeRouteRequest
-from planning.draft_provenance import InputAttribution
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.domain.relative_routes import RelativeRouteRequest
+from mission_control.planning.draft_provenance import InputAttribution
 from tools.mission_state import get_mission_state as mission_state_backend
-from reporting.agri_scenario_summary import get_scenario_view as scenario_view_backend
+from mission_control.scenarios.agri.summary import get_scenario_view as scenario_view_backend
 from tools.mission_response_views import ResponseView, summarize_preflight, summarize_proposal
 from tools.virtual_preflight import run_virtual_preflight as preflight_backend
 from tools.virtual_preflight_jobs import (
@@ -20,13 +20,13 @@ from tools.preflight_sequences import (
     start_preflight_sequence as start_sequence_backend,
     get_preflight_sequence as get_sequence_backend,
 )
-from tools.hermes_mission_planning import (
+from mission_control.adapters.hermes.mission_planning import (
     update_mission_draft as update_draft_backend,
     finalize_mission_draft as finalize_draft_backend,
     generate_draft_route as generate_route_backend,
 )
 
-from tools.hermes_mission_validation import (
+from mission_control.safety.mission_validation import (
     validate_mission_file,
 )
 from tools.mission_execution_gate import (
@@ -46,7 +46,7 @@ from tools.simulation_status import (
     check_simulation_ready as check_simulation_backend,
 )
 
-from planning.mission_revisions import (
+from mission_control.planning.mission_revisions import (
     RevisionChanges, propose_mission_revision as propose_revision_backend,
     get_revision_proposal as get_proposal_backend, build_mission_revision as build_revision_backend,
 )

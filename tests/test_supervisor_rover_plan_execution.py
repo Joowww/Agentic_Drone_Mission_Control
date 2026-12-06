@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import results as rs
-from multiagent.supervisor import rover_contract as rc
-from multiagent.supervisor import rover_plan_execution as rpe
+from mission_control.execution import results as rs
+from mission_control.execution import rover_contract as rc
+from mission_control.execution import rover_plan as rpe
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_PLAN = ROOT / "multiagent/fixtures/supervisor/examples/agri_parcel_3v/plans/rover.plan"
@@ -330,7 +330,7 @@ def test_not_started_combined_report_is_incomplete_not_failure():
 # ---------------------------------------------------------------- rover_readiness MCP tool (read-only)
 
 def _session(tmp_path, monkeypatch, *, control=True, state="FINISHED", trial=None):
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     sid = "45127bdf-2e63-4a13-b2e4-b03ae2587e2a"
     root = tmp_path / "missions/generated/simulation_lifecycle" / sid
     root.mkdir(parents=True)
@@ -362,7 +362,7 @@ def test_rover_readiness_never_invents_a_result(tmp_path, monkeypatch, kw, state
 
 
 def test_rover_readiness_rejects_non_uuid():
-    from multiagent.supervisor import mcp_server
+    from mission_control.adapters.hermes import mcp_server
     with pytest.raises(ValueError):
         mcp_server.rover_readiness("../../etc")
 

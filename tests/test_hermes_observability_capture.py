@@ -16,8 +16,8 @@ import stat
 from jsonschema import Draft202012Validator, FormatChecker
 import pytest
 
-import observability.hermes_capture as plugin
-from observability.hermes_capture import capture
+import mission_control.tracing.capture.hermes_plugin as plugin
+from mission_control.tracing.capture.hermes_plugin import capture
 
 PACKAGE = Path(capture.__file__).parent
 VALIDATOR = Draft202012Validator(json.loads((PACKAGE / "event.schema.json").read_text(encoding="utf-8")),

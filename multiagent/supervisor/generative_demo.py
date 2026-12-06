@@ -9,13 +9,13 @@ import socket
 import subprocess
 import time
 from unittest.mock import patch
-from multiagent.models import ModelResponse
-from .graph import Supervisor
-from .planning_inference import PlanningInference, InferenceConfig
-from .agent_exchange import CoordinationConfig
-from .executor_preparation_demo import SCENARIO, TEXT
-from .executor_preparation import refresh_artifacts, save
-from . import plans
+from mission_control.planning.inference.model_adapters import ModelResponse
+from mission_control.supervisor.graph import Supervisor
+from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig
+from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT
+from mission_control.supervisor.executor_preparation import refresh_artifacts, save
+from mission_control.domain import plans
 ROOT=Path(__file__).resolve().parents[2]
 
 
@@ -50,20 +50,21 @@ def run_case(out,case='nominal',variant='D',config=InferenceConfig(),*,adapter=N
         enabled=variant!='A',replan=variant!='C',max_replans=1,budget_s=60),inference=inference)
     start=time.perf_counter()
     if case=='tool_failure':
-        from .agents import DroneAgent
+        from mission_control.supervisor.agents import DroneAgent
         def unavailable(*args,**kwargs):raise OSError('CONTROLLED_OFFLINE_VALIDATOR_FAILURE')
         with patch.object(DroneAgent,'propose',unavailable):result=supervisor.plan(text)
     else:result=supervisor.plan(text)
     elapsed=time.perf_counter()-start;shutil.move(result['mission_dir'],out/'mission');(out/'generated').rmdir()
     inputs=out/'inputs';inputs.mkdir()
-    from . import scenario as sc
+    from mission_control.domain import scenario as sc
     for name,path in dict(scenario=out/'scenario.json',context=sc.resolve(supervisor.scenario.context_path),
         site=supervisor.context.resolve(supervisor.context.site_path),fleet=supervisor.context.resolve(supervisor.context.fleet_path),
         capabilities=sc.resolve(supervisor.scenario.evidence_path)).items():shutil.copyfile(path,inputs/(name+'.json'))
     records=inference.records if inference else[];actual=sum(r.get('data_kind')=='MODEL_OUTPUT'for r in records)
     simulated=sum(r.get('data_kind')=='SYNTHETIC'for r in records);usage=[r['usage']for r in records if isinstance(r.get('usage'),dict)]
     tokens={name:sum(u.get(name,0)or 0 for u in usage)if len(usage)==len(records)and records else None for name in ('prompt_tokens','completion_tokens')}
-    code=['multiagent/supervisor/'+n for n in ('planning_inference.py','generative_demo.py','graph.py','agents.py','agent_exchange.py','executor_preparation.py')]
+    from mission_control.paths import source_path
+    code=[str(source_path('multiagent/supervisor/'+n).relative_to(ROOT))for n in ('planning_inference.py','generative_demo.py','graph.py','agents.py','agent_exchange.py','executor_preparation.py')]
     source=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
         code_dirty=bool(subprocess.check_output(['git','status','--porcelain','--',*code],cwd=ROOT).strip()),
         files_sha256={n:plans.sha256_file(ROOT/n)for n in code})

@@ -3,10 +3,10 @@ import argparse
 import asyncio
 import json
 from pathlib import Path
-from .contract import request_for
-from .local import LocalExecutor,read_copy
-from .opensandbox_executor import Deployment,OpenSandboxExecutor
-from .validator import canonical
+from experiments.agent_sandbox.pilot.contract import request_for
+from experiments.agent_sandbox.pilot.local import LocalExecutor, read_copy
+from experiments.agent_sandbox.pilot.opensandbox_executor import Deployment, OpenSandboxExecutor
+from experiments.agent_sandbox.pilot.validator import canonical
 
 BASE=Path(__file__).resolve().parents[1]
 
@@ -28,18 +28,18 @@ def main():
     p=sub.add_parser('reap')
     args=parser.parse_args()
     if args.cmd=='validate':
-        from .decision_trace import invoke
+        from experiments.agent_sandbox.pilot.decision_trace import invoke
         response=invoke(LocalExecutor(BASE/'runs'),request_for(read_copy(args.input_root,args.plan),mission_id=args.mission_id),output_path('local-decisions.jsonl'))
         output_path(args.output).write_bytes(canonical(response));print(json.dumps(response,indent=2))
     elif args.cmd=='benchmark':
-        from .benchmark import run
+        from experiments.agent_sandbox.pilot.benchmark import run
         result=run((BASE/'fixtures/recorded_rover.plan').read_bytes(),BASE,args.repetitions)
         output_path('benchmark.json').write_bytes(canonical(result));print(json.dumps(result['summary'],indent=2))
     elif args.cmd=='mcp':
-        from .mcp_demo import serve
+        from experiments.agent_sandbox.pilot.mcp_demo import serve
         serve(BASE/'runs')
     elif args.cmd=='reap':
-        from .janitor import reap
+        from experiments.agent_sandbox.pilot.janitor import reap
         print(json.dumps(reap(BASE/'runs')))
     else:
         # An operator must explicitly provision and audit a dedicated runtime first.

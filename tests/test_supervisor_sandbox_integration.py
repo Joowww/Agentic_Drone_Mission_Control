@@ -7,11 +7,11 @@ from threading import Event
 
 import pytest
 
-from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.events import from_spans, verify
-from multiagent.supervisor.sandbox_analysis import AnalysisConfig, analyze_plan
-from multiagent.tracing import Tracer
+from mission_control.supervisor.graph import Supervisor
+from mission_control.execution import coordinator as mv
+from mission_control.tracing.events import from_spans, verify
+from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan
+from mission_control.tracing.trace import Tracer
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / 'multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json'
@@ -190,7 +190,7 @@ def test_disabled_flag_ignores_unrelated_experimental_configuration():
 
 
 def test_optional_evidence_write_failure_preserves_main_planning(tmp_path,monkeypatch):
-    from multiagent.supervisor import plans
+    from mission_control.domain import plans
     original=plans.write_json
     def write(path,value):
         if Path(path).parent.name=='analysis':raise OSError('synthetic unavailable evidence destination')

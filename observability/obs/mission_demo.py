@@ -75,7 +75,7 @@ class Case:
 # ------------------------------------------------------------------ real TFG building blocks
 
 def _import_context():
-    from models.qgc_import import QGroundControlImportContext
+    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
     return QGroundControlImportContext(battery_percent=90, battery_consumption_percent_per_minute=1.0, wind_speed_kmh=0,
                                        wind_direction_from_deg=0, minimum_battery_reserve_percent=20,
                                        maximum_wind_speed_kmh=30, maximum_altitude_m=50)
@@ -100,7 +100,7 @@ def _set_altitude(doc, value):
 
 
 def _langgraph(case: Case, mission, parent):
-    from graph.waypoint_mission_graph import waypoint_mission_graph
+    from mission_control.interactive.waypoint_graph import waypoint_mission_graph
     final, nodes = langgraph_adapter.traced_invoke(waypoint_mission_graph, {"mission": mission},
                                                    mission_id=case.base.mission_id, attempt_id=case.base.attempt_id,
                                                    parent_event_id=parent, plan_sha256=case.base.plan_sha256,
@@ -134,9 +134,11 @@ def _fly_double(case: Case, mission: dict, vehicle: str, parent: str) -> ObsEven
 
 
 def _multiagent_plan(case: Case, plan_path: Path, root_parent: str):
-    from multiagent import hermes_mission_adapter as ha, integrated_mission as im, mission_inputs as mi
+    from multiagent import integrated_mission as im
+    from mission_control.planning import mission_adapter as ha
+    from mission_control.planning import mission_inputs as mi
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     ctx = im.load_context(im.CONTEXT)
     site, fleet = im._site_fleet(ctx)
     parsed, intake = case.measured(Category.DECISION, "input_intake",
@@ -166,7 +168,7 @@ def case_a_valid_plan_altitude():
                     attributes={"input_kind": "TFG_FIXTURE_VARIANT"})
     parsed, proposal, files = _multiagent_plan(case, path, root.event_id)
     built = sorted({w["altitude_m"] for b in (files or {}).values() for w in json.loads(b)["route"]["waypoints"]})
-    from models.mission_definition import MissionDefinition
+    from mission_control.domain.mission import MissionDefinition
     for vehicle, body in sorted((files or {}).items()):
         mission = json.loads(body)
         final = _langgraph(case, MissionDefinition.model_validate(mission), root.event_id)
@@ -182,8 +184,8 @@ def case_a_valid_plan_altitude():
 
 
 def _hermes_direct(case_id, change, *, site_path=SITE, require_accredited=False, extra=None):
-    from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from models.site import Site
+    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.domain.site import Site
     from tools.operating_area import operating_area_decision
     path, sha = _plan_variant(change)
     case = Case(case_id, f"demo-{case_id.split('_')[0]}", sha)
@@ -316,7 +318,9 @@ def case_e_two_drones_sequential():
 
 
 def _integrated(case_id: str, *, observation_change=None, simulated_change=None):
-    from multiagent import integrated_mission as im, perception, simulated_llm
+    from multiagent import integrated_mission as im
+    from mission_control.planning.agents import perception
+    from mission_control.planning.inference import simulated_llm
     case = Case(case_id, f"demo-{case_id.split('_')[0]}")
     root = case.add(Category.PLANNING, "natural_language_input", Status.OK, agent="operator_input",
                     input={"text": simulated_llm.INTEGRATED_TEXT},

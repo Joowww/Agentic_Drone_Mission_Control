@@ -2,7 +2,7 @@
 
     python -m multiagent.opik_phase2 --out multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/phase2_<date>
 
-Writes (each body validated against multiagent.opik_contract, scanned for secrets/local paths, hashed):
+Writes (each body validated against mission_control.tracing.evaluation.contract, scanned for secrets/local paths, hashed):
 - qwen_pending_10.dry_run.json   the 10 real qwen3:4b pilot traces not yet sent (E07 excluded), representation v2
                                  (native model/provider/usage on the one real LLM span of each trace);
 - rules_baseline_11.dry_run.json the 11 rules traces of the same cases, DETERMINISTIC_BASELINE, no tokens or cost;
@@ -26,9 +26,13 @@ from pathlib import Path
 import re
 import statistics
 
-from observability import opik_export as opik
+from mission_control.tracing.export import opik
 
-from multiagent import opik_bridge as bridge, opik_contract as contract, opik_dashboard, opik_datasets, opik_metrics
+from mission_control.tracing.export import opik_bridge as bridge
+from mission_control.tracing.evaluation import contract
+from mission_control.tracing.evaluation import dashboard as opik_dashboard
+from mission_control.tracing.evaluation import datasets as opik_datasets
+from mission_control.tracing.evaluation import metrics as opik_metrics
 from multiagent.benchmark import run as bench
 from multiagent.benchmark.pilot import wilson
 
@@ -45,7 +49,7 @@ def sha(data: bytes) -> str:
 
 def compact(value) -> bytes:
     """Canonical bytes of a prepared body (compact, sorted keys, UTF-8): the hash a future sender must reproduce.
-    Trace/span batches are hashed instead on the exact bytes observability.opik_export.send_requests produces."""
+    Trace/span batches are hashed instead on the exact bytes mission_control.tracing.export.opik.send_requests produces."""
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False, sort_keys=True).encode("utf-8")
 
 
@@ -413,7 +417,7 @@ def build(out: Path, *, source_commit: str = "UNRECORDED") -> dict:
         "# Opik phase 2: prepared, NOT sent\n\nEvery file is a dry run built from sealed evidence. No trace, score, "
         "dataset, experiment or dashboard was sent. E07 stays VERIFIED_PRESENT in the ledger and is not re-sent. "
         f"Built {datetime.now(timezone.utc).date()} from commit {source_commit} against the Opik contract pinned in "
-        "multiagent/opik_contract.py. Hashes: trace/span batches over the exact bytes the sender produces; every other "
+        "src/mission_control/tracing/evaluation/contract.py. Hashes: trace/span batches over the exact bytes the sender produces; every other "
         "body over its canonical form (compact JSON, sorted keys, UTF-8).\n")
     with (out / "SHA256SUMS").open("w") as sums:
         for path in sorted(p for p in out.iterdir() if p.name != "SHA256SUMS"):

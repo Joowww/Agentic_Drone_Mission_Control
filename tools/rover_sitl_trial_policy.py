@@ -8,7 +8,7 @@ declaration over that scope. The executor rejects legacy scopes without a comple
 control contract. It grants nothing while SITL_TRIAL_POLICY_ENABLED is
 False, and no caller, environment variable or argument can change that.
 """
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 
 SITL_TRIAL_POLICY_ENABLED = False
 AUTHORIZATION_PREFIX = 'AUTHORIZE_ROVER_SITL_TRIAL'

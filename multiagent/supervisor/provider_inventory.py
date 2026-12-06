@@ -8,7 +8,8 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 import yaml
-from . import providers,plans
+from mission_control.planning.inference import providers
+from mission_control.domain import plans
 
 
 def collect(*,profile=None,probe_remote=False):

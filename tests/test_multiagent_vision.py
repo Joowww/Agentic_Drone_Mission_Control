@@ -6,9 +6,10 @@ import random
 
 import pytest
 
-from multiagent import card_detector as cd, geometry as g, integrated_mission as im, perception as pc
+from multiagent import card_detector as cd, geometry as g, integrated_mission as im
+from mission_control.planning.agents import perception as pc
 from multiagent import synthetic_scenes as ss
-from multiagent.contracts import load_context
+from mission_control.planning.agents.messages import load_context
 from multiagent.vision_image import Image, from_png, to_png
 
 CTX = load_context(im.CONTEXT)

@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 
-from multiagent.supervisor import providers as pv
+from mission_control.planning.inference import providers as pv
 
 SCHEMA_PROBE = "tfg.multiagent.provider-probe/1"
 SCHEMA_BENCH = "tfg.multiagent.provider-benchmark/1"

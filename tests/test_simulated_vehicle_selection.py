@@ -13,7 +13,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from inputs.json_loader import load_mission_json
+from mission_control.adapters.files.json_loader import load_mission_json
 from planning.verified_preflight import verified_source
 from reporting.virtual_preflight_analysis import analyze_executor_result
 import graph.virtual_preflight_graph as graph
@@ -23,7 +23,7 @@ import tools.vehicle_execution_lock as locks
 import tools.virtual_preflight as sync
 import tools.virtual_preflight_jobs as jobs
 import tools.virtual_preflight_worker as worker
-from tools.simulated_vehicle import resolve_vehicle
+from mission_control.domain.vehicle_binding import resolve_vehicle
 from tests.test_mission_response_views import registered
 from tests.test_virtual_preflight import EXAMPLE, completed_result
 from tests.test_waypoint_diagnostic import Clock

@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from multiagent import frames2d as f, rover_gate, rover_handoff as rh, rover_handoff_fixtures as fx
+from multiagent import frames2d as f, rover_handoff as rh, rover_handoff_fixtures as fx
+from mission_control.planning.agents import rover_gate
 
 
 @pytest.fixture(scope="module", params=["committed", "reviewed"])

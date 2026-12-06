@@ -1,7 +1,7 @@
 """State shared by the bounded virtual-preflight workflow."""
 from typing import TypedDict
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 
 
 class VirtualPreflightState(TypedDict, total=False):

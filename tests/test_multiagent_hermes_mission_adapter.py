@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import hermes_mission_adapter as ha, integrated_mission as im
+from multiagent import integrated_mission as im
+from mission_control.planning import mission_adapter as ha
+from mission_control.paths import PROJECT_ROOT
 
-M4C_R1 = Path(ha.__file__).parent / "benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/phase_b_proposal.json"
+M4C_R1 = PROJECT_ROOT / "multiagent/benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/phase_b_proposal.json"
 SEALED = json.loads(M4C_R1.read_text())
 CTX = im.load_context(im.CONTEXT)
 SITE, FLEET = im._site_fleet(CTX)
@@ -131,7 +133,7 @@ def test_a_cancelled_or_unplanned_mission_prepares_nothing():
 
 
 def test_the_mission_files_are_the_exact_validated_bytes():
-    from planning.scenario_instance import sha256
+    from mission_control.planning.scenario_instance import sha256
     files = ha.mission_files(adapt())
     assert {v: sha256(b) for v, b in files.items()} == {t["vehicle_id"]: t["mission_sha256"]
                                                         for t in SEALED["aerial"]["proposals"]}

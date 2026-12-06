@@ -15,13 +15,13 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = r'''
-import asyncio,json,sys
+import asyncio,json,os,sys
 from tools.mcp_tool_discovery import _discover_and_register_server,_get_connected_server_for_call
 from tools.mcp_tool_handlers import _call_tool_racing_stdio_death
 async def main():
     name='tfg-supervisor-check'
     config={'command':sys.argv[1]+'/.venv/bin/python','args':['-B','-m','multiagent.mcp_planning_server'],
-            'cwd':sys.argv[1],'env':{'PYTHONPATH':sys.argv[1],'PYTHONDONTWRITEBYTECODE':'1'},
+            'cwd':sys.argv[1],'env':{'PYTHONPATH':sys.argv[1]+os.pathsep+os.path.join(sys.argv[1],'src'),'PYTHONDONTWRITEBYTECODE':'1'},
             'tools':{'include':['plan_multiagent_mission'],'resources':False,'prompts':False},'sampling':{'enabled':False},
             'elicitation':{'enabled':False},'connect_timeout':20,'timeout':20}
     server=None

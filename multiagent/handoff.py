@@ -24,7 +24,7 @@ def plan_handoff(admission, *, site, context, fleet, attempt_vehicles, aerial_ta
                  gate: CapabilityGate, supervisor: Session, rover_agent: Session, availability: dict | None = None) -> dict:
     """``aerial_tasks``: [{task_id, vehicle_id, poi_sequence}] already proposed; ``availability``: rover_id -> bool
     reported after planning (overrides the declared profile)."""
-    from multiagent.agent_tools import rover_tools
+    from mission_control.planning.agents.tools import rover_tools
     if admission.status != "ACCEPTED":
         return _rejected(["OBSERVATION_NOT_ADMITTED"] + list(admission.reasons))
     target = admission.target

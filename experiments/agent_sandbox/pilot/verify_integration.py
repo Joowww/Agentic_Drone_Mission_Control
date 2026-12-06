@@ -2,9 +2,9 @@
 import argparse
 import json
 from pathlib import Path
-from .validator import canonical, digest
-from multiagent.supervisor.events import verify
-from multiagent.supervisor.plans import check_manifest
+from experiments.agent_sandbox.pilot.validator import canonical, digest
+from mission_control.tracing.events import verify
+from mission_control.domain.plans import check_manifest
 
 
 def audit(root):

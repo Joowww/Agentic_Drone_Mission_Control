@@ -5,14 +5,14 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from models.fleet import Fleet, FleetVehicle
-from models.site import Site
-from planning.relative_routes import RelativeRouteRequest, generate_relative_route
-from planning.site_geometry import (
+from mission_control.domain.fleet import Fleet, FleetVehicle
+from mission_control.domain.site import Site
+from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
+from mission_control.domain.geometry import (
     BOUNDARY, INSIDE, OUTSIDE, geo_to_local, local_to_geo, local_to_north_east, point_location, polygon_problems,
     segment_clearance, segment_within,
 )
-from planning.site_validation import validate_aerial_route, validate_ground_route, validate_site
+from mission_control.safety.site_validation import validate_aerial_route, validate_ground_route, validate_site
 
 SITES = Path("missions/sites")
 SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]]
@@ -204,8 +204,8 @@ def test_fleet_rules():
 
 
 def test_local_route_checks_match_the_poi_route_for_the_same_points():
-    from models.site import Site
-    from planning.site_validation import validate_aerial_local_route, validate_aerial_route
+    from mission_control.domain.site import Site
+    from mission_control.safety.site_validation import validate_aerial_local_route, validate_aerial_route
     site = Site.model_validate_json(Path("missions/sites/synthetic_orchard_v1.site.json").read_bytes())
     by_poi = validate_aerial_route(site, "TAKEOFF_A", ["POI_1", "POI_2"], 5.0, 1.0)
     local = validate_aerial_local_route(site, "TAKEOFF_A", [("POI_1", (-4.0, 4.0)), ("POI_2", (-4.0, 18.0))], 5.0, 1.0)

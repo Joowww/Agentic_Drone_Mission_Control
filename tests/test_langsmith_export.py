@@ -7,8 +7,8 @@ import uuid
 
 import pytest
 
-from observability import langsmith_export as export
-from observability.hermes_capture import capture
+from mission_control.tracing.export import langsmith as export
+from mission_control.tracing.capture.hermes_plugin import capture
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC_EVIDENCE = (ROOT / "evaluation" / "observability" / "hermes_loader_hooks_synthetic_2026_10_20"
@@ -384,7 +384,7 @@ def test_dry_run_reads_no_credentials_opens_no_socket_and_never_imports_langsmit
         "        assert 'LANGSMITH' not in k, 'credential env read in dry-run'\n"
         "        return super().get(k, d)\n"
         "os.environ = Env(os.environ)\n"
-        "from observability import langsmith_export as e\n"
+        "from mission_control.tracing.export import langsmith as e\n"
         "def no_client(*a, **k): raise AssertionError('client created in dry-run')\n"
         f"rc = e.main([{str(path)!r}, '--project', 'tfg-test'], client_factory=no_client)\n"
         "assert 'langsmith' not in sys.modules, 'langsmith imported in dry-run'\n"
@@ -609,7 +609,7 @@ def test_agent_dry_run_in_subprocess_has_no_network_credentials_or_sdk(tmp_path)
         "import socket, sys, os\n"
         "def deny(*a, **k): raise AssertionError('network used in dry-run')\n"
         "socket.socket.connect = deny; socket.create_connection = deny; socket.getaddrinfo = deny\n"
-        "from observability import langsmith_export as e\n"
+        "from mission_control.tracing.export import langsmith as e\n"
         f"rc = e.main([{str(path)!r}, '--agent-id', 'tfg-synthetic', '--agent-environment', 'local'],"
         " client_factory=None)\n"
         "assert 'langsmith' not in sys.modules, 'langsmith imported in dry-run'\n"

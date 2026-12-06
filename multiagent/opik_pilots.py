@@ -13,8 +13,8 @@ import json
 from pathlib import Path
 import sys
 
-from multiagent import opik_bridge as ob
-from observability import opik_export as opik
+from mission_control.tracing.export import opik_bridge as ob
+from mission_control.tracing.export import opik
 
 PILOTS = {"m4": "m4_integrated_v1_2026-11-06_b9da2e22b", "m4b": "m4b_integrated_v1_2026-11-06_07db60a37",
           "m4c_r1": "m4c_r1_integrated_v1_2026-11-07_f1ec396c9"}

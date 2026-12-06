@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from functools import wraps
 import time
 
-from tools.simulated_vehicle import logical_vehicle_for_interface
+from mission_control.domain.vehicle_binding import logical_vehicle_for_interface
 
 current_trace = ContextVar("execution_trace", default=None)
 last_ros_call = ContextVar("last_ros_call", default=None)

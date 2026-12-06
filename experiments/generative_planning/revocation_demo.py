@@ -5,9 +5,10 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from multiagent.supervisor import plans,multi_vehicle as runtime
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor.executor_preparation_demo import fixture_records
+from mission_control.execution import coordinator as runtime
+from mission_control.domain import plans
+from mission_control.observation.evidence_bundle import VerifiedBundle
+from mission_control.interfaces.cli.preparation_demo import fixture_records
 
 
 def prove(previous,revised,out):
@@ -34,7 +35,7 @@ def prove(previous,revised,out):
     record=runtime.supersede(out/'ledger',old,new_manifest=new,reason='New model planning session supersedes the previous manifest; offline proof only')
     child_code='''import json,sys
 from pathlib import Path
-from multiagent.supervisor import multi_vehicle as runtime
+from mission_control.execution import coordinator as runtime
 root=Path(sys.argv[1]);old=json.loads((root/'previous-manifest.json').read_bytes());records=json.loads((root/'test-fixtures.json').read_bytes())
 revoked=runtime.superseded(root/'ledger',old);result={}
 for v in old['vehicles']:

@@ -12,7 +12,9 @@ No timeout may grant authorization or send a command.
 """
 import pytest
 
-from multiagent import integrated_mission as im, models, simulated_llm
+from multiagent import integrated_mission as im
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.inference import simulated_llm
 
 
 def _timeout(prompt):
@@ -117,7 +119,7 @@ def test_langgraph_success_path_is_unchanged():
 
 
 def test_hermes_llm_timeout_becomes_an_error_event():
-    from observability.hermes_capture import capture
+    from mission_control.tracing.capture.hermes_plugin import capture
     from observability.obs import hermes_adapter
     from observability.obs.contract import Status
     row = capture.llm_error_event({"provider": "ollama", "model": "m", "api_mode": "chat", "started_at": 100.0,

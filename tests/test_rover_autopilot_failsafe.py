@@ -193,5 +193,5 @@ def test_module_reads_and_writes_nothing():
     tree = ast.parse((ROOT / 'tools/rover_autopilot_failsafe.py').read_text())
     imported = {n.module if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(tree)
                 if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-    assert imported <= {'copy', 'math', 'planning.artifact_store', 'tools.rover_control'}
+    assert imported <= {'copy', 'math', 'mission_control.persistence.artifact_store', 'tools.rover_control'}
     assert 'open(' not in (ROOT / 'tools/rover_autopilot_failsafe.py').read_text()

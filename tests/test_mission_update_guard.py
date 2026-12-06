@@ -1,9 +1,9 @@
 import pytest
 
-from editing.mission_update_guard import (
+from mission_control.interactive.update_guard import (
     validate_update_grounding,
 )
-from models.mission_update import (
+from mission_control.domain.mission_update import (
     MissionUpdate,
     WaypointUpdate,
 )

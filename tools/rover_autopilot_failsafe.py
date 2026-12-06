@@ -35,7 +35,7 @@ of that parameter is made and then read back live.
 """
 import math
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools.rover_control import RoverControlError
 
 SOURCE_ROOT = ('evaluation/operations/rover_status_diagnostic_build_2026_10_31/'

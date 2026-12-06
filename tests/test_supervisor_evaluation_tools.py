@@ -11,9 +11,9 @@ import pytest
 from experiments.agent_sandbox.gazebo.perf_probe import measure, rtf
 from experiments.agent_sandbox.gazebo.preflight import check_fleet, matrix
 from experiments.agent_sandbox.pilot.flight_metrics import metrics, normalize_tlog
-from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
+from mission_control.execution.coordinator import BASELINE_FLEET
 from multiagent.supervisor.observability import export_trace
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 
 
 def test_rtf_from_recorded_times_skips_pauses_and_rewinds():
@@ -84,7 +84,7 @@ def test_actual_supervisor_mcp_stdio_integration(tmp_path):
 
 
 def test_profile_exposes_analysis_only_by_explicit_flag():
-    from multiagent.supervisor.mcp_server import hermes_profile_entry
+    from mission_control.adapters.hermes.mcp_server import hermes_profile_entry
     regular=next(iter(hermes_profile_entry('/python','/private').values()))
     experimental=next(iter(hermes_profile_entry('/python','/private',experimental_analysis=True).values()))
     assert 'supervisor_analyze_plan' not in regular['tools']['include']
@@ -124,7 +124,7 @@ def test_guided_targets_are_observations_and_not_qgc_mission_completion():
 def test_emitted_evidence_auditor_detects_changed_response(tmp_path):
     from experiments.agent_sandbox.pilot.verify_integration import audit
     from experiments.agent_sandbox.pilot.integration_eval import SEED
-    from multiagent.supervisor.sandbox_analysis import analyze_plan,AnalysisConfig
+    from mission_control.safety.plan_analysis import analyze_plan,AnalysisConfig
     r=analyze_plan(SEED.read_bytes(),config=AnalysisConfig(True),evidence_dir=tmp_path/'proof',
                    mission_id='M',vehicle_id='rover_01',run_id='R')
     report=audit(tmp_path)

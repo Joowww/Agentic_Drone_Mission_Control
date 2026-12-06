@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from observability import capture_summary as summary
-from observability import langsmith_export as ls_export
-from observability.hermes_capture import capture
+from mission_control.tracing.capture import summary
+from mission_control.tracing.export import langsmith as ls_export
+from mission_control.tracing.capture.hermes_plugin import capture
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC_EVIDENCE = (ROOT / "evaluation" / "observability" / "hermes_loader_hooks_synthetic_2026_10_20"

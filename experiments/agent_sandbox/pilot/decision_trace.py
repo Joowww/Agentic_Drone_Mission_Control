@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import time
 import uuid
-from .observability import redact
+from experiments.agent_sandbox.pilot.observability import redact
 
 
 def invoke(executor,request,path):

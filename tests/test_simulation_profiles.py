@@ -18,7 +18,7 @@ from unittest.mock import Mock
 
 import pytest
 
-import tools.simulated_vehicle as selection
+import mission_control.domain.vehicle_binding as selection
 from tools import simulation_profiles as profiles
 from tools.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES
 

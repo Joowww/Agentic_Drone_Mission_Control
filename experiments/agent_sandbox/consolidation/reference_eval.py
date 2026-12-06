@@ -134,7 +134,7 @@ def evaluate(out,repetitions=5,reference=REFERENCE,*,mission_policy=False):
 
 def coordination(out):
     """Independent expected states; reuse existing immutable mission and actual coordinator, no new planner."""
-    from multiagent.supervisor import multi_vehicle as mv
+    from mission_control.execution import coordinator as mv
     mission=Path(__file__).resolve().parents[3]/'evaluation/functional_integration_20261127/mcp/mission'
     manifest=json.loads((mission/'manifest.json').read_bytes());records=[]
     expected={'complete':('COMPLETED_SIMULATED_ADAPTERS',['COMPLETED','COMPLETED','COMPLETED']),

@@ -5,8 +5,8 @@ from pathlib import Path
 import shutil
 import pytest
 from multiagent.supervisor.native_evidence import import_recorded,read_bounded,RUN,EXECUTION
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor.fleet_replay import reconstruct
+from mission_control.observation.evidence_bundle import VerifiedBundle
+from mission_control.observation.fleet_replay import reconstruct
 
 SOURCE=Path(__file__).resolve().parents[1]/'multiagent/fixtures/native_sitl_excerpt'
 

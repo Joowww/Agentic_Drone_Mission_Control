@@ -5,7 +5,7 @@ sensor_msgs/CameraInfo, a pose of the observing drone), but nothing here imports
 Gazebo world has a camera. Every input is INJECTED; in tests and demos they are SYNTHETIC fixtures, labelled so.
 
 Reused, not duplicated: multiagent.card_detector.detect, multiagent.geometry.build_observation (pixel -> site frame
-with propagated uncertainty) and multiagent.perception.ground_target_from_observation (the observation gate). The
+with propagated uncertainty) and mission_control.planning.agents.perception.ground_target_from_observation (the observation gate). The
 target stays in the SITE frame: the final conversion to the rover's navigation frame is the rover's adapter's
 (ROVER_ADAPTER); it is not done here.
 
@@ -72,7 +72,8 @@ def observe(*, image, image_stamp: datetime, image_frame_id: str, camera_info: d
             image_source: dict) -> dict:
     """One image -> {"status": OBSERVED | NO_TARGET | REFUSED, "reasons", "event" (coordinator OBSERVATION event or
     None), "gate", "provenance"}. ``pose``: geometry.DronePose shape plus "accredited" set by ITS ingestion."""
-    from multiagent import card_detector, geometry, perception
+    from multiagent import card_detector, geometry
+    from mission_control.planning.agents import perception
     img_sha = hashlib.sha256(bytes(image.pixels)).hexdigest()
     prov = {"image_sha256": img_sha, "image_source": image_source, "camera_id": cfg.camera_id,
             "owner_vehicle_id": cfg.owner_vehicle_id, "pose_source": pose.get("source") if pose else None,

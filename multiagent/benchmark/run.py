@@ -35,10 +35,10 @@ import statistics
 import sys
 import time
 
-from multiagent.contracts import BRIEF_SCHEMA, MissionBrief, OperatingContext, load_context
-from multiagent.interpreters import ModelInterpreter, RulesInterpreter
+from mission_control.planning.agents.messages import BRIEF_SCHEMA, MissionBrief, OperatingContext, load_context
+from mission_control.planning.inference.interpreters import ModelInterpreter, RulesInterpreter
 from multiagent.orchestrator import MissionOrchestrator
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = Path(__file__).with_name("cases_v1.json")
@@ -55,19 +55,20 @@ def load_cases(path: Path = CASES) -> dict:
 
 
 def extract_json_safe(text):
-    from multiagent.interpreters import extract_json
+    from mission_control.planning.inference.interpreters import extract_json
     return extract_json(text or "")
 
 
 def dataset(name: str) -> dict:
     """A dataset entry of datasets.json with its file, sha256 and (for eval sets) the frozen-source check."""
     import hashlib
+    from mission_control.paths import source_path
     entry = json.loads(DATASETS.read_text(encoding="utf-8"))["datasets"][name]
     path = Path(__file__).with_name(entry["file"])
     suite = load_cases(path)
     frozen = {}
     for rel, digest in (suite.get("frozen_against") or {}).items():
-        actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+        actual = hashlib.sha256(source_path(rel).read_bytes()).hexdigest()
         frozen[rel] = "MATCH" if actual == digest else "CHANGED_AFTER_DATASET_WAS_WRITTEN"
     return {"id": name, **entry, "path": path, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "frozen_check": frozen or None, "suite": suite}
@@ -88,7 +89,7 @@ class GoldInterpreter:
         self.gold = gold
 
     def interpret(self, text):
-        from multiagent.contracts import parse_brief
+        from mission_control.planning.agents.messages import parse_brief
         return parse_brief({"schema": BRIEF_SCHEMA, **self.gold}), dict(self.info, latency_s=0.0)
 
 
@@ -261,7 +262,7 @@ def run_case(case: dict, context: OperatingContext, interpreter, *, oracle_makes
 
 
 def _agent_metrics(records):
-    from multiagent.llm_agents import agent_metrics
+    from mission_control.planning.inference.llm_agents import agent_metrics
     return agent_metrics(records)
 
 
@@ -313,15 +314,15 @@ def aggregate(rows: list[dict], runs: int, price_per_1k=None) -> dict:
 
 
 def site_points_of(context: OperatingContext) -> list[str]:
-    from models.site import Site
+    from mission_control.domain.site import Site
     site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
     return [f"{p.point_id} ({p.kind}, x={p.x_m}, y={p.y_m})" for p in site.points]
 
 
 def make_interpreter(candidate: str, case: dict, site_points, *, allow_calls=False, allow_remote=False, scripted=None,
                      adapter_options=None, transport=None, prompt_id=None):
-    from multiagent import models
-    from multiagent.model_interpretation import ModelInterpreterV2
+    from mission_control.planning.inference import model_adapters as models
+    from mission_control.planning.inference.model_interpreter import ModelInterpreterV2
     options = dict(adapter_options or {}, **({"transport": transport} if transport else {}))
     options.pop("seeds", None)
     prompt = {"prompt_id": prompt_id} if prompt_id else {}
@@ -389,7 +390,7 @@ def run(candidate: str, *, runs: int = 1, cases_path: Path = CASES, allow_calls=
             before = on_case(case["case_id"], "before") if on_case else None
             factory = None
             if agents_config is not None:
-                from multiagent.llm_agents import build_orchestrator
+                from mission_control.planning.inference.llm_agents import build_orchestrator
                 factory = lambda ctx, tracer, case=case: build_orchestrator(  # noqa: E731
                     ctx, agents_config, tracer=tracer, pipeline=pipeline, simulated=simulated,
                     allow_model_calls=allow_calls, allow_remote=allow_remote, oracle_brief=case["gold_brief"],

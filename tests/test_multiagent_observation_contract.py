@@ -4,7 +4,8 @@ import math
 
 import pytest
 
-from multiagent import capabilities as C, handoff, integrated_mission as im, observation_contract as OC, perception
+from multiagent import capabilities as C, handoff, integrated_mission as im, observation_contract as OC
+from mission_control.planning.agents import perception
 
 M, A = "mission-obs", "attempt-obs"
 AERIAL = [{"task_id": "AIR_drone_02", "vehicle_id": "drone_02", "poi_sequence": ["POI_3"]}]

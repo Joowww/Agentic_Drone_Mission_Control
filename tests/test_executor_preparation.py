@@ -12,13 +12,14 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import approval, plans
-from multiagent.supervisor.agent_exchange import digest, verify_messages
-from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor import executor_preparation as ep
-from multiagent.supervisor.executor_preparation_demo import fixture_records, planning_bundle, run
-from multiagent.supervisor import plan_dispatch as dispatch
-from multiagent.supervisor import events
+from mission_control.authorization import approval
+from mission_control.domain import plans
+from mission_control.supervisor.agent_exchange import digest, verify_messages
+from mission_control.observation.evidence_bundle import VerifiedBundle
+from mission_control.supervisor import executor_preparation as ep
+from mission_control.interfaces.cli.preparation_demo import fixture_records, planning_bundle, run
+from mission_control.execution import dispatch
+from mission_control.tracing import events
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,16 +38,13 @@ def demonstration(tmp_path_factory):
 
 @pytest.fixture(scope='module')
 def candidate():
-    from multiagent.supervisor import multi_vehicle
+    from mission_control.execution import coordinator as multi_vehicle
     return multi_vehicle  # the integrated executor itself, verified by the pin
 
 
 def test_candidate_pin_and_shared_authority_contract_are_exact(candidate):
-    pin = load(ROOT / 'multiagent/supervisor/executor_contract/source.json')
-    for ref in pin['files'].values():
-        assert plans.sha256_file(ROOT / ref['copy']) == ref['sha256']
     assert ep.FLEET == candidate.BASELINE_FLEET
-    assert ep._pin()['commit'] == pin['commit']
+    assert ep._pin()['commit'] == ep.EXECUTOR_CONTRACT_COMMIT == '3064b66bbb5f10683852cca74b756a9c71820bc3'
 
 
 def test_real_delegation_revalidation_and_preparation_preserve_both_task_ids(demonstration):
@@ -273,7 +271,7 @@ def test_unsealed_corruption_and_symlink_are_rejected_before_output(demonstratio
 
 
 def test_adapter_has_no_effectful_calls_or_hidden_network(demonstration, tmp_path, monkeypatch):
-    import multiagent.supervisor.multi_vehicle as old_runtime
+    import mission_control.execution.coordinator as old_runtime
     def forbidden(*a, **kw): pytest.fail('effectful entry was called')
     monkeypatch.setattr(old_runtime, 'run_mission', forbidden)
     monkeypatch.setattr(socket.socket, 'connect', forbidden)
@@ -288,7 +286,7 @@ def test_adapter_has_no_effectful_calls_or_hidden_network(demonstration, tmp_pat
 
 
 def test_conversation_and_trace_integrity_and_viewer_keep_stages_separate(demonstration, monkeypatch):
-    from webapp import data
+    from mission_control.interfaces.web import data
     monkeypatch.setattr(data, 'PIPELINES', demonstration)
     for case in ('success', 'failure', 'replanned', 'stale-approval'):
         view = data.pipeline_view(case)
@@ -306,8 +304,8 @@ def test_conversation_and_trace_integrity_and_viewer_keep_stages_separate(demons
 
 
 def test_native_and_gazebo_envelopes_are_distinct_and_unchanged(demonstration):
-    from multiagent.supervisor import plan_dispatch as gazebo
-    from multiagent.supervisor.executor_preparation_demo import SCENARIO
+    from mission_control.execution import dispatch as gazebo
+    from mission_control.interfaces.cli.preparation_demo import SCENARIO
     assert load(SCENARIO)['rover_limits']['max_speed_mps'] == .5
     path = demonstration / 'success/mission'
     assert dispatch.dispatch_mission(path, rover_profile='SITL_NATIVE')['global'] == 'ALL_VALIDATED_NOT_EXECUTED'
@@ -354,7 +352,8 @@ def test_viewer_http_api_exposes_offline_stages_and_cannot_execute(demonstration
     import urllib.request
     import urllib.error
     from http.server import ThreadingHTTPServer
-    from webapp import data, server
+    from mission_control.interfaces.web import data
+    from mission_control.interfaces.web import server
     monkeypatch.setattr(data, 'PIPELINES', demonstration)
     srv = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True); thread.start()

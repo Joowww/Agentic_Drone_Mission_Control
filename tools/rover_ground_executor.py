@@ -11,11 +11,11 @@ from pathlib import Path
 from secrets import token_hex
 from uuid import uuid4
 
-from models.mission_definition import MissionDefinition
-from planning.artifact_store import fingerprint, identifier, request_path, sha256
+from mission_control.domain.mission import MissionDefinition
+from mission_control.persistence.artifact_store import fingerprint, identifier, request_path, sha256
 from tools import vehicle_execution_lock as locks
 from tools.execution_diagnostics import error_evidence
-from tools.hermes_mission_validation import validate_mission
+from mission_control.safety.mission_validation import validate_mission
 from tools.virtual_preflight_jobs import read_mission_input
 from tools.rover_control import RoverControlCore, RoverControlError, RoverLimits, PulseSafety, NavigationGoal, synchronous_deadline, number
 from tools.simulation_status import check_simulation_ready
