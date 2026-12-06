@@ -18,8 +18,8 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from . import mission_observation as mo
-from . import observation_adapter as oa
+from multiagent.supervisor import mission_observation as mo
+from multiagent.supervisor import observation_adapter as oa
 
 ROOT = Path(__file__).resolve().parents[2]
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"
@@ -124,7 +124,7 @@ def replay_execution_fault(out: Path) -> dict:
 
 
 def synthetic_availability(out: Path) -> dict:
-    from .executor_preparation_demo import planning_bundle
+    from multiagent.supervisor.executor_preparation_demo import planning_bundle
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     session = {}

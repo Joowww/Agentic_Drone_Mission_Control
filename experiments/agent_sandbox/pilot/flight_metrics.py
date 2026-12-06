@@ -11,8 +11,8 @@ import math
 from pathlib import Path
 import tempfile
 
-from .telemetry_csv import export_jsonl
-from .validator import canonical, digest
+from experiments.agent_sandbox.pilot.telemetry_csv import export_jsonl
+from experiments.agent_sandbox.pilot.validator import canonical, digest
 
 SELECTED = {'HEARTBEAT','GLOBAL_POSITION_INT','LOCAL_POSITION_NED','SYS_STATUS','BATTERY_STATUS','STATUSTEXT'}
 

@@ -28,7 +28,7 @@ from pathlib import Path
 import re
 import sys
 
-from . import plans as pl
+from multiagent.supervisor import plans as pl
 
 VIEW_SCHEMA = "safeflight.supervisor-view/2"
 SCHEMA = "tfg.safeflight-mission/1"
@@ -112,8 +112,8 @@ def _run_events(run_dir: Path, run: dict) -> tuple[list[dict], list[str]]:
 def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs_root=None, run_dir=None,
            telemetry=None, aliases: dict | None = None, now: datetime | None = None) -> dict:
     """One complete snapshot of a Supervisor mission directory. Read-only: it creates no file, claim or lock."""
-    from . import multi_vehicle as mv
-    from . import plan_hold
+    from multiagent.supervisor import multi_vehicle as mv
+    from multiagent.supervisor import plan_hold
     mission_dir = Path(mission_dir)
     manifest, problems = pl.check_manifest(mission_dir)
     if manifest is None or problems:
@@ -127,7 +127,7 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
 
     run, verification = None, None
     if run_dir is not None:
-        from . import sitl_verify
+        from multiagent.supervisor import sitl_verify
         run_dir = Path(run_dir)
         record = run_dir / "run.json" if (run_dir / "run.json").exists() else run_dir / "run.recovered.json"
         try:
@@ -402,7 +402,7 @@ def main(argv=None) -> int:
         except (ExportRefused, SnapshotRejected) as exc:
             print(json.dumps({"status": "REFUSED", "reason": str(exc)}, indent=2))
             return 3
-        from .safeflight_view import write_atomic
+        from multiagent.supervisor.safeflight_view import write_atomic
         write_atomic(args.out, snap)
         print(json.dumps({"status": "WRITTEN", "path": args.out, "mission_state": snap["mission"]["state"],
                           "vehicles": {v["vehicle_id"]: v["state"] for v in snap["mission"]["vehicles"]}}, indent=2))

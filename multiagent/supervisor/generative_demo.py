@@ -10,12 +10,12 @@ import subprocess
 import time
 from unittest.mock import patch
 from multiagent.models import ModelResponse
-from .graph import Supervisor
-from .planning_inference import PlanningInference, InferenceConfig
-from .agent_exchange import CoordinationConfig
-from .executor_preparation_demo import SCENARIO, TEXT
-from .executor_preparation import refresh_artifacts, save
-from . import plans
+from multiagent.supervisor.graph import Supervisor
+from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig
+from multiagent.supervisor.agent_exchange import CoordinationConfig
+from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
+from multiagent.supervisor.executor_preparation import refresh_artifacts, save
+from multiagent.supervisor import plans
 ROOT=Path(__file__).resolve().parents[2]
 
 
@@ -50,13 +50,13 @@ def run_case(out,case='nominal',variant='D',config=InferenceConfig(),*,adapter=N
         enabled=variant!='A',replan=variant!='C',max_replans=1,budget_s=60),inference=inference)
     start=time.perf_counter()
     if case=='tool_failure':
-        from .agents import DroneAgent
+        from multiagent.supervisor.agents import DroneAgent
         def unavailable(*args,**kwargs):raise OSError('CONTROLLED_OFFLINE_VALIDATOR_FAILURE')
         with patch.object(DroneAgent,'propose',unavailable):result=supervisor.plan(text)
     else:result=supervisor.plan(text)
     elapsed=time.perf_counter()-start;shutil.move(result['mission_dir'],out/'mission');(out/'generated').rmdir()
     inputs=out/'inputs';inputs.mkdir()
-    from . import scenario as sc
+    from multiagent.supervisor import scenario as sc
     for name,path in dict(scenario=out/'scenario.json',context=sc.resolve(supervisor.scenario.context_path),
         site=supervisor.context.resolve(supervisor.context.site_path),fleet=supervisor.context.resolve(supervisor.context.fleet_path),
         capabilities=sc.resolve(supervisor.scenario.evidence_path)).items():shutil.copyfile(path,inputs/(name+'.json'))

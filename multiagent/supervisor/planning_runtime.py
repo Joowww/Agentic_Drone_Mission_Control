@@ -1,6 +1,6 @@
 """Explicit opt-in wiring for the existing CLI and MCP entrypoints; no default model dependency."""
-from .planning_inference import PlanningInference,InferenceConfig
-from .agent_exchange import CoordinationConfig
+from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig
+from multiagent.supervisor.agent_exchange import CoordinationConfig
 
 
 def supervisor_options(environ):

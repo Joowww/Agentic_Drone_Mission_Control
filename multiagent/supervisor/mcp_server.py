@@ -47,8 +47,8 @@ def out_root(environ=os.environ) -> Path:
 
 def _supervisor(environ=os.environ):
     from multiagent.supervisor.graph import Supervisor
-    from .sandbox_analysis import AnalysisConfig
-    from .planning_runtime import supervisor_options
+    from multiagent.supervisor.sandbox_analysis import AnalysisConfig
+    from multiagent.supervisor.planning_runtime import supervisor_options
     return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ),
                       analysis_config=AnalysisConfig.from_env(environ),**supervisor_options(environ))
 
@@ -85,7 +85,7 @@ def _logged(name):
                 # A separate live span preserves actual MCP timing without rewriting the planning trace.
                 try:
                     from multiagent.tracing import Tracer, opik_dry_run
-                    from .events import write_events
+                    from multiagent.supervisor.events import write_events
                     mid = record.get('mission_id') or kwargs.get('mission_id')
                     if mid and MISSION_ID.fullmatch(mid):
                         t = Tracer(mission_id=mid, run_id=record.get('run_id') or ('mcp-' + uuid.uuid4().hex))
@@ -276,7 +276,11 @@ def rover_readiness(session_id: str) -> dict:
 
 
 def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
-    from .sandbox_analysis import AnalysisConfig, analyze_plan, registry_constraints
+    from multiagent.supervisor.sandbox_analysis import (
+        AnalysisConfig,
+        analyze_plan,
+        registry_constraints,
+    )
     from experiments.agent_sandbox.pilot.local import read_copy
     from multiagent.tracing import Tracer
     import uuid
@@ -295,7 +299,7 @@ def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
                           evidence_dir=mdir / "analysis", mission_id=mission_id, vehicle_id=vehicle_id,
                           run_id=tracer.run_id, tracer=tracer,
                           constraints=registry_constraints(json.loads((mdir / "registry.json").read_bytes())).get(vehicle_id))
-    from .events import write_events
+    from multiagent.supervisor.events import write_events
     trace_dir = Path(result["evidence_dir"])
     tracer.write(trace_dir / "trace.jsonl")
     write_events(trace_dir / "events.jsonl", tracer.records)

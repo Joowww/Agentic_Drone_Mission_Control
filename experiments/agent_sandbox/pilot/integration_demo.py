@@ -7,7 +7,7 @@ import shutil
 import sys
 import tempfile
 
-from .integration_eval import SCENARIO, TEXT
+from experiments.agent_sandbox.pilot.integration_eval import SCENARIO, TEXT
 
 
 def decode(result):

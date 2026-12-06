@@ -18,8 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 
-from . import multi_vehicle as mv
-from .mission_adaptation import ExecutionEvent, classify
+from multiagent.supervisor import multi_vehicle as mv
+from multiagent.supervisor.mission_adaptation import ExecutionEvent, classify
 
 CRITICAL = ("task_state", "link", "available", "battery_percent")
 REJECTIONS = {"REJECT_INFEASIBLE", "REJECT_ALTERNATIVE"}

@@ -32,7 +32,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from . import safeflight_mission as sm
+from multiagent.supervisor import safeflight_mission as sm
 
 SCHEMA = "tfg.safeflight-exchange/1"
 CURRENT = "current.json"

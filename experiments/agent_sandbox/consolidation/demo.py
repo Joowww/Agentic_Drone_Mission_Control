@@ -11,7 +11,7 @@ import platform
 import subprocess
 import importlib.metadata
 
-from . import reference_eval,lineage,runtime_prepare
+from experiments.agent_sandbox.consolidation import reference_eval, lineage, runtime_prepare
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -56,7 +56,7 @@ def run(out,repetitions=5,figures=False):
     lineage.build(out/'lineage',out/'reference/coordination')
     runtime_prepare.prepare(out/'runtime')
     if figures:
-        from .science import build
+        from experiments.agent_sandbox.consolidation.science import build
         build(out/'science',out/'reference',out/'lineage')
     errors=verify(out)
     result=dict(schema='tfg.experimental-consolidation/1',unique_reference_cases=r['summary']['unique_cases'],

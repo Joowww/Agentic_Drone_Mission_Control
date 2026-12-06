@@ -11,10 +11,10 @@ import os
 from pathlib import Path
 import stat
 import uuid
-from . import plans
-from .evidence_bundle import VerifiedBundle
-from .fleet_exchange import FleetReader,envelope
-from .pipeline_demo import save,refresh_artifacts,replay_bundle
+from multiagent.supervisor import plans
+from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from multiagent.supervisor.fleet_exchange import FleetReader, envelope
+from multiagent.supervisor.pipeline_demo import save, refresh_artifacts, replay_bundle
 
 EXECUTION='EXE-0c16b23d00c1'
 MISSION='SUP-20261127T190007Z-6ce40de7ee'

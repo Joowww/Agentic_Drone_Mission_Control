@@ -29,7 +29,7 @@ import math
 from pathlib import Path
 import struct
 
-from . import multi_vehicle as mv
+from multiagent.supervisor import multi_vehicle as mv
 
 ROOT = Path(__file__).resolve().parents[2]
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"
@@ -548,7 +548,7 @@ def _observation_dirs() -> list[Path]:
 
 
 def observation_story(folder: Path) -> dict:
-    from . import mission_observation as mo
+    from multiagent.supervisor import mission_observation as mo
     events = _jsonl(folder / "timeline.jsonl")
     summary = _load(folder / "timeline-summary.json")
     problems = {e["event_id"]: mo.validate(e) for e in events if mo.validate(e)}

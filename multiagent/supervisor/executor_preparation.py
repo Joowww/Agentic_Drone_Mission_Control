@@ -18,13 +18,18 @@ from multiagent.contracts import OperatingContext
 from multiagent.orchestrator import _swarm_summary
 from multiagent.tracing import Tracer, opik_dry_run
 from planning.scenario_instance import mission_bytes
-from . import approval, plans, registry, scenario, validation
-from .agent_exchange import AgentExchange, CoordinationConfig, digest, verify_messages
-from .agents import joint_aerial_plan, split_sectors
-from .events import write_events
-from .evidence_bundle import VerifiedBundle
-from . import plan_dispatch
-from .rover_route import plan_rover_route
+from multiagent.supervisor import approval, plans, registry, scenario, validation
+from multiagent.supervisor.agent_exchange import (
+    AgentExchange,
+    CoordinationConfig,
+    digest,
+    verify_messages,
+)
+from multiagent.supervisor.agents import joint_aerial_plan, split_sectors
+from multiagent.supervisor.events import write_events
+from multiagent.supervisor.evidence_bundle import VerifiedBundle
+from multiagent.supervisor import plan_dispatch
+from multiagent.supervisor.rover_route import plan_rover_route
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 'tfg.agent-executor-preparation/1'
@@ -151,7 +156,7 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     request = _json(raw, 'mission/request.json')
     model_intent = request.get('model_intent')
     if 'mission/inference/selected-intent.json' in raw:
-        from .planning_inference import SupervisorSuggestion
+        from multiagent.supervisor.planning_inference import SupervisorSuggestion
         selected = _json(raw,'mission/inference/selected-intent.json')
         calls = [json.loads(line) for line in raw['mission/inference/calls.jsonl'].decode().splitlines()]
         call = next((c for c in calls if c['call_id']==selected['call_id']),None)

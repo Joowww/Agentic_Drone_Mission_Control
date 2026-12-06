@@ -7,7 +7,7 @@ import shutil
 import sys
 import tempfile
 import time
-from .pipeline_demo import ROOT,decode,save
+from multiagent.supervisor.pipeline_demo import ROOT, decode, save
 
 
 def check_result(value,*,mission_id,vehicle_id,plan_hash):

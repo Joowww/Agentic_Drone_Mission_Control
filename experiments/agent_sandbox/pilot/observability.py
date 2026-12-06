@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import re
 import uuid
-from .validator import canonical,digest
+from experiments.agent_sandbox.pilot.validator import canonical, digest
 
 SENSITIVE=re.compile(r'(?i)(token|api.?key|secret|password|authorization|cookie|credential|latitude|longitude|coordinates|plannedhomeposition|geopoint|waypoints|bbox|(?:^|_)(?:lat|lon)(?:$|_))')
 TEXT_PRIVATE={'text','prompt','request_text','raw_text','reasoning_text','quote','input_b64'}

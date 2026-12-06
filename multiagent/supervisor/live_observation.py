@@ -40,11 +40,11 @@ import struct
 import sys
 import time
 
-from . import mission_observation as mo
-from . import safeflight_exchange as sx
-from . import safeflight_mission as sm
-from . import task_observer as to
-from .observation_adapter import COPTER_MODES, ROVER_MODES
+from multiagent.supervisor import mission_observation as mo
+from multiagent.supervisor import safeflight_exchange as sx
+from multiagent.supervisor import safeflight_mission as sm
+from multiagent.supervisor import task_observer as to
+from multiagent.supervisor.observation_adapter import COPTER_MODES, ROVER_MODES
 
 SCHEMA = "tfg.link-observation/1"
 PROFILE = "vehicle-telemetry/1"
@@ -956,7 +956,7 @@ def main(argv=None) -> int:
 
 
 def to_sequencer():
-    from .observation_adapter import Sequencer
+    from multiagent.supervisor.observation_adapter import Sequencer
     return Sequencer()
 
 

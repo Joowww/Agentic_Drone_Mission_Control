@@ -7,7 +7,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from . import reference_eval as ref,lineage,science,demo
+from experiments.agent_sandbox.consolidation import reference_eval as ref, lineage, science, demo
 
 OLD=lineage.REPO/'evaluation/consolidation_20261127'
 

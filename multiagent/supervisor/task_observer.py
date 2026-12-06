@@ -30,10 +30,10 @@ import math
 from pathlib import Path
 import struct
 
-from . import admission, completion, mission_observation as mo
-from .adaptation_bridge import PROFILE, task_snapshot
-from .mission_story import tlog_frames
-from .observation_adapter import COPTER_MODES, ROVER_MODES
+from multiagent.supervisor import admission, completion, mission_observation as mo
+from multiagent.supervisor.adaptation_bridge import PROFILE, task_snapshot
+from multiagent.supervisor.mission_story import tlog_frames
+from multiagent.supervisor.observation_adapter import COPTER_MODES, ROVER_MODES
 
 SCHEMA = "tfg.task-observation/1"
 MAX_FIELD_AGE_S = admission.MAX_HEARTBEAT_AGE_S        # the same currency rule as admission (3 s)
@@ -443,7 +443,7 @@ def observe_and_adapt(out: Path, mission_dir: Path, scenario_path: Path, records
                       strategy: str = "HIERARCHICAL", now=None) -> dict:
     """Observer snapshots -> existing bridge -> MissionAdaptation. Incomplete or stale input never reaches the
     engine: the answer is INTERVENTION_REQUIRED, recorded, with nothing authorized."""
-    from .adaptation_bridge import run_cycle
+    from multiagent.supervisor.adaptation_bridge import run_cycle
     out = Path(out)
     problems = input_problems(records)
     if problems:

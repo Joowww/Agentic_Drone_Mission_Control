@@ -168,11 +168,11 @@ def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256
     if not approval:
         return ["NO_APPROVAL"]
     now=now or datetime.now(timezone.utc)
-    from . import approval as security
+    from multiagent.supervisor import approval as security
     if APPROVAL_MODE_BY_BACKEND[backend] == "OPERATIONAL":
         # OPERATIONAL: only a signed tfg.operator-authorization/1 APPROVE_START, verified here against the enabled
         # trust store. An unsigned plan-approval/1 record (OPERATOR_CLI) stays evidence and is refused.
-        from . import operator_auth
+        from multiagent.supervisor import operator_auth
         if manifest is None:return ['MANIFEST_REQUIRED']
         mission_json=(security.entry(manifest,vehicle_id)or{}).get('mission_json')or{}
         legacy=[]
@@ -448,7 +448,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                 closed = {"released": False}
                 run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
         if result['status']=='COMPLETED' and bindings[vid]['vehicle_class']=='ArduCopter':
-            from .completion import assess_copter_execution
+            from multiagent.supervisor.completion import assess_copter_execution
             verdict=assess_copter_execution(plan_bytes,result,mission_id=run.mission_id,vehicle_id=vid,
                 execution_id=execution_id,data_kind=adapter.data_kind,evidence_root=getattr(adapter,'evidence_root',None))
             result['completion']=verdict
@@ -487,7 +487,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec = run.vehicles[vid] = {"vehicle_id": vid, "binding": bindings.get(vid), "status": "PENDING",
                                    "plan_sha256": v["plan"]["sha256"]}
         if analysis_config is not None and analysis_config.enabled:
-            from .sandbox_analysis import analyze_plan, registry_constraints
+            from multiagent.supervisor.sandbox_analysis import analyze_plan, registry_constraints
             from experiments.agent_sandbox.pilot.local import read_copy
             try:
                 rec['experimental_analysis'] = analyze_plan(
@@ -589,7 +589,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec.pop("_trace", None)
         out["vehicles"][vid] = rec
     if out_root:
-        from .events import write_events
+        from multiagent.supervisor.events import write_events
         obs = d / 'observability'
         obs.mkdir()
         tracer.write(obs / 'trace.jsonl')

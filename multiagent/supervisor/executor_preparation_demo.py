@@ -9,10 +9,10 @@ import shutil
 import subprocess
 import uuid
 
-from . import approval, plans, scenario
-from .agent_exchange import CoordinationConfig
-from .executor_preparation import prepare, refresh_artifacts, save
-from .graph import Supervisor
+from multiagent.supervisor import approval, plans, scenario
+from multiagent.supervisor.agent_exchange import CoordinationConfig
+from multiagent.supervisor.executor_preparation import prepare, refresh_artifacts, save
+from multiagent.supervisor.graph import Supervisor
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = ROOT / 'multiagent/fixtures/supervisor/sitl_joint_native.scenario.json'

@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 import statistics
 import time
-from .contract import request_for
-from .local import LocalExecutor
-from .opensandbox_executor import OpenSandboxExecutor
-from .validator import canonical,digest
+from experiments.agent_sandbox.pilot.contract import request_for
+from experiments.agent_sandbox.pilot.local import LocalExecutor
+from experiments.agent_sandbox.pilot.opensandbox_executor import OpenSandboxExecutor
+from experiments.agent_sandbox.pilot.validator import canonical, digest
 
 
 def dataset(raw):

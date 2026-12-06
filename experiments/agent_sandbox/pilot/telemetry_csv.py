@@ -5,7 +5,7 @@ import json
 import math
 import statistics
 from pathlib import Path
-from .observability import redact
+from experiments.agent_sandbox.pilot.observability import redact
 
 
 def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_positions=False,time_origin=None,clock_name="RECORDED_HOST_MONOTONIC_SECONDS"):
@@ -115,7 +115,7 @@ def export_jsonl(path,out,*,mission_id,vehicle_id,expected_sha=None,include_posi
 
 def export_versioned_ros(path,out,include_positions=False):
     """Read the committed observer wrapper. Preserve original sample times and source hash."""
-    from .validator import strict_json
+    from experiments.agent_sandbox.pilot.validator import strict_json
     path=Path(path);out=Path(out);out.mkdir(parents=True,exist_ok=True)
     with path.open('rb') as stream: raw=stream.read(1024*1024+1)
     if len(raw)>1024*1024: raise ValueError('observer size limit')

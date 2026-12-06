@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 import time
 
-from . import mission_observation as mo
-from .mission_story import tlog_series
+from multiagent.supervisor import mission_observation as mo
+from multiagent.supervisor.mission_story import tlog_series
 
 PROBLEM_STATUSES = {"FAILED", "REFUSED", "TIMEOUT", "COMMUNICATION_LOST", "BLOCKED_DEPENDENCY", "INCOMPLETE",
                     "CANCELLED", "INTERRUPTED"}
@@ -170,7 +170,7 @@ def plan_versions(manifests: list[tuple[Path, str]], *, seq: Sequencer, root: Pa
                   provenance: str) -> list[dict]:
     """PLAN_VERSION history of successive manifests [(manifest_path, utc_when_known)], oldest first. A version is
     superseded only if a supersession record says so; a new version always needs its own authorization."""
-    from .multi_vehicle import superseded
+    from multiagent.supervisor.multi_vehicle import superseded
     out = []
     for n, (path, utc) in enumerate(manifests, start=1):
         man = json.loads(Path(path).read_bytes())

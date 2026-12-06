@@ -38,11 +38,11 @@ import sys
 import threading
 import time
 
-from . import live_observation as lo
-from . import safeflight_exchange as sx
-from . import safeflight_mission as sm
-from . import task_observer as to
-from .observation_adapter import Sequencer
+from multiagent.supervisor import live_observation as lo
+from multiagent.supervisor import safeflight_exchange as sx
+from multiagent.supervisor import safeflight_mission as sm
+from multiagent.supervisor import task_observer as to
+from multiagent.supervisor.observation_adapter import Sequencer
 
 NotObservable = to.NotObservable
 COPTER_TYPES = {2, 3, 4, 13, 14, 15}                     # quad, coaxial, heli, hexa, octo, tri

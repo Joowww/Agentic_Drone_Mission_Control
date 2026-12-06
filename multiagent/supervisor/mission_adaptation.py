@@ -19,10 +19,10 @@ from typing import Literal
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
-from . import plans, scenario as sc, multi_vehicle, completion
-from .agents import RoverAgent
-from .agent_exchange import CoordinationConfig
-from .graph import Supervisor
+from multiagent.supervisor import plans, scenario as sc, multi_vehicle, completion
+from multiagent.supervisor.agents import RoverAgent
+from multiagent.supervisor.agent_exchange import CoordinationConfig
+from multiagent.supervisor.graph import Supervisor
 
 STRATEGIES = ('HIERARCHICAL', 'LLM_REPAIR', 'SELECTIVE_HYBRID')
 

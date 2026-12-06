@@ -114,7 +114,7 @@ class Supervisor:
     """One supervisor per scenario. ``plan`` -> mission dir; ``execute`` and ``ingest_report`` act on that dir."""
 
     def __init__(self, scenario_path: Path | str, *, out_root: Path | str, analysis_config=None, coordination_config=None, inference=None):
-        from .sandbox_analysis import AnalysisConfig
+        from multiagent.supervisor.sandbox_analysis import AnalysisConfig
         self.analysis_config = analysis_config or AnalysisConfig()
         self.coordination_config = coordination_config or CoordinationConfig()
         self.inference = inference
@@ -477,7 +477,7 @@ class Supervisor:
                         return_to_start=bool(ret),dependencies=sorted(state.get('assignment') or {}),observed={},
                         input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
                     route,message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
-                    from .rover_route import plan_rover_route
+                    from multiagent.supervisor.rover_route import plan_rover_route
                     independent=plan_rover_route(site=self.site,fleet=self.fleet,context=self.context,limits=limits,
                         rover_id=state['rover'],points=proposed_points,return_to_start=bool(ret),ordering=ordering)
                     if {k:v for k,v in route.items() if k!='agent'}!={k:v for k,v in independent.items() if k!='agent'}:
@@ -766,7 +766,7 @@ class Supervisor:
         return {"status": status, "reasons": reasons}
 
     def _write_trace(self, mdir: Path):
-        from .events import write_events
+        from multiagent.supervisor.events import write_events
         self.tracer.write(mdir / "trace" / "trace.jsonl")
         anchor = write_events(mdir / "trace" / "events.jsonl", self.tracer.records)
         pl.write_json(mdir / "trace" / "events-integrity.json", anchor)
@@ -820,7 +820,10 @@ class Supervisor:
             self.tracer.output(span, {"status": final["status"]})
         analysis = []
         if self.analysis_config.enabled and (self.mission_dir / "manifest.json").exists():
-            from .sandbox_analysis import analyze_mission, registry_constraints
+            from multiagent.supervisor.sandbox_analysis import (
+                analyze_mission,
+                registry_constraints,
+            )
             try:
                 analysis = analyze_mission(self.mission_dir, config=self.analysis_config,
                                            run_id=self.tracer.run_id, tracer=self.tracer,
@@ -870,7 +873,7 @@ class Supervisor:
         out.mkdir(parents=True)
         (out/'messages.jsonl').write_text(''.join(json.dumps(m,sort_keys=True,allow_nan=False)+'\n'for m in exchange.messages))
         tracer.write(out/'trace.jsonl')
-        from .events import write_events
+        from multiagent.supervisor.events import write_events
         pl.write_json(out/'events-integrity.json',write_events(out/'events.jsonl',tracer.records))
         pl.write_json(out/'opik_dry_run.json',opik_dry_run(tracer.records,'tfg-agent-observations'))
         pl.write_json(out/'result.json',dict(mission_id=manifest['mission_id'],planning_run_id=self.agent_exchange.run_id,

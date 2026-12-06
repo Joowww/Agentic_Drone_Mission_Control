@@ -49,7 +49,7 @@ class HoldOperationDisabled(PermissionError):
 def operator_authenticator():
     """The accredited operator authenticator: signed HOLD/RELEASE authorizations verified against the enabled trust
     store (operator_auth.HoldAuthenticator), or None while operator_auth.deployment_status() reports blockers."""
-    from .operator_auth import hold_authenticator
+    from multiagent.supervisor.operator_auth import hold_authenticator
     return hold_authenticator()
 
 

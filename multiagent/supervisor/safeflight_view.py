@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from .fleet_exchange import seconds
+from multiagent.supervisor.fleet_exchange import seconds
 
 MODES={'GUIDED','LAND','RTL','AUTO','LOITER','STABILIZE','UNKNOWN'}
 

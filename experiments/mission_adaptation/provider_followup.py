@@ -10,7 +10,11 @@ import time
 from multiagent.supervisor import plans
 from multiagent.supervisor.mission_adaptation import MissionAdaptation
 from multiagent.supervisor.planning_inference import InferenceConfig
-from .demo import ExperimentInference, prove_old_approval_rejected, ROOT
+from experiments.mission_adaptation.demo import (
+    ExperimentInference,
+    prove_old_approval_rejected,
+    ROOT,
+)
 from multiagent.supervisor.executor_preparation_demo import fixture_records
 from datetime import timezone
 

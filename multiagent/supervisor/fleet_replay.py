@@ -7,8 +7,8 @@ import json
 import math
 from pathlib import Path
 import uuid
-from .evidence_bundle import VerifiedBundle,sha
-from .fleet_exchange import FleetReader,envelope,seconds,CLOCKS
+from multiagent.supervisor.evidence_bundle import VerifiedBundle, sha
+from multiagent.supervisor.fleet_exchange import FleetReader, envelope, seconds, CLOCKS
 
 
 def save(path,value):
@@ -21,7 +21,7 @@ def reconstruct(directory):
     root=Path(directory);meta=json.loads((root/'session.json').read_bytes())
     reader=FleetReader(meta['mission_id'],meta['source_run_id'],meta['bindings'],version=2)
     # Fixed replay time: source envelopes can be verified later without claiming live freshness.
-    from .fleet_exchange import seconds
+    from multiagent.supervisor.fleet_exchange import seconds
     now=seconds(meta['emitted_at'])
     with(root/'messages.jsonl').open('rb')as f:
         for line in f:
@@ -59,7 +59,7 @@ def read_samples(raw):
 
 
 def _write(out,mission_id,source_run_id,bindings,vehicles,*,source_index,identity_origin):
-    from .fleet_exchange import stamp
+    from multiagent.supervisor.fleet_exchange import stamp
     out=Path(out)
     if out.exists():raise FileExistsError('replay output must be new')
     # Validate fully in memory before publishing a mirror or claiming replay success.

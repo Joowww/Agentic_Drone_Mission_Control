@@ -80,8 +80,8 @@ def main(argv=None) -> int:
     if args.cmd == "plan" and args.qgc_plan:
         if args.text or args.text_file or args.hermes_intent or args.llm_intent:
             p.error("--qgc-plan replaces --text/--text-file and cannot be combined with a model intent")
-        from .planning_runtime import supervisor_options
-        from . import qgc_input
+        from multiagent.supervisor.planning_runtime import supervisor_options
+        from multiagent.supervisor import qgc_input
         try:options=supervisor_options(os.environ)
         except ValueError as error:p.error(str(error))
         if options:
@@ -104,7 +104,7 @@ def main(argv=None) -> int:
         text = args.text or Path(args.text_file).read_text(encoding="utf-8")
         intent = json.loads(Path(args.hermes_intent).read_text()) if args.hermes_intent else None
         provenance = {"source": "HERMES_INTENT_FILE"} if intent is not None else None
-        from .planning_runtime import supervisor_options
+        from multiagent.supervisor.planning_runtime import supervisor_options
         try:options=supervisor_options(os.environ)
         except ValueError as error:p.error(str(error))
         if options and (intent is not None or args.llm_intent):

@@ -8,7 +8,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 import yaml
-from . import providers,plans
+from multiagent.supervisor import providers, plans
 
 
 def collect(*,profile=None,probe_remote=False):

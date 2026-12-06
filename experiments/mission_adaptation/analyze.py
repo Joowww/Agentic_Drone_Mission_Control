@@ -7,7 +7,7 @@ from pathlib import Path
 import statistics
 
 from multiagent.supervisor import plans
-from .demo import STRATEGIES
+from experiments.mission_adaptation.demo import STRATEGIES
 
 
 def read(path):return json.loads(path.read_bytes())

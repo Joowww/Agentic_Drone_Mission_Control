@@ -16,8 +16,8 @@ import tempfile
 import time
 import uuid
 
-from . import multi_vehicle as mv,approval,plans
-from .fleet_exchange import FleetReader,envelope
+from multiagent.supervisor import multi_vehicle as mv, approval, plans
+from multiagent.supervisor.fleet_exchange import FleetReader, envelope
 
 TEXT=('Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el '
       'rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.')
@@ -217,8 +217,8 @@ def refresh_artifacts(out):
 
 def replay_bundle(source,out):
     """A new replay report around unchanged recorded bytes. No planning or execution is invoked."""
-    from .evidence_bundle import VerifiedBundle
-    from .fleet_replay import from_pipeline
+    from multiagent.supervisor.evidence_bundle import VerifiedBundle
+    from multiagent.supervisor.fleet_replay import from_pipeline
     if out.exists():raise FileExistsError('output directory must be new')
     try:
         bundle=VerifiedBundle(source);bundle.verify();recorded=bundle.json('pipeline.json')
@@ -246,7 +246,7 @@ def replay_bundle(source,out):
 
 
 def replay_telemetry(source,out,*,sysid,link_id,vehicle_class):
-    from .fleet_replay import from_telemetry
+    from multiagent.supervisor.fleet_replay import from_telemetry
     if out.exists():raise FileExistsError('output directory must be new')
     try:
         session=from_telemetry(source,out/'fleet-v2',sysid=sysid,link_id=link_id,vehicle_class=vehicle_class)
@@ -285,7 +285,7 @@ def main():
     if a.telemetry_export:r=replay_telemetry(a.telemetry_export,a.out,sysid=a.sysid,link_id=a.link_id,vehicle_class=a.vehicle_class)
     else:r=replay_bundle(a.replay_bundle,a.out)if a.replay_bundle else asyncio.run(run(a.out,text=a.text,operator=a.operator,backend=a.backend,fault=a.fault))
     if not is_replay and'execution'in r:
-        from .fleet_replay import from_pipeline
+        from multiagent.supervisor.fleet_replay import from_pipeline
         try:
             mirror=from_pipeline(a.out,a.out/'fleet-v2');r['fleet_v2_replay_id']=mirror['replay_id']
             r['stages'].append(dict(stage='fleet_v2_export',status='PASS'))

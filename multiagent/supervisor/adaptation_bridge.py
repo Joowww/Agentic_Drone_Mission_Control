@@ -20,8 +20,8 @@ import json
 import math
 from pathlib import Path
 
-from . import mission_observation as mo, multi_vehicle as mv, plans
-from .mission_adaptation import MissionAdaptation, Observation
+from multiagent.supervisor import mission_observation as mo, multi_vehicle as mv, plans
+from multiagent.supervisor.mission_adaptation import MissionAdaptation, Observation
 
 BRIDGE_SCHEMA = "tfg.observation-bridge/1"
 PROFILE = "task-snapshot/1"
@@ -224,7 +224,7 @@ def cycle_timeline(out: Path, *, scenario: dict, approvals: dict | None = None) 
                           clock=mo.utc_clock(m["timestamp"], "AGENT_MESSAGE"), mission_id=m["mission_id"],
                           execution_id=state["execution_id"], vehicle_id=m.get("vehicle_id"), task_id=m["task_id"],
                           plan_sha256=m.get("plan_sha256"), sequence=0, payload=payload, source=src(msgs))))
-    from .observation_adapter import plan_versions, Sequencer, _renumber
+    from multiagent.supervisor.observation_adapter import plan_versions, Sequencer, _renumber
     # v1 is placed when it was created (before the observations); its supersession status is read from the persistent
     # registry AFTER the cycle and says so in the payload
     manifests = [(session / "versions/v0001/mission/manifest.json", v1["created_at"])]

@@ -32,10 +32,15 @@ import json
 from pathlib import Path
 import shutil
 
-from . import admission, multi_vehicle as mv, plan_dispatch as pd
-from .executor_preparation import prepare
-from .executor_preparation_demo import SCENARIO, TEXT, fixture_records, planning_bundle
-from .sitl_verify import verify
+from multiagent.supervisor import admission, multi_vehicle as mv, plan_dispatch as pd
+from multiagent.supervisor.executor_preparation import prepare
+from multiagent.supervisor.executor_preparation_demo import (
+    SCENARIO,
+    TEXT,
+    fixture_records,
+    planning_bundle,
+)
+from multiagent.supervisor.sitl_verify import verify
 
 ROOT = Path(__file__).resolve().parents[2]
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")

@@ -32,8 +32,8 @@ from models.qgc_import import QGroundControlImportContext
 from multiagent import mission_inputs as mi
 from multiagent.site_points import resolve_point
 
-from . import plans as pl
-from .scenario import INTENT_SCHEMA, Intent
+from multiagent.supervisor import plans as pl
+from multiagent.supervisor.scenario import INTENT_SCHEMA, Intent
 
 SCHEMA = "tfg.supervisor-qgc-input/1"
 SOURCE = "QGC_PLAN_FILE"
