@@ -15,7 +15,7 @@ import types
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 
 COPTER_PLAN = {"fileType": "Plan", "mission": {
     "firmwareType": 3, "vehicleType": 2, "cruiseSpeed": 9.0, "plannedHomePosition": [-35.3634, 149.1651, 584],
@@ -178,7 +178,7 @@ def install_fake(monkeypatch, cfgs: dict):
 
 
 def run_one(monkeypatch, tmp_path, vid, plan, cfg, binding=None):
-    from multiagent.supervisor.sitl_mavlink_adapter import MavlinkSitlAdapter
+    from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
     binding = binding or mv.BASELINE_FLEET[vid]
     port = int(binding["endpoint"].rsplit(":", 1)[1])
     made = install_fake(monkeypatch, {port: (cfg.pop("sysid", binding["sysid"]),
@@ -202,7 +202,7 @@ def mv_type(binding):
 @pytest.fixture(autouse=True)
 def fast_waits(monkeypatch):
     # The fake moves instantly; shorten the adapter's fixed sleeps so a test takes ~1 s.
-    import multiagent.supervisor.sitl_mavlink_adapter as sa
+    import mission_control.execution.backends.mavlink_sitl as sa
     real_sleep = time.sleep
     monkeypatch.setattr(sa.time, "sleep", lambda s: real_sleep(min(s, 0.05)))
 
@@ -214,20 +214,20 @@ def fast_waits(monkeypatch):
     ({"type": 10}, "heartbeat type"),                                              # rover answering on a copter port
 ])
 def test_admission_refuses_anything_but_the_bound_sitl_autopilot(monkeypatch, tmp_path, cfg, match):
-    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused
+    from mission_control.execution.backends.mavlink_sitl import AdapterRefused
     with pytest.raises(AdapterRefused, match=match):
         run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, cfg)
 
 
 def test_admission_refuses_a_non_loopback_endpoint(monkeypatch, tmp_path):
-    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused
+    from mission_control.execution.backends.mavlink_sitl import AdapterRefused
     binding = {**mv.BASELINE_FLEET["drone_01"], "endpoint": "tcp:192.168.1.20:5760"}
     with pytest.raises(AdapterRefused, match="not a loopback"):
         run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {}, binding=binding)
 
 
 def test_admission_refused_never_sends_a_command(monkeypatch, tmp_path):
-    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused, MavlinkSitlAdapter
+    from mission_control.execution.backends.mavlink_sitl import AdapterRefused, MavlinkSitlAdapter
     made = install_fake(monkeypatch, {5760: (1, 2, {"mav_sysid": 2})})
     ad = MavlinkSitlAdapter(tmp_path, prearm_timeout_s=2)
     with pytest.raises(AdapterRefused):
@@ -341,7 +341,7 @@ def test_gcs_silence_hook_only_stops_the_heartbeat_at_its_step():
 
 # ------------------------------------------------------------------------------------- completion contract
 def _verdict(res, plan):
-    from multiagent.supervisor.completion import assess_copter_execution
+    from mission_control.execution.completion import assess_copter_execution
     return assess_copter_execution(json.dumps(plan).encode(), res, mission_id="SUP-test", vehicle_id="drone_01",
                                    execution_id="EXE-test", data_kind="REAL_SITL",
                                    evidence_root=res["_adapter"].evidence_root)
@@ -400,7 +400,7 @@ def test_a_small_overshoot_is_reported_as_exceeding_the_limit(monkeypatch, tmp_p
 
 # ------------------------------------------------------------------------------------- read-only pre-admission
 def test_preadmission_is_read_only_and_reused_by_open(monkeypatch, tmp_path):
-    from multiagent.supervisor.sitl_mavlink_adapter import MavlinkSitlAdapter
+    from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
     made = install_fake(monkeypatch, {5780: (3, 10, {"params": {"WP_SPEED": 0.45}})})
     ad = MavlinkSitlAdapter(tmp_path, prearm_timeout_s=3)
     ad.preadmit("rover_01", mv.BASELINE_FLEET["rover_01"], "EXE-pre")
@@ -412,7 +412,7 @@ def test_preadmission_is_read_only_and_reused_by_open(monkeypatch, tmp_path):
 
 
 def test_preadmission_is_refused_for_an_armed_vehicle(monkeypatch, tmp_path):
-    from multiagent.supervisor.sitl_mavlink_adapter import AdapterRefused, MavlinkSitlAdapter
+    from mission_control.execution.backends.mavlink_sitl import AdapterRefused, MavlinkSitlAdapter
     made = install_fake(monkeypatch, {5780: (3, 10, {})})
     ad = MavlinkSitlAdapter(tmp_path, prearm_timeout_s=3)
     real = FakeAutopilot.__init__
@@ -427,7 +427,7 @@ def test_preadmission_is_refused_for_an_armed_vehicle(monkeypatch, tmp_path):
 
 
 def test_accreditation_reports_the_visible_interfaces(monkeypatch, tmp_path):
-    from multiagent.supervisor.sitl_mavlink_adapter import MavlinkSitlAdapter
+    from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
     install_fake(monkeypatch, {})
     proof = MavlinkSitlAdapter(tmp_path).accreditation()
     assert proof["backend"] == "ARDUPILOT_SITL" and isinstance(proof["network_interfaces"], list)

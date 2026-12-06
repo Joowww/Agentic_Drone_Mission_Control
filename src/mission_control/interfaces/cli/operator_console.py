@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from mission_control.authorization import operator_auth as oa
-from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
+from mission_control.execution.coordinator import BASELINE_FLEET
 
 ROOT = PROJECT_ROOT
 CONSEQUENCES = {

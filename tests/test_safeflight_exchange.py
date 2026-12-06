@@ -253,7 +253,7 @@ def test_committed_exchange_fixtures_are_reproducible_and_valid():
 def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
     """A document saying APPROVED (TEST-key fixture), even well formed and sealed, is refused by the start gate
     exactly like no approval, and no module other than the exchange itself reads the exchange directory."""
-    from multiagent.supervisor import multi_vehicle as mv
+    from mission_control.execution import coordinator as mv
     snap = json.loads((base.FIXTURES / "approved_test_key.json").read_bytes())
     sx.publish(tmp_path, snap)
     document, view = sx.read_current(tmp_path)

@@ -40,7 +40,7 @@ def verify(root):
 def run(out,repetitions=5,figures=False):
     if out.exists():raise FileExistsError('use a new output directory')
     out.mkdir(parents=True)
-    code_files=list(Path(__file__).parent.glob('*.py'))+[lineage.REPO/p for p in ('experiments/agent_sandbox/pilot/local.py','experiments/agent_sandbox/pilot/validator.py','experiments/agent_sandbox/pilot/worker.py','experiments/agent_sandbox/pilot/opensandbox_executor.py','multiagent/supervisor/multi_vehicle.py')]
+    code_files=list(Path(__file__).parent.glob('*.py'))+[lineage.REPO/p for p in ('experiments/agent_sandbox/pilot/local.py','experiments/agent_sandbox/pilot/validator.py','experiments/agent_sandbox/pilot/worker.py','experiments/agent_sandbox/pilot/opensandbox_executor.py','src/mission_control/execution/coordinator.py')]
     modules={str(p.relative_to(lineage.REPO)):sha(p.read_bytes())for p in code_files}
     head=subprocess.run(['git','rev-parse','HEAD'],cwd=lineage.REPO,check=True,capture_output=True,text=True).stdout.strip()
     code_dirty=subprocess.run(['git','diff','--quiet','HEAD','--',*modules],cwd=lineage.REPO).returncode!=0

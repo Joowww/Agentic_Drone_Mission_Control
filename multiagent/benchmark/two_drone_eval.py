@@ -40,7 +40,8 @@ def _mutations(sealed: dict) -> dict:
 
 
 def evaluate(out: Path, rover_snapshot: Path | None = None, reviewed: bool = False) -> dict:
-    from multiagent import drone_execution_bridge as db, drone_schedule as ds, integrated_mission as im, precision_demo as pd, two_drone_demo as tdd
+    from multiagent import drone_schedule as ds, integrated_mission as im, precision_demo as pd, two_drone_demo as tdd
+    from mission_control.execution import drone_request as db
     from mission_control.planning import mission_adapter as ha
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)

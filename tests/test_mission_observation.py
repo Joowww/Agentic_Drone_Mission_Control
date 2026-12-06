@@ -117,7 +117,7 @@ def live(last_hb, sysid=1):
 
 
 def test_live_reading_is_read_only_and_reports_staleness():
-    from multiagent.supervisor.multi_vehicle import BASELINE_FLEET as F
+    from mission_control.execution.coordinator import BASELINE_FLEET as F
     fresh = oa.live_vehicle("drone_01", F["drone_01"], live(99.5), mission_id="SUP-x", execution_id="EXE-aaaaaaaaaaaa",
                             plan_sha256=None, sequence=1, now_monotonic=100.0)
     assert [e["kind"] for e in fresh] == ["VEHICLE_STATE"] and fresh[0]["provenance"] == "LIVE_MAVLINK"

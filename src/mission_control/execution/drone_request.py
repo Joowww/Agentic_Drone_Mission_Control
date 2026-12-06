@@ -6,6 +6,7 @@ States: PENDING_AUTHORIZATION (no operator statement), READY_TO_REQUEST_EXECUTIO
 admission's own checks pass), REJECTED. EXECUTED never appears here.
 """
 from __future__ import annotations
+from mission_control.paths import PROJECT_ROOT
 
 import json
 import os
@@ -13,7 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT_ROOT
 
 
 def request_execution(adapted: dict, *, mission_dir: Path, request_key: str, mode: str = "OFFLINE_TEST",

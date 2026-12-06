@@ -15,7 +15,7 @@ Never: NAV_TAKEOFF (22), NAV_LAND (21), a non-zero altitude, or a coordinate 0,0
 
 What the file does NOT establish: that ArduRover reaches each waypoint (WP_RADIUS, steering, obstacles), that the site
 frame equals the simulator frame, or that any executor accepts the file. The multi-waypoint AUTO mission path has NO
-executor in the repository today (see multiagent/supervisor/executors.py, ROVER_PLAN_EXECUTOR_CONTRACT).
+executor in the repository today (see src/mission_control/execution/requests.py, ROVER_PLAN_EXECUTOR_CONTRACT).
 """
 from __future__ import annotations
 

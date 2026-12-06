@@ -532,7 +532,7 @@ def test_non_fixture_sources_and_refused_observations_never_advance():
 
 
 # ------------------------------------------------------------ rover executor bridge (the rover's contract) --
-from multiagent import rover_executor_bridge as rb  # noqa: E402
+from mission_control.execution import rover_request as rb
 
 # what the rover's JetRacerDryRunAdapter reports (its capabilities/observe/execute/stop), as plain dicts
 JETRACER_CAPS = {"steering_model": "ACKERMANN", "max_speed_mps": None, "sensors": ("IMX219_CAMERA_UNVERIFIED_MODIFICATIONS",),

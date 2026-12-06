@@ -9,7 +9,7 @@ to the one the Drone Agent validated (its recorded mission_sha256). Then the rea
 
 This package never imports vehicle-control or executor modules (tests/test_multiagent_agents.py enforces it). What
 the H2 executor accepts (its compatibility check and the two-mission sequence admission) is checked at the boundary,
-tools/multiagent_drone_sequence.py, in a separate process: multiagent.drone_execution_bridge.
+tools/multiagent_drone_sequence.py, in a separate process: mission_control.execution.drone_request.
 
 Nothing here is executed, uploaded or authorized. States (EXECUTED is never produced here):
 

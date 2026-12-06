@@ -33,7 +33,8 @@ import json
 from pathlib import Path
 import shutil
 
-from multiagent.supervisor import multi_vehicle as mv, plan_dispatch as pd
+from mission_control.execution import coordinator as mv
+from mission_control.execution import dispatch as pd
 from mission_control.authorization import admission
 from mission_control.supervisor.executor_preparation import prepare
 from mission_control.interfaces.cli.preparation_demo import (
@@ -42,7 +43,7 @@ from mission_control.interfaces.cli.preparation_demo import (
     fixture_records,
     planning_bundle,
 )
-from multiagent.supervisor.sitl_verify import verify
+from mission_control.execution.sitl_verify import verify
 
 ROOT = PROJECT_ROOT
 MODES = ("OFFLINE_VALIDATION", "SIMULATED_ADAPTERS", "REPLAY", "REAL_SITL")

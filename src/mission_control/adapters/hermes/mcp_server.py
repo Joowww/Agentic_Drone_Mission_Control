@@ -241,7 +241,7 @@ def rover_readiness(session_id: str) -> dict:
 
     Reads the protected lifecycle record and trial report the controller wrote; re-derives the verdict with
     rover_plan_execution.read_first_metre. Never a .plan execution result, never an authorization."""
-    from multiagent.supervisor import rover_plan_execution as rpe
+    from mission_control.execution import rover_plan as rpe
     if not SESSION_ID.fullmatch(session_id or ""):
         raise ValueError("session_id must be a canonical lifecycle UUID")
     root = controller_root() / "missions/generated/simulation_lifecycle" / session_id

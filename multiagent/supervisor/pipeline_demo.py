@@ -16,7 +16,7 @@ import tempfile
 import time
 import uuid
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.authorization import approval
 from mission_control.domain import plans
 from mission_control.adapters.safeflight.fleet_exchange import FleetReader, envelope
@@ -93,7 +93,7 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
         interpretation='DETERMINISTIC_INTERPRETATION_NO_NEW_LLM_INFERENCE',backend=backend,
         data_kind='SIMULATED_ADAPTER',stages=[],physical_commands_sent=0,opik_remote_sent=False,errors=[])
     source_files=[Path(__file__),Path(mv.__file__),ROOT/'src/mission_control/adapters/safeflight/fleet_exchange.py',
-        ROOT/'multiagent/supervisor/completion.py',ROOT/'src/mission_control/observation/fleet_replay.py',
+        ROOT/'src/mission_control/execution/completion.py',ROOT/'src/mission_control/observation/fleet_replay.py',
         ROOT/'src/mission_control/observation/evidence_bundle.py',ROOT/'experiments/agent_sandbox/pilot/validator.py',
         ROOT/'experiments/agent_sandbox/pilot/worker.py']
     result['source']=dict(files_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()for p in source_files})

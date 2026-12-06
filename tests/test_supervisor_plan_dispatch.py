@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import plan_dispatch as pd
+from mission_control.execution import dispatch as pd
 
 H01 = Path("/home/joelm/tfg-supervisor-runs/out/SUP-20261124T215735Z-9c3e8ce770")
 ROUTE = Path("/home/joelm/TFG/Agentic_Drone_Mission_Control/evaluation/rover_plan_route_first_20261125/route-3wp.plan")

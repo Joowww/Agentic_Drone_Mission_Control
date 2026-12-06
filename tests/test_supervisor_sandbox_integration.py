@@ -8,7 +8,7 @@ from threading import Event
 import pytest
 
 from mission_control.supervisor.graph import Supervisor
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.tracing.events import from_spans, verify
 from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan
 from mission_control.tracing.trace import Tracer

@@ -16,9 +16,9 @@ import sys
 import pytest
 
 from mission_control.authorization import approval as appr
-from multiagent.supervisor import executors as ex
+from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl
-from multiagent.supervisor import results as res
+from mission_control.execution import results as res
 from mission_control.supervisor.graph import Supervisor, _now
 
 ROOT = Path(__file__).resolve().parents[1]

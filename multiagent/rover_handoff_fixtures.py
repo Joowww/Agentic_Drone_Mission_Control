@@ -9,7 +9,8 @@ import json
 import math
 from pathlib import Path
 
-from multiagent import frames2d as f, integrated_mission as im, rover_executor_bridge as rb
+from multiagent import frames2d as f, integrated_mission as im
+from mission_control.execution import rover_request as rb
 from mission_control.authorization import human_authorization as ha
 from multiagent import rover_handoff as rh
 

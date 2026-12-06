@@ -18,7 +18,8 @@ import json
 from pathlib import Path
 import time
 
-from multiagent import card_detector, geometry, integrated_mission as im, rover_executor_bridge as rb
+from multiagent import card_detector, geometry, integrated_mission as im
+from mission_control.execution import rover_request as rb
 from mission_control.planning.agents import perception
 from multiagent import synthetic_scenes
 from mission_control.planning.inference.llm_agents import MultiAgentConfig

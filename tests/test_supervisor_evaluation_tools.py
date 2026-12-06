@@ -11,7 +11,7 @@ import pytest
 from experiments.agent_sandbox.gazebo.perf_probe import measure, rtf
 from experiments.agent_sandbox.gazebo.preflight import check_fleet, matrix
 from experiments.agent_sandbox.pilot.flight_metrics import metrics, normalize_tlog
-from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
+from mission_control.execution.coordinator import BASELINE_FLEET
 from multiagent.supervisor.observability import export_trace
 from mission_control.tracing.trace import Tracer
 

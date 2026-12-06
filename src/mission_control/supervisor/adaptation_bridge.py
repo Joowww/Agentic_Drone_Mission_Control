@@ -20,7 +20,7 @@ import json
 import math
 from pathlib import Path
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.observation import mission_observation as mo
 from mission_control.domain import plans
 from mission_control.supervisor.adaptation import MissionAdaptation, Observation

@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
+from mission_control.execution.coordinator import BASELINE_FLEET
 
 
 def check_fleet(fleet):

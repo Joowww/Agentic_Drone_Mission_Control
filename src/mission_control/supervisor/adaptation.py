@@ -19,7 +19,8 @@ from typing import Literal
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
-from multiagent.supervisor import multi_vehicle, completion
+from mission_control.execution import coordinator as multi_vehicle
+from mission_control.execution import completion
 from mission_control.domain import plans
 from mission_control.domain import scenario as sc
 from mission_control.supervisor.agents import RoverAgent

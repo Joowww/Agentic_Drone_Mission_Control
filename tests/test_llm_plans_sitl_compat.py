@@ -12,7 +12,8 @@ import time
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv, plan_dispatch as pd
+from mission_control.execution import coordinator as mv
+from mission_control.execution import dispatch as pd
 from mission_control.authorization import admission
 from mission_control.authorization import approval
 from mission_control.paths import source_path

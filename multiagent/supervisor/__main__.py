@@ -25,9 +25,9 @@ from pathlib import Path
 import sys
 
 from mission_control.authorization import approval as appr
-from multiagent.supervisor import executors as ex
+from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl
-from multiagent.supervisor import results as res
+from mission_control.execution import results as res
 from mission_control.supervisor.graph import Supervisor, _now
 from mission_control.safety.plan_analysis import AnalysisConfig
 
@@ -159,7 +159,7 @@ def main(argv=None) -> int:
         print(json.dumps(glob, indent=2))
         return 0
     if args.cmd == "run-sim":
-        from multiagent.supervisor import multi_vehicle as mv
+        from mission_control.execution import coordinator as mv
         mission = Path(args.mission)
         man = json.loads((mission / "manifest.json").read_bytes())
         execution_id = mv.new_execution_id()

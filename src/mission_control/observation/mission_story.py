@@ -30,7 +30,7 @@ import math
 from pathlib import Path
 import struct
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 
 ROOT = PROJECT_ROOT
 FLIGHT = ROOT / "evaluation/first_agent_sitl_flight_20261128"

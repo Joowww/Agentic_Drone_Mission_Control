@@ -258,7 +258,7 @@ def test_after_a_refusal_the_mission_is_terminal_and_late_events_are_refused():
 
 
 def test_after_a_refusal_no_executor_request_can_be_built():
-    from multiagent import rover_executor_bridge as rb
+    from mission_control.execution import rover_request as rb
     c, ev, a = refused_coordinator()
     assert "ground" not in a["proposal"] or not (a["proposal"]["ground"] or {}).get("proposals")
     assert not hasattr(rb, "send_command") and rb.DryRunRoverExecutor.physical_effect is False

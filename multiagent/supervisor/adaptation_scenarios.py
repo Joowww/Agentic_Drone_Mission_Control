@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.supervisor import adaptation_bridge as ab
 from mission_control.interfaces.cli.preparation_demo import (
     SCENARIO,

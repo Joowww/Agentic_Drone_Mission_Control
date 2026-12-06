@@ -326,7 +326,7 @@ class MavlinkSitlAdapter:
 
     # --------------------------------------------------------------- execute
     def execute(self, vid, binding, plan_bytes, router):
-        from multiagent.supervisor.multi_vehicle import plan_route
+        from mission_control.execution.coordinator import plan_route
         v = self.vehicles[vid]
         rover = binding["vehicle_class"] == "ArduRover"
         modes = ROVER_MODES if rover else COPTER_MODES
@@ -550,7 +550,7 @@ class MavlinkSitlAdapter:
     def _result(self, v, status, steps, latencies, t_start, failure=None):
         trace = v.trace
         path = sum(_dist(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(trace, trace[1:]))
-        from multiagent.supervisor import plan_dispatch as pd
+        from mission_control.execution import dispatch as pd
         for s in trace:
             s["x"], s["y"] = pd.to_gazebo(s["lat"], s["lon"])
         return {"status": status, "failure": failure, "steps": steps, "command_latency": latencies,

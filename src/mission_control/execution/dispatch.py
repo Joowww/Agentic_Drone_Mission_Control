@@ -24,8 +24,8 @@ import json
 import math
 from pathlib import Path
 
-from multiagent.supervisor import rover_contract as rc
-from multiagent.supervisor import rover_plan_execution as rpe
+from mission_control.execution import rover_contract as rc
+from mission_control.execution import rover_plan as rpe
 
 SCHEMA = "tfg.multiagent.plan-dispatch/1"
 VEHICLE_CLASSES = {2: "ArduCopter", 10: "ArduRover"}

@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.authorization import admission
 from mission_control.authorization import approval
 from mission_control.supervisor.graph import Supervisor
@@ -132,7 +132,7 @@ def _run_in_new_process(mission, runs, kind):
 import json, sys
 from pathlib import Path
 sys.path.insert(0, {str(ROOT)!r})
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from tests.sitl_operator_approvals import operator_records, use_test_trust; use_test_trust()
 from tests.test_agents_executor_safety_contracts import Accredited, fixture_records
 mission = Path({str(mission)!r}); ex = mv.new_execution_id()

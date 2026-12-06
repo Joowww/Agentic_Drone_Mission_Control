@@ -30,7 +30,7 @@ import math
 from pathlib import Path
 import struct
 
-from multiagent.supervisor import completion
+from mission_control.execution import completion
 from mission_control.observation import mission_observation as mo
 from mission_control.authorization import admission
 from mission_control.supervisor.adaptation_bridge import PROFILE, task_snapshot

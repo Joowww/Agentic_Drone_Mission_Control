@@ -170,7 +170,7 @@ def plan_versions(manifests: list[tuple[Path, str]], *, seq: Sequencer, root: Pa
                   provenance: str) -> list[dict]:
     """PLAN_VERSION history of successive manifests [(manifest_path, utc_when_known)], oldest first. A version is
     superseded only if a supersession record says so; a new version always needs its own authorization."""
-    from multiagent.supervisor.multi_vehicle import superseded
+    from mission_control.execution.coordinator import superseded
     out = []
     for n, (path, utc) in enumerate(manifests, start=1):
         man = json.loads(Path(path).read_bytes())

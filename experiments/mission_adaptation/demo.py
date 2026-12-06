@@ -11,7 +11,7 @@ import sys
 import time
 
 from mission_control.planning.inference.model_adapters import ModelResponse, urllib_get
-from multiagent.supervisor import multi_vehicle
+from mission_control.execution import coordinator as multi_vehicle
 from mission_control.domain import plans
 from mission_control.supervisor.agent_exchange import CoordinationConfig
 from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT, fixture_records

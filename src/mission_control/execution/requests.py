@@ -5,7 +5,7 @@ runs a labelled test double. Observations come back as tfg.multiagent.vehicle-ob
 Adapters:
   OfflineTestDouble        OFFLINE_TEST only. Scripted outcome per vehicle; data_kind TEST_DOUBLE; no measurements.
   DroneH2RequestAdapter    ArduCopter. Reuses mission_control.planning.mission_adapter.adapt_proposal (Hermes validation,
-                           strict .plan, SITL binding) and multiagent.drone_execution_bridge.request_execution (the
+                           strict .plan, SITL binding) and mission_control.execution.drone_request.request_execution (the
                            side-effect-free boundary tools/multiagent_drone_sequence.py in a separate process). The
                            result is at most READY_TO_REQUEST_EXECUTION with the exact protected call the operator
                            makes (tools.preflight_sequences.start_preflight_sequence / virtual_preflight). That path
@@ -13,7 +13,7 @@ Adapters:
   RoverPlanAdapter         ArduRover. No executor accepts a multi-waypoint .plan today: the request is prepared in
                            the contract ROVER_PLAN_EXECUTOR_CONTRACT below and the vehicle stays BLOCKED with
                            EXECUTOR_NOT_AVAILABLE. A ONE-goal route (no return) is ALSO mapped to the existing
-                           single-goal rover request (multiagent.rover_executor_bridge, GUIDED one-goal controller),
+                           single-goal rover request (mission_control.execution.rover_request, GUIDED one-goal controller),
                            which is PENDING_CONTROLLER. A single-goal GUIDED trial never stands for a .plan mission.
 
 Observations from real runs: ``observe_preflight_report`` reads a protected-entry report (schema 1.1, as written by
@@ -31,7 +31,7 @@ EXECUTED_STATES = ("COMPLETED", "FAILED", "ABORTED", "TIMEOUT")
 ROVER_PLAN_EXECUTOR_CONTRACT = {
     "schema": "tfg.rover.plan-mission-execution/1",
     "status": "SPECIFIED_BY_ROVER_CONTROLLER_NO_HANDLER",
-    "fields_and_admission": "multiagent/supervisor/rover_contract.py (build_request, check_request)",
+    "fields_and_admission": "src/mission_control/execution/rover_contract.py (build_request, check_request)",
     "executor_obligations": [
         "re-check plan sha256, identity, limits, frame evidence and every authority reference at admission",
         "upload with the MAVLink mission protocol, read back, compare item by item; reject aerial or skipped items",
@@ -94,7 +94,7 @@ class DroneH2RequestAdapter:
 
     def prepare(self, drones: list[dict], *, orchestrator_proposal: dict, context, site, fleet, request_dir: Path,
                 request_key: str, statement: str, mode: str) -> dict:
-        from multiagent.drone_execution_bridge import request_execution
+        from mission_control.execution.drone_request import request_execution
         from mission_control.planning.mission_adapter import adapt_proposal
         wanted = {d["vehicle_id"] for d in drones}
         proposal = json.loads(json.dumps(orchestrator_proposal))
@@ -183,7 +183,7 @@ class RoverPlanAdapter:
 
     def prepare(self, vehicle: dict, *, ground: dict, site, plan_bytes: bytes, plan_sha256: str, manifest: dict,
                 approval: dict, session_id: str, plan_path: Path | None = None) -> dict:
-        from multiagent.supervisor import rover_contract as rc
+        from mission_control.execution import rover_contract as rc
         request = rc.build_request(vehicle=vehicle, plan_path=vehicle["plan"]["path"], plan_bytes=plan_bytes,
                                    ground=ground, manifest=manifest)
         request["supervisor_context"]["approval_id"] = (approval or {}).get("approval_id")
@@ -195,7 +195,7 @@ class RoverPlanAdapter:
                "plan_request": request, "admission_check": admission, "contract": ROVER_PLAN_EXECUTOR_CONTRACT}
         seq = ground.get("point_sequence") or []
         if len(seq) == 1 and not ground.get("return_to_start"):
-            from multiagent import rover_executor_bridge as rb
+            from mission_control.execution import rover_request as rb
             task = {"task_id": vehicle["task_id"], "vehicle_id": vehicle["vehicle_id"], "target_point": seq[0],
                     "start_point": ground.get("start_point")}
             out["single_goal_request"] = rb.execution_request(

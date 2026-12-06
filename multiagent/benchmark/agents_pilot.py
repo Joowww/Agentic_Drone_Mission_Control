@@ -640,7 +640,7 @@ def resource_isolation(manifest: dict, *, probes=None) -> dict:
     nvidia-smi, Ollama /api/ps and tags, git. Nothing is stopped, started, reserved or released."""
     import os
     import time
-    from multiagent import rover_executor_bridge as rb
+    from mission_control.execution import rover_request as rb
     from mission_control.planning.agents import tools as agent_tools
     p = probes or {}
     base = base_pilot.check_preconditions({"expected_model": {"name": manifest["model"]["candidate"].split(":", 1)[1],

@@ -11,7 +11,7 @@ EXECUTION  load -> gate -> dispatch (loop over the execution order, honouring de
 It reuses, rather than duplicates: the brief/rules interpreter and unsafe-phrase screen (mission_control.planning.inference.interpreters),
 the Drone Agent and its deconfliction (mission_control.planning.agents.drone), the strict ArduCopter exporter and verifier
 (mission_control.adapters.qgc.plan_export), the Hermes mission validation + SITL binding (mission_control.planning.mission_adapter), the H2
-request boundary (multiagent.drone_execution_bridge), the rover request bridge (multiagent.rover_executor_bridge),
+request boundary (mission_control.execution.drone_request), the rover request bridge (mission_control.execution.rover_request),
 the tracer and the Opik dry run (mission_control.tracing.trace). The Mission Orchestrator graph (multiagent.orchestrator) stays
 the single-target planner for the earlier prototypes; this graph is the multi-vehicle supervisor over the same agents.
 
@@ -38,10 +38,10 @@ from mission_control.planning.scenario_instance import mission_bytes
 from mission_control.planning.agents.messages import load_context
 from multiagent.orchestrator import _swarm_summary
 from mission_control.authorization import approval as appr
-from multiagent.supervisor import executors as ex
+from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl
 from mission_control.domain import registry as reg
-from multiagent.supervisor import results as res
+from mission_control.execution import results as res
 from mission_control.domain import scenario as sc
 from mission_control.supervisor import validation as val
 from mission_control.supervisor.agents import DroneAgent, RoverAgent, joint_aerial_plan, split_sectors

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import plan_dispatch as pd
+from mission_control.execution import dispatch as pd
 from mission_control.supervisor.graph import Supervisor
 
 ROOT = Path(__file__).resolve().parents[1]

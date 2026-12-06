@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import drone_execution_bridge as db, integrated_mission as im
+from multiagent import integrated_mission as im
+from mission_control.execution import drone_request as db
 from mission_control.planning import mission_adapter as ha
 from mission_control.paths import PROJECT_ROOT
 

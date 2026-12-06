@@ -43,6 +43,11 @@ EXECUTION_ID = re.compile(r"EXE-[0-9a-f]{12}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+# Identifier of the run verifier in tfg.safeflight-mission/1. It was the module path when the contract and its
+# fixtures (tests/contract_fixtures/safeflight_mission_v1) were fixed; the verifier is now
+# mission_control.execution.sitl_verify, but the published identifier stays until the schema changes.
+VERIFIER_ID = "multiagent.supervisor.sitl_verify"
+
 class ExportRefused(ValueError):
     pass
 
@@ -112,7 +117,7 @@ def _run_events(run_dir: Path, run: dict) -> tuple[list[dict], list[str]]:
 def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs_root=None, run_dir=None,
            telemetry=None, aliases: dict | None = None, now: datetime | None = None) -> dict:
     """One complete snapshot of a Supervisor mission directory. Read-only: it creates no file, claim or lock."""
-    from multiagent.supervisor import multi_vehicle as mv
+    from mission_control.execution import coordinator as mv
     from mission_control.authorization import plan_hold
     mission_dir = Path(mission_dir)
     manifest, problems = pl.check_manifest(mission_dir)
@@ -127,7 +132,7 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
 
     run, verification = None, None
     if run_dir is not None:
-        from multiagent.supervisor import sitl_verify
+        from mission_control.execution import sitl_verify
         run_dir = Path(run_dir)
         record = run_dir / "run.json" if (run_dir / "run.json").exists() else run_dir / "run.recovered.json"
         try:
@@ -145,7 +150,7 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
         events += run_events
         verification = {"status": "VERIFIED" if result["verified"] and not event_problems else "NOT_VERIFIED",
                         "record": record.name, "checks": len(result["checks"]),
-                        "failed_checks": failed + event_problems, "tool": "multiagent.supervisor.sitl_verify"}
+                        "failed_checks": failed + event_problems, "tool": VERIFIER_ID}
     if execution_id is not None and not EXECUTION_ID.fullmatch(execution_id):
         raise ExportRefused(f"EXECUTION_ID_FORMAT: {execution_id!r}")
 

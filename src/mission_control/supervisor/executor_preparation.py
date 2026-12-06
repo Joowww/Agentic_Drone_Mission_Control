@@ -34,7 +34,7 @@ from mission_control.supervisor.agent_exchange import (
 from mission_control.supervisor.agents import joint_aerial_plan, split_sectors
 from mission_control.tracing.events import write_events
 from mission_control.observation.evidence_bundle import VerifiedBundle
-from multiagent.supervisor import plan_dispatch
+from mission_control.execution import dispatch as plan_dispatch
 from mission_control.planning.agents.rover_route import plan_rover_route
 
 ROOT = PROJECT_ROOT
@@ -258,7 +258,7 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
             plan_sha256=sha, mission_json_sha256=(v.get('mission_json') or {}).get('sha256'),
             dependencies=[d for d in manifest['dependencies'] if d['task_id'] == v['task_id']], binding=FLEET[vid],
             plan=v['plan'], mission_json=v.get('mission_json'),
-            target_executor=dict(module='multiagent.supervisor.sitl_mavlink_adapter.MavlinkSitlAdapter',
+            target_executor=dict(module='mission_control.execution.backends.mavlink_sitl.MavlinkSitlAdapter',
                 consumes='EXACT_QGC_PLAN_BYTES', dispatch_profile='SITL_NATIVE', connection='NOT_OPENED'))
         translations.append(translation)
         exchange.emit('VALIDATION_RESPONSE', sender='OfflinePreparationValidator', recipient=role + vid,

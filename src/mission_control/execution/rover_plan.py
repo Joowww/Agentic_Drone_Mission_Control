@@ -29,9 +29,9 @@ import json
 import math
 from pathlib import Path
 
-from multiagent.supervisor import executors as ex
-from multiagent.supervisor import results as rs
-from multiagent.supervisor import rover_contract as rc
+from mission_control.execution import requests as ex
+from mission_control.execution import results as rs
+from mission_control.execution import rover_contract as rc
 
 # The controller's first-trial envelope, as declared in tools/rover_demo_control.py (LIMITS / CONTRACT) of the
 # rover-controller work, sha256 fe88dea3ba59ff3c53434b37cb1c8ded10339e77c0b06637fbe7e2210185e439 (the hash bound in

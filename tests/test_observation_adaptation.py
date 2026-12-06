@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.supervisor import adaptation_bridge as ab
 from mission_control.observation import mission_observation as mo
 from mission_control.observation import mission_story as ms
@@ -135,7 +135,7 @@ def test_scenario_b_rejects_without_version_or_commands():
 
 def test_revocation_survives_a_restart_in_a_new_process():
     session = cycle("A-drone-unavailable") / "session"
-    code = ("import json,sys;from pathlib import Path;sys.path.insert(0,%r);from multiagent.supervisor import multi_vehicle as mv;"
+    code = ("import json,sys;from pathlib import Path;sys.path.insert(0,%r);from mission_control.execution import coordinator as mv;"
             "m=json.loads(Path(%r).read_bytes());r=mv.superseded(Path(%r),m);print(json.dumps(r))"
             % (str(ROOT), str(session / "versions/v0001/mission/manifest.json"), str(session / "offline-runs")))
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=True)

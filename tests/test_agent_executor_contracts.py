@@ -13,7 +13,8 @@ import socket
 import pytest
 
 from mission_control.supervisor.graph import Supervisor
-from multiagent.supervisor import multi_vehicle as mv, plan_dispatch
+from mission_control.execution import coordinator as mv
+from mission_control.execution import dispatch as plan_dispatch
 from mission_control.supervisor import agents
 from mission_control.tracing import events
 from mission_control.domain import plans

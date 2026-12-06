@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.supervisor.adaptation import ExecutionEvent, classify
 
 CRITICAL = ("task_state", "link", "available", "battery_percent")

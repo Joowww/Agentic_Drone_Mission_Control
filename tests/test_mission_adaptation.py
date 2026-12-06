@@ -10,7 +10,7 @@ from mission_control.supervisor.adaptation import MissionAdaptation, Observation
 from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT
 from mission_control.supervisor.graph import Supervisor
 from mission_control.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor import multi_vehicle
+from mission_control.execution import coordinator as multi_vehicle
 from mission_control.domain import plans
 
 

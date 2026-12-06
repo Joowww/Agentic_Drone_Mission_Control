@@ -11,7 +11,7 @@ import statistics
 import time
 from experiments.agent_sandbox.pilot.local import LocalExecutor
 from experiments.agent_sandbox.pilot.contract import request_for
-from multiagent.supervisor.completion import assess_observations
+from mission_control.execution.completion import assess_observations
 from mission_control.adapters.safeflight.fleet_exchange import FleetReader,envelope
 
 FIXTURES=Path(__file__).with_name('fixtures')

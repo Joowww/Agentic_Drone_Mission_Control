@@ -1,6 +1,6 @@
 """Re-verify a recorded multi-vehicle run from its files (read-only; nothing is executed or rewritten).
 
-    python -m multiagent.supervisor.sitl_verify <run_dir> --mission <mission_dir> [--telemetry <dir>]
+    python -m mission_control.execution.sitl_verify <run_dir> --mission <mission_dir> [--telemetry <dir>]
 
 Checks, each reported separately:
   * the run record: run.json, or run.recovered.json (never upgraded to a completion);
@@ -21,7 +21,7 @@ import json
 from pathlib import Path
 import sys
 
-from multiagent.supervisor.completion import assess_copter_execution
+from mission_control.execution.completion import assess_copter_execution
 
 
 def _sha(path: Path) -> str:

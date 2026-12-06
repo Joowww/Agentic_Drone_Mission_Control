@@ -42,7 +42,7 @@ status=0
 bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" drone_01,drone_02,rover_01 --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
 new=$(comm -13 <(echo "$before") <(ls "$OUT/runs" | sort) | grep '__EXE-' | head -1)
 echo "run: $OUT/runs/$new"
-PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m multiagent.supervisor.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?
+PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m mission_control.execution.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?
 python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('verify:',d['global'],'verified' if d['verified'] else 'NOT VERIFIED',sum(c['ok'] for c in d['checks']),'/',len(d['checks']),'checks',[c['check'] for c in d['checks'] if not c['ok']])" "$OUT/runs/$new.verify.json"
 echo "viewer: cd $ROOT && TFG_MULTI_VEHICLE_RUNS=$OUT/runs:$ROOT/evaluation/multivehicle_sitl_runs/runs PYTHONPATH=$ROOT:$ROOT/src $PY -m mission_control.interfaces.web.server --port 8765"
 exit $status

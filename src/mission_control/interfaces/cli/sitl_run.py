@@ -18,8 +18,8 @@ import os
 from pathlib import Path
 import sys
 
-from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.sitl_mavlink_adapter import MavlinkSitlAdapter
+from mission_control.execution import coordinator as mv
+from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
 
 
 def network_isolated() -> tuple[bool, list[str]]:

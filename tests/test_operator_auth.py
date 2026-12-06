@@ -14,7 +14,7 @@ import sys
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import multi_vehicle as mv
+from mission_control.execution import coordinator as mv
 from mission_control.authorization import operator_auth as oa
 from mission_control.authorization import plan_hold as ph
 from mission_control.interfaces.cli import operator_console as oc
@@ -197,7 +197,7 @@ def test_replay_is_stopped_by_bindings_and_the_existing_one_start_claims(keys, t
         _run(tmp_path, {"drone_01": e}, exe) and _run(tmp_path, {"drone_01": e}, exe)   # same execution twice
     # a second process (restart) with the same authorization and the same runs root: the claim on disk refuses it
     code = ("import json,sys;sys.path[:0]=[%r,%r];import test_operator_auth as t;from mission_control.authorization import operator_auth as oa;"
-            "from multiagent.supervisor import multi_vehicle as mv;k=t.Keys();oa.trust_store=lambda:json.load(open(sys.argv[3]));"
+            "from mission_control.execution import coordinator as mv;k=t.Keys();oa.trust_store=lambda:json.load(open(sys.argv[3]));"
             "e=json.load(open(sys.argv[2]));exe=e['payload']['execution_id'];"
             "o=mv.run_mission(t.MISSION,t.Accredited(),{'drone_01':e},execution_id=exe,out_root=sys.argv[1],rover_profile='SITL_NATIVE')"
             ) % (str(ROOT), str(ROOT / "tests"))

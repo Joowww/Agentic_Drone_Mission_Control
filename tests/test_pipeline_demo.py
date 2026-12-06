@@ -84,7 +84,7 @@ def test_view_read_model_has_individual_plans_trajectories_and_actual_events(nom
 
 def test_replay_mode_never_calls_planner_or_executor(nominal,tmp_path,monkeypatch):
     from multiagent.supervisor.pipeline_demo import replay_bundle
-    from multiagent.supervisor import multi_vehicle
+    from mission_control.execution import coordinator as multi_vehicle
     from mission_control.interfaces.web import data
     def forbidden(*args,**kwargs):raise AssertionError('replay reached an execution path')
     monkeypatch.setattr(multi_vehicle,'run_mission',forbidden)
@@ -100,7 +100,7 @@ def test_replay_mode_never_calls_planner_or_executor(nominal,tmp_path,monkeypatc
 
 def test_real_telemetry_replay_is_visible_without_a_fabricated_plan(tmp_path,monkeypatch):
     from multiagent.supervisor.pipeline_demo import replay_telemetry
-    from multiagent.supervisor import multi_vehicle
+    from mission_control.execution import coordinator as multi_vehicle
     from mission_control.interfaces.web import data
     def forbidden(*args,**kwargs):raise AssertionError('telemetry replay reached executor')
     monkeypatch.setattr(multi_vehicle,'run_mission',forbidden)

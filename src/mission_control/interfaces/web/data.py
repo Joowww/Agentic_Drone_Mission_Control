@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from mission_control.observation import mission_report as mr
-from multiagent.supervisor import plan_dispatch as pd
+from mission_control.execution import dispatch as pd
 
 OUT = Path(os.environ.get("TFG_SUPERVISOR_OUT", Path.home() / "tfg-supervisor-runs/out"))
 CONTROLLER = Path(os.environ.get("TFG_ROVER_CONTROLLER_ROOT", "/home/joelm/TFG/Agentic_Drone_Mission_Control"))

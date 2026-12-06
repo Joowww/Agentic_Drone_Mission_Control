@@ -8,8 +8,8 @@ import pytest
 from experiments.agent_sandbox.pilot.validator import analyze,segment_intersects_box
 from experiments.agent_sandbox.pilot.contract import request_for
 from experiments.agent_sandbox.consolidation.reference_eval import REFERENCE,load_reference
-from multiagent.supervisor.completion import assess_copter_execution,assess_observations
-from multiagent.supervisor import results
+from mission_control.execution.completion import assess_copter_execution,assess_observations
+from mission_control.execution import results
 
 
 def specimen(name):
@@ -129,7 +129,7 @@ def test_global_completion_requires_end_evidence_even_when_execution_claims_comp
 
 
 def test_last_waypoint_adapter_claim_does_not_release_rover(tmp_path):
-    from multiagent.supervisor import multi_vehicle as mv
+    from mission_control.execution import coordinator as mv
     from experiments.agent_sandbox.consolidation.lineage import REPO,OLD
     mission=REPO/OLD/'mcp/mission';manifest=json.loads((mission/'manifest.json').read_bytes())
     ex=mv.new_execution_id()
@@ -146,7 +146,7 @@ def test_last_waypoint_adapter_claim_does_not_release_rover(tmp_path):
 
 
 def test_claimed_preflight_success_without_landing_is_reported_as_unconfirmed(tmp_path):
-    from multiagent.supervisor import executors
+    from mission_control.execution import requests as executors
     source=dict(mission_sha256='m'*64,vehicle_selection=dict(vehicle_id='v'),status='PASSED',
         executor_result=dict(status='COMPLETED'),analysis=dict(checks=dict(all_waypoints_reached=True,
         return_home_reached=True,landed_and_disarmed=False,no_failure_or_recovery=True)))

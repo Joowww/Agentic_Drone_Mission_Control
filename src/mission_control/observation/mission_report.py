@@ -14,8 +14,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from multiagent.supervisor import plan_dispatch as pd
-from multiagent.supervisor import rover_plan_execution as rpe
+from mission_control.execution import dispatch as pd
+from mission_control.execution import rover_plan as rpe
 
 SCHEMA = "tfg.multiagent.mission-report/1"
 STATES = ("PLANNED", "APPROVED", "EXECUTING", "COMPLETED", "FAILED", "ABORTED", "INCOMPLETE")

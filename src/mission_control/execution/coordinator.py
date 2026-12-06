@@ -33,7 +33,7 @@ import time
 
 from mission_control.tracing.trace import Tracer, opik_dry_run, redact
 
-from multiagent.supervisor import plan_dispatch as pd
+from mission_control.execution import dispatch as pd
 from mission_control.authorization import plan_hold
 
 SCHEMA = "tfg.multiagent.multi-vehicle-run/1"
@@ -449,7 +449,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                 closed = {"released": False}
                 run.decide("CLOSE_ERROR", vehicle_id=vid, error=redact(str(exc)))
         if result['status']=='COMPLETED' and bindings[vid]['vehicle_class']=='ArduCopter':
-            from multiagent.supervisor.completion import assess_copter_execution
+            from mission_control.execution.completion import assess_copter_execution
             verdict=assess_copter_execution(plan_bytes,result,mission_id=run.mission_id,vehicle_id=vid,
                 execution_id=execution_id,data_kind=adapter.data_kind,evidence_root=getattr(adapter,'evidence_root',None))
             result['completion']=verdict

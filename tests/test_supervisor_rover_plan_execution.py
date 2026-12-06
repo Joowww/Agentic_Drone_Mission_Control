@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import results as rs
-from multiagent.supervisor import rover_contract as rc
-from multiagent.supervisor import rover_plan_execution as rpe
+from mission_control.execution import results as rs
+from mission_control.execution import rover_contract as rc
+from mission_control.execution import rover_plan as rpe
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_PLAN = ROOT / "multiagent/fixtures/supervisor/examples/agri_parcel_3v/plans/rover.plan"

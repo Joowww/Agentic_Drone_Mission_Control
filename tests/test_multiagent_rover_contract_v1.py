@@ -7,7 +7,8 @@ import types
 
 import pytest
 
-from multiagent import integrated_mission as im, precision_demo as pd, rover_executor_bridge as rb
+from multiagent import integrated_mission as im, precision_demo as pd
+from mission_control.execution import rover_request as rb
 from mission_control.planning.agents import perception
 from multiagent import rover_mission_payload_bridge as mp
 from multiagent.benchmark import run as bench
