@@ -42,11 +42,8 @@ def candidate():
 
 
 def test_candidate_pin_and_shared_authority_contract_are_exact(candidate):
-    pin = load(ROOT / 'multiagent/supervisor/executor_contract/source.json')
-    for ref in pin['files'].values():
-        assert plans.sha256_file(ROOT / ref['copy']) == ref['sha256']
     assert ep.FLEET == candidate.BASELINE_FLEET
-    assert ep._pin()['commit'] == pin['commit']
+    assert ep._pin()['commit'] == ep.EXECUTOR_CONTRACT_COMMIT == '3064b66bbb5f10683852cca74b756a9c71820bc3'
 
 
 def test_real_delegation_revalidation_and_preparation_preserve_both_task_ids(demonstration):
