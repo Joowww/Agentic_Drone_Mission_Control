@@ -38,9 +38,9 @@ from urllib.parse import urlparse
 
 import yaml
 
-from observability import capture_summary
-from observability import hermes_capture_run as hcr
-from observability import langsmith_export as common
+from mission_control.tracing.capture import summary as capture_summary
+from mission_control.tracing.capture import run as hcr
+from mission_control.tracing.export import langsmith as common
 
 PROFILE_NAME = "tfg-demo-local"
 CASE = hcr.LOCAL_DEMO_CASE

@@ -13,7 +13,7 @@ from experiments.agent_sandbox.gazebo.preflight import check_fleet, matrix
 from experiments.agent_sandbox.pilot.flight_metrics import metrics, normalize_tlog
 from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
 from multiagent.supervisor.observability import export_trace
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 
 
 def test_rtf_from_recorded_times_skips_pauses_and_rewinds():

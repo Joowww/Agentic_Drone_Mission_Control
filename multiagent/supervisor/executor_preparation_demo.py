@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import uuid
 
-from multiagent.supervisor import approval
+from mission_control.authorization import approval
 from mission_control.domain import plans
 from mission_control.domain import scenario
 from multiagent.supervisor.agent_exchange import CoordinationConfig

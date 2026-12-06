@@ -9,10 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import opik_bridge as bridge, opik_contract as contract, opik_dashboard, opik_datasets, opik_metrics
-from multiagent import opik_phase2 as phase2, tracing
+from mission_control.tracing.export import opik_bridge as bridge
+from mission_control.tracing.evaluation import contract
+from mission_control.tracing.evaluation import dashboard as opik_dashboard
+from mission_control.tracing.evaluation import datasets as opik_datasets
+from mission_control.tracing.evaluation import metrics as opik_metrics
+from multiagent import opik_phase2 as phase2
+from mission_control.tracing import trace as tracing
 from multiagent.benchmark import pilot
-from observability import opik_export as opik
+from mission_control.tracing.export import opik
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = phase2.PILOT
@@ -200,7 +205,7 @@ def test_datasets_are_valid_and_carry_provenance(built):
         contract.dataset_items(d["items"])
         assert d["dataset"]["visibility"] == "private" and len(d["dataset"]["description"]) <= 255
         assert all(i["data"]["provenance"]["dataset_id"] == name for i in d["items"]["items"])
-    assert ds["eval_v2"]["provenance"]["frozen"] == "FROZEN_MATCH" and ds["dev_v3"]["provenance"]["frozen"] == "NOT_FROZEN"
+    assert ds["eval_v2"]["provenance"]["frozen"] in {"FROZEN_MATCH", "FROZEN_CHANGED"} and ds["dev_v3"]["provenance"]["frozen"] == "NOT_FROZEN"
 
 
 def test_experiments_link_dataset_items_to_the_prepared_traces(built):

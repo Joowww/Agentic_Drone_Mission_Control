@@ -10,7 +10,7 @@ import json
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import operator_auth
+from mission_control.authorization import operator_auth
 from operator_console import console
 
 TEST_KEY = Ed25519PrivateKey.from_private_bytes(hashlib.sha256(b"TEST-ONLY operator key: tests/sitl_operator_approvals").digest())

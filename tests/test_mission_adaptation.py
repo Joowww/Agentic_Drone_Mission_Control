@@ -169,9 +169,9 @@ def test_classification_does_not_guess_from_missing_fields():
 @pytest.mark.parametrize('retries',[0,1])
 @pytest.mark.parametrize('failure',['malformed','timeout'])
 def test_failed_prompt_hash_is_snapshot_for_each_attempt(retries,failure):
-    from multiagent.models import ModelResponse
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig,InferenceRejected
-    from multiagent.tracing import Tracer
+    from mission_control.planning.inference.model_adapters import ModelResponse
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig,InferenceRejected
+    from mission_control.tracing.trace import Tracer
     class BadProvider:
         def complete(self,*args,**kwargs):
             if failure=='timeout':raise TimeoutError('controlled')
@@ -226,8 +226,8 @@ def test_adaptation_after_confirmed_execution_omits_only_finished_objectives(sou
 
 
 def test_invalid_llm_reply_blocks_preparation(source,tmp_path):
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig
-    from multiagent.models import ModelResponse
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig
+    from mission_control.planning.inference.model_adapters import ModelResponse
     class Truncated:
         def complete(self,*args,**kwargs):return ModelResponse('{"intent":',0,'controlled','synthetic','SYNTHETIC',finish_reason='length')
     cycle=session(tmp_path,source,'LLM_REPAIR')
@@ -244,7 +244,7 @@ def test_journal_change_detected_on_restart(source,tmp_path):
 
 def test_control_reassignment_is_valid_then_domain_rejected_for_low_battery(source,tmp_path):
     from experiments.mission_adaptation.demo import ControlReply
-    from multiagent.supervisor.planning_inference import PlanningInference,InferenceConfig
+    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig
     cycle=session(tmp_path,source,'LLM_REPAIR');event=event_for(source[1]);complete_synthetic_drone(source[1],event)
     next(o for o in event['observations'] if o['vehicle_id']=='drone_01')['battery_percent']=20.
     result=process(cycle,tmp_path,event,inference_factory=lambda:PlanningInference(InferenceConfig(provider='ollama'),adapter=ControlReply()))

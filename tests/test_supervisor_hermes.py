@@ -145,7 +145,7 @@ def test_attempt_limit_cannot_be_raised():
 
 
 def test_hermes_model_transport_follows_the_provider_policy():
-    from multiagent.supervisor import providers
+    from mission_control.planning.inference import providers
     eetac = {"model": providers.hermes_model_block("eetac")}
     assert not hp.model_transport(eetac, {"EETAC_API_KEY": "k"})["ok"]                # HTTP without opt-in
     ok = hp.model_transport(eetac, {"EETAC_API_KEY": "k", "EETAC_ALLOW_HTTP_OVER_VPN": "raonador.upc.edu"})

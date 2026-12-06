@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import planning.mission_revisions as revisions
+import mission_control.planning.mission_revisions as revisions
 import tools.virtual_preflight_jobs as jobs
 from tools.vehicle_execution_lock import restriction
 

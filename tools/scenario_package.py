@@ -41,7 +41,7 @@ from inputs.qgc_plan_export import (
 from mission_control.domain.fleet import QGC_PROFILE, Fleet
 from mission_control.domain.mission import MissionDefinition
 from mission_control.domain.site import Site
-from planning.scenario_instance import (
+from mission_control.planning.scenario_instance import (
     approval_draft, canonical, check_approval, finalized_instance, historical_h2_instance, instantiate, sha256,
 )
 from mission_control.safety.site_validation import validate_site

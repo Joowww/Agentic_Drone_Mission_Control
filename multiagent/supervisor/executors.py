@@ -4,7 +4,7 @@ runs a labelled test double. Observations come back as tfg.multiagent.vehicle-ob
 
 Adapters:
   OfflineTestDouble        OFFLINE_TEST only. Scripted outcome per vehicle; data_kind TEST_DOUBLE; no measurements.
-  DroneH2RequestAdapter    ArduCopter. Reuses multiagent.hermes_mission_adapter.adapt_proposal (Hermes validation,
+  DroneH2RequestAdapter    ArduCopter. Reuses mission_control.planning.mission_adapter.adapt_proposal (Hermes validation,
                            strict .plan, SITL binding) and multiagent.drone_execution_bridge.request_execution (the
                            side-effect-free boundary tools/multiagent_drone_sequence.py in a separate process). The
                            result is at most READY_TO_REQUEST_EXECUTION with the exact protected call the operator
@@ -95,7 +95,7 @@ class DroneH2RequestAdapter:
     def prepare(self, drones: list[dict], *, orchestrator_proposal: dict, context, site, fleet, request_dir: Path,
                 request_key: str, statement: str, mode: str) -> dict:
         from multiagent.drone_execution_bridge import request_execution
-        from multiagent.hermes_mission_adapter import adapt_proposal
+        from mission_control.planning.mission_adapter import adapt_proposal
         wanted = {d["vehicle_id"] for d in drones}
         proposal = json.loads(json.dumps(orchestrator_proposal))
         proposal["aerial"]["proposals"] = [p for p in proposal["aerial"]["proposals"] if p["vehicle_id"] in wanted]

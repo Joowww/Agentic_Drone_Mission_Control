@@ -47,7 +47,7 @@ def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
         return dict(common, status='DISABLED')
     from experiments.agent_sandbox.pilot.contract import request_for
     from experiments.agent_sandbox.pilot.validator import canonical, digest
-    from multiagent.tracing import redact
+    from mission_control.tracing.trace import redact
     from datetime import datetime, timezone
     started_utc = datetime.now(timezone.utc).isoformat()
     started = time.perf_counter()

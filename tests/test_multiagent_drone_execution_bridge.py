@@ -7,11 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import drone_execution_bridge as db, hermes_mission_adapter as ha, integrated_mission as im
+from multiagent import drone_execution_bridge as db, integrated_mission as im
+from mission_control.planning import mission_adapter as ha
+from mission_control.paths import PROJECT_ROOT
 
 CTX = im.load_context(im.CONTEXT)
 SITE, FLEET = im._site_fleet(CTX)
-SEALED = json.loads((Path(ha.__file__).parent / "benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/"
+SEALED = json.loads((PROJECT_ROOT / "multiagent/benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/"
                      "phase_b_proposal.json").read_text())
 STATEMENT = "TEST_FIXTURE: offline test statement; not an operator authorization"
 

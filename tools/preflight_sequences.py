@@ -9,7 +9,7 @@ import sys
 from uuid import uuid4
 
 from mission_control.domain.mission import MissionDefinition
-from planning.mission_artifacts import artifact_for_input
+from mission_control.planning.mission_artifacts import artifact_for_input
 from tools import virtual_preflight_jobs as jobs
 from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 from tools.vehicle_execution_lock import (

@@ -7,7 +7,7 @@ from mcp.server import MCPServer
 
 from mission_control.domain.mission_draft import MissionPlanDraft
 from mission_control.domain.relative_routes import RelativeRouteRequest
-from planning.draft_provenance import InputAttribution
+from mission_control.planning.draft_provenance import InputAttribution
 from tools.mission_state import get_mission_state as mission_state_backend
 from reporting.agri_scenario_summary import get_scenario_view as scenario_view_backend
 from tools.mission_response_views import ResponseView, summarize_preflight, summarize_proposal
@@ -46,7 +46,7 @@ from tools.simulation_status import (
     check_simulation_ready as check_simulation_backend,
 )
 
-from planning.mission_revisions import (
+from mission_control.planning.mission_revisions import (
     RevisionChanges, propose_mission_revision as propose_revision_backend,
     get_revision_proposal as get_proposal_backend, build_mission_revision as build_revision_backend,
 )

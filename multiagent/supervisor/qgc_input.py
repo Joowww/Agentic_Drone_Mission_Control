@@ -3,8 +3,8 @@
 Alternative to the operator's text, never a second planner. The chain reuses what already exists:
 
   .plan bytes -> inputs.qgroundcontrol_adapter.load_qgroundcontrol_plan   (structure, versions, frames, altitudes)
-              -> multiagent.mission_inputs.from_mission_definition         (WGS84 -> site frame, return endpoint)
-              -> multiagent.site_points.resolve_point                      (the one coordinate -> declared point rule)
+              -> mission_control.planning.mission_inputs.from_mission_definition         (WGS84 -> site frame, return endpoint)
+              -> mission_control.planning.site_points.resolve_point                      (the one coordinate -> declared point rule)
               -> supervisor intent (tfg.multiagent.supervisor-intent/1, source QGC_PLAN_FILE)
               -> Supervisor.plan: the same graph, agents, exporters and validators as a text request.
 
@@ -29,8 +29,8 @@ from inputs.qgroundcontrol_adapter import (
     load_qgroundcontrol_plan,
 )
 from models.qgc_import import QGroundControlImportContext
-from multiagent import mission_inputs as mi
-from multiagent.site_points import resolve_point
+from mission_control.planning import mission_inputs as mi
+from mission_control.planning.site_points import resolve_point
 
 from mission_control.domain import plans as pl
 from mission_control.domain.scenario import INTENT_SCHEMA, Intent

@@ -1,11 +1,11 @@
 """Specialised agents the supervisor delegates to, and the sector decomposition.
 
 DroneAgent (one per ArduCopter: DroneAgent_drone_01, DroneAgent_drone_02): evaluates ONE sector for ITS drone with
-the existing Drone Agent code (multiagent.drone_agent.plan_aerial restricted to that drone): site rules, altitude,
+the existing Drone Agent code (mission_control.planning.agents.drone.plan_aerial restricted to that drone): site rules, altitude,
 distance, speed, battery against the declared consumption model, wind against the declared limit, and the strict
 ArduCopter .plan (TAKEOFF, waypoints, return + LAND). It returns a proposal or a structured refusal.
 
-RoverAgent (one per ArduRover): plans the multi-point ground route (multiagent.supervisor.rover_route), never with
+RoverAgent (one per ArduRover): plans the multi-point ground route (mission_control.planning.agents.rover_route), never with
 aerial commands.
 
 Sectors: the parcel's DECLARED survey points are split into k contiguous groups along the site x axis (then y), with
@@ -14,10 +14,10 @@ balanced sizes. Deterministic; it never adds a point.
 from __future__ import annotations
 import copy
 
-from multiagent.contracts import AerialObjective
-from multiagent.drone_agent import plan_aerial
+from mission_control.planning.agents.messages import AerialObjective
+from mission_control.planning.agents.drone import plan_aerial
 from multiagent.integrated_mission import pinned_allocator
-from multiagent.supervisor.rover_route import plan_rover_route
+from mission_control.planning.agents.rover_route import plan_rover_route
 from multiagent.supervisor.agent_exchange import SpecialistMemory, digest
 
 

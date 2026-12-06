@@ -137,7 +137,7 @@ def test_budget_and_audit_chain(gate):
 
 def test_gated_tool_runner_on_the_real_agent_tools(gate):
     from multiagent import mcp_planning_server as mcp
-    from multiagent.agent_tools import drone_tools, rover_tools
+    from mission_control.planning.agents.tools import drone_tools, rover_tools
     problem, ctx, site, fleet = mcp._problem("orchard_two_drones_v2", [{"objective_id": "A1", "point_id": "POI_1"}])
     tools = drone_tools(problem) + rover_tools(site=site, context=ctx, fleet=fleet, rover_id=None, aerial_points=[])
     s = sessions(gate)

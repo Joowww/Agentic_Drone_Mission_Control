@@ -39,8 +39,8 @@ ENTRIES = [  # (path, kind, purpose)
     ("reporting/agri_scenario_summary.py", "code", "binding, validation, scenario view, R1 preparation and dimensions, report"),
     ("tools/agri_ground_coordinator.py", "code", "R1 coordinator: durable records, idempotency, acceptance"),
     ("tools/agri_ground_demo.py", "code", "TEST_DOUBLE ground executor and demo inputs (synthetic only)"),
-    ("observability/hermes_capture_run.py", "code", "SHA256SUMS verification of the evidence directories"),
-    ("observability/mission_query_cases.py", "code", "imported by the scenario summary (answer parsing)"),
+    ("src/mission_control/tracing/capture/run.py", "code", "SHA256SUMS verification of the evidence directories"),
+    ("src/mission_control/tracing/capture/query_cases.py", "code", "imported by the scenario summary (answer parsing)"),
     ("tools/rover_passive_journal.py", "code", "measured facts from a finished /3 capture (query --capture-*)"),
     ("tools/agri_scenario_distribution.py", "code", "this inventory and its check"),
     ("reporting/rover_identity_facts.py", "code", "facts of a closed rover identity session (query --identity-trial-root)"),
@@ -74,7 +74,7 @@ EXPORT_ENTRIES = [  # 27/10/2026, added to ENTRIES for the agri_flow_site_export
     ("src/mission_control/domain/scenario_template.py", "code", "scenario template model"),
     ("src/mission_control/domain/geometry.py", "code", "geometry and local frame conversion"),
     ("src/mission_control/safety/site_validation.py", "code", "site and route checks"),
-    ("planning/scenario_instance.py", "code", "instantiation, historical H2 rebase, approval binding"),
+    ("src/mission_control/planning/scenario_instance.py", "code", "instantiation, historical H2 rebase, approval binding"),
     ("tools/scenario_package.py", "code", "package/verify/summary CLI"),
     ("missions/sites/synthetic_orchard_v1.site.json", "example", "SYNTHETIC site"),
     ("missions/sites/synthetic_orchard_v2.site.json", "example", "SYNTHETIC site, POI_1 moved"),
@@ -133,10 +133,10 @@ APP_DATA_ENTRIES = [  # 27/10/2026: inputs and evidence of the offline walkthrou
 IMAGE_KINDS = {"entry", "code", "code_rover_uncommitted", "dependencies", "reference", "example", "evidence"}
 # 27/10/2026, planning profile (deploy/planner): the offline set plus the project's MCP server, the existing Hermes
 # capture runner and its plugin, the example inputs and the profile's own launcher and config template.
-PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("tools.hermes_mcp_server", "observability.hermes_capture_run")
+PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("tools.hermes_mcp_server", "mission_control.tracing.capture.run")
 PLANNER_DATA_ENTRIES = [
     *[(rel, kind, purpose) for rel, kind, purpose in APP_DATA_ENTRIES if kind != "distribution"],
-    *[(f"observability/hermes_capture/{name}", "code", "Hermes capture plugin data (existing runner)")
+    *[(f"src/mission_control/tracing/capture/hermes_plugin/{name}", "code", "Hermes capture plugin data (existing runner)")
       for name in ("plugin.yaml", "event.schema.json", "tool-offer.schema.json", "tool-result-check.schema.json")],
     *[(f"missions/examples/{name}", "example", "example mission input (menu option 2)")
       for name in ("precision_agriculture_demo.json", "simulation_navigation_3waypoint.json",

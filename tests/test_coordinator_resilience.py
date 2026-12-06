@@ -4,7 +4,8 @@ from datetime import datetime,timezone,timedelta
 import json
 from pathlib import Path
 import pytest
-from multiagent.supervisor import multi_vehicle as mv,approval
+from multiagent.supervisor import multi_vehicle as mv
+from mission_control.authorization import approval
 
 ROOT=Path(__file__).resolve().parents[1]
 MISSION=ROOT/'multiagent/fixtures/fleet/three_vehicle_pipeline/mission'

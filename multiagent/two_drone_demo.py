@@ -34,9 +34,8 @@ class Console:
 
 def run(*, replay_plan: bool = False, rover_snapshot: Path | None = None, reviewed: bool = False,
         out: Path | None = None, quiet: bool = False, now: datetime | None = None, rover_local: bool = False) -> dict:
-    from multiagent import (camera_observation as co, drone_execution_bridge as db, drone_schedule as ds, geometry,
-                            hermes_mission_adapter as ha, integrated_mission as im, precision_demo as pd,
-                            rover_executor_bridge as rb, synthetic_scenes)
+    from multiagent import camera_observation as co, drone_execution_bridge as db, drone_schedule as ds, geometry, integrated_mission as im, precision_demo as pd, rover_executor_bridge as rb, synthetic_scenes
+    from mission_control.planning import mission_adapter as ha
     from multiagent.mission_coordinator import Coordinator
     say = Console(quiet)
     now = now or datetime.now(timezone.utc)

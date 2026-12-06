@@ -1,7 +1,8 @@
 """A structured input's clarification/refusal must survive entry into LangGraph."""
 import pytest
 
-from multiagent import integrated_mission as im, mission_inputs as mi
+from multiagent import integrated_mission as im
+from mission_control.planning import mission_inputs as mi
 from multiagent.orchestrator import MissionOrchestrator
 
 

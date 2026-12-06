@@ -11,10 +11,10 @@ import subprocess
 import time
 from unittest.mock import patch
 
-from multiagent.models import ModelResponse
+from mission_control.planning.inference.model_adapters import ModelResponse
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_messages
-from multiagent.supervisor.planning_inference import InferenceConfig, PlanningInference
+from mission_control.planning.inference.planning_inference import InferenceConfig, PlanningInference
 from mission_control.domain import scenario as sc
 from mission_control.domain import plans
 

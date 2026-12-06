@@ -15,7 +15,7 @@ import tools.hermes_mcp_server as server
 import tools.mission_state as state
 import tools.mission_response_views as views
 import tools.virtual_preflight_jobs as jobs
-import planning.mission_revisions as revisions
+import mission_control.planning.mission_revisions as revisions
 import tools.hermes_mission_planning as drafts
 from tools.vehicle_execution_lock import restriction
 

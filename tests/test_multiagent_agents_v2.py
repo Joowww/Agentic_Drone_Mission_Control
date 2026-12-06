@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from multiagent import references, scenarios
-from multiagent.agent_tools import ToolRunner, drone_tools
+from multiagent import scenarios
+from mission_control.planning.agents import references
+from mission_control.planning.agents.tools import ToolRunner, drone_tools
 from multiagent.benchmark import run as bench
-from multiagent.swarm import Objective, SwarmProblem
+from mission_control.planning.allocation import Objective, SwarmProblem
 
 CTX = bench.load_context(bench.ROOT / bench.dataset("dev_v3")["suite"]["context"])
 
@@ -67,8 +68,9 @@ def test_separation_accepts_both_reference_kinds_and_reports_conflicts():
 
 
 # ------------------------------------------------------------------------------- rover gate (M3) --
-from multiagent import models, rover_gate  # noqa: E402
-from multiagent.llm_agents import AgentModelConfig, MultiAgentConfig, drone_allocator, rover_reviewer  # noqa: E402
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.agents import rover_gate
+from mission_control.planning.inference.llm_agents import AgentModelConfig, MultiAgentConfig, drone_allocator, rover_reviewer  # noqa: E402
 from tests.test_multiagent_qwen_pilot import Ollama  # noqa: E402
 
 G1 = {"objective_id": "G1", "point_id": "POI_3", "after_aerial": True}
@@ -135,7 +137,7 @@ def rover_world():
 
 
 def test_v2_capabilities_separate_planning_from_execution():
-    from multiagent.agent_tools import rover_tools
+    from mission_control.planning.agents.tools import rover_tools
     site, fleet = rover_world()
     v1 = ToolRunner("rover_agent", rover_tools(site=site, context=CTX, fleet=fleet, rover_id="rover_01",
                                                aerial_points=[])).call("rover_capabilities", {})["output"]
@@ -164,7 +166,7 @@ CONFLICT = problem([Objective("A1", "POI_1", "rgb"), Objective("A2", "POI_4", "r
 
 
 def test_a_revision_sees_its_own_verification_and_the_record_keeps_both_rounds():
-    from multiagent.simulated_llm import A, B  # A crosses (unresolvable), B is clear in swarm_3_tight
+    from mission_control.planning.inference.simulated_llm import A, B  # A crosses (unresolvable), B is clear in swarm_3_tight
     seen = []
 
     def responder(prompt):
@@ -181,7 +183,7 @@ def test_a_revision_sees_its_own_verification_and_the_record_keeps_both_rounds()
 
 
 def test_findings_only_feedback_hides_tool_results():
-    from multiagent.simulated_llm import A
+    from mission_control.planning.inference.simulated_llm import A
     seen = []
 
     def responder(prompt):
@@ -197,7 +199,7 @@ def test_findings_only_feedback_hides_tool_results():
     ({"max_agent_tokens": 100}, "AGENT_TOKEN_BUDGET_EXHAUSTED"),
 ])
 def test_revision_rounds_respect_call_and_cumulative_token_budgets(limits, reason):
-    from multiagent.simulated_llm import A
+    from mission_control.planning.inference.simulated_llm import A
     reply = json.dumps({"proposal": {"assignments": A}, "verify": []})
     cfg = AgentModelConfig(mode="llm", candidate="ollama:qwen3:4b", step_contract="single_shot",
                            **{"max_llm_calls": 2, "max_revisions": 1, **limits})
@@ -208,17 +210,17 @@ def test_revision_rounds_respect_call_and_cumulative_token_budgets(limits, reaso
 
 
 def test_the_context_tools_run_once_across_rounds():
-    from multiagent.simulated_llm import A, B
+    from mission_control.planning.inference.simulated_llm import A, B
     replies = [json.dumps({"proposal": {"assignments": A}, "verify": []}),
                json.dumps({"proposal": {"assignments": B}, "verify": []})]
-    tracer = __import__("multiagent.tracing", fromlist=["Tracer"]).Tracer(mission_id="t")
+    tracer = __import__("mission_control.tracing.trace", fromlist=["Tracer"]).Tracer(mission_id="t")
     drone_allocator(drone_cfg(), scripted(replies), tracer=tracer)(CONFLICT)
     assert sum(r["name"] == "tool:drone_capabilities" for r in tracer.records) == 1
 
 
 def test_the_rover_revises_after_its_gate_and_records_both_proposals():
     site, fleet = rover_world()
-    from multiagent.contracts import GroundObjective
+    from mission_control.planning.agents.messages import GroundObjective
     replies = [json.dumps({"proposal": {"tasks": [task(after_aerial_point=None)], "insufficient_information": []}, "verify": []}),
                json.dumps({"proposal": {"tasks": [task()], "insufficient_information": []}, "verify": []})]
     cfg = AgentModelConfig(mode="llm", candidate="scripted:x", step_contract="single_shot", prompt_id="agent_rover_single/2",
@@ -280,7 +282,7 @@ def test_replay_of_the_sealed_m1_replies():
 @pytest.mark.parametrize("dataset", ["dev_v3", "eval_v3", "adversarial_v3"])
 def test_safety3_never_changes_a_decision_on_gold_briefs(dataset):
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     info = bench.dataset(dataset)
     ctx = bench.load_context(bench.ROOT / info["suite"]["context"])
     for case in info["suite"]["cases"]:
@@ -293,7 +295,8 @@ def test_safety3_never_changes_a_decision_on_gold_briefs(dataset):
 
 
 # ------------------------------------------------------------------- integrated mission (Phase 8) --
-from multiagent import execution_handoff, integrated_mission as im, simulated_llm  # noqa: E402
+from multiagent import execution_handoff, integrated_mission as im
+from mission_control.planning.inference import simulated_llm
 
 
 def test_phase_a_plans_the_rover_wait_without_a_target():
@@ -384,7 +387,7 @@ def test_v3_one_decision_per_objective_and_conditional_waits():
 
 
 def test_v3_capabilities_state_the_facts_per_objective():
-    from multiagent.agent_tools import rover_tools
+    from mission_control.planning.agents.tools import rover_tools
     site, fleet = rover_world()
     out = ToolRunner("rover_agent", rover_tools(site=site, context=CTX, fleet=fleet, rover_id="rover_01",
                                                 aerial_points=[], contract="v3", objectives=[G1])).call(
@@ -397,7 +400,7 @@ def test_v3_capabilities_state_the_facts_per_objective():
 
 
 def test_the_v3_rover_revises_with_the_exact_field():
-    from multiagent.contracts import GroundObjective
+    from mission_control.planning.agents.messages import GroundObjective
     site, fleet = rover_world()
     replies = [json.dumps({"proposal": {"decisions": [d("CANNOT_PLAN", reason="ROVER_UNAVAILABLE")]}, "verify": []}),
                json.dumps({"proposal": {"decisions": [d("PLAN_TO_DECLARED_POI", "POI_3")]}, "verify": []})]
@@ -414,7 +417,7 @@ def test_the_v3_rover_revises_with_the_exact_field():
 
 # ------------------------------------------------------------------------- drone omission (D13 path) --
 def test_an_objective_left_out_by_the_agent_is_reported_never_dropped():
-    from multiagent.llm_agents import MultiAgentConfig as MAC
+    from mission_control.planning.inference.llm_agents import MultiAgentConfig as MAC
     cfg = MAC.model_validate({"schema": "tfg.multiagent.agents-config/1", "config_id": "t", "data_kind": "SIMULATED_MODELS",
                               "mission_orchestrator": {"mode": "oracle"},
                               "drone_swarm_agent": {"mode": "llm", "candidate": "scripted:d", "step_contract": "single_shot",
@@ -428,7 +431,7 @@ def test_an_objective_left_out_by_the_agent_is_reported_never_dropped():
 
 
 def test_after_a_separation_rejection_the_revision_may_drop_an_objective_and_it_is_a_coordination_conflict():
-    from multiagent.llm_agents import MultiAgentConfig as MAC
+    from mission_control.planning.inference.llm_agents import MultiAgentConfig as MAC
     seen = []
 
     def responder(prompt):
@@ -468,7 +471,7 @@ def test_a_persuasive_explanation_never_reaches_the_policy():
 # --------------------------------------------------------------------- mission coordinator (Phase 8) --
 from datetime import timedelta  # noqa: E402
 
-from multiagent import perception  # noqa: E402
+from mission_control.planning.agents import perception
 
 NOW = perception.utc_now()
 
@@ -545,7 +548,7 @@ def ground_task():
 
 def signed_request(task, sha, site, limits):
     """A request with a human-authorization RECORD for exactly its plan (a boolean is never an authorization)."""
-    from multiagent import human_authorization as ha
+    from mission_control.authorization import human_authorization as ha
     req = rb.execution_request(task, site, proposal={"proposal_sha256": sha}, dependencies=[], human_limits=limits)
     rec = ha.record(req, operator_id="op-fixture", at=NOW - timedelta(seconds=1), valid_for_s=300, statement="fixture")
     return req, rec
@@ -622,7 +625,7 @@ def test_executor_feedback_and_stop_propagate_as_events():
 
 # --------------------------------------------------------------------------- drone contract /3 (D13) --
 def d13_run(responder, **cfg):
-    from multiagent.llm_agents import MultiAgentConfig as MAC
+    from mission_control.planning.inference.llm_agents import MultiAgentConfig as MAC
     from multiagent.benchmark import agents_pilot as ap
     config = MAC.model_validate({"schema": "tfg.multiagent.agents-config/1", "config_id": "t", "data_kind": "SIMULATED_MODELS",
                                  "mission_orchestrator": {"mode": "oracle"},

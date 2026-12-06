@@ -9,7 +9,8 @@ import json
 import math
 from pathlib import Path
 
-from multiagent import frames2d as f, human_authorization as ha, integrated_mission as im, rover_executor_bridge as rb
+from multiagent import frames2d as f, integrated_mission as im, rover_executor_bridge as rb
+from mission_control.authorization import human_authorization as ha
 from multiagent import rover_handoff as rh
 
 SITE, _ = im._site_fleet(im.load_context(im.CONTEXT))

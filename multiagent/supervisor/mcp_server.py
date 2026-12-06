@@ -48,7 +48,7 @@ def out_root(environ=os.environ) -> Path:
 def _supervisor(environ=os.environ):
     from multiagent.supervisor.graph import Supervisor
     from mission_control.safety.plan_analysis import AnalysisConfig
-    from multiagent.supervisor.planning_runtime import supervisor_options
+    from mission_control.planning.inference.runtime import supervisor_options
     return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ),
                       analysis_config=AnalysisConfig.from_env(environ),**supervisor_options(environ))
 
@@ -77,15 +77,15 @@ def _logged(name):
                               interpretation=((out or {}).get("interpretation") or {}).get("provider"))
                 return out
             except Exception as exc:
-                from multiagent.tracing import redact
+                from mission_control.tracing.trace import redact
                 record.update(status="ERROR", error=redact(f"{type(exc).__name__}: {str(exc)[:200]}"))
                 raise
             finally:
                 record["duration_s"] = round(time.perf_counter() - started, 6)
                 # A separate live span preserves actual MCP timing without rewriting the planning trace.
                 try:
-                    from multiagent.tracing import Tracer, opik_dry_run
-                    from multiagent.supervisor.events import write_events
+                    from mission_control.tracing.trace import Tracer, opik_dry_run
+                    from mission_control.tracing.events import write_events
                     mid = record.get('mission_id') or kwargs.get('mission_id')
                     if mid and MISSION_ID.fullmatch(mid):
                         t = Tracer(mission_id=mid, run_id=record.get('run_id') or ('mcp-' + uuid.uuid4().hex))
@@ -131,7 +131,7 @@ def _model_interpretation(text: str, hermes_intent: dict | None) -> tuple[dict |
     deterministic reading). A configured provider that fails returns a BLOCKED provenance: the caller must not plan."""
     if not os.environ.get("TFG_LLM_PROVIDER"):
         return hermes_intent, ({"source": "HERMES_INTENT_ARGUMENT"} if hermes_intent is not None else None)
-    from multiagent.supervisor import providers
+    from mission_control.planning.inference import providers
     import uuid
     client = providers.ProviderClient.from_env(log_path=out_root() / MODEL_CALL_LOG)
     intent, prov = providers.model_intent(client, text, run_id="mcp-" + uuid.uuid4().hex[:12])
@@ -282,7 +282,7 @@ def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
         registry_constraints,
     )
     from experiments.agent_sandbox.pilot.local import read_copy
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     import uuid
     config = AnalysisConfig.from_env(os.environ)
     if not config.enabled:
@@ -299,7 +299,7 @@ def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
                           evidence_dir=mdir / "analysis", mission_id=mission_id, vehicle_id=vehicle_id,
                           run_id=tracer.run_id, tracer=tracer,
                           constraints=registry_constraints(json.loads((mdir / "registry.json").read_bytes())).get(vehicle_id))
-    from multiagent.supervisor.events import write_events
+    from mission_control.tracing.events import write_events
     trace_dir = Path(result["evidence_dir"])
     tracer.write(trace_dir / "trace.jsonl")
     write_events(trace_dir / "events.jsonl", tracer.records)

@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from multiagent import scenarios
-from multiagent.contracts import OperatingContext, SeparationPolicy, load_context
-from multiagent.deconfliction import ASSUMPTIONS, deconflict, timeline
+from mission_control.planning.agents.messages import OperatingContext, SeparationPolicy, load_context
+from mission_control.planning.deconfliction import ASSUMPTIONS, deconflict, timeline
 
 FIX = Path(__file__).resolve().parents[1] / "multiagent/fixtures"
 POLICY = SeparationPolicy(**scenarios.POLICY)
@@ -142,7 +142,7 @@ def test_excessive_wind_excludes_the_drone():
     row = scenarios.run_scenario(context, [("POI_6", "multispectral")], wind_speed_kmh=18.0)
     assert row["status"] == "INFEASIBLE"
     site, fleet = scenarios._world(context)
-    from multiagent.drone_agent import plan_aerial
+    from mission_control.planning.agents.drone import plan_aerial
     with redirect_stdout(io.StringIO()):
         result, _ = plan_aerial(scenarios.objectives([("POI_6", "multispectral")]), context=context, site=site,
                                 fleet=fleet, wind_speed_kmh=18.0, battery_percent={}, altitude_m=None, requested_drones=[])

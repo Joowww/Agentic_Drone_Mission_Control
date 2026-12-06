@@ -32,7 +32,8 @@ import json
 from pathlib import Path
 import shutil
 
-from multiagent.supervisor import admission, multi_vehicle as mv, plan_dispatch as pd
+from multiagent.supervisor import multi_vehicle as mv, plan_dispatch as pd
+from mission_control.authorization import admission
 from multiagent.supervisor.executor_preparation import prepare
 from multiagent.supervisor.executor_preparation_demo import (
     SCENARIO,

@@ -15,8 +15,8 @@ from types import SimpleNamespace
 import pytest
 
 from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor import operator_auth as oa
-from multiagent.supervisor import plan_hold as ph
+from mission_control.authorization import operator_auth as oa
+from mission_control.authorization import plan_hold as ph
 from multiagent.supervisor import safeflight_mission as sm
 from multiagent.supervisor.safeflight_view import write_atomic
 from operator_console import console

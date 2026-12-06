@@ -9,9 +9,9 @@ import copy
 import math
 
 from mission_control.domain.scenario_template import ScenarioTemplate
-from multiagent import hermes_mission_adapter
+from mission_control.planning import mission_adapter as hermes_mission_adapter
 from mission_control.persistence.artifact_store import fingerprint
-from planning.scenario_instance import coordination_checks
+from mission_control.planning.scenario_instance import coordination_checks
 from mission_control.safety.site_validation import validate_ground_route
 
 LABEL = "OFFLINE_EXECUTOR_TEST_DOUBLE"
@@ -87,8 +87,8 @@ class OfflineExecution:
                 raise ValueError("AIR_PLAN_MISMATCH")
             if air_records[a.task_id]["altitude_m"] != [a.altitude_m]:
                 raise ValueError("AIR_ALTITUDE_MISMATCH")
-        from multiagent.contracts import parse_brief
-        from multiagent.rover_agent import plan_ground
+        from mission_control.planning.agents.messages import parse_brief
+        from mission_control.planning.agents.rover import plan_ground
         brief = parse_brief(p["brief"])
         ground_check = plan_ground(brief.ground_objectives, context=self._context, site=self._site,
                                   fleet=self._fleet, rover_id=brief.rover)

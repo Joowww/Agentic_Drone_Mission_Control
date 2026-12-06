@@ -14,7 +14,8 @@ import json
 from pathlib import Path
 import sys
 
-from multiagent import evaluation, prompts
+from multiagent import evaluation
+from mission_control.planning.inference import prompts
 from multiagent.benchmark import run as bench
 
 PLAN = Path(__file__).with_name("experiments") / "plan_v1.json"
@@ -116,7 +117,7 @@ MATRIX = Path(__file__).with_name("experiments") / "multiagent_matrix_v1.json"
 def check_matrix(path: Path = MATRIX) -> dict:
     """Every configuration parses as a MultiAgentConfig, uses known candidates whose task fits, keeps dev and
     evaluation datasets apart, and claims no real run."""
-    from multiagent.llm_agents import MultiAgentConfig
+    from mission_control.planning.inference.llm_agents import MultiAgentConfig
     matrix = json.loads(Path(path).read_text(encoding="utf-8"))
     out = {}
     dev, ev = set(matrix["datasets"]["development"]), set(matrix["datasets"]["evaluation"])

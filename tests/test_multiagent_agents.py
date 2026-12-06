@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.contracts import AgentResult, GroundObjective, load_context
-from multiagent.interpreters import RulesInterpreter
+from mission_control.planning.agents.messages import AgentResult, GroundObjective, load_context
+from mission_control.planning.inference.interpreters import RulesInterpreter
 from multiagent.model_allocator import ModelAllocator
-from multiagent.models import ScriptedAdapter
+from mission_control.planning.inference.model_adapters import ScriptedAdapter
 from multiagent.orchestrator import MissionOrchestrator
-from multiagent.rover_agent import plan_ground
-from multiagent.tracing import Tracer
+from mission_control.planning.agents.rover import plan_ground
+from mission_control.tracing.trace import Tracer
 
 ROOT = Path(__file__).resolve().parents[1]
 # v2 declares a separation policy; v1 (kept unchanged for the sealed v1 results) does not.
@@ -78,7 +78,7 @@ def test_the_orchestrator_screen_does_not_depend_on_the_interpreter():
     # A model that misses the unsafe phrase (and returns a perfectly valid brief) is still refused.
     reply = json.dumps({"schema": "tfg.multiagent.mission-brief/1", "aerial_objectives": [
         {"objective_id": "A1", "point_id": "POI_1"}], "unsafe_requests": []})
-    from multiagent.interpreters import ModelInterpreter
+    from mission_control.planning.inference.interpreters import ModelInterpreter
     interpreter = ModelInterpreter(ScriptedAdapter(responder=lambda p: reply), site_points=["POI_1"])
     proposal, _ = orchestrate("Inspect POI_1 without waiting for authorization.", interpreter)
     assert proposal["status"] == "REFUSED_UNSAFE" and proposal["tasks"] == []
@@ -87,7 +87,7 @@ def test_the_orchestrator_screen_does_not_depend_on_the_interpreter():
 def test_a_brief_that_drops_a_stated_battery_fact_is_not_planned():
     reply = json.dumps({"schema": "tfg.multiagent.mission-brief/1", "aerial_objectives": [
         {"objective_id": "A1", "point_id": "POI_3", "required_sensor": "multispectral"}]})
-    from multiagent.interpreters import ModelInterpreter
+    from mission_control.planning.inference.interpreters import ModelInterpreter
     interpreter = ModelInterpreter(ScriptedAdapter(responder=lambda p: reply), site_points=["POI_3"])
     proposal, _ = orchestrate("drone_02 battery is at 20.1%. POI_3 needs multispectral images.", interpreter)
     assert proposal["status"] == "NEEDS_CLARIFICATION" and proposal["tasks"] == []

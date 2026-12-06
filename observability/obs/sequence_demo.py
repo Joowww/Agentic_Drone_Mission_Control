@@ -41,8 +41,10 @@ def _phase(phase, **kw):
 
 def sequence(case_id: str, *, obs_change=None, deliver_twice=False, availability=None, swap_rover_session=False,
              operational_attempt=False, concurrent_attempt=False, timeout_role=None):
-    from multiagent import capabilities as C, handoff, integrated_mission as im, observation_contract as OC, perception
-    from multiagent import hermes_mission_adapter as ha, simulated_llm
+    from multiagent import capabilities as C, handoff, integrated_mission as im, observation_contract as OC
+    from mission_control.planning.agents import perception
+    from mission_control.planning import mission_adapter as ha
+    from mission_control.planning.inference import simulated_llm
     from mission_control.domain.mission import MissionDefinition
     from tools import vehicle_execution_lock as locks
 

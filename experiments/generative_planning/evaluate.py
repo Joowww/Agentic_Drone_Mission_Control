@@ -11,7 +11,7 @@ import subprocess
 from collections import defaultdict
 
 from multiagent.supervisor.generative_demo import run_case,parser
-from multiagent.supervisor.planning_inference import InferenceConfig
+from mission_control.planning.inference.planning_inference import InferenceConfig
 from multiagent.supervisor.executor_preparation import save
 from mission_control.domain import plans
 

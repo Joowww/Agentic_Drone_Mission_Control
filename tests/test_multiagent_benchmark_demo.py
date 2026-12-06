@@ -71,7 +71,7 @@ def test_model_candidates_require_explicit_permission():
 
 
 def test_clef_benchmark_interface_with_a_double():
-    from multiagent.models import ScriptedAdapter
+    from mission_control.planning.inference.model_adapters import ScriptedAdapter
     reply = json.dumps({"probabilities": {"FEASIBLE": 0.6, "UNSAFE": 0.1, "INFEASIBLE": 0.1,
                                           "NEEDS_CLARIFICATION": 0.1, "PARTIAL": 0.1}})
     report = bench.clef_benchmark(ScriptedAdapter(responder=lambda p: reply, model="clef-double"))

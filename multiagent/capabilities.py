@@ -60,13 +60,13 @@ REGISTRY: dict[str, Capability] = {c.tool: c for c in [
     _cap("import_plan", ["mission_planner"], PLANNING, ["path"], isolate=True, note="untrusted .plan input"),
     _cap("validate_mission", ["mission_planner", "supervisor"], READ_ONLY, ["mission"]),
     _cap("operating_area_check", ["mission_planner", "supervisor"], READ_ONLY, ["mission", "require_accredited"]),
-    # drone agent (multiagent.agent_tools.drone_tools)
+    # drone agent (mission_control.planning.agents.tools.drone_tools)
     _cap("drone_capabilities", ["drone_agent"], READ_ONLY, []),
     _cap("validate_route", ["drone_agent"], READ_ONLY, ["vehicle_id", "sequence"]),
     _cap("check_separation", ["drone_agent", "supervisor"], READ_ONLY, ["assignments"]),
     _cap("reference_allocation", ["drone_agent"], READ_ONLY, []),
     _cap("plan_preview", ["drone_agent", "mission_planner"], PLANNING, ["vehicle_id", "sequence"]),
-    # rover agent (multiagent.agent_tools.rover_tools)
+    # rover agent (mission_control.planning.agents.tools.rover_tools)
     _cap("rover_capabilities", ["rover_agent"], READ_ONLY, []),
     _cap("validate_ground_target", ["rover_agent"], READ_ONLY, ["target_point"]),
     _cap("check_dependency", ["rover_agent", "supervisor"], READ_ONLY, ["point", "aerial_points"]),
@@ -279,7 +279,7 @@ def role_tools(role: str, registry: dict[str, Capability] | None = None) -> list
 def gated_tool_runner(gate: CapabilityGate, session: Session, role_name: str, tools, **kw):
     """A multiagent ToolRunner whose every call passes the gate first. ``role_name`` is the prototype's agent name
     (drone_swarm_agent, rover_agent, mission_orchestrator); it must map to the session's role."""
-    from multiagent.agent_tools import ToolRunner
+    from mission_control.planning.agents.tools import ToolRunner
 
     class GatedToolRunner(ToolRunner):
         def _execute(self, name, arguments):

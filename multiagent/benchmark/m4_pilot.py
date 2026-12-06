@@ -113,7 +113,8 @@ def run(out: Path, *, allow_model_calls=False, probes=None, transport=None, mani
     if not allow_model_calls:
         raise SystemExit("real model calls need --allow-model-calls")
     if manifest.get("prompt_hashes"):
-        from multiagent import brief_provenance, supervisor_prompts
+        from mission_control.planning import brief_provenance
+        from mission_control.planning.inference import supervisor_prompts
         current = {"interpret_brief/3": supervisor_prompts.TEMPLATE_SHA256, "interpret_brief/4": brief_provenance.TEMPLATE_SHA256}
         for pid, digest in manifest["prompt_hashes"].items():
             if current.get(pid) != digest:
@@ -133,7 +134,7 @@ def run(out: Path, *, allow_model_calls=False, probes=None, transport=None, mani
 
             def complete(self, messages, *, json_output=False):
                 if per_role.get(role, 0) >= (caps[role] if isinstance(caps, dict) else caps):
-                    from multiagent import models
+                    from mission_control.planning.inference import model_adapters as models
                     raise models.AdapterDisabled(f"PER_ROLE_BUDGET_EXHAUSTED: {role}")
                 per_role[role] = per_role.get(role, 0) + 1
                 return wrapped.complete(messages, json_output=json_output)
@@ -168,7 +169,8 @@ def replay_supervisor(results_dir: Path, policies=("safety/2", "safety/3", "safe
     rover is not consulted (the replay stops at the supervisor). A replay of prompt /2 says nothing about /3.
     `transform` (raw -> raw) makes it a COUNTERFACTUAL: what the deterministic side would do with an edited reply; never
     a model result."""
-    from multiagent import integrated_mission as im, models, precision_demo
+    from multiagent import integrated_mission as im, precision_demo
+    from mission_control.planning.inference import model_adapters as models
     rows = [json.loads(l) for l in (Path(results_dir) / "exchanges.jsonl").read_text().splitlines()]
     sup = next(r for r in rows if r["role"] == "mission_orchestrator")
     if hashlib.sha256(sup["raw_reply"].encode()).hexdigest() != sup["raw_reply_sha256"]:

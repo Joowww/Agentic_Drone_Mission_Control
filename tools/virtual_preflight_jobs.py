@@ -11,7 +11,7 @@ import subprocess
 import sys
 from uuid import UUID, uuid4
 
-from planning.mission_artifacts import artifact_for_input
+from mission_control.planning.mission_artifacts import artifact_for_input
 from mission_control.domain.mission import MissionDefinition
 from mission_control.domain.vehicle_binding import checked_selection, resolve_mission_vehicle, recorded_report_selection
 

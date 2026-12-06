@@ -9,8 +9,8 @@ import pytest
 from pydantic import ValidationError
 
 from mission_control.domain.mission_draft import MissionPlanDraft
-from planning.draft_provenance import InputAttribution
-from planning.mission_artifacts import load_finalization
+from mission_control.planning.draft_provenance import InputAttribution
+from mission_control.planning.mission_artifacts import load_finalization
 from mission_control.domain.relative_routes import RelativeRouteRequest
 from mission_control.persistence.artifact_store import sha256
 import tools.hermes_mission_planning as planning
@@ -24,7 +24,7 @@ INCIDENT = "08de7c26-99fc-41b6-8e7f-65722e309152"
 @pytest.fixture(autouse=True)
 def storage(tmp_path, monkeypatch):
     monkeypatch.setattr(planning, "DRAFT_ROOT", tmp_path / "drafts")
-    import planning.mission_revisions as revisions
+    import mission_control.planning.mission_revisions as revisions
     import tools.virtual_preflight_jobs as jobs
     import graph.virtual_preflight_graph as graph
     monkeypatch.setattr(revisions, "REVISION_ROOT", tmp_path / "revisions")
@@ -204,7 +204,7 @@ def test_selecting_previously_unknown_mode_preserves_compatible_known_dimensions
 
 
 def test_shared_builder_refuses_incomplete_or_divergent_geometry_outside_mcp():
-    from planning.mission_plan_service import build_mission_from_draft
+    from mission_control.planning.mission_service import build_mission_from_draft
     draft = complete().model_copy(update={"geometry_intent": RelativeRouteRequest(mode="rectangle", length_m=40, width_m=20)})
     with pytest.raises(ValueError, match="Geometry decisions remain pending"):
         build_mission_from_draft(draft)

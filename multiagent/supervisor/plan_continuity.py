@@ -37,7 +37,7 @@ MECHANISMS = {
     "ENGINE_INTERVENTION": "MissionAdaptation answers INTERVENTION_REQUIRED for a safety event on a RUNNING task and "
                            "for any REAL-labelled input; it records, it does not stop anything.",
 }
-GAP = ("Without a successor version, only an ACTIVE tfg.plan-hold/1 (multiagent.supervisor.plan_hold) makes "
+GAP = ("Without a successor version, only an ACTIVE tfg.plan-hold/1 (mission_control.authorization.plan_hold) makes "
        "check_approval refuse new starts of V1 (PLAN_ON_HOLD). Creating one needs a verifiable operator authentication, "
        "which does not exist yet: until then a B case can only be REQUESTED and stays INTERVENTION_REQUIRED, with the "
        "existing admission and dependency controls as the only blocks.")

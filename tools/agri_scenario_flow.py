@@ -20,7 +20,7 @@ from pathlib import Path
 import sys
 
 from graph.agri_scenario_graph import agri_scenario_graph, flow_record
-from observability.hermes_capture_run import CaptureError, verify_manifest
+from mission_control.tracing.capture.run import CaptureError, verify_manifest
 from reporting import agri_scenario_summary as summary
 from tools import agri_ground_coordinator as coordinator
 from tools import agri_ground_demo as demo

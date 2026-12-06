@@ -9,9 +9,9 @@ import socket
 import subprocess
 import time
 from unittest.mock import patch
-from multiagent.models import ModelResponse
+from mission_control.planning.inference.model_adapters import ModelResponse
 from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig
+from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig
 from multiagent.supervisor.agent_exchange import CoordinationConfig
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
 from multiagent.supervisor.executor_preparation import refresh_artifacts, save
@@ -63,7 +63,8 @@ def run_case(out,case='nominal',variant='D',config=InferenceConfig(),*,adapter=N
     records=inference.records if inference else[];actual=sum(r.get('data_kind')=='MODEL_OUTPUT'for r in records)
     simulated=sum(r.get('data_kind')=='SYNTHETIC'for r in records);usage=[r['usage']for r in records if isinstance(r.get('usage'),dict)]
     tokens={name:sum(u.get(name,0)or 0 for u in usage)if len(usage)==len(records)and records else None for name in ('prompt_tokens','completion_tokens')}
-    code=['multiagent/supervisor/'+n for n in ('planning_inference.py','generative_demo.py','graph.py','agents.py','agent_exchange.py','executor_preparation.py')]
+    from mission_control.paths import source_path
+    code=[str(source_path('multiagent/supervisor/'+n).relative_to(ROOT))for n in ('planning_inference.py','generative_demo.py','graph.py','agents.py','agent_exchange.py','executor_preparation.py')]
     source=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
         code_dirty=bool(subprocess.check_output(['git','status','--porcelain','--',*code],cwd=ROOT).strip()),
         files_sha256={n:plans.sha256_file(ROOT/n)for n in code})

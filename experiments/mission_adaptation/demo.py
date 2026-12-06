@@ -10,14 +10,14 @@ import subprocess
 import sys
 import time
 
-from multiagent.models import ModelResponse, urllib_get
+from mission_control.planning.inference.model_adapters import ModelResponse, urllib_get
 from multiagent.supervisor import multi_vehicle
 from mission_control.domain import plans
 from multiagent.supervisor.agent_exchange import CoordinationConfig
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT, fixture_records
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.mission_adaptation import MissionAdaptation, STRATEGIES
-from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig
+from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig
 
 ROOT=Path(__file__).resolve().parents[2]
 REFERENCE=Path(__file__).with_name('cases.json')
@@ -94,7 +94,7 @@ def run(out,config=InferenceConfig(),*,already_reserved=0):
     reference=json.loads(REFERENCE.read_bytes());plans.write_json(out/'reference.json',reference)
     plans.write_json(out/'live-budget.json',dict(attempts=already_reserved,cap=24))
     source=dict(git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        configuration=asdict(config),budget_initial_reserved=already_reserved,code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'multiagent/supervisor/planning_inference.py']},
+        configuration=asdict(config),budget_initial_reserved=already_reserved,code_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),REFERENCE,ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'src/mission_control/planning/inference/planning_inference.py']},
         observation_clock='Synthetic reference clock fixed per case and identical across strategies; not live telemetry',
         provider_mode='REAL_LOCAL_INFERENCE'if config.provider!='none'else'SYNTHETIC_MODEL_CONTROLS_ONLY',commands_sent=0,execution_authorized=False)
     if config.provider=='ollama':

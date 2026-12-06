@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from observability.hermes_capture_run import write_manifest
+from mission_control.tracing.capture.run import write_manifest
 from reporting import agri_scenario_summary as summary
 from tools import agri_ground_coordinator as coordinator
 from tools import agri_scenario_flow as flow

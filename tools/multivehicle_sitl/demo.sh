@@ -16,10 +16,10 @@ mkdir -p "$OUT"
 # execution ID, verified against an enabled trust store. They live in a WORKING COPY of the mission (never in the
 # versioned evidence). Without operational authorization enabled and the three signed envelopes nothing is started.
 EXECUTION_ID=${EXECUTION_ID:?set EXECUTION_ID=EXE-<12 hex>, chosen before approving}
-if ! PYTHONPATH="$ROOT" "$PY" -m multiagent.supervisor.operator_auth status \
+if ! PYTHONPATH="$ROOT" "$PY" -m mission_control.authorization.operator_auth status \
      | python3 -c "import json,sys;sys.exit(0 if json.load(sys.stdin)['enabled'] else 1)"; then
   echo "NOT STARTED: operational authorization is DISABLED on this host" >&2
-  echo "  (python -m multiagent.supervisor.operator_auth status; docs/contracts/operator-authorization-v1.md)" >&2
+  echo "  (python -m mission_control.authorization.operator_auth status; docs/contracts/operator-authorization-v1.md)" >&2
   exit 5
 fi
 MID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['mission_id'])" "$MISSION/manifest.json")

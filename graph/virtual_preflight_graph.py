@@ -17,7 +17,7 @@ from langgraph.graph import END, START, StateGraph
 
 from graph.virtual_preflight_state import VirtualPreflightState
 from inputs.json_loader import load_mission_json
-from planning.mission_artifacts import artifact_for_input
+from mission_control.planning.mission_artifacts import artifact_for_input
 from reporting.virtual_preflight_analysis import analyze_executor_result
 from mission_control.safety.mission_validation import validate_mission_file
 from tools.simulation_mission_executor import (

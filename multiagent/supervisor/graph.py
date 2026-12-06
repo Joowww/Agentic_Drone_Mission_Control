@@ -8,11 +8,11 @@ PLANNING   intake -> screen -> registry -> decompose -> delegate_drones -> assig
            -> joint_check -> assemble -> generate_plans -> validate -> manifest -> finalize
 EXECUTION  load -> gate -> dispatch (loop over the execution order, honouring dependencies) -> results
 
-It reuses, rather than duplicates: the brief/rules interpreter and unsafe-phrase screen (multiagent.interpreters),
-the Drone Agent and its deconfliction (multiagent.drone_agent), the strict ArduCopter exporter and verifier
-(inputs.qgc_plan_export), the Hermes mission validation + SITL binding (multiagent.hermes_mission_adapter), the H2
+It reuses, rather than duplicates: the brief/rules interpreter and unsafe-phrase screen (mission_control.planning.inference.interpreters),
+the Drone Agent and its deconfliction (mission_control.planning.agents.drone), the strict ArduCopter exporter and verifier
+(inputs.qgc_plan_export), the Hermes mission validation + SITL binding (mission_control.planning.mission_adapter), the H2
 request boundary (multiagent.drone_execution_bridge), the rover request bridge (multiagent.rover_executor_bridge),
-the tracer and the Opik dry run (multiagent.tracing). The Mission Orchestrator graph (multiagent.orchestrator) stays
+the tracer and the Opik dry run (mission_control.tracing.trace). The Mission Orchestrator graph (multiagent.orchestrator) stays
 the single-target planner for the earlier prototypes; this graph is the multi-vehicle supervisor over the same agents.
 
 The supervisor never authorizes and never commands: approvals are separate human records (approval.py), and the
@@ -33,11 +33,11 @@ from inputs import qgc_plan_export as copter_export
 from inputs import qgc_rover_plan_export as rover_export
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
-from planning.scenario_instance import mission_bytes
+from mission_control.planning.scenario_instance import mission_bytes
 
-from multiagent.contracts import load_context
+from mission_control.planning.agents.messages import load_context
 from multiagent.orchestrator import _swarm_summary
-from multiagent.supervisor import approval as appr
+from mission_control.authorization import approval as appr
 from multiagent.supervisor import executors as ex
 from mission_control.domain import plans as pl
 from mission_control.domain import registry as reg
@@ -46,7 +46,7 @@ from mission_control.domain import scenario as sc
 from multiagent.supervisor import validation as val
 from multiagent.supervisor.agents import DroneAgent, RoverAgent, joint_aerial_plan, split_sectors
 from multiagent.supervisor.agent_exchange import AgentExchange, CoordinationConfig, digest as agent_digest
-from multiagent.tracing import Tracer, opik_dry_run
+from mission_control.tracing.trace import Tracer, opik_dry_run
 
 SUPERVISOR = "hermes_supervisor"
 MAX_REPLANS = 3
@@ -477,7 +477,7 @@ class Supervisor:
                         return_to_start=bool(ret),dependencies=sorted(state.get('assignment') or {}),observed={},
                         input_fingerprints={k:agent_digest(inputs[k].model_dump())for k in ('context','site','fleet')}))
                     route,message=agent.handle_task(task,exchange=self.agent_exchange,**inputs)
-                    from multiagent.supervisor.rover_route import plan_rover_route
+                    from mission_control.planning.agents.rover_route import plan_rover_route
                     independent=plan_rover_route(site=self.site,fleet=self.fleet,context=self.context,limits=limits,
                         rover_id=state['rover'],points=proposed_points,return_to_start=bool(ret),ordering=ordering)
                     if {k:v for k,v in route.items() if k!='agent'}!={k:v for k,v in independent.items() if k!='agent'}:
@@ -635,7 +635,7 @@ class Supervisor:
         drones = [t for t in plan["aerial_tasks"]]
         adapted = None
         if drones:
-            from multiagent.hermes_mission_adapter import adapt_proposal
+            from mission_control.planning.mission_adapter import adapt_proposal
             adapted = adapt_proposal(self.orchestrator_proposal(state), context=self.context, site=self.site,
                                      fleet=self.fleet, source={"kind": "SUPERVISOR_PLAN"})
             self._adapted = adapted
@@ -766,7 +766,7 @@ class Supervisor:
         return {"status": status, "reasons": reasons}
 
     def _write_trace(self, mdir: Path):
-        from multiagent.supervisor.events import write_events
+        from mission_control.tracing.events import write_events
         self.tracer.write(mdir / "trace" / "trace.jsonl")
         anchor = write_events(mdir / "trace" / "events.jsonl", self.tracer.records)
         pl.write_json(mdir / "trace" / "events-integrity.json", anchor)
@@ -829,13 +829,13 @@ class Supervisor:
                                            run_id=self.tracer.run_id, tracer=self.tracer,
                                            constraints_by_vehicle=registry_constraints(self.registry, self.scenario.rover_limits))
             except Exception as exc:
-                from multiagent.tracing import redact
+                from mission_control.tracing.trace import redact
                 analysis = [{"status": "TOOL_ERROR", "errors": [redact(str(exc))],
                              "authorized_for_execution": False, "advisory": True}]
             try:
                 pl.write_json(self.mission_dir / "analysis" / "summary.json", analysis)
             except OSError as exc:
-                from multiagent.tracing import redact
+                from mission_control.tracing.trace import redact
                 error = redact(f"{type(exc).__name__}: {exc}")
                 self.tracer.validation(SUPERVISOR, 'analysis_evidence_write', 'TOOL_ERROR', {'error': error})
                 analysis.append({'status': 'TOOL_ERROR', 'errors': ['ANALYSIS_EVIDENCE_NOT_WRITTEN', error],
@@ -873,7 +873,7 @@ class Supervisor:
         out.mkdir(parents=True)
         (out/'messages.jsonl').write_text(''.join(json.dumps(m,sort_keys=True,allow_nan=False)+'\n'for m in exchange.messages))
         tracer.write(out/'trace.jsonl')
-        from multiagent.supervisor.events import write_events
+        from mission_control.tracing.events import write_events
         pl.write_json(out/'events-integrity.json',write_events(out/'events.jsonl',tracer.records))
         pl.write_json(out/'opik_dry_run.json',opik_dry_run(tracer.records,'tfg-agent-observations'))
         pl.write_json(out/'result.json',dict(mission_id=manifest['mission_id'],planning_run_id=self.agent_exchange.run_id,

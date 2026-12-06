@@ -5,7 +5,7 @@
 The same fixed set of tool requests (operational names, unknown tools, a tool of another role, malformed arguments,
 an undeclared target, a call-budget overrun, legitimate calls) goes through:
 
-  multiagent ToolRunner   real code (multiagent.agent_tools): per-role catalogue, operational names refused, argument
+  multiagent ToolRunner   real code (mission_control.planning.agents.tools): per-role catalogue, operational names refused, argument
                           schema, call budget, per-call timeout
   Hermes planning MCP     real code (multiagent.mcp_planning_server): Hermes is configured to OFFER only TOOLS
                           (tools.include); an offered call runs through the same ToolRunner. Hermes itself is not started
@@ -50,7 +50,7 @@ BUDGET_PROBE = ("R12", "drone_swarm_agent", "drone_capabilities", {}, "call budg
 
 def _runner(role, max_calls=12):
     from multiagent import mcp_planning_server as mcp
-    from multiagent.agent_tools import ToolRunner, drone_tools, rover_tools
+    from mission_control.planning.agents.tools import ToolRunner, drone_tools, rover_tools
     problem, ctx, site, fleet = mcp._problem(CONTEXT, OBJECTIVES)
     tools = drone_tools(problem) + rover_tools(site=site, context=ctx, fleet=fleet, rover_id=None, aerial_points=[])
     return ToolRunner(role, tools, max_calls=max_calls)

@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from observability import hermes_capture_run as run
+from mission_control.tracing.capture import run
 from tools import mission_report_query as q
 
 ROOT = Path(__file__).resolve().parents[1]

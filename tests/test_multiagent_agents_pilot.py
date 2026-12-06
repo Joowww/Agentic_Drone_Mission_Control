@@ -5,11 +5,11 @@ import json
 
 import pytest
 
-from multiagent import models
-from multiagent.agent_tools import ToolRunner, rover_tools
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.agents.tools import ToolRunner, rover_tools
 from multiagent.benchmark import agents_pilot as ap, run as bench
-from multiagent.llm_agents import AgentLoop, AgentModelConfig, MultiAgentConfig, build_orchestrator
-from multiagent.tracing import Tracer, opik_plan
+from mission_control.planning.inference.llm_agents import AgentLoop, AgentModelConfig, MultiAgentConfig, build_orchestrator
+from mission_control.tracing.trace import Tracer, opik_plan
 from tests.test_multiagent_qwen_pilot import Ollama
 
 MANIFEST = ap.load_manifest()
@@ -228,7 +228,7 @@ def test_a_provider_error_is_infrastructure_not_a_model_failure():
     loop_error = Ollama(error=TimeoutError("timed out"))
     out, tracer, runner = rover_loop(lambda p: "")  # baseline: empty reply is a model failure
     assert out["reason"] == "INVALID_STEP"
-    from multiagent.llm_agents import AgentLoop as Loop
+    from mission_control.planning.inference.llm_agents import AgentLoop as Loop
     cfg = AgentModelConfig(mode="llm", candidate="ollama:qwen3:4b", step_contract="single_shot", max_llm_calls=1)
     loop = Loop("rover_agent", models.OllamaChatAdapter(model="qwen3:4b", enabled=True, transport=loop_error),
                 runner, cfg, tracer=tracer)
@@ -271,7 +271,7 @@ def test_rover_capabilities_never_claims_live_localization():
 
 
 def test_v2_prompts_change_only_the_goals_and_v1_is_untouched():
-    from multiagent import agent_prompts as P
+    from mission_control.planning.inference import agent_prompts as P
     kw = dict(task={"t": 1}, tools=[], context=[], feedback=[])
     for role in ("drone_swarm_agent", "rover_agent"):
         v1 = P.render_single_v(role, None, **kw)
@@ -283,8 +283,8 @@ def test_v2_prompts_change_only_the_goals_and_v1_is_untouched():
 
 
 def test_validate_route_accepts_objective_ids_like_check_separation():
-    from multiagent.agent_tools import drone_tools
-    from multiagent.swarm import Objective, SwarmProblem
+    from mission_control.planning.agents.tools import drone_tools
+    from mission_control.planning.allocation import Objective, SwarmProblem
     from multiagent import scenarios
     ctx = bench.load_context(bench.ROOT / bench.dataset("dev_v3")["suite"]["context"])
     site, fleet = scenarios._world(ctx)

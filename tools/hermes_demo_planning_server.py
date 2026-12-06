@@ -28,7 +28,7 @@ from pathlib import Path
 from mcp.server import MCPServer
 
 from mission_control.domain.mission_draft import MissionPlanDraft
-from planning.draft_provenance import InputAttribution
+from mission_control.planning.draft_provenance import InputAttribution
 import tools.hermes_mission_planning as planning
 
 SERVER_NAME = "tfg-demo-planning"

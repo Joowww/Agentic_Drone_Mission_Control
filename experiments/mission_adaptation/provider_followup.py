@@ -9,7 +9,7 @@ import time
 
 from mission_control.domain import plans
 from multiagent.supervisor.mission_adaptation import MissionAdaptation
-from multiagent.supervisor.planning_inference import InferenceConfig
+from mission_control.planning.inference.planning_inference import InferenceConfig
 from experiments.mission_adaptation.demo import (
     ExperimentInference,
     prove_old_approval_rejected,
@@ -29,7 +29,7 @@ def run(source,out):
         input_sha256=plans.sha256_file(event_file),configuration=asdict(config),previous_reserved_attempts=previous_attempts,
         combined_attempt_cap=24,not_pooled_with_main_comparison=True,synthetic_observation_clock=event['observations'][0]['observed_at'],
         code_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        files_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'multiagent/supervisor/planning_inference.py']}))
+        files_sha256={str(p.relative_to(ROOT)):plans.sha256_file(p)for p in [Path(__file__),ROOT/'multiagent/supervisor/mission_adaptation.py',ROOT/'src/mission_control/planning/inference/planning_inference.py']}))
     plans.write_json(out/'live-budget.json',dict(attempts=previous_attempts,cap=24))
     cycle=MissionAdaptation.create(out/'session',mission,source/'source-scenario.json',execution_id=event['execution_id'],strategy='LLM_REPAIR')
     def factory():return ExperimentInference(config,out/'live-budget.json')

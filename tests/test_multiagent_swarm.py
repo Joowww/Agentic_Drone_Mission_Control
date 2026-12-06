@@ -9,8 +9,8 @@ import pytest
 from inputs.qgc_plan_export import build_plan, plan_bytes, verify_plan
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
-from multiagent.contracts import load_context
-from multiagent.swarm import MAX_OBJECTIVES, Objective, SwarmProblem, evaluate_proposal, reference_allocation
+from mission_control.planning.agents.messages import load_context
+from mission_control.planning.allocation import MAX_OBJECTIVES, Objective, SwarmProblem, evaluate_proposal, reference_allocation
 
 CONTEXT = Path(__file__).resolve().parents[1] / "multiagent/fixtures/orchard_two_drones.context.json"
 

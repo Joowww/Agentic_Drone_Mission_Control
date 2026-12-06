@@ -27,8 +27,8 @@ EXE = "EXE-0123456789ab"
 
 
 def main() -> None:
-    from multiagent.supervisor import operator_auth as oa
-    from multiagent.supervisor import plan_hold as ph
+    from mission_control.authorization import operator_auth as oa
+    from mission_control.authorization import plan_hold as ph
     from multiagent.supervisor import safeflight_mission as sm
     from tests import test_safeflight_mission_snapshot as t
     from tests.sitl_operator_approvals import TEST_TRUST, operator_records, use_test_trust

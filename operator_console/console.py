@@ -31,7 +31,7 @@ import sys
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import operator_auth as oa
+from mission_control.authorization import operator_auth as oa
 from multiagent.supervisor.multi_vehicle import BASELINE_FLEET
 
 ROOT = Path(__file__).resolve().parents[1]

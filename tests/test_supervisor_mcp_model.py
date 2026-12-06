@@ -11,7 +11,7 @@ import urllib.error
 import pytest
 import yaml
 
-from multiagent import models as m
+from mission_control.planning.inference import model_adapters as m
 from multiagent.supervisor import hermes_profile as hp
 from multiagent.supervisor import mcp_server
 

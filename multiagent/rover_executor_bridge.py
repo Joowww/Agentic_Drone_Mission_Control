@@ -43,7 +43,7 @@ def preconditions(*, plan: dict, authorization: dict | None, expected_scope: str
     """Every reason not to call execute(); [] only if all hold NOW. Order: authority, localization, freshness, health.
     The authority is a tfg.multiagent.human-authorization/1 RECORD checked against its request (plan and scope
     digests recomputed); a boolean or a bare scope is never an authorization."""
-    from multiagent import human_authorization as ha
+    from mission_control.authorization import human_authorization as ha
     reasons = []
     if not authorization:
         reasons.append("NOT_AUTHORIZED: no human authorization")

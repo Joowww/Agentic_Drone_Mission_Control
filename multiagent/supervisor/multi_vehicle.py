@@ -31,9 +31,10 @@ import re
 import copy
 import time
 
-from multiagent.tracing import Tracer, opik_dry_run, redact
+from mission_control.tracing.trace import Tracer, opik_dry_run, redact
 
-from multiagent.supervisor import plan_dispatch as pd, plan_hold
+from multiagent.supervisor import plan_dispatch as pd
+from mission_control.authorization import plan_hold
 
 SCHEMA = "tfg.multiagent.multi-vehicle-run/1"
 TAKEOFF, WAYPOINT, LAND, RTL, SPEED = 22, 16, 21, 20, 178
@@ -168,11 +169,11 @@ def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256
     if not approval:
         return ["NO_APPROVAL"]
     now=now or datetime.now(timezone.utc)
-    from multiagent.supervisor import approval as security
+    from mission_control.authorization import approval as security
     if APPROVAL_MODE_BY_BACKEND[backend] == "OPERATIONAL":
         # OPERATIONAL: only a signed tfg.operator-authorization/1 APPROVE_START, verified here against the enabled
         # trust store. An unsigned plan-approval/1 record (OPERATOR_CLI) stays evidence and is refused.
-        from multiagent.supervisor import operator_auth
+        from mission_control.authorization import operator_auth
         if manifest is None:return ['MANIFEST_REQUIRED']
         mission_json=(security.entry(manifest,vehicle_id)or{}).get('mission_json')or{}
         legacy=[]
@@ -589,7 +590,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec.pop("_trace", None)
         out["vehicles"][vid] = rec
     if out_root:
-        from multiagent.supervisor.events import write_events
+        from mission_control.tracing.events import write_events
         obs = d / 'observability'
         obs.mkdir()
         tracer.write(obs / 'trace.jsonl')

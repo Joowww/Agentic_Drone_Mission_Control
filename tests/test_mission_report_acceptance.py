@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from observability import hermes_capture_run as run
+from mission_control.tracing.capture import run
 from observability.mission_report_acceptance import NOT_VALIDATED, TOOL, VALIDATED, validate_mission_report
 
 ROOT = Path(__file__).resolve().parents[1]

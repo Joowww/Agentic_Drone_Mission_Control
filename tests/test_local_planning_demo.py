@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from observability import hermes_capture_run as hcr
+from mission_control.tracing.capture import run as hcr
 from observability import local_planning_demo as demo
-from observability.hermes_capture import capture
+from mission_control.tracing.capture.hermes_plugin import capture
 
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = hcr.DEFAULT_HOME / "hermes-agent"

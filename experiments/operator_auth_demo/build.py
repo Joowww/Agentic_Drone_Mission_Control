@@ -16,7 +16,8 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from multiagent.supervisor import multi_vehicle as mv, operator_auth as oa
+from multiagent.supervisor import multi_vehicle as mv
+from mission_control.authorization import operator_auth as oa
 from operator_console import console as oc
 
 ROOT = Path(__file__).resolve().parents[2]

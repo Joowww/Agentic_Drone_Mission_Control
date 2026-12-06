@@ -5,7 +5,7 @@ from langchain_ollama import (
 from mission_control.domain.mission_draft import (
     MissionPlanDraft,
 )
-from planning.deterministic_plan_parser import (
+from mission_control.planning.plan_parser import (
     parse_deterministic_plan_fields,
 )
 

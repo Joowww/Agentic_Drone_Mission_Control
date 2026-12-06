@@ -7,7 +7,7 @@
 ``prepare`` writes the config of an EXISTING profile (``hermes profile create tfg-supervisor --no-skills
 --no-alias``): the model block of the selected provider (providers.hermes_model_block: base URL, model and only the
 NAME of the key variable), ONE MCP server (tfg-supervisor, the four planning/status tools), the metadata-only
-capture plugin (observability/hermes_capture) and nothing else: no built-in toolsets, no skills, no memory.
+capture plugin (mission_control/tracing/capture/hermes_plugin) and nothing else: no built-in toolsets, no skills, no memory.
 
 ``session`` runs ONE ``hermes -z`` turn with that profile and then proves what happened from three independent
 sources, never from the model's text: (1) the capture plugin's post_tool_call events (tool names Hermes executed),
@@ -32,14 +32,15 @@ import time
 
 import yaml
 
-from multiagent.supervisor import mcp_server, providers
+from multiagent.supervisor import mcp_server
+from mission_control.planning.inference import providers
 from mission_control.domain.plans import check_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = "tfg-supervisor"
 HOME = Path.home() / ".hermes" / "profiles" / PROFILE
 HERMES_BIN = Path(shutil.which("hermes") or Path.home() / ".local/bin/hermes")
-PLUGIN_SOURCE = ROOT / "observability" / "hermes_capture"
+PLUGIN_SOURCE = ROOT / "src" / "mission_control" / "tracing" / "capture" / "hermes_plugin"
 PLUGIN_NAME = "tfg-observability-capture"
 PLUGIN_FILES = ("plugin.yaml", "__init__.py", "capture.py", "event.schema.json", "tool-offer.schema.json",
                 "tool-result-check.schema.json")

@@ -15,7 +15,7 @@ from mission_control.domain.mission_draft import (
 from models.qgc_import import (
     QGroundControlImportContext,
 )
-from planning.mission_plan_service import (
+from mission_control.planning.mission_service import (
     build_mission_from_draft,
     get_missing_planning_fields,
     merge_mission_plan_drafts,

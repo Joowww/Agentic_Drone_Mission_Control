@@ -18,7 +18,7 @@ import time
 
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.events import verify
+from mission_control.tracing.events import verify
 from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan
 from experiments.agent_sandbox.pilot.benchmark import dataset
 from experiments.agent_sandbox.pilot.contract import request_for

@@ -113,7 +113,7 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
            telemetry=None, aliases: dict | None = None, now: datetime | None = None) -> dict:
     """One complete snapshot of a Supervisor mission directory. Read-only: it creates no file, claim or lock."""
     from multiagent.supervisor import multi_vehicle as mv
-    from multiagent.supervisor import plan_hold
+    from mission_control.authorization import plan_hold
     mission_dir = Path(mission_dir)
     manifest, problems = pl.check_manifest(mission_dir)
     if manifest is None or problems:

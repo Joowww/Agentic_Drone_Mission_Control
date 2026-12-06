@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from experiments.agent_sandbox.pilot.validator import canonical, digest
-from multiagent.supervisor.events import verify
+from mission_control.tracing.events import verify
 from mission_control.domain.plans import check_manifest
 
 

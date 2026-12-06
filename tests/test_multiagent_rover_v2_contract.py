@@ -8,7 +8,8 @@ import types
 
 import pytest
 
-from multiagent import rover_v2_bridge as cb, human_authorization as ha, integrated_mission as im
+from multiagent import rover_v2_bridge as cb, integrated_mission as im
+from mission_control.authorization import human_authorization as ha
 from multiagent import rover_executor_bridge as rb
 from multiagent import historical_identifiers as hist  # adapter pinned at 1514053da
 from multiagent.benchmark import run as bench

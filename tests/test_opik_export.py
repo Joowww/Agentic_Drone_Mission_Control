@@ -9,9 +9,9 @@ import uuid
 
 import pytest
 
-from observability import langsmith_export as ls_export
-from observability import opik_export as export
-from observability.hermes_capture import capture
+from mission_control.tracing.export import langsmith as ls_export
+from mission_control.tracing.export import opik as export
+from mission_control.tracing.capture.hermes_plugin import capture
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC_EVIDENCE = (ROOT / "evaluation" / "observability" / "hermes_loader_hooks_synthetic_2026_10_20"
@@ -345,7 +345,7 @@ def test_dry_run_has_no_network_credentials_sdk_or_ledger(tmp_path):
         "        assert not k.startswith(('OPIK', 'COMET', 'LANGSMITH')), 'credential env read: ' + k\n"
         "        return super().__getitem__(k)\n"
         "os.environ = Env(os.environ)\n"
-        "from observability import opik_export as e\n"
+        "from mission_control.tracing.export import opik as e\n"
         f"rc = e.main([{str(path)!r}, '--project', 'tfg-opik', '--provenance', 'captured'])\n"
         "assert not any(m == 'opik' or m.startswith('opik.') for m in sys.modules), 'opik imported'\n"
         "assert 'langsmith' not in sys.modules, 'langsmith imported'\n"

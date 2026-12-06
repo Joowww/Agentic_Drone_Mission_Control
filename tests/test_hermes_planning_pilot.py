@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from observability import hermes_capture_run as capture
+from mission_control.tracing.capture import run as capture
 from reporting import hermes_planning_pilot as pilot
 from tools import hermes_mission_planning as planning
 

@@ -3,10 +3,10 @@ import json
 
 import pytest
 
-from multiagent import models
-from multiagent.interpreters import BriefRejected, ModelInterpreter, extract_json
-from multiagent.tracing import Tracer, opik_dry_run, opik_plan, redact
-from observability.langsmith_export import ExportError
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.inference.interpreters import BriefRejected, ModelInterpreter, extract_json
+from mission_control.tracing.trace import Tracer, opik_dry_run, opik_plan, redact
+from mission_control.tracing.export.langsmith import ExportError
 
 SECRET = "sk-test-NEVER-LOGGED-0123456789"
 
@@ -148,7 +148,7 @@ def test_trace_records_agent_model_mission_io_latency_and_status(tmp_path):
 
 
 def test_opik_payload_is_a_dry_run_and_synthetic_traces_need_consent():
-    from observability import opik_export
+    from mission_control.tracing.export import opik as opik_export
     tracer = Tracer(mission_id="M-1", data_kind="SYNTHETIC")
     with tracer.span("mission_orchestrator", "agent", "mission", inputs={"text": "t"}):
         tracer.validation("mission_orchestrator", "screen", "PASS")

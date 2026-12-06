@@ -1,14 +1,14 @@
 """Interface for a MODEL-generated allocation, always scored against the deterministic reference.
 
 ``ModelAllocator(adapter)`` is a callable ``allocator(problem) -> (proposal, meta)`` accepted by the Drone/Swarm
-Agent. The agent checks the proposal with the same rules as the reference (multiagent.swarm.evaluate_proposal)
+Agent. The agent checks the proposal with the same rules as the reference (mission_control.planning.allocation.evaluate_proposal)
 and uses it only if it is valid; otherwise the reference allocation is kept and the rejection is recorded.
 """
 from __future__ import annotations
 
 import json
 
-from multiagent.interpreters import extract_json
+from mission_control.planning.inference.interpreters import extract_json
 
 PROMPT = """Assign aerial objectives to drones. Each objective goes to at most one drone; a drone can only take an
 objective whose required sensor it carries and only if the declared wind is within its limit. Prefer covering every

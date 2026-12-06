@@ -12,7 +12,10 @@ import time
 
 import pytest
 
-from multiagent.supervisor import admission, approval, multi_vehicle as mv, plan_dispatch as pd
+from multiagent.supervisor import multi_vehicle as mv, plan_dispatch as pd
+from mission_control.authorization import admission
+from mission_control.authorization import approval
+from mission_control.paths import source_path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "evaluation/llm_integration_20261128"
@@ -79,7 +82,7 @@ def test_llm_plans_pass_the_executor_dispatcher_with_registered_identities(missi
 def test_planning_code_has_no_path_to_mavlink():
     forbidden = {"pymavlink", "mavutil", "sitl_mavlink_adapter", "sitl_run"}
     for name in ("planning_inference.py", "agents.py", "graph.py", "generative_demo.py", "agent_exchange.py"):
-        tree = ast.parse((ROOT / "multiagent/supervisor" / name).read_text())
+        tree = ast.parse(source_path("multiagent/supervisor/" + name).read_text())
         imported = {(n.module or "") for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                    {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
         assert not {i for i in imported if any(f in i for f in forbidden)}, (name, imported)

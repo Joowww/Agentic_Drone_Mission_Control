@@ -91,7 +91,7 @@ def export_with_manifest(md, plan_path: Path, *, planned_home_amsl_m: float, sen
 
 
 def import_with_manifest(plan_path: Path, manifest_path: Path | None, *, site, context, import_context) -> dict:
-    from multiagent import mission_inputs as mi
+    from mission_control.planning import mission_inputs as mi
     from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
     plan_path = Path(plan_path)
     if manifest_path is None:

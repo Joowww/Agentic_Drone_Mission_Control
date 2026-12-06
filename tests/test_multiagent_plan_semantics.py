@@ -8,9 +8,11 @@ import pytest
 from mission_control.domain.mission import MissionDefinition
 from models.qgc_import import QGroundControlImportContext
 from mission_control.domain.geometry import MAX_RADIUS_M, geo_to_local, local_to_geo
-from multiagent import integrated_mission as im, mission_inputs as mi, plan_semantics as ps
+from multiagent import integrated_mission as im, plan_semantics as ps
+from mission_control.planning import mission_inputs as mi
 from multiagent.orchestrator import MissionOrchestrator
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
+from mission_control.paths import PROJECT_ROOT
 
 CTX = im.load_context(im.CONTEXT)
 SITE, _ = im._site_fleet(CTX)
@@ -27,7 +29,7 @@ def geo(pid):
 
 
 def mission(actions):
-    base = json.loads((Path(mi.__file__).parents[1] / "missions/examples/agri_demo_001_sector_b.json").read_text())
+    base = json.loads((PROJECT_ROOT / "missions/examples/agri_demo_001_sector_b.json").read_text())
     hl, hn = geo("TAKEOFF_B")
     base["vehicle"]["vehicle_id"] = "qgc_vehicle"
     base["route"] = {"mode": "waypoints", "home": {"latitude": hl, "longitude": hn, "altitude_m": 0.0},

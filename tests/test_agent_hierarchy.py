@@ -4,12 +4,12 @@ from datetime import timedelta
 import json
 from pathlib import Path
 import pytest
-from multiagent.supervisor import approval
+from mission_control.authorization import approval
 from multiagent.supervisor.agent_exchange import AgentExchange, CoordinationConfig, SpecialistMemory, digest
 from multiagent.supervisor.agents import DroneAgent, RoverAgent
 from multiagent.supervisor.graph import Supervisor, _now
 from multiagent.supervisor.pipeline_demo import TEXT, SCENARIO
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 from tests.test_supervisor_integration import scenario, SCENARIO as PARCEL
 
 

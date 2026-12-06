@@ -24,7 +24,7 @@ import subprocess
 import sys
 from uuid import UUID
 
-from observability.mission_query_cases import parse_answer
+from mission_control.tracing.capture.query_cases import parse_answer
 from observability.mission_report_acceptance import NOT_VALIDATED, VALIDATED, validate_mission_report
 
 DEFAULT_HERMES_BIN = Path.home() / ".local" / "bin" / "hermes"
@@ -183,7 +183,7 @@ def ask(run_id: str, *, execute: bool = False, hermes_bin: Path = DEFAULT_HERMES
     """Generic historical query: ONE isolated Hermes turn (hermes_capture_run's isolation, reused as is)
     and acceptance from the session of THAT turn. Without ``execute`` only the offline preflight runs.
     No retry: a failed, timed-out or unrestored turn is NOT_VALIDATED and nothing is re-run."""
-    from observability import hermes_capture_run as capture_run  # isolation lives there; not duplicated
+    from mission_control.tracing.capture import run as capture_run
     case = capture_run.register_query_case(run_id)
     if not execute:
         report = (preflighter or capture_run.preflight)(hermes_bin=hermes_bin, trial=True, trial_case=case)
@@ -227,7 +227,7 @@ def main(argv=None, *, out=None, runner=subprocess.run, executor=None, preflight
     if args.command == "accept":
         result = accept_turn(args.usage_file, args.run_id, hermes_bin=args.hermes_bin, runner=runner)
     else:
-        from observability.hermes_capture_run import CaptureError
+        from mission_control.tracing.capture.run import CaptureError
         try:
             result = ask(args.run_id, execute=args.execute, hermes_bin=args.hermes_bin, runner=runner,
                          executor=executor, preflighter=preflighter)

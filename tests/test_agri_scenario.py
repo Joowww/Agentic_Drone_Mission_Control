@@ -918,7 +918,7 @@ def test_SYNTHETIC_pilot_cases_fix_expected_code_results_and_are_evaluable(decla
 
 
 def test_pilot_real_case_is_closed_and_pins_the_sources_frozen_by_its_protocol():
-    from observability import hermes_capture_run as capture_run
+    from mission_control.tracing.capture import run as capture_run
     case = capture_run.TRIAL_CASES["agri-scenario-pilot-real"]
     assert case["superseded_by"].startswith("executed 2026-10-24") and case["tools"] == ("get_scenario_view",)
     assert case["prompt"] == capture_run.TRIAL_CASES["agri-scenario-h3b"]["prompt"]

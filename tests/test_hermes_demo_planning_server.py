@@ -18,7 +18,7 @@ OPERATIONAL_MODULES = (
     "tools.simulation_control", "tools.simulation_lifecycle", "tools.simulation_mission_executor",
     "tools.simulation_status", "tools.virtual_preflight", "tools.virtual_preflight_jobs",
     "tools.preflight_sequences", "tools.execution_reconciliation", "tools.legacy_administrative_retirement",
-    "tools.mission_execution_gate", "tools.mission_state", "planning.mission_revisions",
+    "tools.mission_execution_gate", "tools.mission_state", "mission_control.planning.mission_revisions",
     "reporting.agri_scenario_summary", "tools.hermes_mcp_server",
 )
 OPERATIONAL_TOOLS = {
@@ -87,7 +87,7 @@ def test_source_imports_only_the_planning_backend():
                for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))
                for a in (n.names if isinstance(n, ast.Import) else [None])]
     assert modules == ["__future__", "os", "sys", "pathlib", "mcp.server", "mission_control.domain.mission_draft",
-                       "planning.draft_provenance", "tools.hermes_mission_planning"]
+                       "mission_control.planning.draft_provenance", "tools.hermes_mission_planning"]
 
 
 def test_draft_root_is_required_absolute_private_and_outside_repo(tmp_path, monkeypatch):

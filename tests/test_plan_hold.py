@@ -16,7 +16,8 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import multi_vehicle as mv, plan_continuity as pc, plan_hold as ph
+from multiagent.supervisor import multi_vehicle as mv, plan_continuity as pc
+from mission_control.authorization import plan_hold as ph
 from multiagent.supervisor.executor_preparation_demo import fixture_records
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -203,7 +204,7 @@ def test_deleting_both_files_is_the_stated_limitation(tmp_path, auth):
 
 def test_the_hold_survives_a_restart_and_a_lost_authenticator_keeps_it_blocked(tmp_path, auth):
     hold(tmp_path, auth)
-    reader = ("import json,sys,hmac,hashlib;sys.path[:0]=[%r,%r];from multiagent.supervisor import plan_hold as ph;"
+    reader = ("import json,sys,hmac,hashlib;sys.path[:0]=[%r,%r];from mission_control.authorization import plan_hold as ph;"
               "import test_plan_hold as t;key=bytes.fromhex(sys.argv[1]);"
               "a=t.OperatorAuthForTests(key,{'op.joel':{t.MAN['manifest_sha256']}}) if key else None;"
               "ph.operator_authenticator=lambda:a;s=ph.state(sys.argv[2],t.MAN,t.EXE);"
@@ -215,7 +216,7 @@ def test_the_hold_survives_a_restart_and_a_lost_authenticator_keeps_it_blocked(t
 
 
 def test_concurrent_writers_keep_a_consistent_chain(tmp_path):
-    code = ("import sys;sys.path[:0]=[%r,%r];from multiagent.supervisor import plan_hold as ph;import test_plan_hold as t\n"
+    code = ("import sys;sys.path[:0]=[%r,%r];from mission_control.authorization import plan_hold as ph;import test_plan_hold as t\n"
             "for i in range(5):ph.request_hold(sys.argv[1],t.MAN,t.EXE,plan_version=1,requested_by={'role':'AGENT','id':sys.argv[2]},"
             "assessment=t.ASSESS_B,evidence=t.EVIDENCE)") % (str(ROOT), str(ROOT / "tests"))
     procs = [subprocess.Popen([sys.executable, "-c", code, str(tmp_path), f"w{i}"], cwd=ROOT) for i in range(8)]

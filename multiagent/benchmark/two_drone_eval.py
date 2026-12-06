@@ -40,8 +40,8 @@ def _mutations(sealed: dict) -> dict:
 
 
 def evaluate(out: Path, rover_snapshot: Path | None = None, reviewed: bool = False) -> dict:
-    from multiagent import (drone_execution_bridge as db, drone_schedule as ds, hermes_mission_adapter as ha,
-                            integrated_mission as im, precision_demo as pd, two_drone_demo as tdd)
+    from multiagent import drone_execution_bridge as db, drone_schedule as ds, integrated_mission as im, precision_demo as pd, two_drone_demo as tdd
+    from mission_control.planning import mission_adapter as ha
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     ctx = im.load_context(im.CONTEXT)
@@ -130,7 +130,8 @@ def evaluate(out: Path, rover_snapshot: Path | None = None, reviewed: bool = Fal
 
 def _camera_cases() -> list:
     from datetime import datetime, timezone
-    from multiagent import camera_observation as co, geometry, integrated_mission as im, perception, synthetic_scenes
+    from multiagent import camera_observation as co, geometry, integrated_mission as im, synthetic_scenes
+    from mission_control.planning.agents import perception
     ctx = im.load_context(im.CONTEXT)
     site, fleet = im._site_fleet(ctx)
     frame = site.local_frame.frame_id

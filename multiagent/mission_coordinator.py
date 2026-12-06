@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from multiagent import perception
+from mission_control.planning.agents import perception
 
 ACCEPTED_SOURCES = ("TEST_FIXTURE",)
 # the observation sources each event source may carry: a fixture event cannot carry "sensor" data (that would let a
@@ -272,7 +272,7 @@ class Coordinator:
         if rec is None or req is None:
             return "REFUSED", ("AUTHORIZATION_INVALID: a human authorization record bound to the exact plan is required "
                                "(a boolean or a bare scope is not one)")
-        from multiagent import human_authorization
+        from mission_control.authorization import human_authorization
         problems = human_authorization.check(rec, req, now=at)
         if req.get("vehicle_id") != self.expected_rover:
             problems.append(f"ROVER_NOT_IN_THIS_MISSION: {req.get('vehicle_id')}")

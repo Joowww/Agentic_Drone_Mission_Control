@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 
-from observability import mission_query_cases as cases
+from mission_control.tracing.capture import query_cases as cases
 
 TOOL = "mcp__tfg_mission_control__get_mission_state"
 VALIDATED = "VALIDATED"

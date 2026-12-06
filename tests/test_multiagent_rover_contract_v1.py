@@ -7,7 +7,8 @@ import types
 
 import pytest
 
-from multiagent import integrated_mission as im, perception, precision_demo as pd, rover_executor_bridge as rb
+from multiagent import integrated_mission as im, precision_demo as pd, rover_executor_bridge as rb
+from mission_control.planning.agents import perception
 from multiagent import rover_mission_payload_bridge as mp
 from multiagent.benchmark import run as bench
 
@@ -42,7 +43,7 @@ OBS = "d" * 64
 
 def request(*, limits=LIMITS, authorize=True, authorize_limits=None):
     """authorize_limits: the human authorized ANOTHER plan (other limits) than the one in the request."""
-    from multiagent import human_authorization as ha
+    from mission_control.authorization import human_authorization as ha
     req = rb.execution_request(TASK, SITE, proposal=PROPOSAL, dependencies=DEPS, human_limits=limits)
     if authorize and req["expected_scope_sha256"]:
         signed = rb.execution_request(TASK, SITE, proposal=PROPOSAL, dependencies=DEPS,

@@ -1,4 +1,4 @@
-"""Hermes capture (tfg.hermes.capture/3) -> tfg.obs events. Same timing rules as observability/opik_export.py:
+"""Hermes capture (tfg.hermes.capture/3) -> tfg.obs events. Same timing rules as src/mission_control/tracing/export/opik.py:
 
 * llm_call with started/ended epochs (Hermes hook wall clock): a PLANNING event with that interval as its duration
   (clock HOST_UTC_DIFFERENCE), model/provider and service-reported usage in attributes. NOT a cost.

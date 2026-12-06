@@ -29,7 +29,8 @@ import subprocess
 import sys
 from typing import Callable
 
-from multiagent import rover_v2_bridge as cb, frames2d, human_authorization as ha, rover_executor_bridge as rb
+from multiagent import rover_v2_bridge as cb, frames2d, rover_executor_bridge as rb
+from mission_control.authorization import human_authorization as ha
 from multiagent import rover_goal_contract as gc
 from multiagent import historical_identifiers as hist
 

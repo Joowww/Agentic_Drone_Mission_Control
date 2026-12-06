@@ -29,9 +29,10 @@ import re
 import sys
 import urllib.parse
 
-from observability import opik_export as opik
+from mission_control.tracing.export import opik
 
-from multiagent import opik_bridge as bridge, opik_phase2 as phase2
+from multiagent import opik_phase2 as phase2
+from mission_control.tracing.export import opik_bridge as bridge
 
 PILOT = phase2.PILOT
 PROJECT_ID = "01a1a77c-fb97-72f1-b2d7-376183ac994b"

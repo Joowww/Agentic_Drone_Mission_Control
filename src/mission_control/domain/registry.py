@@ -1,6 +1,6 @@
 """Shared vehicle registry: which vehicles exist, their class, actions, constraints, availability and executor.
 
-Built ONLY from declared sources: the operating context (multiagent.contracts.OperatingContext, declared profiles),
+Built ONLY from declared sources: the operating context (mission_control.planning.agents.messages.OperatingContext, declared profiles),
 the fleet (mission_control.domain.fleet.Fleet) and a capability-evidence file (fixtures/supervisor/capability_evidence.json). A
 capability absent from the evidence file is NOT_IMPLEMENTED; a capability is never upgraded by this module.
 

@@ -77,9 +77,10 @@ def mission_inputs(out: Path) -> dict:
     from mission_control.domain.mission import MissionDefinition
     from models.qgc_import import QGroundControlImportContext
     from mission_control.domain.geometry import local_to_geo
-    from multiagent import integrated_mission as im, mission_inputs as mi
+    from multiagent import integrated_mission as im
+    from mission_control.planning import mission_inputs as mi
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     out.mkdir()
     ctx = im.load_context(im.CONTEXT)
     site, _ = im._site_fleet(ctx)

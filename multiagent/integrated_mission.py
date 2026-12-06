@@ -11,7 +11,7 @@ Flow (each step a span in one trace per phase):
  Phase A (mission_orchestrator, drone_swarm_agent): the operator text is interpreted; the aerial objectives are
    delegated and planned; a ground objective whose point is not known yet ("the point a validated observation
    indicates") is held by the supervisor as AWAITING_OBSERVATION and not planned.
- Observation: one observation (tfg.multiagent.observation/1) goes through multiagent.perception's gate. In this
+ Observation: one observation (tfg.multiagent.observation/1) goes through mission_control.planning.agents.perception's gate. In this
    offline run it is a TEST FIXTURE (labelled so in the observation, its pose and every output); no camera ran.
  Phase B (all three roles): the supervisor updates its brief with the validated target (a deterministic,
    labelled update: the ground objective now names the matched declared POI and waits for the drone that reaches
@@ -31,10 +31,11 @@ import json
 from pathlib import Path
 import sys
 
-from multiagent import perception, simulated_llm
-from multiagent.contracts import BRIEF_SCHEMA_V2, load_context, parse_brief
-from multiagent.llm_agents import MultiAgentConfig, build_orchestrator
-from multiagent.tracing import Tracer, opik_dry_run
+from mission_control.planning.agents import perception
+from mission_control.planning.inference import simulated_llm
+from mission_control.planning.agents.messages import BRIEF_SCHEMA_V2, load_context, parse_brief
+from mission_control.planning.inference.llm_agents import MultiAgentConfig, build_orchestrator
+from mission_control.tracing.trace import Tracer, opik_dry_run
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTEXT = ROOT / "multiagent/fixtures/orchard_two_drones_v2.context.json"
@@ -118,7 +119,7 @@ def plan_phase_a(config: MultiAgentConfig = SIMULATED, *, text: str = simulated_
     planned = proposal["status"] in ("PROPOSED_PENDING_AUTHORIZATION", "PARTIAL_PENDING_AUTHORIZATION")
     if pending and planned and config.rover_agent.mode == "llm":  # plans the wait without inventing a target; never
         # after the supervisor refused or asked for clarification (found in pilot M4: a wasted, meaningless call)
-        from multiagent.llm_agents import make_adapter, rover_reviewer
+        from mission_control.planning.inference.llm_agents import make_adapter, rover_reviewer
         adapter = make_adapter(config.rover_agent, simulated=simulated, allow_model_calls=allow_model_calls)
         if adapter_wrapper is not None:
             adapter = adapter_wrapper("rover_agent", adapter)

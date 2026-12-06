@@ -6,12 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import drone_schedule as ds, hermes_mission_adapter as ha, integrated_mission as im
+from multiagent import drone_schedule as ds, integrated_mission as im
+from mission_control.planning import mission_adapter as ha
+from mission_control.paths import PROJECT_ROOT
 
 CTX = im.load_context(im.CONTEXT)
 SITE, FLEET = im._site_fleet(CTX)
 POLICY = CTX.separation_policy
-SEALED = json.loads((Path(ha.__file__).parent / "benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/"
+SEALED = json.loads((PROJECT_ROOT / "multiagent/benchmark/results/m4c_r1_integrated_v1_2026-11-07_f1ec396c9/demo/"
                      "phase_b_proposal.json").read_text())
 ADAPTED = ha.adapt_proposal(SEALED, context=CTX, site=SITE, fleet=FLEET, source={"kind": "REPLAY_OF_SEALED_RUN"})
 T0 = datetime(2026, 11, 8, 10, 0, 0, tzinfo=timezone.utc)
@@ -71,7 +73,7 @@ def test_the_m4c_r1_deconfliction_is_reproduced_offline_and_holds_on_the_sitl_ge
     d = ds.reproduce_deconfliction(plans, POLICY)
     assert d["status"] == "DECONFLICTED_BY_START_DELAY" and len(d["initial_conflicts"]) == 16
     assert d["schedule"]["drone_01"]["start_delay_s"] == 45.0 and d["schedule"]["drone_02"]["start_delay_s"] == 0.0
-    launch = Path(ha.__file__).parents[1] / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
+    launch = PROJECT_ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
     spawn = ds.launch_spawn_positions(launch)
     assert spawn == {"drone_01": (-2.0, 0.0), "drone_02": (2.0, 0.0)}
     e = ds.sitl_effective_deconfliction(plans, spawn, POLICY)

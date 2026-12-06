@@ -5,7 +5,7 @@ import json
 import pytest
 
 from multiagent.benchmark import agents_pilot as ap, run as bench
-from multiagent.llm_agents import MultiAgentConfig
+from mission_control.planning.inference.llm_agents import MultiAgentConfig
 
 
 @pytest.fixture(autouse=True)

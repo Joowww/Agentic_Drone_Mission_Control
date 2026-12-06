@@ -2,7 +2,7 @@
 
 Everything here PROPOSES. No agent authorizes, arms, uploads or commands a vehicle; the result of a run is a
 global proposal whose tasks stay pending a human authorization, to be handed to the EXISTING planning,
-export and coordination entries (planning.scenario_instance, tools.scenario_package, the R1 coordinator).
+export and coordination entries (mission_control.planning.scenario_instance, tools.scenario_package, the R1 coordinator).
 
 Modules:
 - contracts: the messages exchanged between agents (mission brief, task requests, agent results);

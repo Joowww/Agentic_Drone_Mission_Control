@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import observability.hermes_capture_run as capture_run
+import mission_control.tracing.capture.run as capture_run
 
 ROOT = Path(__file__).resolve().parents[1]
 

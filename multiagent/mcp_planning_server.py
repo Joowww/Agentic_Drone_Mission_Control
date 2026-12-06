@@ -1,5 +1,5 @@
 """Planning-only MCP facade over the agents' tools, for a FUTURE Hermes integration (not wired into any Hermes
-home; tools/hermes_mcp_server.py is not modified). Same functions as multiagent.agent_tools, same ToolRunner
+home; tools/hermes_mcp_server.py is not modified). Same functions as mission_control.planning.agents.tools, same ToolRunner
 checks; stateless calls naming an allow-listed synthetic operating context.
 
     build_server(role, gate, session)              # role-scoped server; the unscoped stdio entry point is refused
@@ -16,8 +16,8 @@ from pathlib import Path
 
 from mcp.server import MCPServer
 
-from multiagent.agent_tools import ToolRunner, drone_tools, rover_tools
-from multiagent.contracts import load_context
+from mission_control.planning.agents.tools import ToolRunner, drone_tools, rover_tools
+from mission_control.planning.agents.messages import load_context
 
 FIXTURES = Path(__file__).with_name("fixtures")
 CONTEXTS = {"orchard_two_drones_v2", "swarm_1", "swarm_2", "swarm_3", "swarm_3_tight", "swarm_5"}
@@ -31,7 +31,7 @@ server = MCPServer(name="tfg-multiagent-planning", title="TFG multi-agent planni
 
 def _problem(context: str, objectives: list[dict], wind_speed_kmh: float = 0.0):
     from multiagent import scenarios
-    from multiagent.swarm import Objective, SwarmProblem
+    from mission_control.planning.allocation import Objective, SwarmProblem
     if context not in CONTEXTS:
         raise ValueError(f"unknown context {context!r}; allowed: {sorted(CONTEXTS)}")
     ctx = load_context(FIXTURES / f"{context}.context.json")
@@ -104,9 +104,9 @@ def plan_multiagent_mission(context: str, text: str) -> dict:
     Plain function, NOT exposed by the module-level server nor by any role (capability policy). Hermes reaches the
     supervisor through multiagent.supervisor.mcp_server instead.
     """
-    from multiagent.interpreters import RulesInterpreter
+    from mission_control.planning.inference.interpreters import RulesInterpreter
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     if not isinstance(text, str) or not text.strip() or len(text) > 10000:
         raise ValueError("text must contain 1 to 10000 characters")
     _, ctx, _, _ = _problem(context, [])

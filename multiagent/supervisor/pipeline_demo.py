@@ -16,7 +16,8 @@ import tempfile
 import time
 import uuid
 
-from multiagent.supervisor import multi_vehicle as mv, approval
+from multiagent.supervisor import multi_vehicle as mv
+from mission_control.authorization import approval
 from mission_control.domain import plans
 from multiagent.supervisor.fleet_exchange import FleetReader, envelope
 
@@ -189,7 +190,7 @@ async def run(out,*,text=TEXT,operator='offline-demo-fixture',fault=None,backend
     except PipelineError as error:
         result.update(status='BLOCKED');result['errors'].append(dict(stage=error.stage,reason=error.reason));record(error.stage,status='FAILED',reason=error.reason)
     except Exception as error:
-        from multiagent.tracing import redact
+        from mission_control.tracing.trace import redact
         def nested_failure(value):
             if isinstance(value,PipelineError):return value
             for child in getattr(value,'exceptions',[]):
@@ -236,7 +237,7 @@ def replay_bundle(source,out):
                              source_correlation=recorded.get('correlation')),errors=[],
             limitations=session['limits']+['Source decisions and authorizations are recorded history only'])
     except(Exception)as error:
-        from multiagent.tracing import redact
+        from mission_control.tracing.trace import redact
         out.mkdir(parents=True,exist_ok=True)
         result=dict(schema='tfg.pipeline-demo/1',mission_id=None,run_id='REPLAY-'+uuid.uuid4().hex[:12],
             status='BLOCKED',data_kind='OFFLINE_REPLAY',interpretation='NO_NEW_INFERENCE',physical_commands_sent=0,opik_remote_sent=False,
@@ -261,7 +262,7 @@ def replay_telemetry(source,out,*,sysid,link_id,vehicle_class):
                              source_identity_origin=session['identity_origin']),errors=[],
             limitations=session['limits']+['A telemetry export alone does not confirm a complete mission','No .plan is fabricated for a recording without one'])
     except Exception as error:
-        from multiagent.tracing import redact
+        from mission_control.tracing.trace import redact
         out.mkdir(parents=True,exist_ok=True)
         result=dict(schema='tfg.pipeline-demo/1',mission_id=None,run_id='REPLAY-'+uuid.uuid4().hex[:12],status='BLOCKED',
             data_kind='OFFLINE_REPLAY',interpretation='NO_NEW_INFERENCE',physical_commands_sent=0,opik_remote_sent=False,
@@ -291,7 +292,7 @@ def main():
             mirror=from_pipeline(a.out,a.out/'fleet-v2');r['fleet_v2_replay_id']=mirror['replay_id']
             r['stages'].append(dict(stage='fleet_v2_export',status='PASS'))
         except Exception as error:
-            from multiagent.tracing import redact
+            from mission_control.tracing.trace import redact
             r['status']='REPORT_INCOMPLETE';r['errors'].append(dict(stage='fleet_v2_export',reason=redact(str(error)),error_type=type(error).__name__))
             r['stages'].append(dict(stage='fleet_v2_export',status='FAILED'))
         save(a.out/'pipeline.json',r);refresh_artifacts(a.out)

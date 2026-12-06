@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request_execution(adapted: dict, *, mission_dir: Path, request_key: str, mode: str = "OFFLINE_TEST",
                       authorization_statement: str | None = None, timeout_s: float = 120.0) -> dict:
-    from multiagent.hermes_mission_adapter import mission_files
+    from mission_control.planning.mission_adapter import mission_files
     if adapted.get("status") != "PLANNING_VALID":
         return {"schema": "tfg.multiagent.drone-execution-request/1", "status": "REJECTED", "submitted": False,
                 "commands": [], "problems": [f"PLAN_NOT_VALID: adapter status {adapted.get('status')}"]}

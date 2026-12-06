@@ -30,7 +30,8 @@ import math
 from pathlib import Path
 import struct
 
-from multiagent.supervisor import admission, completion, mission_observation as mo
+from multiagent.supervisor import completion, mission_observation as mo
+from mission_control.authorization import admission
 from multiagent.supervisor.adaptation_bridge import PROFILE, task_snapshot
 from multiagent.supervisor.mission_story import tlog_frames
 from multiagent.supervisor.observation_adapter import COPTER_MODES, ROVER_MODES

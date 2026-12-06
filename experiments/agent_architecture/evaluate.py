@@ -20,7 +20,7 @@ from multiagent.supervisor.agent_exchange import CoordinationConfig,verify_messa
 from multiagent.supervisor.pipeline_demo import TEXT,SCENARIO,ROOT,save
 from multiagent.supervisor.agent_demo import REORDER
 from mission_control.domain import plans
-from multiagent.supervisor.events import verify
+from mission_control.tracing.events import verify
 from experiments.fleet_evaluation.evaluate import wilson
 
 DATA=Path(__file__).with_name('cases.json')

@@ -1,7 +1,7 @@
 """Planning evaluation pilot v1: offline checks and per-turn acceptance. No inference, no provider call.
 
 Cases: ``evaluation/hermes_planning_pilot_v1/cases.json`` (12 single-turn cases, 3 per category). Each case is
-run, when authorized, as ONE capture of the existing executor (``observability.hermes_capture_run`` trial case
+run, when authorized, as ONE capture of the existing executor (``mission_control.tracing.capture.run`` trial case
 ``planning-pilot-pNN``, tools ``update_mission_draft`` and ``finalize_mission_draft`` only). Acceptance reads the
 LAST turn of the exported Hermes session with the same parser as the other acceptances
 (``tools.mission_report_query.turn_from_session``) and keeps five dimensions apart, never merged:
@@ -39,7 +39,7 @@ import sys
 import tempfile
 
 from mission_control.domain.mission_draft import MissionPlanDraft
-from observability.mission_query_cases import parse_answer
+from mission_control.tracing.capture.query_cases import parse_answer
 from observability.mission_report_acceptance import _result_document
 from tools import hermes_mission_planning as planning
 from tools.mission_report_query import turn_from_session
@@ -349,7 +349,7 @@ def _with(draft: dict, changes: dict) -> dict:
 
 
 def _pending_labels(pointer: str) -> list[str]:
-    """Backend labels that report a pointer as pending (planning.mission_plan_service / relative_routes)."""
+    """Backend labels that report a pointer as pending (mission_control.planning.mission_service / relative_routes)."""
     field = pointer.rsplit("/", 1)[-1]
     labels = {"battery_percent": "current battery percentage", "home_latitude": "home latitude",
               "home_longitude": "home longitude", "objective_type": "objective type",

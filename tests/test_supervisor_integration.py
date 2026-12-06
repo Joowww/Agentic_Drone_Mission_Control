@@ -15,7 +15,7 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import approval as appr
+from mission_control.authorization import approval as appr
 from multiagent.supervisor import executors as ex
 from mission_control.domain import plans as pl
 from multiagent.supervisor import results as res

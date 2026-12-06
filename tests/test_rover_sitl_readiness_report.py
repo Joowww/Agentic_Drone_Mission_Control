@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from multiagent.rover_agent import sitl_readiness_feedback
+from mission_control.planning.agents.rover import sitl_readiness_feedback
 from multiagent.rover_executor_bridge import feedback_event
 from tools.rover_sitl_readiness import assess
 

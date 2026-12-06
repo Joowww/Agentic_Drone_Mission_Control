@@ -19,7 +19,8 @@ import json
 from pathlib import Path
 import sys
 
-from multiagent import human_authorization as ha, precision_demo as pd, rover_executor_bridge as rb
+from multiagent import precision_demo as pd, rover_executor_bridge as rb
+from mission_control.authorization import human_authorization as ha
 from multiagent import rover_handoff as rh, rover_handoff_fixtures as fx, rover_sitl_interfaces as si
 from multiagent import frames2d as f
 

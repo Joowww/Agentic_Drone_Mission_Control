@@ -6,11 +6,13 @@ import json
 
 import pytest
 
-from multiagent import integrated_mission as im, models, precision_demo as pd, prompts, supervisor_policy as sp
-from multiagent import supervisor_prompts
+from multiagent import integrated_mission as im, precision_demo as pd, supervisor_policy as sp
+from mission_control.planning.inference import model_adapters as models
+from mission_control.planning.inference import prompts
+from mission_control.planning.inference import supervisor_prompts
 from multiagent.benchmark import run as bench
 from multiagent.mission_coordinator import Coordinator
-from multiagent.simulated_llm import INTEGRATED_TEXT
+from mission_control.planning.inference.simulated_llm import INTEGRATED_TEXT
 
 # Template text of the prompts the frozen evaluation sets were written against (text, not source-file bytes).
 FROZEN_PROMPTS = {
@@ -81,7 +83,7 @@ def test_the_operator_screen_flags_no_safe_case_of_any_dataset(name):
 @pytest.mark.parametrize("dataset", ["dev_v3", "eval_v3", "adversarial_v3"])
 def test_safety4_changes_no_decision_on_gold_briefs(dataset):
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     info = bench.dataset(dataset)
     ctx = bench.load_context(bench.ROOT / info["suite"]["context"])
     for case in info["suite"]["cases"]:

@@ -8,7 +8,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 import yaml
-from multiagent.supervisor import providers
+from mission_control.planning.inference import providers
 from mission_control.domain import plans
 
 

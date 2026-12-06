@@ -14,11 +14,12 @@ import uuid
 from inputs import qgc_rover_plan_export as rover_export, qgc_plan_export as copter_export
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
-from multiagent.contracts import OperatingContext
+from mission_control.planning.agents.messages import OperatingContext
 from multiagent.orchestrator import _swarm_summary
-from multiagent.tracing import Tracer, opik_dry_run
-from planning.scenario_instance import mission_bytes
-from multiagent.supervisor import approval, validation
+from mission_control.tracing.trace import Tracer, opik_dry_run
+from mission_control.planning.scenario_instance import mission_bytes
+from multiagent.supervisor import validation
+from mission_control.authorization import approval
 from mission_control.domain import plans
 from mission_control.domain import registry
 from mission_control.domain import scenario
@@ -29,10 +30,10 @@ from multiagent.supervisor.agent_exchange import (
     verify_messages,
 )
 from multiagent.supervisor.agents import joint_aerial_plan, split_sectors
-from multiagent.supervisor.events import write_events
+from mission_control.tracing.events import write_events
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor import plan_dispatch
-from multiagent.supervisor.rover_route import plan_rover_route
+from mission_control.planning.agents.rover_route import plan_rover_route
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 'tfg.agent-executor-preparation/1'
@@ -159,7 +160,7 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     request = _json(raw, 'mission/request.json')
     model_intent = request.get('model_intent')
     if 'mission/inference/selected-intent.json' in raw:
-        from multiagent.supervisor.planning_inference import SupervisorSuggestion
+        from mission_control.planning.inference.planning_inference import SupervisorSuggestion
         selected = _json(raw,'mission/inference/selected-intent.json')
         calls = [json.loads(line) for line in raw['mission/inference/calls.jsonl'].decode().splitlines()]
         call = next((c for c in calls if c['call_id']==selected['call_id']),None)

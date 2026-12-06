@@ -8,14 +8,14 @@ import socket
 
 import pytest
 
-from multiagent.models import ModelResponse
+from mission_control.planning.inference.model_adapters import ModelResponse
 from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_messages
 from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
+from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
-from multiagent.supervisor import approval
+from mission_control.authorization import approval
 from mission_control.domain import plans
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 
 
 class FixtureModel:

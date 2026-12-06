@@ -134,9 +134,11 @@ def _fly_double(case: Case, mission: dict, vehicle: str, parent: str) -> ObsEven
 
 
 def _multiagent_plan(case: Case, plan_path: Path, root_parent: str):
-    from multiagent import hermes_mission_adapter as ha, integrated_mission as im, mission_inputs as mi
+    from multiagent import integrated_mission as im
+    from mission_control.planning import mission_adapter as ha
+    from mission_control.planning import mission_inputs as mi
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     ctx = im.load_context(im.CONTEXT)
     site, fleet = im._site_fleet(ctx)
     parsed, intake = case.measured(Category.DECISION, "input_intake",
@@ -316,7 +318,9 @@ def case_e_two_drones_sequential():
 
 
 def _integrated(case_id: str, *, observation_change=None, simulated_change=None):
-    from multiagent import integrated_mission as im, perception, simulated_llm
+    from multiagent import integrated_mission as im
+    from mission_control.planning.agents import perception
+    from mission_control.planning.inference import simulated_llm
     case = Case(case_id, f"demo-{case_id.split('_')[0]}")
     root = case.add(Category.PLANNING, "natural_language_input", Status.OK, agent="operator_input",
                     input={"text": simulated_llm.INTEGRATED_TEXT},

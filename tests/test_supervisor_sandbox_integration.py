@@ -9,9 +9,9 @@ import pytest
 
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor import multi_vehicle as mv
-from multiagent.supervisor.events import from_spans, verify
+from mission_control.tracing.events import from_spans, verify
 from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan
-from multiagent.tracing import Tracer
+from mission_control.tracing.trace import Tracer
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / 'multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json'

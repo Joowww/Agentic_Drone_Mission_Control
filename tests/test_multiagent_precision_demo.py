@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from multiagent import demo, integrated_mission as im, perception as pc, precision_demo as pd, rover_executor_bridge as rb
+from multiagent import demo, integrated_mission as im, precision_demo as pd, rover_executor_bridge as rb
+from mission_control.planning.agents import perception as pc
 from multiagent.mission_coordinator import Coordinator
 
 
@@ -129,7 +130,7 @@ def test_the_authorization_is_bound_to_plan_vehicle_and_proposal():
     assert len({req["expected_scope_sha256"], other_vehicle, other_proposal}) == 3
     executor = rb.DryRunRoverExecutor()
     state, health = executor.observe()
-    from multiagent import human_authorization as ha
+    from mission_control.authorization import human_authorization as ha
     other = rb.execution_request({**task, "vehicle_id": "rover_02"}, SITE, proposal=pb, dependencies=[],
                                  human_limits={"max_speed_mps": 0.2, "timeout_s": 60})
     signed_for_rover_02 = ha.record(other, operator_id="op-fixture", at=NOW, valid_for_s=300, statement="fixture")
@@ -168,8 +169,8 @@ def test_cancellation_invalidates_pending_requests_and_errors_reach_the_coordina
 
 
 def test_llm_tools_expose_no_actuation_interface():
-    from multiagent import agent_tools
-    from multiagent.agent_tools import drone_tools, rover_tools
+    from mission_control.planning.agents import tools as agent_tools
+    from mission_control.planning.agents.tools import drone_tools, rover_tools
     names = {t.name for t in rover_tools(site=SITE, context=im.load_context(im.CONTEXT), fleet=FLEET, rover_id="rover_01",
                                          aerial_points=[], contract="v3")}
     assert not names & agent_tools.OPERATIONAL_NAMES and "execute" not in " ".join(names)

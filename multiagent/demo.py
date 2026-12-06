@@ -20,12 +20,12 @@ from pathlib import Path
 import sys
 
 from inputs.qgc_plan_export import verify_plan
-from planning.scenario_instance import mission_bytes
+from mission_control.planning.scenario_instance import mission_bytes
 
-from multiagent.contracts import load_context
-from multiagent.interpreters import RulesInterpreter
+from mission_control.planning.agents.messages import load_context
+from mission_control.planning.inference.interpreters import RulesInterpreter
 from multiagent.orchestrator import MissionOrchestrator, proposal_json
-from multiagent.tracing import Tracer, opik_dry_run
+from mission_control.tracing.trace import Tracer, opik_dry_run
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTEXT = Path(__file__).with_name("fixtures") / "orchard_two_drones_v2.context.json"
@@ -42,14 +42,14 @@ MULTIAGENT_CONFIG = Path(__file__).with_name("fixtures") / "agents_simulated_dem
 
 def run_demo(out: Path | None = None, *, text: str = REQUEST, context_path: Path = CONTEXT, agents_config=None) -> dict:
     """``agents_config``: an agents-config file (llm_agents.MultiAgentConfig); its simulated responders come from
-    multiagent.simulated_llm. Without it, the deterministic demo runs exactly as before."""
+    mission_control.planning.inference.simulated_llm. Without it, the deterministic demo runs exactly as before."""
     context = load_context(context_path)
     tracer = Tracer(mission_id="pending", data_kind="SYNTHETIC")
     if agents_config is None:
         orchestrator = MissionOrchestrator(context, RulesInterpreter(), tracer=tracer)
     else:
-        from multiagent.llm_agents import build_orchestrator, load_config
-        from multiagent.simulated_llm import RESPONDERS
+        from mission_control.planning.inference.llm_agents import build_orchestrator, load_config
+        from mission_control.planning.inference.simulated_llm import RESPONDERS
         config = load_config(agents_config)
         if config.data_kind != "SIMULATED_MODELS":
             raise SystemExit("the demo only runs simulated models; real models go through the experiment runners")
@@ -78,7 +78,7 @@ def run_demo(out: Path | None = None, *, text: str = REQUEST, context_path: Path
         tracer.write(out / "trace.jsonl")
         (out / "opik_payload.dry_run.json").write_text(
             json.dumps(opik_dry_run(tracer.records), indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    from multiagent.llm_agents import agent_metrics
+    from mission_control.planning.inference.llm_agents import agent_metrics
     return {"proposal": proposal, "verifications": verifications, "trace": tracer.summary(),
             "agent_metrics": agent_metrics(tracer.records), "records": tracer.records}
 
@@ -193,9 +193,10 @@ def _plan_input(plan: Path, manifest: Path | None) -> int:
     conditional rover task: that is reported, not invented."""
     import hashlib
     from models.qgc_import import QGroundControlImportContext
-    from multiagent import integrated_mission as im, mission_inputs as mi, plan_semantics as ps
+    from multiagent import integrated_mission as im, plan_semantics as ps
+    from mission_control.planning import mission_inputs as mi
     from multiagent.orchestrator import MissionOrchestrator
-    from multiagent.tracing import Tracer
+    from mission_control.tracing.trace import Tracer
     w = sys.stdout.write
     ctx = im.load_context(im.CONTEXT)
     site, _ = im._site_fleet(ctx)
@@ -307,7 +308,7 @@ def main(argv=None) -> int:
             _rover_handoff(r, args.rover_snapshot, reviewed=args.rover_reviewed)
         return 0 if r["as_expected"] else 1
     if args.multiagent_simulated:
-        from multiagent.simulated_llm import DEMO_TEXT
+        from mission_control.planning.inference.simulated_llm import DEMO_TEXT
         result = run_demo(args.out, text=args.text or DEMO_TEXT, context_path=SWARM_CONTEXT,
                           agents_config=MULTIAGENT_CONFIG)
     elif args.swarm:

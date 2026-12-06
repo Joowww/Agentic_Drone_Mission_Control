@@ -23,8 +23,8 @@ import time
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
 
-from multiagent.contracts import AerialObjective, OperatingContext, load_context
-from multiagent.drone_agent import plan_aerial
+from mission_control.planning.agents.messages import AerialObjective, OperatingContext, load_context
+from mission_control.planning.agents.drone import plan_aerial
 
 FIXTURES = Path(__file__).with_name("fixtures")
 SITE = "multiagent/fixtures/swarm_field_v1.site.json"
@@ -129,8 +129,8 @@ def run_scenario(context: OperatingContext, points=OBJECTIVES, *, wind_speed_kmh
 
 def optimality_gap(n: int, points) -> dict:
     """Greedy vs exhaustive on a problem small enough for both (same checks, same objective)."""
-    from multiagent import swarm
-    from multiagent.swarm import Objective, SwarmProblem
+    from mission_control.planning import allocation as swarm
+    from mission_control.planning.allocation import Objective, SwarmProblem
     context = OperatingContext.model_validate(context_dict(n))
     site, fleet = _world(context)
     make = lambda: SwarmProblem(site, fleet, context, [Objective(f"O{i + 1}", p, s) for i, (p, s) in enumerate(points)],  # noqa: E731

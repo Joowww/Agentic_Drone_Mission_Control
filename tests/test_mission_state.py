@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 
 import graph.virtual_preflight_graph as graph
-import planning.mission_revisions as revisions
+import mission_control.planning.mission_revisions as revisions
 import tools.hermes_mcp_server as server
 import tools.hermes_mission_planning as drafts
 import tools.mission_state as status

@@ -18,11 +18,12 @@ import json
 from pathlib import Path
 import time
 
-from multiagent import card_detector, geometry, integrated_mission as im, perception, rover_executor_bridge as rb
+from multiagent import card_detector, geometry, integrated_mission as im, rover_executor_bridge as rb
+from mission_control.planning.agents import perception
 from multiagent import synthetic_scenes
-from multiagent.llm_agents import MultiAgentConfig
+from mission_control.planning.inference.llm_agents import MultiAgentConfig
 from multiagent.mission_coordinator import Coordinator
-from multiagent.simulated_llm import INTEGRATED_TEXT
+from mission_control.planning.inference.simulated_llm import INTEGRATED_TEXT
 
 CAM = synthetic_scenes.default_camera() | {"camera_id": "cam_down_fixture"}
 CARD = {"size_m": [0.5, 0.35]}
@@ -270,7 +271,7 @@ def run_scenario(name: str, *, out: Path | None = None, quiet: bool = False, con
                 req_problems = rb.validate_request(request)
                 state, health = executor.observe()
                 if spec.get("authorize"):
-                    from multiagent import human_authorization
+                    from mission_control.authorization import human_authorization
                     auth = human_authorization.record(request, operator_id="TEST_FIXTURE_OPERATOR (no human signed)",
                                                       at=now, valid_for_s=300.0,
                                                       statement="fixture authorization for the offline demo")

@@ -5,7 +5,7 @@ from unittest.mock import patch
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.agents import RoverAgent
 from multiagent.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor.planning_inference import InferenceConfig, PlanningInference
+from mission_control.planning.inference.planning_inference import InferenceConfig, PlanningInference
 from experiments.agent_strategy.evaluate import (
     read,
     save,

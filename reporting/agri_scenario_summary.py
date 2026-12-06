@@ -511,7 +511,7 @@ def accept_h3_session(session: dict, scenario_summary: dict, run_ids) -> dict:
     """VALIDATED only if the turn made exactly the intended external-view calls and every key of the
     answer equals the session's REAL results (per run) or the saved deterministic summary (scenario).
     Per-key outcomes only; the free-text explanation is reported, never accepted as evidence."""
-    from observability.mission_query_cases import parse_answer
+    from mission_control.tracing.capture.query_cases import parse_answer
     from observability.mission_report_acceptance import _result_document
     from tools.mission_report_query import turn_from_session
     calls, answer_text, reasons = turn_from_session(session)
@@ -803,7 +803,7 @@ def accept_scenario_view_answer(session: dict, *, scenario_id: str = SCENARIO_ID
     """Separate verdicts for tool execution, factual keys, critical keys and the free-text explanation.
     Expected values come ONLY from the get_scenario_view result Hermes received in this session."""
     import re
-    from observability.mission_query_cases import parse_answer
+    from mission_control.tracing.capture.query_cases import parse_answer
     from observability.mission_report_acceptance import _result_document
     from tools.mission_report_query import turn_from_session
     calls, answer_text, turn_reasons = turn_from_session(session)

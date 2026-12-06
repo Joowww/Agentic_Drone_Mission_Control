@@ -12,14 +12,14 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import approval
+from mission_control.authorization import approval
 from mission_control.domain import plans
 from multiagent.supervisor.agent_exchange import digest, verify_messages
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor import executor_preparation as ep
 from multiagent.supervisor.executor_preparation_demo import fixture_records, planning_bundle, run
 from multiagent.supervisor import plan_dispatch as dispatch
-from multiagent.supervisor import events
+from mission_control.tracing import events
 
 ROOT = Path(__file__).resolve().parents[1]
 

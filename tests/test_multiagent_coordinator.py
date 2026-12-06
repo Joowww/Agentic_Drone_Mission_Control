@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from multiagent import integrated_mission as im, perception as pc
+from multiagent import integrated_mission as im
+from mission_control.planning.agents import perception as pc
 from multiagent.mission_coordinator import MISSION_TRANSITIONS, Coordinator
 
 SITE, FLEET = im._site_fleet(im.load_context(im.CONTEXT))
@@ -32,7 +33,8 @@ def obs(oid="obs-1", dt=0.0, **kw):
 
 def signed(dt=0.0, *, vehicle="rover_01"):
     """AUTHORIZATION event fields: a human-authorization RECORD for exactly this request (TEST_FIXTURE)."""
-    from multiagent import human_authorization as ha, rover_executor_bridge as rb
+    from multiagent import rover_executor_bridge as rb
+    from mission_control.authorization import human_authorization as ha
     task = {"task_id": "GROUND_rover_01", "vehicle_id": vehicle, "target_point": "POI_3", "start_point": "ROVER_START"}
     req = rb.execution_request(task, SITE, proposal={"proposal_sha256": "b" * 64}, dependencies=[],
                                human_limits={"max_speed_mps": 0.2, "timeout_s": 60.0})

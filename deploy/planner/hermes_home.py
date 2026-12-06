@@ -26,7 +26,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # run as a script from the project root
 
-from observability.hermes_capture_run import (  # noqa: E402
+from mission_control.tracing.capture.run import (  # noqa: E402
     MCP_SERVER, PLANNING_TOOLS, TRIAL_SERVER_ARGS, VERIFIED_HERMES_COMMIT, disable_tool_search_text,
     restrict_mcp_text, tools_filter)
 

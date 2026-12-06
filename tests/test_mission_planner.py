@@ -2,10 +2,10 @@ from mission_control.domain.mission_draft import (
     MissionPlanDraft,
     PlannedWaypointDraft,
 )
-from planning.deterministic_plan_parser import (
+from mission_control.planning.plan_parser import (
     parse_deterministic_plan_fields,
 )
-from planning.mission_plan_service import (
+from mission_control.planning.mission_service import (
     build_mission_from_draft,
     get_missing_planning_fields,
     merge_mission_plan_drafts,

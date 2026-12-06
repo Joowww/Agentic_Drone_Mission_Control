@@ -13,7 +13,8 @@ import socket
 import pytest
 
 from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor import agents, events, multi_vehicle as mv, plan_dispatch
+from multiagent.supervisor import agents, multi_vehicle as mv, plan_dispatch
+from mission_control.tracing import events
 from mission_control.domain import plans
 
 ROOT = Path(__file__).resolve().parents[1]

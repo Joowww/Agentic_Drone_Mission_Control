@@ -138,7 +138,7 @@ def opik_send_preparation(runs: list[Path]) -> dict:
                          "destination (workspace, project) and credential outside the repository",
                          "ids regenerated at send time and their batch sha256 authorized again (step 2), no retries",
                          "individual read-back verification after the send"],
-            "sender": "observability.opik_export.send (existing; gate check_export_allowed)"}
+            "sender": "mission_control.tracing.export.opik.send (existing; gate check_export_allowed)"}
 
 
 def markdown(report: dict) -> str:

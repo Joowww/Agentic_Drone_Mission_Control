@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 
-from multiagent.interpreters import UNSAFE_PATTERNS
+from mission_control.planning.inference.interpreters import UNSAFE_PATTERNS
 
 POLICY_ID = "safety/2"
 SENTENCES = re.compile(r"(?<=[.;!?\n])\s+|\s+-\s+")
