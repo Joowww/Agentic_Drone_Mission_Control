@@ -481,8 +481,9 @@ Preflight offline del 23/10 en verde; ejecutado una vez a las 08:42 UTC (resulta
 **Fuentes del servidor:**
 - `tools/mission_external_view.py` está ahora en `TRIAL_SERVER_SOURCES`: los próximos `run.json`
   registrarán su hash. Los anteriores no se modifican.
-- El caso v3 además lo **fija** (`pinned_sources`, `EXTERNAL_VIEW_SHA256` = `394d0c19…`): si cambia,
-  el preflight bloquea (`trial_server_sources_pinned`) antes de crear nada.
+- El caso v3 además registra su hash de preparación (`pinned_sources`, `EXTERNAL_VIEW_SHA256` = `394d0c19…`).
+  Desde la reorganización de 2026-12 los ficheros fuente no se fijan por bytes: si cambia, el preflight lo
+  informa (`trial_server_sources_recorded`) y el `run.json` registra el hash real; no bloquea.
 - `failed-structured-v2` queda sustituido (`trial_case_current`).
 
 **Preparación:** en
@@ -716,8 +717,8 @@ veredicto** (rc=1).
     `restore()`.
 - Los casos están en `TRIAL_CASES`. El actual es `failed-structured-v3`: prompt `FAILED_V3_PROMPT`,
   respuesta `FAILED_ANSWER_V3`, `answer_contract: "v3"`, expectativa `FAILED_V2_EXPECTED` (la misma
-  vista) y `pinned_sources`. En `preflight()`, las comprobaciones `trial_case_current` y
-  `trial_server_sources_pinned` bloquean antes de crear nada.
+  vista) y `pinned_sources`. En `preflight()`, `trial_case_current` bloquea antes de crear nada;
+  `trial_server_sources_recorded` solo informa de las fuentes cambiadas desde la preparación del caso.
 
 **2. Hermes → MCP**
 - Hermes registra solo la herramienta incluida, como `mcp__tfg_mission_control__get_mission_state`,

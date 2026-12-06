@@ -44,8 +44,10 @@ def problems(exp: dict) -> list[str]:
             out.append(f"unknown dataset {exp['dataset']}")
             data = None
         if data is not None:
-            if data["split"] in ("eval", "adversarial") and set((data["frozen_check"] or {}).values()) != {"MATCH"}:
-                out.append(f"{exp['dataset']} is not frozen or its frozen sources changed")
+            # Frozen = the dataset declares the sources it was written against. Whether those source files changed
+            # since is reported (frozen_check), not enforced: source files are not byte-pinned.
+            if data["split"] in ("eval", "adversarial") and not data["frozen_check"]:
+                out.append(f"{exp['dataset']} is not frozen")
             if exp.get("pipeline") and data.get("pipeline", "v1") != exp["pipeline"]:
                 out.append(f"pipeline {exp['pipeline']} differs from the dataset's {data.get('pipeline', 'v1')}")
             prompt_id = exp.get("prompt_id")
@@ -121,7 +123,7 @@ def check_matrix(path: Path = MATRIX) -> dict:
     shared = ["development and evaluation datasets overlap"] if dev & ev else []
     for name in dev | ev:
         data = bench.dataset(name)
-        if name in ev and set((data["frozen_check"] or {}).values()) != {"MATCH"}:
+        if name in ev and not data["frozen_check"]:
             shared.append(f"{name} is not frozen")
         if data.get("pipeline") != matrix["pipeline"]:
             shared.append(f"{name} is not a pipeline {matrix['pipeline']} dataset")

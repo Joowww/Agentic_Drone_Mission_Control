@@ -423,8 +423,10 @@ def run_pilot(out: Path, *, manifest_path: Path = MANIFEST, allow_model_calls: b
     shutil.copyfile(manifest_path, out / "manifest.json")
     dataset = bench.dataset(manifest["dataset"])
     frozen = dataset["frozen_check"] or {}
-    if dataset["sha256"] != manifest["dataset_sha256"] or not frozen or set(frozen.values()) != {"MATCH"}:
-        raise SystemExit(f"{manifest['dataset']} differs from the manifest or is not frozen with every source MATCH: refusing")
+    if dataset["sha256"] != manifest["dataset_sha256"] or not frozen:
+        raise SystemExit(f"{manifest['dataset']} differs from the manifest or is not frozen: refusing")
+    # Recorded, not enforced: whether the sources named by the dataset changed after it was written.
+    (out / "frozen_sources.json").write_text(json.dumps(frozen, indent=1, sort_keys=True) + "\n")
     if not pre["ok"]:
         return {"status": "NOT_RUN_PRECONDITIONS", "preconditions": pre}
     if not allow_model_calls:

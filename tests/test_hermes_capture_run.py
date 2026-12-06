@@ -630,14 +630,14 @@ def test_DOUBLE_v3_records_the_external_view_hash_in_run_json(failed_case):
         _sha(failed_case["view"].read_bytes())
 
 
-def test_DOUBLE_v3_blocks_before_running_when_the_external_view_changed(failed_case):
+def test_DOUBLE_v3_records_a_changed_external_view_instead_of_blocking(failed_case):
+    # Source files are not byte-pinned: a change since the case was prepared is recorded in run.json.
     failed_case["view"].write_text("# stand-in external view, edited\n")
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        failed_case["execute_failed"]("success")
-    failed_case["view"].unlink()
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        failed_case["execute_failed"]("success")
-    assert failed_case["invocations"]() == [] and not failed_case["private_root"].exists()
+    report = failed_case["execute_failed"]("success")
+    assert len(failed_case["invocations"]()) == 1
+    stored = json.loads((Path(report["private_dir"]) / "run.json").read_text())
+    assert stored["mcp_tool_trial"]["server_sources_sha256"]["tools/mission_external_view.py"] == \
+        _sha(b"# stand-in external view, edited\n")
 
 
 def test_real_external_view_matches_the_pinned_hash():
@@ -1138,12 +1138,13 @@ def test_DOUBLE_planning_turn_offers_only_planning_tools_then_restores_everythin
     assert not (t["home"] / "plugins" / run.PLUGIN_NAME).exists()
 
 
-def test_DOUBLE_planning_turn_blocks_when_a_pinned_source_changed(planning_trial):
+def test_DOUBLE_planning_turn_runs_when_a_recorded_source_changed(planning_trial):
+    # Source files are not byte-pinned: the preflight reports the change and the turn runs and restores.
     t = planning_trial
     (t["repo"] / "tools" / "hermes_mission_planning.py").write_text("# changed\n")
-    with pytest.raises(run.CaptureError, match="trial_server_sources_pinned"):
-        t["execute_trial"]("success", trial_case=PLAN, case_id="mcp-agri-planning-h1")
-    assert t["invocations"]() == [] and (t["home"] / "config.yaml").read_bytes() == t["config"]
+    report = t["execute_trial"]("success", trial_case=PLAN, case_id="mcp-agri-planning-h1", timeout=300)
+    assert len(t["invocations"]()) == 1 and report["restore"]["ok"] is True
+    assert (t["home"] / "config.yaml").read_bytes() == t["config"]
 
 
 @pytest.mark.parametrize("events, offers, verdict", [

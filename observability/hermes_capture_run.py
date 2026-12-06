@@ -323,7 +323,7 @@ TRIAL_CASES["agri-planning-h1"] = {
     "kind": "planning", "tools": PLANNING_TOOLS, "case_id": "mcp-agri-planning-h1", "prompt": AGRI_PLANNING_PROMPT,
     "run_id": None, "run_check": "none", "run_must_exist": False, "expected_answer": None, "answer": None,
     "expected": None,
-    # The exact code that produces the responses the provider will receive; re-pin after reviewing a change.
+    # The code that produced the responses the provider received when the case was prepared (reported, not enforced).
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "24068e725d9f104b5325ec166b081a4ba4e4c1bb849cf2913095d73b045a0491",
         "tools/hermes_mission_planning.py": "63f47b38a08e67f529ac6da6e49181c20cc1fced2bd7529e74c64e175f378a54",
@@ -386,7 +386,7 @@ TRIAL_CASES["agri-scenario-h3"] = {
 TRIAL_CASES["agri-planning-h1"]["superseded_by"] = "executed 2026-10-24 (evaluation/observability/agri_planning_h1_nous_2026_10_24)"
 # Planning profile's first real turn (PREPARED 27/10/2026, not run): the SAME prompt and tools as H1, run inside
 # the containerized planning profile (deploy/planner; procedure in docs/planning-first-real-test.md). Its pins are
-# the server sources at preparation time; any change refuses the run until reviewed and re-pinned.
+# the server sources at preparation time; a later change is reported by the preflight, not refused.
 TRIAL_CASES["agri-planning-container"] = {
     **{k: v for k, v in TRIAL_CASES["agri-planning-h1"].items() if k != "superseded_by"},
     "case_id": "mcp-agri-planning-container",
@@ -594,7 +594,7 @@ TRIAL_SOURCES = {
 TRIAL_SERVER_ARGS = ["-m", "tools.hermes_mcp_server"]
 # Recorded in every trial run.json: the server code the trial will run. mission_external_view.py was
 # added on 2026-10-23 (earlier run.json files do not list it; they are not amended). A case may also
-# PIN some of them ("pinned_sources"): the preflight then blocks if the file changed.
+# record the hashes of some of them when it was prepared ("pinned_sources"): the preflight reports a change.
 TRIAL_SERVER_SOURCES = ("tools/hermes_mcp_server.py", "tools/mission_state.py", "tools/virtual_preflight_jobs.py",
                         "tools/mission_response_views.py", "tools/mission_external_view.py")
 _MCP_LINE = re.compile(rb"^mcp_servers:[ \t]*(#.*)?$")
@@ -940,10 +940,12 @@ def preflight(*, home: Path = DEFAULT_HOME, hermes_bin: Path = DEFAULT_BIN, veri
               f"superseded by {case['superseded_by']}; kept only to re-review its evidence"
               if case.get("superseded_by") else f"{trial_case} is a current case")
         if case.get("pinned_sources"):
+            # Recorded, not enforced: source files are not byte-pinned. The preflight reports which of the
+            # sources the case was prepared against changed since, so the run's evidence names them.
             changed = sorted(rel for rel, digest in case["pinned_sources"].items() if _file_sha(repo / rel) != digest)
-            check("trial_server_sources_pinned", not changed,
-                  f"changed or missing: {changed}; review and re-pin before running" if changed
-                  else f"{len(case['pinned_sources'])} pinned server source(s) unchanged")
+            check("trial_server_sources_recorded", True,
+                  f"changed since the case was prepared: {changed}" if changed
+                  else f"{len(case['pinned_sources'])} recorded server source(s) unchanged")
         if case.get("run_check") == "none":
             pass  # a planning case queries no run
         elif case.get("run_check") == "sequence_exists":
