@@ -19,7 +19,7 @@ from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.agent_exchange import CoordinationConfig,verify_messages
 from multiagent.supervisor.pipeline_demo import TEXT,SCENARIO,ROOT,save
 from multiagent.supervisor.agent_demo import REORDER
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from multiagent.supervisor.events import verify
 from experiments.fleet_evaluation.evaluate import wilson
 

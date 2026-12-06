@@ -7,7 +7,7 @@ from replanning.waypoint_mission_replanner import (
 from reporting.waypoint_mission_report import (
     build_waypoint_mission_report,
 )
-from safety.mission_safety_analysis import (
+from mission_control.safety.mission_analysis import (
     evaluate_mission_safety,
 )
 

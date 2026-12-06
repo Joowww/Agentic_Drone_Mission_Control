@@ -29,7 +29,7 @@ import subprocess
 import time
 from uuid import uuid4
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools.rover_control import Reply, RoverControlError, number
 
 HELLO_DISCOVERY_ALLOWANCE_S = 12.0   # >= rover_pipe_worker.HELLO_DISCOVERY_S + SERVICE_SETTLE_S + rclpy start

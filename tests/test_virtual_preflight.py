@@ -11,7 +11,7 @@ import pytest
 
 import graph.virtual_preflight_graph as workflow
 from inputs.json_loader import load_mission_json
-from tools.simulation_mission_mapper import map_mission_route_to_simulation
+from mission_control.domain.mission_mapper import map_mission_route_to_simulation
 import tools.virtual_preflight as preflight
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "missions/examples/simulation_navigation_3waypoint.json"

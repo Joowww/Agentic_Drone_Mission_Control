@@ -19,7 +19,7 @@ from graph.virtual_preflight_state import VirtualPreflightState
 from inputs.json_loader import load_mission_json
 from planning.mission_artifacts import artifact_for_input
 from reporting.virtual_preflight_analysis import analyze_executor_result
-from tools.hermes_mission_validation import validate_mission_file
+from mission_control.safety.mission_validation import validate_mission_file
 from tools.simulation_mission_executor import (
     _execution_compatibility_errors,
     execute_approved_mission,
@@ -30,7 +30,7 @@ from tools.simulation_status import check_bound_simulation_ready
 from tools.vehicle_execution_lock import (
     check_flight_attribution, flight_attempt, flight_closure_observed, pre_effect_refusal,
 )
-from tools.simulated_vehicle import resolve_mission_vehicle, checked_selection
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle, checked_selection
 
 
 def utc_now() -> str:

@@ -16,7 +16,8 @@ import tempfile
 import time
 import uuid
 
-from multiagent.supervisor import multi_vehicle as mv, approval, plans
+from multiagent.supervisor import multi_vehicle as mv, approval
+from mission_control.domain import plans
 from multiagent.supervisor.fleet_exchange import FleetReader, envelope
 
 TEXT=('Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el '

@@ -5,8 +5,8 @@ from pydantic import Field
 
 from mcp.server import MCPServer
 
-from models.mission_plan_draft import MissionPlanDraft
-from planning.relative_routes import RelativeRouteRequest
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.domain.relative_routes import RelativeRouteRequest
 from planning.draft_provenance import InputAttribution
 from tools.mission_state import get_mission_state as mission_state_backend
 from reporting.agri_scenario_summary import get_scenario_view as scenario_view_backend
@@ -26,7 +26,7 @@ from tools.hermes_mission_planning import (
     generate_draft_route as generate_route_backend,
 )
 
-from tools.hermes_mission_validation import (
+from mission_control.safety.mission_validation import (
     validate_mission_file,
 )
 from tools.mission_execution_gate import (

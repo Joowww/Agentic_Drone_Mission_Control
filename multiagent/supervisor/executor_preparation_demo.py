@@ -9,7 +9,9 @@ import shutil
 import subprocess
 import uuid
 
-from multiagent.supervisor import approval, plans, scenario
+from multiagent.supervisor import approval
+from mission_control.domain import plans
+from mission_control.domain import scenario
 from multiagent.supervisor.agent_exchange import CoordinationConfig
 from multiagent.supervisor.executor_preparation import prepare, refresh_artifacts, save
 from multiagent.supervisor.graph import Supervisor

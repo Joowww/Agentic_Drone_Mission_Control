@@ -20,7 +20,8 @@ import json
 import math
 from pathlib import Path
 
-from multiagent.supervisor import mission_observation as mo, multi_vehicle as mv, plans
+from multiagent.supervisor import mission_observation as mo, multi_vehicle as mv
+from mission_control.domain import plans
 from multiagent.supervisor.mission_adaptation import MissionAdaptation, Observation
 
 BRIDGE_SCHEMA = "tfg.observation-bridge/1"

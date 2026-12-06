@@ -8,11 +8,11 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from models.mission_plan_draft import MissionPlanDraft
+from mission_control.domain.mission_draft import MissionPlanDraft
 from planning.draft_provenance import InputAttribution
 from planning.mission_artifacts import load_finalization
-from planning.relative_routes import RelativeRouteRequest
-from planning.artifact_store import sha256
+from mission_control.domain.relative_routes import RelativeRouteRequest
+from mission_control.persistence.artifact_store import sha256
 import tools.hermes_mission_planning as planning
 import tools.mission_state as state
 from tests.test_hermes_mission_planning import complete

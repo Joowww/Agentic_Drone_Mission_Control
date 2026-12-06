@@ -1,6 +1,6 @@
 """Typed planning/validation tools the agents may call. Read-only: no tool writes a file, reserves a vehicle,
 contacts a simulator or commands anything. Each wraps an EXISTING function (no validator is duplicated):
-site points (models.site), route + battery/wind validation (swarm.route_candidate -> site_validation +
+site points (mission_control.domain.site), route + battery/wind validation (swarm.route_candidate -> site_validation +
 hermes_mission_validation), separation (deconfliction.deconflict), the deterministic reference allocation
 (swarm.allocate), an in-memory .plan preview (inputs.qgc_plan_export.build_plan), ground route validation
 (site_validation.validate_ground_route) and the rover dependency check.
@@ -168,7 +168,7 @@ def rover_tools(*, site, context, fleet, rover_id, aerial_points, contract: str 
                 objectives=()) -> list[Tool]:
     """``contract`` v2 (prompt agent_rover_single/2): rover_capabilities separates what can be PLANNED now from what
     could be EXECUTED (never now); ``awaiting``: ground objectives whose target a future observation provides."""
-    from planning.site_validation import validate_ground_route
+    from mission_control.safety.site_validation import validate_ground_route
     rovers = context.rovers if context is not None else []
     profile = next((r for r in rovers if r.vehicle_id == rover_id), None) if rover_id else (rovers[0] if rovers else None)
 

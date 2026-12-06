@@ -9,7 +9,7 @@ from pathlib import Path
 import json,os
 from types import SimpleNamespace as NS
 import pytest
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_ground_executor as ground,rover_ros2_adapter as ros
 from tools import rover_observation_stream as stream,simulation_lifecycle as lifecycle,vehicle_execution_lock as locks
 from tools.rover_control import RoverControlCore,Reply,PulseSafety

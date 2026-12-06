@@ -1,6 +1,6 @@
 import re
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     ConstraintDefinition,
     EnvironmentDefinition,
     FailsafeDefinition,
@@ -11,11 +11,11 @@ from models.mission_definition import (
     VehicleDefinition,
     Waypoint,
 )
-from models.mission_plan_draft import (
+from mission_control.domain.mission_draft import (
     MissionPlanDraft,
     PlannedWaypointDraft,
 )
-from planning.relative_routes import SHARED_FIELDS, generate_relative_route, merge_relative_route_intent
+from mission_control.domain.relative_routes import SHARED_FIELDS, generate_relative_route, merge_relative_route_intent
 
 DIRECTION_BEARINGS = {
     "north": 0.0,

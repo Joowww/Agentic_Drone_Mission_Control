@@ -9,7 +9,7 @@ from inputs.json_loader import (
 from inputs.qgroundcontrol_adapter import (
     load_qgroundcontrol_plan,
 )
-from models.mission_plan_draft import (
+from mission_control.domain.mission_draft import (
     MissionPlanDraft,
 )
 from models.qgc_import import (

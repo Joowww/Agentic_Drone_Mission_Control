@@ -28,7 +28,7 @@ from pathlib import Path
 import re
 import sys
 
-from multiagent.supervisor import plans as pl
+from mission_control.domain import plans as pl
 
 VIEW_SCHEMA = "safeflight.supervisor-view/2"
 SCHEMA = "tfg.safeflight-mission/1"

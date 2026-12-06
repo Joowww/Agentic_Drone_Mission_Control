@@ -487,7 +487,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
         rec = run.vehicles[vid] = {"vehicle_id": vid, "binding": bindings.get(vid), "status": "PENDING",
                                    "plan_sha256": v["plan"]["sha256"]}
         if analysis_config is not None and analysis_config.enabled:
-            from multiagent.supervisor.sandbox_analysis import analyze_plan, registry_constraints
+            from mission_control.safety.plan_analysis import analyze_plan, registry_constraints
             from experiments.agent_sandbox.pilot.local import read_copy
             try:
                 rec['experimental_analysis'] = analyze_plan(

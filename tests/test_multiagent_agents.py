@@ -119,8 +119,8 @@ def test_rover_dependency_on_a_point_no_drone_reaches_is_blocked():
 
 # ------------------------------------------------------------------------------- rover agent --
 def _ground(world_ctx, objectives, rover_id="rover_01"):
-    from models.fleet import Fleet
-    from models.site import Site
+    from mission_control.domain.fleet import Fleet
+    from mission_control.domain.site import Site
     site = Site.model_validate_json(Path(world_ctx.resolve(world_ctx.site_path)).read_text())
     fleet = Fleet.model_validate_json(Path(world_ctx.resolve(world_ctx.fleet_path)).read_text())
     return plan_ground(objectives, context=world_ctx, site=site, fleet=fleet, rover_id=rover_id)

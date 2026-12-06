@@ -21,7 +21,7 @@ import re
 import time
 import uuid
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 
 TRACE_SCHEMA = "tfg.multiagent.trace/1"
 SECRET_KEY = re.compile(r"((?:^|[_-])token$|api[_-]?key|secret|password|passwd|authori[sz]ation|bearer|cookie|credential(?!_env))",

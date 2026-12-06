@@ -23,7 +23,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from reporting import agri_scenario_summary as summary
 from tools import agri_ground_coordinator as coordinator
 

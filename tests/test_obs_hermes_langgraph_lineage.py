@@ -44,7 +44,7 @@ def test_unknown_capture_schema_is_refused():
 
 def test_langgraph_nodes_become_decisions_of_the_node_that_ran():
     from graph.waypoint_mission_graph import waypoint_mission_graph
-    from models.mission_definition import MissionDefinition
+    from mission_control.domain.mission import MissionDefinition
     mission = MissionDefinition.model_validate_json((SNAPSHOT / "evaluation/observability/agri_site_fleet_export_2026_10_27/packages/a_historical_h2_sitl/missions/H2_drone_01.drone_01.mission.json").read_text())
     final, events = langgraph_adapter.traced_invoke(waypoint_mission_graph, {"mission": mission}, mission_id="m",
                                                     attempt_id="a", graph_name="wmg")

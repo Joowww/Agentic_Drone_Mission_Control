@@ -9,10 +9,10 @@ from editing.deterministic_update_parser import (
 from editing.mission_update_guard import (
     validate_update_grounding,
 )
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
-from models.mission_update import (
+from mission_control.domain.mission_update import (
     MissionUpdate,
 )
 

@@ -2,13 +2,13 @@ from agents.mission_parser import parse_mission
 from graph.state import MissionState
 from replanning.mission_replanner import generate_replan
 from reporting.mission_report import build_mission_report
-from safety.battery_guard import check_battery_safety
+from mission_control.safety.battery import check_battery_safety
 from safety.mission_validator import (
     get_missing_mission_fields,
     validate_mission,
 )
-from safety.wind_guard import check_wind_safety
-from tools.flight_dynamics import calculate_flight_time
+from mission_control.safety.wind import check_wind_safety
+from mission_control.domain.flight_dynamics import calculate_flight_time
 
 
 def parse_mission_node(

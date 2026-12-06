@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from tools.hermes_mission_validation import (
+from mission_control.safety.mission_validation import (
     ERRORS,
     EXECUTION_STATUS,
     FAILURE_REASONS,
@@ -11,7 +11,7 @@ from tools.hermes_mission_validation import (
 from tools.simulation_status import check_bound_simulation_ready
 from tools.active_simulation import vehicle_in_binding
 from inputs.json_loader import load_mission_json
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 
 
 def _check_mission_execution_ready(

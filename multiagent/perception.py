@@ -159,8 +159,8 @@ def ground_target_from_observation(raw, *, site, context, fleet, now: datetime, 
                                    camera_ids: dict | None = None) -> dict:
     """{"status": ACCEPTED | REFUSED, "checks": [...], "reasons": [...], "target": {...} | None}.
     ``camera_ids``: {drone_id: [camera ids]} declared for the fleet (None: not declared -> refused)."""
-    from planning.site_validation import validate_ground_local_target
-    from planning.site_geometry import INSIDE, point_location
+    from mission_control.safety.site_validation import validate_ground_local_target
+    from mission_control.domain.geometry import INSIDE, point_location
     policy = policy or Policy()
     checks = []
 

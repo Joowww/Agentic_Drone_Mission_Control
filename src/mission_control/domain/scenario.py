@@ -14,6 +14,7 @@ phrases. Two sources:
     a stated fact is a clarification, never an override.
 """
 from __future__ import annotations
+from mission_control.paths import PROJECT_ROOT
 
 import json
 import re
@@ -23,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from multiagent.interpreters import RulesInterpreter, unsafe_phrases
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = PROJECT_ROOT
 SCENARIO_SCHEMA = "tfg.multiagent.supervisor-scenario/1"
 INTENT_SCHEMA = "tfg.multiagent.supervisor-intent/1"
 

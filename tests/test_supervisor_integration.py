@@ -17,7 +17,7 @@ import pytest
 
 from multiagent.supervisor import approval as appr
 from multiagent.supervisor import executors as ex
-from multiagent.supervisor import plans as pl
+from mission_control.domain import plans as pl
 from multiagent.supervisor import results as res
 from multiagent.supervisor.graph import Supervisor, _now
 

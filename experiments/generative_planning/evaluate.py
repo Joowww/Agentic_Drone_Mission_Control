@@ -13,7 +13,7 @@ from collections import defaultdict
 from multiagent.supervisor.generative_demo import run_case,parser
 from multiagent.supervisor.planning_inference import InferenceConfig
 from multiagent.supervisor.executor_preparation import save
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 
 DATA=Path(__file__).with_name('cases.json')
 ROOT=Path(__file__).resolve().parents[2]

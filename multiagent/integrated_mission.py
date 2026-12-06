@@ -60,8 +60,8 @@ class SupervisorUpdate:
 
 
 def _site_fleet(context):
-    from models.fleet import Fleet
-    from models.site import Site
+    from mission_control.domain.fleet import Fleet
+    from mission_control.domain.site import Site
     site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
     fleet = Fleet.model_validate_json(Path(context.resolve(context.fleet_path)).read_text(encoding="utf-8"))
     return site, fleet

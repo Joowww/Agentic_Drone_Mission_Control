@@ -19,7 +19,7 @@ from threading import Lock
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from tools.simulated_vehicle import validate_interface as drone_interface, logical_vehicle_for_interface as drone_logical_vehicle
+from mission_control.domain.vehicle_binding import validate_interface as drone_interface, logical_vehicle_for_interface as drone_logical_vehicle
 
 if TYPE_CHECKING:
     from tools.active_simulation import FlightTarget

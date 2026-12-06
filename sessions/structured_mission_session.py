@@ -19,7 +19,7 @@ from inputs.qgroundcontrol_exporter import (
 from inputs.qgc_plan_export import (
     PROFILE as QGC_PROFILE,
 )
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
 

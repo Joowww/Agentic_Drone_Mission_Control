@@ -124,7 +124,7 @@ def test_guided_targets_are_observations_and_not_qgc_mission_completion():
 def test_emitted_evidence_auditor_detects_changed_response(tmp_path):
     from experiments.agent_sandbox.pilot.verify_integration import audit
     from experiments.agent_sandbox.pilot.integration_eval import SEED
-    from multiagent.supervisor.sandbox_analysis import analyze_plan,AnalysisConfig
+    from mission_control.safety.plan_analysis import analyze_plan,AnalysisConfig
     r=analyze_plan(SEED.read_bytes(),config=AnalysisConfig(True),evidence_dir=tmp_path/'proof',
                    mission_id='M',vehicle_id='rover_01',run_id='R')
     report=audit(tmp_path)

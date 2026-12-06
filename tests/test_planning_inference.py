@@ -13,7 +13,8 @@ from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_mess
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
-from multiagent.supervisor import plans, approval
+from multiagent.supervisor import approval
+from mission_control.domain import plans
 from multiagent.tracing import Tracer
 
 

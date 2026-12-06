@@ -13,7 +13,7 @@ from tools.vehicle_execution_lock import (
 )
 from tools import active_simulation
 from tools.active_simulation import TargetNotCurrent, flight_target, flight_target_scope
-from tools.simulated_vehicle import resolve_mission_vehicle, logical_vehicle_for_interface as resolve_vehicle_id
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle, logical_vehicle_for_interface as resolve_vehicle_id
 
 from inputs.json_loader import load_mission_json
 from tools.mission_execution_gate import (
@@ -30,7 +30,7 @@ from tools.ros2_flight_control import (
     switch_vehicle_mode,
     takeoff_vehicle,
 )
-from tools.simulation_mission_mapper import (
+from mission_control.domain.mission_mapper import (
     map_mission_route_to_simulation,
 )
 

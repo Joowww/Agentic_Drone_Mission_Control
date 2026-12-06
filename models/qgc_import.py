@@ -3,7 +3,7 @@ from pydantic import (
     Field,
 )
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
 

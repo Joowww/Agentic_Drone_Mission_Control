@@ -24,7 +24,7 @@ import json
 import math
 from pathlib import Path
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 
 PROFILE = "QGC_PLAN_ARDUCOPTER_V2"
 SUPERSEDED_PROFILES = {"QGC_PLAN_ARDUCOPTER_V1": "ended with NAV_RETURN_TO_LAUNCH (landing conditioned by "

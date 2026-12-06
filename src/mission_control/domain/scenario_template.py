@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from models.mission_definition import FailsafeDefinition
+from mission_control.domain.mission import FailsafeDefinition
 
 TEMPLATE_SCHEMA = "tfg.scenario-template/1"
 

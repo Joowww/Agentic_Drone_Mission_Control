@@ -15,7 +15,7 @@ import hashlib
 import json
 import math
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 
 SCHEMA = 'tfg.rover.plan-route/1'
 # runway.sdf (ardupilot_gz_gazebo/worlds) <spherical_coordinates>: latitude, longitude, heading 0.

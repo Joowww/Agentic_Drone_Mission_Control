@@ -8,10 +8,10 @@ import subprocess
 import sys
 from uuid import uuid4
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from planning.mission_artifacts import artifact_for_input
 from tools import virtual_preflight_jobs as jobs
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 from tools.vehicle_execution_lock import (
     PROJECT_ROOT, VehicleBusy, atomic_json, end_sequence, file_mutex, identity_alive,
     process_identity, reserve_sequence, restriction, sequence_restriction, utc_now,

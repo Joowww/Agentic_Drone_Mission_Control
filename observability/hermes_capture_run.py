@@ -327,9 +327,9 @@ TRIAL_CASES["agri-planning-h1"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "24068e725d9f104b5325ec166b081a4ba4e4c1bb849cf2913095d73b045a0491",
         "tools/hermes_mission_planning.py": "63f47b38a08e67f529ac6da6e49181c20cc1fced2bd7529e74c64e175f378a54",
-        "planning/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
+        "src/mission_control/domain/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
         "planning/mission_plan_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
-        "tools/hermes_mission_validation.py": "9e7ac22529abc0e05bd4e17e2b8b94d8c7b21774c59cf870394b12de9b22fdf8",
+        "src/mission_control/safety/mission_validation.py": "9e7ac22529abc0e05bd4e17e2b8b94d8c7b21774c59cf870394b12de9b22fdf8",
     },
     "writes": ("missions/generated/drafts/<draft_id>/: draft.json, draft_state.json, draft.lock; and per "
                "finalization <finalization_id>/: source_draft.json, source_draft_state.json, mission.json, "
@@ -393,9 +393,9 @@ TRIAL_CASES["agri-planning-container"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "7083b65763f8279e6a9641ed83241685698745278e1af61fd5976f4817a9ad7e",
         "tools/hermes_mission_planning.py": "63f47b38a08e67f529ac6da6e49181c20cc1fced2bd7529e74c64e175f378a54",
-        "planning/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
+        "src/mission_control/domain/relative_routes.py": "d3847791d340a2abc31b49fae3f6bf3eda7012ae55b30b9d5edbf2e403673573",
         "planning/mission_plan_service.py": "11d8f1f03c3e2b589c568304b3aefe2bb50b3bfd4307a3af7695701373352a5e",
-        "tools/hermes_mission_validation.py": "a4720d052aa3885fdcf23ed66e1f34aa3cb45bc7f07bc6d6d0439ba5d2298d26",
+        "src/mission_control/safety/mission_validation.py": "a4720d052aa3885fdcf23ed66e1f34aa3cb45bc7f07bc6d6d0439ba5d2298d26",
     },
 }
 TRIAL_CASES["agri-scenario-h3"]["superseded_by"] = "agri-scenario-h3b"

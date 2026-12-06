@@ -18,7 +18,7 @@ import tools.hermes_mission_planning as drafts
 import tools.mission_state as status
 import tools.virtual_preflight_jobs as jobs
 import tools.virtual_preflight_worker as worker
-from models.mission_plan_draft import MissionPlanDraft
+from mission_control.domain.mission_draft import MissionPlanDraft
 from tools.vehicle_execution_lock import restriction
 
 PASSED = "f5f55084-5af6-4e58-ab1a-ce30a13832b3"

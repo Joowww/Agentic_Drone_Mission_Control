@@ -529,7 +529,7 @@ def analyze(out: Path) -> dict:
     for row in model["rows"]:
         case = suite[row["case_id"]]
         context = bench.case_context(base, case)
-        from models.site import Site
+        from mission_control.domain.site import Site
         site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
         brief = bench.extract_json_safe(responses[row["case_id"]]["raw_text"])
         copied, invented = [], []

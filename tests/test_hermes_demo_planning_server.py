@@ -86,7 +86,7 @@ def test_source_imports_only_the_planning_backend():
     modules = [n.module if isinstance(n, ast.ImportFrom) else a.name
                for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))
                for a in (n.names if isinstance(n, ast.Import) else [None])]
-    assert modules == ["__future__", "os", "sys", "pathlib", "mcp.server", "models.mission_plan_draft",
+    assert modules == ["__future__", "os", "sys", "pathlib", "mcp.server", "mission_control.domain.mission_draft",
                        "planning.draft_provenance", "tools.hermes_mission_planning"]
 
 

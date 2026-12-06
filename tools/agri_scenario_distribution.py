@@ -68,12 +68,12 @@ EXPORT_ENTRIES = [  # 27/10/2026, added to ENTRIES for the agri_flow_site_export
     ("inputs/qgc_plan_export.py", "code", "strict QGC_PLAN_ARDUCOPTER_V2 exporter, MAVLink expectations, verifier"),
     ("inputs/qgroundcontrol_exporter.py", "code", "session/Hermes export entry, delegates to the strict exporter"),
     ("sessions/structured_mission_session.py", "code", "session export: REFUSED/EXPORTED with reasons"),
-    ("tools/hermes_mission_validation.py", "code", "validation result carries qgc_export"),
-    ("models/site.py", "code", "site.json model"),
-    ("models/fleet.py", "code", "fleet.json model"),
-    ("models/scenario_template.py", "code", "scenario template model"),
-    ("planning/site_geometry.py", "code", "geometry and local frame conversion"),
-    ("planning/site_validation.py", "code", "site and route checks"),
+    ("src/mission_control/safety/mission_validation.py", "code", "validation result carries qgc_export"),
+    ("src/mission_control/domain/site.py", "code", "site.json model"),
+    ("src/mission_control/domain/fleet.py", "code", "fleet.json model"),
+    ("src/mission_control/domain/scenario_template.py", "code", "scenario template model"),
+    ("src/mission_control/domain/geometry.py", "code", "geometry and local frame conversion"),
+    ("src/mission_control/safety/site_validation.py", "code", "site and route checks"),
     ("planning/scenario_instance.py", "code", "instantiation, historical H2 rebase, approval binding"),
     ("tools/scenario_package.py", "code", "package/verify/summary CLI"),
     ("missions/sites/synthetic_orchard_v1.site.json", "example", "SYNTHETIC site"),
@@ -160,7 +160,9 @@ def module_closure(root: Path = ROOT, entrypoints=APP_ENTRYPOINTS) -> list[str]:
     """Project .py files reachable by static imports (including function-level ones) from the entrypoints, plus the
     __init__.py of their packages. Third-party and standard-library imports are not followed."""
     def source(name):
-        for candidate in (root / (name.replace(".", "/") + ".py"), root / name.replace(".", "/") / "__init__.py"):
+        rel = name.replace(".", "/")
+        for candidate in (root / (rel + ".py"), root / rel / "__init__.py",
+                          root / "src" / (rel + ".py"), root / "src" / rel / "__init__.py"):
             if candidate.is_file():
                 return candidate
         return None

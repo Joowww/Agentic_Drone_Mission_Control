@@ -607,7 +607,7 @@ def build_orchestrator(context, config: MultiAgentConfig, *, tracer=None, pipeli
     """MissionOrchestrator wired per role. Deterministic roles keep the existing behaviour.
     ``oracle_brief``: the gold brief used when the orchestrator role is in "oracle" mode. ``adapter_wrapper(role,
     adapter)``: e.g. a pilot-wide call budget around every model adapter."""
-    from models.site import Site
+    from mission_control.domain.site import Site
     from multiagent.interpreters import RulesInterpreter
     from multiagent.model_interpretation import ModelInterpreterV2
     from multiagent.orchestrator import MissionOrchestrator

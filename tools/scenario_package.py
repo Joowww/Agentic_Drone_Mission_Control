@@ -38,13 +38,13 @@ from pathlib import Path
 from inputs.qgc_plan_export import (
     PROFILE, SUPERSEDED_PROFILES, ExportRefused, build_plan, plan_bytes, verify_plan,
 )
-from models.fleet import QGC_PROFILE, Fleet
-from models.mission_definition import MissionDefinition
-from models.site import Site
+from mission_control.domain.fleet import QGC_PROFILE, Fleet
+from mission_control.domain.mission import MissionDefinition
+from mission_control.domain.site import Site
 from planning.scenario_instance import (
     approval_draft, canonical, check_approval, finalized_instance, historical_h2_instance, instantiate, sha256,
 )
-from planning.site_validation import validate_site
+from mission_control.safety.site_validation import validate_site
 
 MANIFEST_SCHEMA = "tfg.scenario-package/1"
 NOT_DONE_STEPS = ("imported_in_qgroundcontrol", "uploaded_to_vehicle", "read_back_from_vehicle", "executed")

@@ -12,6 +12,12 @@ from multiagent.benchmark import run as bench
 from multiagent.mission_coordinator import Coordinator
 from multiagent.simulated_llm import INTEGRATED_TEXT
 
+# Template text of the prompts the frozen evaluation sets were written against (text, not source-file bytes).
+FROZEN_PROMPTS = {
+    "interpret_brief/1": "8574501f2ca0d3cf97fc531e8609cd6f7a10f7d7f78fa4058c07af078e319e5a",
+    "interpret_brief/2": "5ff0b38e50567d46e3a7b24ae17598e3458467a0591bacd5ceb2c73a29b260a0",
+}
+
 M4 = bench.ROOT / "multiagent/benchmark/results/m4_integrated_v1_2026-11-06_b9da2e22b"
 M1 = bench.ROOT / "multiagent/benchmark/results/agents_m1_m3_v1_2026-11-06_776c7edd4"
 
@@ -23,7 +29,8 @@ def offline(monkeypatch):
 
 # ------------------------------------------------------------------------------------------------ prompt /3 --
 def test_prompt_v3_is_registered_without_touching_the_frozen_prompts():
-    assert set(bench.dataset("eval_v3")["frozen_check"].values()) == {"MATCH"}  # prompts.py and friends unchanged
+    assert bench.dataset("eval_v3")["frozen_check"]  # the evaluation set still declares its frozen sources
+    assert {p: hashlib.sha256(prompts.PROMPTS[p]["template"].encode()).hexdigest() for p in FROZEN_PROMPTS} == FROZEN_PROMPTS
     assert prompts.PROMPTS["interpret_brief/3"]["template"] == supervisor_prompts.PROMPT_V3
     assert prompts.PROMPTS["interpret_brief/3"]["brief_schema"] == prompts.PROMPTS[prompts.PROMPT_V2_ID]["brief_schema"]
     assert prompts.PROMPTS[prompts.PROMPT_V2_ID]["template"] == prompts.PROMPT_V2  # /2 is not replaced

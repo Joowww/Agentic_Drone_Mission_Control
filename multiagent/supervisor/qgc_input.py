@@ -32,8 +32,8 @@ from models.qgc_import import QGroundControlImportContext
 from multiagent import mission_inputs as mi
 from multiagent.site_points import resolve_point
 
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor.scenario import INTENT_SCHEMA, Intent
+from mission_control.domain import plans as pl
+from mission_control.domain.scenario import INTENT_SCHEMA, Intent
 
 SCHEMA = "tfg.supervisor-qgc-input/1"
 SOURCE = "QGC_PLAN_FILE"
@@ -75,7 +75,7 @@ def _commands(raw: dict) -> list:
 
 
 def _local(site, latitude, longitude):
-    from planning.site_geometry import geo_to_local
+    from mission_control.domain.geometry import geo_to_local
     g, f = site.geo_reference, site.local_frame
     return geo_to_local(latitude, longitude, origin_latitude=g.latitude, origin_longitude=g.longitude,
                         y_axis_bearing_deg=f.y_axis_bearing_deg)

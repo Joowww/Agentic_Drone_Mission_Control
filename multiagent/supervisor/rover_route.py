@@ -1,7 +1,7 @@
 """RoverAgent route planning: a multi-point ground route for ONE ArduRover, validated leg by leg. No ROS, no command.
 
 Extends the single-target Rover Agent (multiagent.rover_agent.plan_ground, unchanged) to a route start -> P1 -> ... ->
-Pn [-> start]. Every leg is checked with the project's ground-line rule (planning.site_validation: target inside the
+Pn [-> start]. Every leg is checked with the project's ground-line rule (mission_control.safety.site_validation: target inside the
 declared drivable area, the straight line within it, clearance from ground exclusions); a leg that needs a path
 planner is NOT feasible (no planner exists). Limits come from the scenario's DECLARED rover limits: speed, leg length,
 route length and an energy model. A missing limit is a missing parameter: planning still reports the route, but the
@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import math
 
-from planning import site_validation as sv
-from planning.site_geometry import local_to_geo
+from mission_control.safety import site_validation as sv
+from mission_control.domain.geometry import local_to_geo
 
 AGENT = "rover_agent"
 

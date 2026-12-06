@@ -162,8 +162,8 @@ def test_the_budget_refuses_a_call_beyond_the_limit():
 def rover_loop(reply, **cfg):
     ctx = bench.load_context(bench.ROOT / bench.dataset("dev_v3")["suite"]["context"])
     from pathlib import Path
-    from models.fleet import Fleet
-    from models.site import Site
+    from mission_control.domain.fleet import Fleet
+    from mission_control.domain.site import Site
     site = Site.model_validate_json(Path(ctx.resolve(ctx.site_path)).read_text())
     fleet = Fleet.model_validate_json(Path(ctx.resolve(ctx.fleet_path)).read_text())
     tracer = Tracer(mission_id="t", data_kind="MODEL_OUTPUT")

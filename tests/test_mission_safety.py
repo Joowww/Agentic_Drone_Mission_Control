@@ -4,7 +4,7 @@ from editing.deterministic_update_parser import (
 from editing.mission_update_service import (
     apply_mission_update,
 )
-from safety.mission_safety_analysis import (
+from mission_control.safety.mission_analysis import (
     evaluate_mission_safety,
 )
 

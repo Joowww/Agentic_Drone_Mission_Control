@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
 

@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import stat
 import uuid
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor.fleet_exchange import FleetReader, envelope
 from multiagent.supervisor.pipeline_demo import save, refresh_artifacts, replay_bundle

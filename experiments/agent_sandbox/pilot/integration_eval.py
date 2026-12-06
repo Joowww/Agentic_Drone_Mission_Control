@@ -19,7 +19,7 @@ import time
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor import multi_vehicle as mv
 from multiagent.supervisor.events import verify
-from multiagent.supervisor.sandbox_analysis import AnalysisConfig, analyze_plan
+from mission_control.safety.plan_analysis import AnalysisConfig, analyze_plan
 from experiments.agent_sandbox.pilot.benchmark import dataset
 from experiments.agent_sandbox.pilot.contract import request_for
 from experiments.agent_sandbox.pilot.validator import analyze, canonical, digest
@@ -60,7 +60,7 @@ def evaluate(out: Path, repetitions=5):
                 events=[json.loads(l) for l in (mdir/'trace/events.jsonl').read_text().splitlines()]
                 traces.extend(dict(group=group,case=name,iteration=index,name=s['name'],kind=s['kind'],
                                    status=s['status'],duration_s=s['duration_s']) for s in spans)
-                from multiagent.supervisor.plans import check_manifest
+                from mission_control.domain.plans import check_manifest
                 integrity=not check_manifest(mdir)[1] if (mdir/'manifest.json').exists() else None
                 after=resource.getrusage(resource.RUSAGE_SELF)
                 rows.append(dict(group=group,case=name,iteration=index,status=r['status'],expected=expected,

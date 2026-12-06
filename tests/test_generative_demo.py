@@ -8,7 +8,7 @@ from multiagent.supervisor.generative_demo import run_case
 from multiagent.supervisor.planning_inference import InferenceConfig
 from multiagent.supervisor.executor_preparation import prepare,refresh_artifacts
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from tests.test_planning_inference import FixtureModel
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from models.site import Site
+from mission_control.domain.site import Site
 
 
 def resolve_point(site: Site, *, point_id: str | None, coordinates, kind: str, tolerance_m: float) -> tuple[str | None, list[str]]:

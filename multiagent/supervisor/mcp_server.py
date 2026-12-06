@@ -47,7 +47,7 @@ def out_root(environ=os.environ) -> Path:
 
 def _supervisor(environ=os.environ):
     from multiagent.supervisor.graph import Supervisor
-    from multiagent.supervisor.sandbox_analysis import AnalysisConfig
+    from mission_control.safety.plan_analysis import AnalysisConfig
     from multiagent.supervisor.planning_runtime import supervisor_options
     return Supervisor(environ.get("TFG_SUPERVISOR_SCENARIO") or DEFAULT_SCENARIO, out_root=out_root(environ),
                       analysis_config=AnalysisConfig.from_env(environ),**supervisor_options(environ))
@@ -211,7 +211,7 @@ def _route(proposal: dict, vehicle_id: str) -> list[str]:
 
 def supervisor_get_manifest(mission_id: str) -> dict:
     """The manifest of a planned mission, re-checked on disk (digest and every file hash)."""
-    from multiagent.supervisor.plans import check_manifest
+    from mission_control.domain.plans import check_manifest
     if not MISSION_ID.fullmatch(mission_id or ""):
         raise ValueError("unknown mission id format")
     manifest, problems = check_manifest(out_root() / mission_id)
@@ -276,7 +276,7 @@ def rover_readiness(session_id: str) -> dict:
 
 
 def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
-    from multiagent.supervisor.sandbox_analysis import (
+    from mission_control.safety.plan_analysis import (
         AnalysisConfig,
         analyze_plan,
         registry_constraints,

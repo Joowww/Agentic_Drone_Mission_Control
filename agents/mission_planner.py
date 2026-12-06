@@ -2,7 +2,7 @@ from langchain_ollama import (
     ChatOllama,
 )
 
-from models.mission_plan_draft import (
+from mission_control.domain.mission_draft import (
     MissionPlanDraft,
 )
 from planning.deterministic_plan_parser import (

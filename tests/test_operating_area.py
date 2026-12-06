@@ -10,11 +10,11 @@ from pathlib import Path
 import pytest
 
 from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from models.qgc_import import QGroundControlImportContext
-from models.site import Exclusion, Site
-from planning.site_geometry import local_to_geo
-from tools.hermes_mission_validation import validate_mission
+from mission_control.domain.site import Exclusion, Site
+from mission_control.domain.geometry import local_to_geo
+from mission_control.safety.mission_validation import validate_mission
 from tools.operating_area import from_multiagent, operating_area_decision, validate_mission_in_area
 from tools.operating_area_registry import Registry
 
@@ -90,7 +90,7 @@ def test_a_point_on_the_perimeter_blocks_without_inventing_a_margin(mission, ver
 
 def test_an_air_exclusion_crossed_by_a_leg_blocks(mission):
     s = site()
-    from planning.site_geometry import geo_to_local
+    from mission_control.domain.geometry import geo_to_local
     g = s.geo_reference
     x, y = geo_to_local(mission.route.waypoints[0].latitude, mission.route.waypoints[0].longitude,
                         origin_latitude=g.latitude, origin_longitude=g.longitude,

@@ -1,10 +1,10 @@
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
-from tools.flight_dynamics import (
+from mission_control.domain.flight_dynamics import (
     calculate_flight_time,
 )
-from tools.route_geometry import (
+from mission_control.domain.route_geometry import (
     analyze_waypoint_route,
 )
 

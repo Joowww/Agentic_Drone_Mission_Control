@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from planning.artifact_store import sha256
+from mission_control.persistence.artifact_store import sha256
 from reporting import agri_scenario_summary as summary
 from tools import agri_ground_coordinator as coordinator, agri_ground_demo as demo
 from tools import agri_observation_task as obs_task, agri_scenario_flow as flow

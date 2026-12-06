@@ -62,12 +62,13 @@ def extract_json_safe(text):
 def dataset(name: str) -> dict:
     """A dataset entry of datasets.json with its file, sha256 and (for eval sets) the frozen-source check."""
     import hashlib
+    from mission_control.paths import source_path
     entry = json.loads(DATASETS.read_text(encoding="utf-8"))["datasets"][name]
     path = Path(__file__).with_name(entry["file"])
     suite = load_cases(path)
     frozen = {}
     for rel, digest in (suite.get("frozen_against") or {}).items():
-        actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+        actual = hashlib.sha256(source_path(rel).read_bytes()).hexdigest()
         frozen[rel] = "MATCH" if actual == digest else "CHANGED_AFTER_DATASET_WAS_WRITTEN"
     return {"id": name, **entry, "path": path, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "frozen_check": frozen or None, "suite": suite}
@@ -313,7 +314,7 @@ def aggregate(rows: list[dict], runs: int, price_per_1k=None) -> dict:
 
 
 def site_points_of(context: OperatingContext) -> list[str]:
-    from models.site import Site
+    from mission_control.domain.site import Site
     site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
     return [f"{p.point_id} ({p.kind}, x={p.x_m}, y={p.y_m})" for p in site.points]
 

@@ -1,9 +1,9 @@
 from pydantic import ValidationError
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
-from models.mission_update import (
+from mission_control.domain.mission_update import (
     MissionUpdate,
 )
 

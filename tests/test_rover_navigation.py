@@ -3,7 +3,7 @@ from dataclasses import asdict, replace
 import json
 import math
 import pytest
-from planning.artifact_store import fingerprint, sha256
+from mission_control.persistence.artifact_store import fingerprint, sha256
 from tools import rover_ground_executor as ground, vehicle_execution_lock as locks
 from tools.rover_control import NavigationGoal, RoverLimits, GoalController, Reply
 from tools.rover_ros2_adapter import Ros2RoverAdapter, MotionBinding, MODE, DISARM

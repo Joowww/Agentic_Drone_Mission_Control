@@ -15,7 +15,7 @@ from multiagent.supervisor.planning_inference import PlanningInference, Inferenc
 from multiagent.supervisor.agent_exchange import CoordinationConfig
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
 from multiagent.supervisor.executor_preparation import refresh_artifacts, save
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 ROOT=Path(__file__).resolve().parents[2]
 
 
@@ -56,7 +56,7 @@ def run_case(out,case='nominal',variant='D',config=InferenceConfig(),*,adapter=N
     else:result=supervisor.plan(text)
     elapsed=time.perf_counter()-start;shutil.move(result['mission_dir'],out/'mission');(out/'generated').rmdir()
     inputs=out/'inputs';inputs.mkdir()
-    from multiagent.supervisor import scenario as sc
+    from mission_control.domain import scenario as sc
     for name,path in dict(scenario=out/'scenario.json',context=sc.resolve(supervisor.scenario.context_path),
         site=supervisor.context.resolve(supervisor.context.site_path),fleet=supervisor.context.resolve(supervisor.context.fleet_path),
         capabilities=sc.resolve(supervisor.scenario.evidence_path)).items():shutil.copyfile(path,inputs/(name+'.json'))

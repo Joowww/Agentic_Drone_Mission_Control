@@ -12,7 +12,7 @@ no real AMSL for the planned home, so without ``planned_home_amsl_m`` the export
 from pathlib import Path
 
 from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 
 __all__ = ["ExportRefused", "build_qgroundcontrol_plan", "export_qgroundcontrol_plan"]
 

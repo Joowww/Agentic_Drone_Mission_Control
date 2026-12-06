@@ -5,7 +5,7 @@ Graph: interpret -> screen -> decompose -> drone_agent -> rover_agent -> assembl
 - screen: the orchestrator's OWN unsafe-phrase check on the raw text (independent of the interpreter) and the
   brief's contradictions; an unsafe request ends here as REFUSED_UNSAFE with no task;
 - decompose: aerial objectives to the Drone/Swarm Agent, ground objectives to the Rover Agent;
-- assemble: the global plan as the EXISTING scenario template (models.scenario_template) with dependencies
+- assemble: the global plan as the EXISTING scenario template (mission_control.domain.scenario_template) with dependencies
   (the rover waits for the drone that reaches its point: POI_REACHED), checked by the existing
   coordination_checks and the pairwise route separation;
 - finalize: the overall status. The orchestrator NEVER authorizes: ``authorization.granted`` is always False and
@@ -21,14 +21,15 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from models.fleet import Fleet
-from models.scenario_template import ScenarioTemplate
-from models.site import Site
-from planning.artifact_store import fingerprint
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.scenario_template import ScenarioTemplate
+from mission_control.domain.site import Site
+from mission_control.persistence.artifact_store import fingerprint
 from planning.scenario_instance import coordination_checks
-from planning.site_validation import route_separation
+from mission_control.safety.site_validation import route_separation
 
-from multiagent import availability, risk_signals
+from multiagent import availability
+from mission_control.safety import risk_signals
 from multiagent.contracts import PROPOSAL_SCHEMA, MissionBrief, OperatingContext, parse_brief
 from multiagent.drone_agent import plan_aerial
 from multiagent.interpreters import BriefRejected, unsafe_phrases

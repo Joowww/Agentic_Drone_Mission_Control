@@ -15,8 +15,8 @@ from multiagent.models import ModelResponse
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.agent_exchange import CoordinationConfig, verify_messages
 from multiagent.supervisor.planning_inference import InferenceConfig, PlanningInference
-from multiagent.supervisor import scenario as sc
-from multiagent.supervisor import plans
+from mission_control.domain import scenario as sc
+from mission_control.domain import plans
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name('cases.json')

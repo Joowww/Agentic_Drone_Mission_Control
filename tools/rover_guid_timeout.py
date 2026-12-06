@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import UUID,uuid4
 from contextlib import contextmanager
 from datetime import datetime,timezone
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_demo_target as target
 from tools.rover_control import RoverControlError
 from tools.rover_motion_binding import require_current

@@ -6,7 +6,7 @@ of 0 the frame is plain ENU (x east, y north). The frame's orientation is a site
 heading is a different quantity and is never derived from it.
 
 Conversion to latitude/longitude reuses the project's existing local linear model (111 320 m per degree,
-longitude scaled by cos(origin latitude): ``planning.relative_routes`` and the SITL mapper use the same
+longitude scaled by cos(origin latitude): ``mission_control.domain.relative_routes`` and the SITL mapper use the same
 constant), restricted to the same 1000 m radius and |latitude| <= 75. It is a flat-earth approximation for
 small sites, not a geodetic transformation; its own round-trip error is tested, its fidelity to the ground
 is not.
@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import math
 
-from planning.relative_routes import MAX_ABS_LATITUDE, MAX_RADIUS_M
-from tools.simulation_mission_mapper import METERS_PER_DEGREE_LATITUDE, _calculate_local_offset_metres
+from mission_control.domain.relative_routes import MAX_ABS_LATITUDE, MAX_RADIUS_M
+from mission_control.domain.mission_mapper import METERS_PER_DEGREE_LATITUDE, _calculate_local_offset_metres
 
 FRAME_METHOD = "enu_rotated_local_linear_111320_cos_origin_v1"
 EPS = 1e-9
@@ -184,7 +184,7 @@ def local_to_geo(x_m: float, y_m: float, *, origin_latitude: float, origin_longi
 def geo_to_local(latitude: float, longitude: float, *, origin_latitude: float, origin_longitude: float,
                  y_axis_bearing_deg: float) -> tuple[float, float]:
     """Inverse of local_to_geo, through the executor's own offset function."""
-    from models.mission_definition import GeoPoint
+    from mission_control.domain.mission import GeoPoint
     north, east = _calculate_local_offset_metres(
         GeoPoint(latitude=origin_latitude, longitude=origin_longitude, altitude_m=0.0), latitude, longitude)
     return north_east_to_local(north, east, y_axis_bearing_deg)

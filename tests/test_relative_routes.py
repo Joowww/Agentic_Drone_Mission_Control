@@ -6,10 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from pydantic import ValidationError
 
-from models.mission_plan_draft import MissionPlanDraft
-from planning.relative_routes import RelativeRouteRequest, generate_relative_route
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
 import tools.hermes_mission_planning as planning
-from tools.route_geometry import haversine_distance_km, calculate_initial_bearing_deg
+from mission_control.domain.route_geometry import haversine_distance_km, calculate_initial_bearing_deg
 
 
 def rectangle(**changes):

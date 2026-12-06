@@ -23,8 +23,8 @@ import json
 from pathlib import Path
 from typing import Protocol
 
-from planning.artifact_store import fingerprint as executor_fingerprint
-from planning.artifact_store import request_path as executor_request_path
+from mission_control.persistence.artifact_store import fingerprint as executor_fingerprint
+from mission_control.persistence.artifact_store import request_path as executor_request_path
 from reporting import agri_scenario_summary as summary
 from tools import virtual_preflight_jobs as jobs
 from tools.vehicle_execution_lock import PROJECT_ROOT, atomic_json, file_mutex, utc_now
@@ -132,7 +132,7 @@ class RecordIntegrityError(ValueError):
 
 
 def _sha(value) -> str:
-    """ONE digest function on both sides of the boundary: planning.artifact_store.fingerprint
+    """ONE digest function on both sides of the boundary: mission_control.persistence.artifact_store.fingerprint
     (JSON, sort_keys, ensure_ascii=False, allow_nan=False, UTF-8, SHA-256)."""
     return executor_fingerprint(value)
 
@@ -327,7 +327,7 @@ def _translated_samples(observations: list) -> list:
 
 def _provenance_problems(record: dict, real: dict, held: dict | None) -> tuple[list, list]:
     """(problems, unresolved). Each digest is compared only with a digest of the SAME object made by the SAME
-    function (planning.artifact_store.fingerprint); no label or self-declared field is trusted alone."""
+    function (mission_control.persistence.artifact_store.fingerprint); no label or self-declared field is trusted alone."""
     if real.get("integrity_error"):
         return ["EXECUTOR_RECORD_INTEGRITY: " + real["integrity_error"]], []
     job, query_view, index = real["job"], real["query"], real.get("index") or {}

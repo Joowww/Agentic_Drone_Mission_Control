@@ -20,7 +20,7 @@ import re
 import subprocess
 import time
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools.rover_control import RoverControlError, number, projected_ground_heading
 from tools.rover_ros2_adapter import ODOMETRY, STATUS, MotionBinding
 

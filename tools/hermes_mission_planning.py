@@ -4,8 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
-from models.mission_plan_draft import MissionPlanDraft
-from planning.artifact_store import (
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.persistence.artifact_store import (
     Conflict, atomic_json, boundary, child, file_mutex, fingerprint, read_object,
     safe_mission_id, sha256, utc_now,
 )
@@ -15,8 +15,8 @@ from planning.draft_provenance import (
 from planning.mission_plan_service import (
     build_mission_from_draft, get_missing_planning_fields, merge_mission_plan_drafts,
 )
-from planning.relative_routes import RelativeRouteRequest, generate_relative_route
-from tools.hermes_mission_validation import validate_mission_file
+from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
+from mission_control.safety.mission_validation import validate_mission_file
 
 DRAFT_ROOT = Path(__file__).resolve().parents[1] / "missions/generated/drafts"
 

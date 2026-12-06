@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import time
 
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from multiagent.supervisor.mission_adaptation import MissionAdaptation
 from multiagent.supervisor.planning_inference import InferenceConfig
 from experiments.mission_adaptation.demo import (

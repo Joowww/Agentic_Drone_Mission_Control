@@ -166,7 +166,7 @@ def case_a_valid_plan_altitude():
                     attributes={"input_kind": "TFG_FIXTURE_VARIANT"})
     parsed, proposal, files = _multiagent_plan(case, path, root.event_id)
     built = sorted({w["altitude_m"] for b in (files or {}).values() for w in json.loads(b)["route"]["waypoints"]})
-    from models.mission_definition import MissionDefinition
+    from mission_control.domain.mission import MissionDefinition
     for vehicle, body in sorted((files or {}).items()):
         mission = json.loads(body)
         final = _langgraph(case, MissionDefinition.model_validate(mission), root.event_id)
@@ -183,7 +183,7 @@ def case_a_valid_plan_altitude():
 
 def _hermes_direct(case_id, change, *, site_path=SITE, require_accredited=False, extra=None):
     from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
-    from models.site import Site
+    from mission_control.domain.site import Site
     from tools.operating_area import operating_area_decision
     path, sha = _plan_variant(change)
     case = Case(case_id, f"demo-{case_id.split('_')[0]}", sha)

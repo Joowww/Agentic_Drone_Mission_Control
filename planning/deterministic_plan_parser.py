@@ -1,6 +1,6 @@
 import re
 
-from models.mission_plan_draft import (
+from mission_control.domain.mission_draft import (
     MissionPlanDraft,
 )
 

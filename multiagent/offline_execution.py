@@ -8,11 +8,11 @@ from __future__ import annotations
 import copy
 import math
 
-from models.scenario_template import ScenarioTemplate
+from mission_control.domain.scenario_template import ScenarioTemplate
 from multiagent import hermes_mission_adapter
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from planning.scenario_instance import coordination_checks
-from planning.site_validation import validate_ground_route
+from mission_control.safety.site_validation import validate_ground_route
 
 LABEL = "OFFLINE_EXECUTOR_TEST_DOUBLE"
 

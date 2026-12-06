@@ -1,6 +1,6 @@
 from typing import Literal
 
-from planning.relative_routes import RelativeRouteRequest
+from mission_control.domain.relative_routes import RelativeRouteRequest
 
 from pydantic import (
     BaseModel,

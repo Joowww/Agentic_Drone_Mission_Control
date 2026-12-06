@@ -6,10 +6,10 @@ validators, the QGC generator and the executor bridge already use. Existing proj
                              available for comparison of the fields it extracts.
   QGroundControl .plan    -> inputs.qgroundcontrol_adapter.load_qgroundcontrol_plan (Hermes' importer, unchanged)
                              -> MissionDefinition -> from_mission_definition()
-  structured (internal)   -> models.mission_definition.MissionDefinition -> from_mission_definition()
+  structured (internal)   -> mission_control.domain.mission.MissionDefinition -> from_mission_definition()
 
 from_mission_definition() converts each waypoint geo -> site local frame with the site's DECLARED geographic reference
-(planning.site_geometry.geo_to_local) and passes the local coordinates as objective coordinates: matching them to a
+(mission_control.domain.geometry.geo_to_local) and passes the local coordinates as objective coordinates: matching them to a
 declared point is left to the planner's own matching (one matching rule in the system, not two). Nothing is invented:
 a sensor the plan does not state stays unstated unless the caller declares an explicit mapping; the plan's vehicle is
 used only if it is a declared drone; the import context's battery/wind are not operator statements.
@@ -31,7 +31,7 @@ def from_mission_definition(md, *, site, context, source: dict, sensor_by_action
                             waypoint_semantics: dict | None = None) -> dict:
     """``waypoint_semantics``: {imported waypoint_id: {action, sensor, original_waypoint_id}} from a VERIFIED
     semantics manifest (multiagent.plan_semantics); it restores what a .plan cannot carry and is recorded as such."""
-    from planning.site_geometry import geo_to_local
+    from mission_control.domain.geometry import geo_to_local
     findings, objectives, transit = [], [], []
     geo, frame = site.geo_reference, site.local_frame
     if geo is None or geo.latitude is None or geo.longitude is None or frame.y_axis_bearing_deg is None:
@@ -48,7 +48,7 @@ def from_mission_definition(md, *, site, context, source: dict, sensor_by_action
 
 def _from_md(md, *, site, context, source, sensor_by_action, waypoint_semantics, geo, frame, findings, objectives, transit,
              geo_to_local):
-    from planning.site_geometry import MAX_RADIUS_M
+    from mission_control.domain.geometry import MAX_RADIUS_M
     raw_geo_to_local = geo_to_local
 
     def geo_to_local(*a, **kw):  # noqa: F811 - the same radius rule local_to_geo enforces (geo_to_local does not)

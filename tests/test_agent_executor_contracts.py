@@ -13,7 +13,8 @@ import socket
 import pytest
 
 from multiagent.supervisor.graph import Supervisor
-from multiagent.supervisor import agents, events, multi_vehicle as mv, plans, plan_dispatch
+from multiagent.supervisor import agents, events, multi_vehicle as mv, plan_dispatch
+from mission_control.domain import plans
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"

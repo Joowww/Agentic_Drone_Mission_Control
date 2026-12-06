@@ -1,10 +1,10 @@
-from models.mission_definition import (
+from mission_control.domain.mission import (
     MissionDefinition,
 )
-from safety.battery_guard import (
+from mission_control.safety.battery import (
     check_battery_safety,
 )
-from tools.route_flight_analysis import (
+from mission_control.domain.route_analysis import (
     analyze_mission_flight,
 )
 

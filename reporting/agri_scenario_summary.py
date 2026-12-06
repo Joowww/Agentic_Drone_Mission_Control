@@ -26,13 +26,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from tools import hermes_mission_planning as planning
-from tools.hermes_mission_validation import validate_mission
+from mission_control.safety.mission_validation import validate_mission
 from tools.preflight_sequences import digest, get_preflight_sequence
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 from tools.simulation_mission_executor import _execution_compatibility_errors
-from tools.simulation_mission_mapper import _calculate_local_offset_metres
+from mission_control.domain.mission_mapper import _calculate_local_offset_metres
 from tools.vehicle_execution_lock import PROJECT_ROOT, safe_executor_exit
 from tools.virtual_preflight_jobs import read_mission_input
 

@@ -2,7 +2,7 @@ import json
 import math
 from pathlib import Path
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     ConstraintDefinition,
     EnvironmentDefinition,
     FailsafeDefinition,

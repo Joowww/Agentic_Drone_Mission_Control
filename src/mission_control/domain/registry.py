@@ -1,7 +1,7 @@
 """Shared vehicle registry: which vehicles exist, their class, actions, constraints, availability and executor.
 
 Built ONLY from declared sources: the operating context (multiagent.contracts.OperatingContext, declared profiles),
-the fleet (models.fleet.Fleet) and a capability-evidence file (fixtures/supervisor/capability_evidence.json). A
+the fleet (mission_control.domain.fleet.Fleet) and a capability-evidence file (fixtures/supervisor/capability_evidence.json). A
 capability absent from the evidence file is NOT_IMPLEMENTED; a capability is never upgraded by this module.
 
 Execution rule (``execution_capability``): a vehicle can be handed to a real executor only through a capability whose
@@ -9,12 +9,13 @@ status is DEMONSTRATED_SITL and whose evidence files exist with the recorded sha
 execution; the offline test double may still exercise the flow, labelled TEST_DOUBLE.
 """
 from __future__ import annotations
+from mission_control.paths import PROJECT_ROOT
 
 import hashlib
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = PROJECT_ROOT
 SCHEMA = "tfg.multiagent.vehicle-registry/1"
 EVIDENCE_SCHEMA = "tfg.multiagent.capability-evidence/1"
 STATUSES = ("DEMONSTRATED_SITL", "OFFLINE_VALIDATED", "PENDING_CONTROLLER", "NOT_IMPLEMENTED")

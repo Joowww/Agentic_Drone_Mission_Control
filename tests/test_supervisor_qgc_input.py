@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 from multiagent.supervisor import __main__ as cli
-from multiagent.supervisor import plans as pl
+from mission_control.domain import plans as pl
 from multiagent.supervisor import qgc_input as qi
 from multiagent.supervisor.graph import Supervisor
-from planning.site_geometry import local_to_geo
+from mission_control.domain.geometry import local_to_geo
 
 SCENARIO = "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
 TEXT = ("Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el "

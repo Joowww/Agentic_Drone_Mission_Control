@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from models.qgc_import import QGroundControlImportContext
-from planning.site_geometry import local_to_geo
+from mission_control.domain.geometry import local_to_geo
 from multiagent import integrated_mission as im, mission_inputs as mi
 from multiagent.orchestrator import MissionOrchestrator
 from multiagent.tracing import Tracer
@@ -170,7 +170,7 @@ def test_a_uniform_plan_altitude_is_flown_at_that_altitude_on_both_paths(tmp_pat
     from inputs.qgroundcontrol_adapter import load_qgroundcontrol_plan
     from inputs.qgroundcontrol_exporter import export_qgroundcontrol_plan
     from multiagent import hermes_mission_adapter as ha
-    from tools.hermes_mission_validation import validate_mission
+    from mission_control.safety.mission_validation import validate_mission
     md = mission(["POI_1", "POI_3"])
     for wp in md.route.waypoints:
         wp.altitude_m = 12.0

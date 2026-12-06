@@ -23,19 +23,19 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 
-from models.fleet import QGC_PROFILE, Fleet
-from models.mission_definition import MissionDefinition
-from models.scenario_template import Dependency, ScenarioTemplate
-from models.site import Site
+from mission_control.domain.fleet import QGC_PROFILE, Fleet
+from mission_control.domain.mission import MissionDefinition
+from mission_control.domain.scenario_template import Dependency, ScenarioTemplate
+from mission_control.domain.site import Site
 from planning.mission_artifacts import load_finalization
-from planning.site_geometry import FRAME_METHOD, geo_to_local, local_to_geo, north_east_to_local
-from planning.site_validation import (
+from mission_control.domain.geometry import FRAME_METHOD, geo_to_local, local_to_geo, north_east_to_local
+from mission_control.safety.site_validation import (
     route_separation, validate_aerial_local_route, validate_aerial_route, validate_ground_local_target,
     validate_ground_route, validate_site,
 )
-from tools.hermes_mission_validation import validate_mission
+from mission_control.safety.mission_validation import validate_mission
 from tools.simulation_mission_executor import _execution_compatibility_errors
-from tools.simulation_mission_mapper import _calculate_local_offset_metres, map_mission_route_to_simulation
+from mission_control.domain.mission_mapper import _calculate_local_offset_metres, map_mission_route_to_simulation
 from tools.simulation_profiles import PROFILES
 
 INSTANCE_SCHEMA = "tfg.scenario-instance/1"
@@ -305,7 +305,7 @@ def historical_h2_instance(root: Path = H2_ROOT, fleet_path: Path | None = None)
             "mission_sha256": sha256(data), "source_mission_sha256": sha256(content),
             "source": f"{root.name}/{child}/mission.json (executed snapshot, SHA256SUMS verified)",
             "waypoint_by_point": points, "blocks": [],
-            "derivation": {"method": "tools.simulation_mission_mapper.map_mission_route_to_simulation (the executor's "
+            "derivation": {"method": "mission_control.domain.mission_mapper.map_mission_route_to_simulation (the executor's "
                                      "own mapping): offsets from the mission home placed on the launch position",
                            "launch_position_source": f"{child}/report.json executor_result.launch_position "
                                                      "(observed, float32, historical session)"},
@@ -497,7 +497,7 @@ def finalized_instance(store: Path, assignments: list[dict], site_path: Path, fl
         entry["spatial_validation"] = spatial
         entry["derivation"] = {
             "method": "north/east offsets of each waypoint from the finalized mission's own home "
-                      "(tools.simulation_mission_mapper._calculate_local_offset_metres) placed on the selected "
+                      "(mission_control.domain.mission_mapper._calculate_local_offset_metres) placed on the selected "
                       f"planned_takeoff point of the site frame ({FRAME_METHOD})",
             "frame": frame.frame_id, "takeoff_point": takeoff_id, "takeoff_local_xy_m": origin,
             "declared_home_of_finalized_mission": home.model_dump(),

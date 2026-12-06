@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from inputs.json_loader import load_mission_json
-from tools.hermes_mission_validation import (
+from mission_control.safety.mission_validation import (
     ERRORS,
     EXECUTION_STATUS,
     FAILURE_REASONS,
@@ -113,7 +113,7 @@ def test_cli_emits_only_valid_json():
         [
             sys.executable,
             "-m",
-            "tools.hermes_mission_validation",
+            "mission_control.safety.mission_validation",
             "--mission",
             str(EXAMPLE_MISSION),
         ],
@@ -236,7 +236,7 @@ def test_cli_with_export_qgc_emits_only_valid_json(tmp_path):
         [
             sys.executable,
             "-m",
-            "tools.hermes_mission_validation",
+            "mission_control.safety.mission_validation",
             "--mission",
             str(mission_path),
             "--export-qgc",

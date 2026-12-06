@@ -12,13 +12,16 @@ import re
 import uuid
 
 from inputs import qgc_rover_plan_export as rover_export, qgc_plan_export as copter_export
-from models.fleet import Fleet
-from models.site import Site
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.site import Site
 from multiagent.contracts import OperatingContext
 from multiagent.orchestrator import _swarm_summary
 from multiagent.tracing import Tracer, opik_dry_run
 from planning.scenario_instance import mission_bytes
-from multiagent.supervisor import approval, plans, registry, scenario, validation
+from multiagent.supervisor import approval, validation
+from mission_control.domain import plans
+from mission_control.domain import registry
+from mission_control.domain import scenario
 from multiagent.supervisor.agent_exchange import (
     AgentExchange,
     CoordinationConfig,

@@ -11,7 +11,8 @@ import sys
 import time
 
 from multiagent.models import ModelResponse, urllib_get
-from multiagent.supervisor import plans, multi_vehicle
+from multiagent.supervisor import multi_vehicle
+from mission_control.domain import plans
 from multiagent.supervisor.agent_exchange import CoordinationConfig
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT, fixture_records
 from multiagent.supervisor.graph import Supervisor

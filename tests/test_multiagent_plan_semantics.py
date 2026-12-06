@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from models.qgc_import import QGroundControlImportContext
-from planning.site_geometry import MAX_RADIUS_M, geo_to_local, local_to_geo
+from mission_control.domain.geometry import MAX_RADIUS_M, geo_to_local, local_to_geo
 from multiagent import integrated_mission as im, mission_inputs as mi, plan_semantics as ps
 from multiagent.orchestrator import MissionOrchestrator
 from multiagent.tracing import Tracer

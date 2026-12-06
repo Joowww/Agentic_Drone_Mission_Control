@@ -13,7 +13,7 @@ from contextlib import redirect_stdout
 import io
 
 from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
-from models.fleet import QGC_PROFILE
+from mission_control.domain.fleet import QGC_PROFILE
 from planning.scenario_instance import sha256
 
 from multiagent.contracts import AgentResult, AerialObjective, OperatingContext

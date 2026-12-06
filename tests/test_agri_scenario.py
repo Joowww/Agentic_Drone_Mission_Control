@@ -18,8 +18,8 @@ import pytest
 
 import graph.virtual_preflight_graph as graph
 from inputs.json_loader import load_mission_json
-from models.mission_plan_draft import MissionPlanDraft
-from planning.relative_routes import RelativeRouteRequest, generate_relative_route
+from mission_control.domain.mission_draft import MissionPlanDraft
+from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
 from reporting import agri_scenario_summary as summary
 from tests.test_preflight_sequences import run, start
 from tests.test_virtual_preflight import completed_result
@@ -29,10 +29,10 @@ from tools import preflight_sequence_worker as coordinator
 from tools import preflight_sequences as seq
 from tools import virtual_preflight_jobs as jobs
 from tools import vehicle_execution_lock as locks
-from tools.hermes_mission_validation import validate_mission_file
-from tools.simulated_vehicle import resolve_mission_vehicle
+from mission_control.safety.mission_validation import validate_mission_file
+from mission_control.domain.vehicle_binding import resolve_mission_vehicle
 from tools.simulation_mission_executor import _execution_compatibility_errors
-from tools.simulation_mission_mapper import _calculate_local_offset_metres
+from mission_control.domain.mission_mapper import _calculate_local_offset_metres
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "missions/examples"
 REFERENCE = [EXAMPLES / "agri_demo_001_sector_a.json", EXAMPLES / "agri_demo_001_sector_b.json"]

@@ -1,6 +1,6 @@
 """Messages between the three agents. Strict models: an unknown field or a non-finite number is refused.
 
-Coordinates are never trusted from text: the site (models.site) is the authority for WHERE things are. An
+Coordinates are never trusted from text: the site (mission_control.domain.site) is the authority for WHERE things are. An
 objective names a site point; a raw coordinate is only accepted when it coincides with a declared point of the
 right kind, otherwise the objective is returned as needing a site point (it is never invented).
 

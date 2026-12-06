@@ -3,9 +3,9 @@ exports and the H2 executor runs). No parallel planner: every mission is REBUILT
 (multiagent.swarm.route_candidate -> planning.scenario_instance via the scenario template) and must be byte-identical
 to the one the Drone Agent validated (its recorded mission_sha256). Then the real checks run:
 
-  tools.hermes_mission_validation.validate_mission     Hermes' deterministic validation (FEASIBLE / APPROVED)
+  mission_control.safety.mission_validation.validate_mission     Hermes' deterministic validation (FEASIBLE / APPROVED)
   inputs.qgc_plan_export.build_plan                     the strict QGroundControl .plan profile
-  tools.simulated_vehicle.resolve_mission_vehicle       logical drone -> SITL interface (drone_01->v1, drone_02->v2)
+  mission_control.domain.vehicle_binding.resolve_mission_vehicle       logical drone -> SITL interface (drone_01->v1, drone_02->v2)
 
 This package never imports vehicle-control or executor modules (tests/test_multiagent_agents.py enforces it). What
 the H2 executor accepts (its compatibility check and the two-mission sequence admission) is checked at the boundary,
@@ -129,7 +129,7 @@ def _drone_record(t: dict, problem, site) -> dict:
     from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes
     from multiagent.swarm import route_candidate
     from planning.scenario_instance import mission_bytes, sha256
-    from tools.simulated_vehicle import VehicleSelectionError, resolve_mission_vehicle
+    from mission_control.domain.vehicle_binding import VehicleSelectionError, resolve_mission_vehicle
     task, vid = t.get("task_id"), t["vehicle_id"]
     rec = {"task_id": task, "vehicle_id": vid, "objective_ids": list(t.get("objective_ids") or []),
            "poi_sequence": list(t.get("poi_sequence") or []), "takeoff_point": t.get("takeoff_point"),
@@ -227,7 +227,7 @@ def _drone_record(t: dict, problem, site) -> dict:
 
 
 def _validate(mission):
-    from tools.hermes_mission_validation import validate_mission
+    from mission_control.safety.mission_validation import validate_mission
     return validate_mission(mission)
 
 
@@ -239,7 +239,7 @@ def _home_amsl(site):
 
 def mission_files(adapted: dict) -> dict:
     """{vehicle_id: exact mission bytes} of the planning-valid drones (the files the H2 sequence admits)."""
-    from models.mission_definition import MissionDefinition
+    from mission_control.domain.mission import MissionDefinition
     from planning.scenario_instance import mission_bytes
     return {d["vehicle_id"]: mission_bytes(MissionDefinition.model_validate(d["mission"]))
             for d in adapted["drones"] if d.get("mission") is not None}

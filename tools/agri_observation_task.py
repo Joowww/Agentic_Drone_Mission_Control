@@ -25,7 +25,7 @@ from datetime import datetime
 import math
 from pathlib import Path
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools.rover_control import RoverControlError, transform_ground_point
 from tools.rover_target_frame import goal_from_declared_odom
 
@@ -317,7 +317,7 @@ EXAMPLE_LIFECYCLE = 'SYNTHETIC-EXAMPLE-LIFECYCLE'
 def example_inputs(now_utc):
     """SYNTHETIC inputs only: own origin pose, own transformation and observation; nothing from a past session."""
     from datetime import timedelta
-    from planning.artifact_store import sha256
+    from mission_control.persistence.artifact_store import sha256
     start = {'x_m': 0.0, 'y_m': 0.0, 'heading_rad': 0.0, 'frame': ROVER_FRAME, 'stamp_ns': 0,
              'evidence_sha256': sha256(b'SYNTHETIC example: no MotionBinding evidence'),
              'pose_reference_sha256': sha256(b'SYNTHETIC example pose reference')}
@@ -329,7 +329,7 @@ def example_inputs(now_utc):
 
 def example_case(now_utc):
     """The example's SYNTHETIC inputs: aerial view, red-card observation, context and rover mission (no I/O writes)."""
-    from planning.artifact_store import sha256
+    from mission_control.persistence.artifact_store import sha256
     from reporting import agri_scenario_summary as summary
     from tools import agri_ground_demo as demo, agri_scenario_flow as flow
     sequence, _ = flow.archived_sequence(flow.ARCHIVE)
@@ -359,7 +359,7 @@ def run_example(out_dir: Path, *, now_utc=None, case=None):
     """DRON_01 -> synthetic red-card observation -> validations -> proposal -> coordinator -> pending authorization."""
     import json
     from datetime import timezone
-    from planning.artifact_store import sha256
+    from mission_control.persistence.artifact_store import sha256
     from tools import agri_ground_coordinator as coordinator, agri_ground_demo as demo
     out_dir = Path(out_dir)
     if out_dir.exists() and any(out_dir.iterdir()):

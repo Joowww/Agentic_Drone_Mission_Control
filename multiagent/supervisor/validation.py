@@ -8,9 +8,9 @@ rover starts after every drone task COMPLETED); otherwise it is a conflict. Noth
 """
 from __future__ import annotations
 
-from planning.site_geometry import segment_distance
+from mission_control.domain.geometry import segment_distance
 
-from multiagent.supervisor import registry as reg
+from mission_control.domain import registry as reg
 
 ARDUCOPTER_TYPES, ARDUROVER_TYPES = {2}, {10}
 

@@ -29,7 +29,7 @@ import sys
 from pydantic import ValidationError
 
 from inputs.json_loader import load_mission_json
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from sessions.structured_mission_session import (
     evaluate_structured_mission,
     export_validated_mission_plan,
@@ -185,7 +185,7 @@ def main(
     """
     parser = argparse.ArgumentParser(
         prog=(
-            "python -m tools.hermes_mission_validation"
+            "python -m mission_control.safety.mission_validation"
         ),
         description=(
             "Deterministic mission validation wrapper. Loads a "

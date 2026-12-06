@@ -13,7 +13,8 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 from multiagent import models
-from multiagent.supervisor import providers, plans
+from multiagent.supervisor import providers
+from mission_control.domain import plans
 
 
 class Strict(BaseModel):

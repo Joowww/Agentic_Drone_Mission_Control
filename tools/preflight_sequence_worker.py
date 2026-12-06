@@ -6,12 +6,12 @@ from contextlib import redirect_stderr, redirect_stdout
 import traceback
 from uuid import uuid4
 
-from models.mission_definition import MissionDefinition
+from mission_control.domain.mission import MissionDefinition
 from tools.active_simulation import binding_identity, expected_simulation
 from tools import preflight_sequences as seq
 from tools import virtual_preflight_jobs as jobs
 from tools.virtual_preflight_worker import run_worker
-from tools.hermes_mission_validation import validate_mission
+from mission_control.safety.mission_validation import validate_mission
 from tools.simulation_mission_executor import _execution_compatibility_errors
 from tools.vehicle_execution_lock import (
     VehicleBusy, atomic_json, claim_sequence, complete_sequence_child, end_sequence,

@@ -12,7 +12,8 @@ import sys
 
 import pytest
 
-from multiagent.supervisor import approval, plans
+from multiagent.supervisor import approval
+from mission_control.domain import plans
 from multiagent.supervisor.agent_exchange import digest, verify_messages
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor import executor_preparation as ep

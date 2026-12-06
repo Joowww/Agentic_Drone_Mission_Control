@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import statistics
 
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from experiments.mission_adaptation.demo import STRATEGIES
 
 

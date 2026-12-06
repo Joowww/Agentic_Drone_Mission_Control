@@ -33,7 +33,7 @@ import time
 import yaml
 
 from multiagent.supervisor import mcp_server, providers
-from multiagent.supervisor.plans import check_manifest
+from mission_control.domain.plans import check_manifest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = "tfg-supervisor"

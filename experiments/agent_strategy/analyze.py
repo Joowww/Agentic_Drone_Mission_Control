@@ -197,7 +197,7 @@ def analyze(run, out, old=None):
         for v in 'ABCDE':
             values = [r for r in rows if r['case'] == case.get('alias_of', case['id']) and r['variant'] == v]
             review.append(dict(case=case['id'], categories=case['families'], variant=v, expected=case['expected'],
-                criterion=case['criterion'], text=case['text'], scenario_sha256=__import__('multiagent.supervisor.plans', fromlist=['digest']).digest(case['scenario']),
+                criterion=case['criterion'], text=case['text'], scenario_sha256=__import__('mission_control.domain.plans', fromlist=['digest']).digest(case['scenario']),
                 alias_of=case.get('alias_of'), observed=Counter(r['status'] for r in values),
                 discrepancy=any(r['correct'] is False for r in values),
                 needs_external_review=case['id'] in {'B_paraphrase', 'B_ambiguous', 'E_energy_assignment', 'G_time_window', 'H_priority_change'},

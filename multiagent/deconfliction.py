@@ -3,7 +3,7 @@
 Time model (only what the project models; nothing finer is invented):
 - each route is the planned straight segments in the site frame (pad -> POIs -> pad);
 - each segment lasts the time the project's route analysis gives for that leg (wind-aware ground speed,
-  tools.route_flight_analysis); acceleration, turns, hover and climb profiles are NOT modelled;
+  mission_control.domain.route_analysis); acceleration, turns, hover and climb profiles are NOT modelled;
 - takeoff climb and landing are DECLARED durations spent above the pad (SeparationPolicy);
 - a delayed drone waits on its pad before takeoff; time on the ground is not airborne and is not checked,
   except that two drones sharing a takeoff point may never overlap in time;
@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from planning.site_geometry import segment_distance
+from mission_control.domain.geometry import segment_distance
 
 SCHEMA = "tfg.multiagent.deconfliction/1"
 STATUSES = ("NOT_APPLICABLE", "CLEAR", "DECONFLICTED_BY_START_DELAY", "UNRESOLVED", "PENDING_MISSING_DATA")

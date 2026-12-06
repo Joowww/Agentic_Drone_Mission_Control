@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from multiagent.supervisor.plans import digest
+from mission_control.domain.plans import digest
 
 SCHEMA = "tfg.multiagent.plan-approval/1"
 ACCEPTED_SOURCES = {"OFFLINE_TEST": ("TEST_FIXTURE",), "OPERATIONAL": ("OPERATOR_CLI",)}

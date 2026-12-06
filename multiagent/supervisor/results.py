@@ -22,7 +22,7 @@ from pathlib import Path
 import re
 import shutil
 
-from multiagent.supervisor.plans import sha256_bytes, sha256_file, write_json
+from mission_control.domain.plans import sha256_bytes, sha256_file, write_json
 
 VEHICLE_SCHEMA = "tfg.multiagent.vehicle-result/1"
 GLOBAL_SCHEMA = "tfg.multiagent.global-result/1"

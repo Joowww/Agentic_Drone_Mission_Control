@@ -8,9 +8,9 @@ PASSED (landed, disarmed, evidence verified).
 
 This module runs the side-effect-free part of that path with the real code and STOPS before the first effect:
   - writes the exact mission bytes (the only files it writes) and re-checks their sha256;
-  - tools.hermes_mission_validation.validate_mission_file on the written file (FEASIBLE / APPROVED);
+  - mission_control.safety.mission_validation.validate_mission_file on the written file (FEASIBLE / APPROVED);
   - tools.simulation_mission_executor._execution_compatibility_errors (+ mission home), as the sequence worker does;
-  - tools.simulated_vehicle.resolve_mission_vehicle (drone_01->v1, drone_02->v2);
+  - mission_control.domain.vehicle_binding.resolve_mission_vehicle (drone_01->v1, drone_02->v2);
   - with an operator statement: tools.preflight_sequences._inputs, the admission's own validation (exactly one
     drone_01 and one drone_02 mission, inside the missions root, in the requested order) and its fingerprint.
 It NEVER calls start_preflight_sequence (reservation, files, detached process), check_simulation_ready,
@@ -44,10 +44,10 @@ def prepare(request: dict) -> dict:
     "start_delay_s"}]}. In OFFLINE_TEST the missions root of the admission check is ``mission_dir``'s parent
     (recorded); in OPERATIONAL it is the project's missions root, as in H2."""
     from tools import preflight_sequences as seq
-    from tools.hermes_mission_validation import validate_mission_file
-    from tools.simulated_vehicle import VehicleSelectionError, resolve_mission_vehicle
+    from mission_control.safety.mission_validation import validate_mission_file
+    from mission_control.domain.vehicle_binding import VehicleSelectionError, resolve_mission_vehicle
     from tools.simulation_mission_executor import _execution_compatibility_errors
-    from models.mission_definition import MissionDefinition
+    from mission_control.domain.mission import MissionDefinition
     out = {"schema": SCHEMA, "mode": request.get("mode"), "submitted": False, "commands": [],
            "effects": "mission snapshot files only; no reservation, no process, no simulator, no vehicle",
            "missions": [], "problems": []}

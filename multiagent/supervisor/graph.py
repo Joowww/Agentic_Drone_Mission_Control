@@ -31,18 +31,18 @@ from langgraph.graph import END, START, StateGraph
 
 from inputs import qgc_plan_export as copter_export
 from inputs import qgc_rover_plan_export as rover_export
-from models.fleet import Fleet
-from models.site import Site
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.site import Site
 from planning.scenario_instance import mission_bytes
 
 from multiagent.contracts import load_context
 from multiagent.orchestrator import _swarm_summary
 from multiagent.supervisor import approval as appr
 from multiagent.supervisor import executors as ex
-from multiagent.supervisor import plans as pl
-from multiagent.supervisor import registry as reg
+from mission_control.domain import plans as pl
+from mission_control.domain import registry as reg
 from multiagent.supervisor import results as res
-from multiagent.supervisor import scenario as sc
+from mission_control.domain import scenario as sc
 from multiagent.supervisor import validation as val
 from multiagent.supervisor.agents import DroneAgent, RoverAgent, joint_aerial_plan, split_sectors
 from multiagent.supervisor.agent_exchange import AgentExchange, CoordinationConfig, digest as agent_digest
@@ -114,7 +114,7 @@ class Supervisor:
     """One supervisor per scenario. ``plan`` -> mission dir; ``execute`` and ``ingest_report`` act on that dir."""
 
     def __init__(self, scenario_path: Path | str, *, out_root: Path | str, analysis_config=None, coordination_config=None, inference=None):
-        from multiagent.supervisor.sandbox_analysis import AnalysisConfig
+        from mission_control.safety.plan_analysis import AnalysisConfig
         self.analysis_config = analysis_config or AnalysisConfig()
         self.coordination_config = coordination_config or CoordinationConfig()
         self.inference = inference
@@ -820,7 +820,7 @@ class Supervisor:
             self.tracer.output(span, {"status": final["status"]})
         analysis = []
         if self.analysis_config.enabled and (self.mission_dir / "manifest.json").exists():
-            from multiagent.supervisor.sandbox_analysis import (
+            from mission_control.safety.plan_analysis import (
                 analyze_mission,
                 registry_constraints,
             )

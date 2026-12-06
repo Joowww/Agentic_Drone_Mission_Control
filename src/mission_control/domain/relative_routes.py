@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from tools.simulation_mission_mapper import METERS_PER_DEGREE_LATITUDE
+from mission_control.domain.mission_mapper import METERS_PER_DEGREE_LATITUDE
 
 MAX_RADIUS_M = 1000.0
 MAX_ABS_LATITUDE = 75.0

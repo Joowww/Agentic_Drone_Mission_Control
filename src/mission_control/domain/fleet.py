@@ -3,7 +3,7 @@
 Authorities, so the same fact is not kept in two places:
 - logical vehicle -> SITL interface: ``tools.simulation_profiles`` (``sim_binding`` only names a vehicle_id
   there and is checked against it);
-- vehicle type/autopilot used by a mission: ``models.mission_definition.VehicleDefinition`` (an instantiated
+- vehicle type/autopilot used by a mission: ``mission_control.domain.mission.VehicleDefinition`` (an instantiated
   mission must agree with its fleet entry);
 - capabilities, export profile and compatibility: this file.
 

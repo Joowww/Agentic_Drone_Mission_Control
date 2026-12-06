@@ -6,8 +6,8 @@ import pytest
 
 from inputs.qgc_plan_export import ExportRefused, build_plan, plan_bytes, verify_plan
 from inputs.json_loader import load_mission_json
-from models.fleet import Fleet
-from models.scenario_template import ScenarioTemplate
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.scenario_template import ScenarioTemplate
 from planning.scenario_instance import (
     H2_ROOT, approval_draft, check_approval, coordination_checks, historical_h2_instance, instantiate,
 )

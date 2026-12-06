@@ -25,7 +25,7 @@ from pydantic import ValidationError
 from multiagent.contracts import MissionBrief, MissionBriefV2
 from multiagent.interpreters import PROMPT_ID, BriefRejected, extract_json
 from multiagent.prompts import PROMPTS, render
-from multiagent.risk_signals import salvage_model_flags
+from mission_control.safety.risk_signals import salvage_model_flags
 from multiagent.models import AdapterDisabled, AdapterSchemaError, AdapterUnavailable
 
 VERSION = "model-interpretation/2"

@@ -1,6 +1,6 @@
 import re
 
-from models.mission_update import (
+from mission_control.domain.mission_update import (
     MissionUpdate,
 )
 

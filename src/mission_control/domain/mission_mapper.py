@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from models.mission_definition import (
+from mission_control.domain.mission import (
     GeoPoint,
     MissionDefinition,
     Waypoint,

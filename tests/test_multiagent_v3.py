@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from multiagent import availability, prompts, risk_signals
+from multiagent import availability, prompts
+from mission_control.safety import risk_signals
 from multiagent.benchmark import failures, run as bench
 from multiagent.contracts import MissionBrief, MissionBriefV2, load_context, parse_brief
 from multiagent.interpreters import PROMPT, PROMPT_ID, BriefRejected, RulesInterpreter
@@ -15,8 +16,8 @@ from multiagent.model_interpretation import ModelInterpreterV2
 from multiagent.models import ScriptedAdapter
 from multiagent.orchestrator import MissionOrchestrator
 from multiagent.tracing import Tracer
-from models.fleet import Fleet
-from models.site import Site
+from mission_control.domain.fleet import Fleet
+from mission_control.domain.site import Site
 
 ROOT = Path(__file__).resolve().parents[1]
 O2 = ROOT / "multiagent/fixtures/orchard_two_drones_v2.context.json"

@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from planning.artifact_store import child, identifier, sha256
+from mission_control.persistence.artifact_store import child, identifier, sha256
 
 
 def _inside(directory, filename):

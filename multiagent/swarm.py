@@ -8,8 +8,8 @@ Search (exhaustive, bounded by MAX_OBJECTIVES):
 1. eligibility of each (objective, drone): drone requested and available, fleet entry exportable, sensor
    present, declared wind within the drone's limit;
 2. for every subset of objectives a drone may take, the shortest visiting order whose route passes the site
-   rules (planning.site_validation.validate_aerial_route: perimeter, exclusions, takeoff zone, altitude) and whose
-   mission passes the existing deterministic validation (tools.hermes_mission_validation: battery reserve,
+   rules (mission_control.safety.site_validation.validate_aerial_route: perimeter, exclusions, takeoff zone, altitude) and whose
+   mission passes the existing deterministic validation (mission_control.safety.mission_validation: battery reserve,
    wind) with that drone's DECLARED profile;
 3. the assignment (each objective to one eligible drone, or unassigned) that covers most objectives, then has the
    smallest makespan (longest individual flight time), then the smallest total distance; ties broken by ids.
@@ -23,16 +23,16 @@ from itertools import permutations, product
 import math
 import time
 
-from models.fleet import QGC_PROFILE, Fleet
-from models.mission_definition import FailsafeDefinition, MissionDefinition
-from models.scenario_template import AerialTask, MissionDefaults, ScenarioTemplate
-from models.site import Site
-from planning.artifact_store import fingerprint
+from mission_control.domain.fleet import QGC_PROFILE, Fleet
+from mission_control.domain.mission import FailsafeDefinition, MissionDefinition
+from mission_control.domain.scenario_template import AerialTask, MissionDefaults, ScenarioTemplate
+from mission_control.domain.site import Site
+from mission_control.persistence.artifact_store import fingerprint
 from planning.scenario_instance import _mission, mission_bytes, sha256
-from planning.site_geometry import local_to_geo
-from planning.site_validation import validate_aerial_route, validate_site
-from tools.hermes_mission_validation import validate_mission
-from tools.route_flight_analysis import analyze_mission_flight
+from mission_control.domain.geometry import local_to_geo
+from mission_control.safety.site_validation import validate_aerial_route, validate_site
+from mission_control.safety.mission_validation import validate_mission
+from mission_control.domain.route_analysis import analyze_mission_flight
 
 from multiagent.contracts import DroneProfile, OperatingContext
 

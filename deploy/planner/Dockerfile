@@ -90,6 +90,7 @@ ENV PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/
     LANG=C.UTF-8 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/tfg:/opt/tfg/src \
     HOME=/tmp/home \
     HERMES_HOME=/hermes/planning \
     TFG_PROFILE=planning

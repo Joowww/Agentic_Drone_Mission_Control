@@ -6,14 +6,14 @@ from uuid import uuid4
 from pydantic import ConfigDict
 
 from editing.mission_update_service import apply_mission_update
-from models.mission_update import MissionUpdate, WaypointUpdate, WaypointAddition
-from planning.artifact_store import (
+from mission_control.domain.mission_update import MissionUpdate, WaypointUpdate, WaypointAddition
+from mission_control.persistence.artifact_store import (
     Conflict, atomic_json, boundary, child, file_mutex, fingerprint, prior_request,
     read_object, request_path, safe_mission_id, save_request, sha256, structured_diff, utc_now,
 )
 from planning.mission_plan_service import DIRECTION_BEARINGS
 from planning.verified_preflight import verified_source
-from tools.hermes_mission_validation import validate_mission_file
+from mission_control.safety.mission_validation import validate_mission_file
 
 REVISION_ROOT = Path(__file__).resolve().parents[1] / "missions/generated/revisions"
 

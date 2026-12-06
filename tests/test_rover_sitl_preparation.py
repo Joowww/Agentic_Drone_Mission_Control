@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_motion_binding as mb, rover_sim_metrics as metrics, rover_sitl_trial_policy as policy
 from tools import rover_target_frame as frame
 from tools.rover_control import NavigationGoal, RoverControlError

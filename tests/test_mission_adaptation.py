@@ -10,7 +10,8 @@ from multiagent.supervisor.mission_adaptation import MissionAdaptation, Observat
 from multiagent.supervisor.executor_preparation_demo import SCENARIO, TEXT
 from multiagent.supervisor.graph import Supervisor
 from multiagent.supervisor.agent_exchange import CoordinationConfig
-from multiagent.supervisor import plans, multi_vehicle
+from multiagent.supervisor import multi_vehicle
+from mission_control.domain import plans
 
 
 @pytest.fixture(scope='module')

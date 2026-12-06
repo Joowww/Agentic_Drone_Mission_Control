@@ -2,7 +2,7 @@
 
 Checks (deterministic, offline): the target resolves to a declared site POI; the rover is in the fleet as a rover
 and in the context with a DECLARED availability; the straight line from its declared start point stays in the
-drivable area, clear of exclusions (planning.site_validation.validate_ground_route); one task per rover (the
+drivable area, clear of exclusions (mission_control.safety.site_validation.validate_ground_route); one task per rover (the
 existing coordination contract). The proposal is the existing scenario-template GroundTask shape.
 
 What it never does: import or call the rover controller, read reservations or locks, transform the site frame into
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from multiagent.contracts import AgentResult, GroundObjective, OperatingContext
 from multiagent.site_points import resolve_point
-from planning.site_validation import validate_ground_route
+from mission_control.safety.site_validation import validate_ground_route
 
 AGENT = "rover_agent"
 

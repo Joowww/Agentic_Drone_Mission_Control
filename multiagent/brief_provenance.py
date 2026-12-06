@@ -34,7 +34,7 @@ from multiagent.contracts import BRIEF_SCHEMA_V2, MissionBriefV2
 from multiagent.interpreters import SENSORS as SENSOR_PATTERNS, BriefRejected, extract_json
 from multiagent.model_interpretation import InterpretationBlocked
 from multiagent.models import AdapterDisabled, AdapterSchemaError, AdapterUnavailable
-from multiagent.risk_signals import salvage_model_flags, stated_availability
+from mission_control.safety.risk_signals import salvage_model_flags, stated_availability
 
 PROMPT_V4_ID = "interpret_brief/4"
 SCHEMA = "tfg.multiagent.mission-brief-provenance/1"

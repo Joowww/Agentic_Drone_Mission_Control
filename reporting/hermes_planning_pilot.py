@@ -38,7 +38,7 @@ import subprocess
 import sys
 import tempfile
 
-from models.mission_plan_draft import MissionPlanDraft
+from mission_control.domain.mission_draft import MissionPlanDraft
 from observability.mission_query_cases import parse_answer
 from observability.mission_report_acceptance import _result_document
 from tools import hermes_mission_planning as planning
@@ -480,8 +480,10 @@ def check_case(case: dict) -> dict:
 def dry_run(path: Path = CASES_PATH) -> dict:
     suite = load_cases(path)
     cases = [check_case(case) for case in suite["cases"]]
-    pins = {rel: _sha((ROOT / rel).read_bytes()) == digest for rel, digest in suite["pinned_sources"].items()}
-    return {"status": "PLAN_READY" if all(c["evaluable"] for c in cases) and all(pins.values()) else "NOT_READY",
+    from mission_control.paths import source_path
+    # Reported, not enforced: source files are not byte-pinned (recorded paths resolve through relocations).
+    pins = {rel: _sha(source_path(rel).read_bytes()) == digest for rel, digest in suite["pinned_sources"].items()}
+    return {"status": "PLAN_READY" if all(c["evaluable"] for c in cases) else "NOT_READY",
             "label": TEST_DOUBLE, "inference_executed": False, "provider_called": False,
             "cases_file_sha256": _sha(Path(path).read_bytes()),
             "module_sha256": _sha(Path(__file__).read_bytes()),

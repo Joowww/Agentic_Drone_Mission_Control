@@ -13,7 +13,7 @@ placeholders that must be replaced by Joel's own words.
 from dataclasses import asdict, replace
 import math
 
-from planning.artifact_store import fingerprint, sha256
+from mission_control.persistence.artifact_store import fingerprint, sha256
 from tools.rover_control import NavigationGoal, RoverControlError, RoverLimits
 from tools.rover_motion_binding import require_current
 from tools.rover_pipe_session import HOST_GUARD_S, IPC_RESERVE_S, call_budget, worker_limits

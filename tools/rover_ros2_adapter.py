@@ -127,7 +127,7 @@ class Ros2RoverAdapter:
         verify=getattr(self.session,'validate_observation',None)
         if verify is not None:
             result=verify(raw)
-            from planning.artifact_store import fingerprint
+            from mission_control.persistence.artifact_store import fingerprint
             if result['binding_sha256']!=fingerprint(asdict(self.binding)):raise RoverControlError('Current source/body binding differs')
         # Native session returns dictionaries from typed messages + separate host receipts.
         status, odom = raw['status'], raw['odometry']
@@ -135,7 +135,7 @@ class Ros2RoverAdapter:
             raise RoverControlError('Observation publisher differs from accredited bridge')
         if odom['child_frame_id'] != self.binding.child_frame:
             raise RoverControlError('Odometry child frame contradicts independent-motion binding')
-        from planning.artifact_store import fingerprint
+        from mission_control.persistence.artifact_store import fingerprint
         pose=odom.get('pose',{}).get('pose',{})
         pose_frame=odom.get('header',{}).get('frame_id')
         accredited=(self.binding.pose_reference_frame is not None and pose_frame==self.binding.pose_reference_frame)

@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from multiagent.supervisor import plans,multi_vehicle as runtime
+from multiagent.supervisor import multi_vehicle as runtime
+from mission_control.domain import plans
 from multiagent.supervisor.evidence_bundle import VerifiedBundle
 from multiagent.supervisor.executor_preparation_demo import fixture_records
 

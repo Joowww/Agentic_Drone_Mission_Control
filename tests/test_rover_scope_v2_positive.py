@@ -17,7 +17,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from planning.artifact_store import fingerprint
+from mission_control.persistence.artifact_store import fingerprint
 from tools import rover_first_navigation as nav, rover_ground_executor as ground, rover_ros2_adapter as ros
 from tools import rover_sitl_trial_policy as policy, vehicle_execution_lock as locks
 from tools.rover_control import RoverControlError

@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import threading
 
-from multiagent.supervisor import plans
+from mission_control.domain import plans
 from webapp import data
 from webapp.server import Handler
 
