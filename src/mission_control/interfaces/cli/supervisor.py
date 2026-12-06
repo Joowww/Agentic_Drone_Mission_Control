@@ -1,15 +1,15 @@
 """Single command for the multi-vehicle supervisor.
 
-  python -m multiagent.supervisor registry  --scenario S
-  python -m multiagent.supervisor plan      --scenario S --out DIR (--text T | --text-file F) [--hermes-intent J]
-  python -m multiagent.supervisor plan      --scenario S --out DIR --qgc-plan [VEHICLE=]FILE.plan [--qgc-plan ...]
-  python -m multiagent.supervisor approve   --mission M --vehicle V --operator ID --session SID --statement TEXT
+  mission-control supervisor registry  --scenario S
+  mission-control supervisor plan      --scenario S --out DIR (--text T | --text-file F) [--hermes-intent J]
+  mission-control supervisor plan      --scenario S --out DIR --qgc-plan [VEHICLE=]FILE.plan [--qgc-plan ...]
+  mission-control supervisor approve   --mission M --vehicle V --operator ID --session SID --statement TEXT
                                             [--mode OFFLINE_TEST|OPERATIONAL] [--valid-minutes N] [--session-minutes N]
-  python -m multiagent.supervisor execute   --mission M --session SID --executor test-double|real
+  mission-control supervisor execute   --mission M --session SID --executor test-double|real
                                             [--mode ...] [--outcome V=FAILED ...] [--receipt-key FILE]
-  python -m multiagent.supervisor ingest    --mission M --vehicle V --report PREFLIGHT_REPORT [--receipt-key FILE]
-  python -m multiagent.supervisor status    --mission M
-  python -m multiagent.supervisor run-sim   --mission M --operator ID [--fail VEHICLE:STEP:REASON]
+  mission-control supervisor ingest    --mission M --vehicle V --report PREFLIGHT_REPORT [--receipt-key FILE]
+  mission-control supervisor status    --mission M
+  mission-control supervisor run-sim   --mission M --operator ID [--fail VEHICLE:STEP:REASON]
 
 ``execute --executor real`` never moves anything: drones get the exact protected H2 request (READY_TO_REQUEST_EXECUTION)
 for the operator to run; the rover stays BLOCKED until a .plan mission executor exists. ``ingest`` brings a real
@@ -38,7 +38,7 @@ def _sup_for(mission: Path) -> Supervisor:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="python -m multiagent.supervisor")
+    p = argparse.ArgumentParser(prog="mission-control supervisor")
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("registry"); r.add_argument("--scenario", required=True)  # noqa: E702
     pp = sub.add_parser("plan")

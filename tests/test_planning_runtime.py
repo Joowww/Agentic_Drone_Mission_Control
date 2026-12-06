@@ -47,7 +47,7 @@ def test_existing_cli_fails_closed_when_selected_provider_connection_fails(tmp_p
     with socket.socket()as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
     env={**os.environ,'TFG_PLANNING_INFERENCE':'1','TFG_PLANNING_PROVIDER':'ollama',
         'TFG_PLANNING_ENDPOINT':f'http://127.0.0.1:{port}','TFG_PLANNING_TIMEOUT_S':'0.1'}
-    process=subprocess.run([sys.executable,'-m','multiagent.supervisor','plan','--scenario',str(SCENARIO),
+    process=subprocess.run([sys.executable,'-m','mission_control','supervisor','plan','--scenario',str(SCENARIO),
         '--out',str(tmp_path/'missions'),'--text',TEXT],env=env,capture_output=True,timeout=15)
     assert process.returncode==2,process.stderr.decode()
     report=json.loads(process.stdout)

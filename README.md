@@ -50,7 +50,7 @@ python3 -m venv .venv
 Planificar una misión de forma determinista, sin vehículos ni modelo:
 
 ```bash
-.venv/bin/python -m multiagent.supervisor plan --scenario multiagent/fixtures/supervisor/sitl_joint_native.scenario.json \
+.venv/bin/python -m mission_control supervisor plan --scenario multiagent/fixtures/supervisor/sitl_joint_native.scenario.json \
   --out /tmp/tfg-plan --text "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
 ```
 

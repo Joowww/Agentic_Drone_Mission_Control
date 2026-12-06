@@ -500,7 +500,7 @@ def _package_menu(input_fn, print_fn) -> bool:
 
 
 def run_interactive(input_fn=input, print_fn=print) -> bool:
-    """Menu entry from main.py. Returns False to close the program, True to go back to the main menu.
+    """Menu entry from the interactive menu (mission-control menu). Returns False to close the program, True to go back to the main menu.
     'exit', Ctrl+C or Ctrl+D close it at any prompt or during a run; 'menu' returns."""
     print_fn("\nAGRICULTURAL SCENARIO agri_demo_001")
     print_fn("Read-only and offline: no order, admission or process is started from this menu.")

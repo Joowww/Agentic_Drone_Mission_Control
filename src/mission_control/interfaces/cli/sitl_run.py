@@ -62,7 +62,7 @@ def main(argv=None) -> int:
         return 3
     execution_id = args.execution_id
     wanted = [v.strip() for v in args.vehicles.split(",") if v.strip()]
-    # Operator approval records (python -m multiagent.supervisor approve --mode OPERATIONAL --session <execution_id>).
+    # Operator approval records (mission-control supervisor approve --mode OPERATIONAL --session <execution_id>).
     # The coordinator checks them in OPERATIONAL mode because the backend is REAL_SITL: a TEST_FIXTURE record or a
     # legacy offline fixture is refused there. Nothing is synthesised here.
     approvals = {}

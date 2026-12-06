@@ -8,7 +8,7 @@ Exposed tools (planning and read-only):
   supervisor_plan_mission      text (+ optional Hermes intent) -> mission directory, status, reasons, decisions
   supervisor_mission_status    the global result and per-vehicle state of a mission
 NOT exposed: approval and execution. A model can never approve or execute; the operator uses the CLI
-(``python -m multiagent.supervisor approve|execute``).
+(``mission-control supervisor approve|execute``).
 
 Environment: TFG_SUPERVISOR_OUT (absolute private directory OUTSIDE the repository, chmod 700) and optionally
 TFG_SUPERVISOR_SCENARIO (default: the synthetic three-vehicle parcel). ``hermes_profile_entry`` prints the

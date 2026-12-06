@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from multiagent.supervisor import __main__ as cli
+from mission_control.interfaces.cli import supervisor as cli
 from mission_control.domain import plans as pl
 from mission_control.supervisor import qgc_input as qi
 from mission_control.supervisor.graph import Supervisor

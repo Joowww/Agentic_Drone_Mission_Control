@@ -7,7 +7,7 @@ manifest, a tampered record or an expired one is refused.
 
 Sources accepted per mode:
   OFFLINE_TEST   TEST_FIXTURE only (tests, offline flows; can only reach the test-double executor);
-  OPERATIONAL    OPERATOR_CLI only (``python -m multiagent.supervisor approve``), NOT AUTHENTICATED. It can at
+  OPERATIONAL    OPERATOR_CLI only (``mission-control supervisor approve``), NOT AUTHENTICATED. It can at
                  most make a vehicle READY_TO_REQUEST_EXECUTION: the effectful call stays with the protected entry
                  (H2 sequence / rover controller), which keeps its own authorization and preconditions.
 A model (Hermes) can never create an approval: the MCP facade exposes no approval tool.
