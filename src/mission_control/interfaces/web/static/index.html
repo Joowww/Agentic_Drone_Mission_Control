@@ -1,34 +1,89 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Misiones — TFG Agentic Drone Mission Control</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mission Control · Visor de misiones</title>
+<link rel="stylesheet" href="/style.css">
+</head>
 <body>
-<header><h1>Misiones</h1><span class="sub">Hermes · supervisor · simulación — visor de solo lectura</span></header>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="5" fill="currentColor"/>
+      <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 4v6M16 22v6M4 16h6M22 16h6"/></g></svg>
+    <div><div class="brand-name">Mission Control</div><div class="brand-sub">Visor de misiones · drones y rover</div></div>
+  </div>
+  <nav class="tabs">
+    <a href="/" class="tab active">Misiones</a>
+    <a href="/story.html" class="tab">De la petición al vuelo</a>
+    <a href="/experiments.html" class="tab">Experimentos</a>
+  </nav>
+  <div class="readonly" title="Este visor solo lee los registros: nunca aprueba, arranca ni envía órdenes a ningún vehículo.">
+    <span class="dot"></span>Solo lectura</div>
+</header>
+
 <main>
-  <p><a href="/story.html"><b>Demo multiagente: de la petición al vuelo SITL (trazabilidad completa)</b></a> · <a href="/experiments.html">Pipeline experimental y evidencias</a></p>
-  <section id="list"><h2>Misiones y sesiones</h2><div id="missions">Cargando…</div></section>
+  <!-- LISTA -->
+  <section id="list">
+    <div class="page-head">
+      <h1>Misiones</h1>
+      <p class="lead">Cada ficha es una misión planificada por los agentes o una ejecución en simulación.
+        Pulsa una para ver el mapa, la reproducción del vuelo y quién decidió cada paso.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="filters" id="filters" role="tablist"></div>
+    <div class="cards" id="missions"><div class="empty">Cargando…</div></div>
+  </section>
+
+  <!-- DETALLE -->
   <section id="detail" hidden>
-    <h2 id="title"></h2>
-    <div id="summary" class="card"></div>
-    <div class="grid">
-      <div class="card"><svg id="map" viewBox="0 0 600 420" role="img" aria-label="Mapa de la misión"></svg>
-        <div class="legend"><span class="planned">— previsto</span><span class="driven">— recorrido</span>
-          <span class="drone">● dron</span><span class="rover">■ rover</span><span>colores: drone_01 verde · drone_02 amarillo · rover_01 naranja</span></div></div>
-      <div class="card">
-        <div id="player" hidden>
-          <button id="play">▶ Play</button>
-          <select id="rate"><option>1</option><option selected>4</option><option>10</option><option>30</option></select>×
-          <input id="scrub" type="range" min="0" max="1000" value="0">
-          <div id="clock">t = 0.0 s</div><div id="telemetry"></div>
-          <ol id="events"></ol>
+    <a href="/" id="back" class="back">← Todas las misiones</a>
+    <div class="detail-head">
+      <div>
+        <h1 id="title"></h1>
+        <div class="pills" id="pills"></div>
+      </div>
+      <div class="detail-id mono" id="ids"></div>
+    </div>
+    <p class="lead" id="summary"></p>
+
+    <ol class="stepper" id="stepper"></ol>
+    <div class="kpis" id="dkpis"></div>
+
+    <div class="grid2">
+      <div class="panel map-panel">
+        <div class="panel-head"><h2>Mapa</h2><div class="legend" id="legend"></div></div>
+        <svg id="map" viewBox="0 0 720 480" role="img" aria-label="Mapa de la misión"></svg>
+        <div class="player" id="player" hidden>
+          <button id="play" class="btn primary" aria-label="Reproducir">▶</button>
+          <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Instante">
+          <span id="clock" class="mono clock">0,0 s</span>
+          <select id="rate" aria-label="Velocidad"><option value="1">1×</option><option value="4" selected>4×</option>
+            <option value="10">10×</option><option value="30">30×</option></select>
         </div>
-        <div id="noreplay" class="muted">Sin telemetría grabada para esta misión (no ejecutada).</div>
-        <h3>Vehículos</h3><table id="vehicles"></table>
-        <h3>Planes</h3><ul id="plans"></ul>
-        <h3>Informe</h3><p id="reportlinks"></p>
+        <p class="hint" id="maphint"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Vehículos</h2></div>
+        <div id="vehicles" class="vehicles"></div>
       </div>
     </div>
-    <div id="final" class="card" hidden></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h2>Cronología</h2><span class="muted small">hora UTC</span></div>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Ficheros y verificación</h2></div>
+        <div id="files"></div>
+        <details class="tech"><summary>Detalles técnicos</summary><div id="tech"></div></details>
+      </div>
+    </div>
   </section>
 </main>
+<footer class="foot">Los datos proceden de los registros de cada misión y ejecución. Una ejecución etiquetada
+  <b>SITL</b> es una simulación con autopilotos ArduPilot reales, no un vuelo físico.</footer>
 <script src="/app.js"></script>
-</body></html>
+</body>
+</html>

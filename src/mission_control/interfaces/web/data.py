@@ -179,8 +179,12 @@ def _tracks(run_dir: Path, run: dict, max_points: int = 600) -> list[dict]:
         # the route the vehicle executed: armed samples with a position (not the boot/GPS-convergence samples)
         pts = [p for p in pts if "x" in p and p.get("armed") and not (p.get("lat") == 0 and p.get("lon") == 0)]
         step = max(1, len(pts) // max_points)
+        kept = pts[::step]
         out.append({"vehicle_id": vid, "vehicle_class": (rec.get("binding") or {}).get("vehicle_class"),
-                    "points": [[round(p["x"], 3), round(p["y"], 3)] for p in pts[::step]], "samples": len(pts)})
+                    "points": [[round(p["x"], 3), round(p["y"], 3)] for p in kept], "samples": len(pts),
+                    # recorded time (s, the vehicle's own trace clock) and altitude of each kept point, for playback
+                    "times": [round(p.get("t", 0.0), 2) for p in kept],
+                    "alts": [round(p.get("alt", 0.0), 2) for p in kept]})
     return out
 
 
