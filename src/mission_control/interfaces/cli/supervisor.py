@@ -138,9 +138,9 @@ def main(argv=None) -> int:
         out = {"status": "APPROVAL_RECORDED", "approval_id": rec["approval_id"], "source": rec["source"],
                "note": "an approval is not an execution"}
         if args.mode == "OPERATIONAL":
-            out["warning"] = ("UNSIGNED: since tfg.operator-authorization/1 the REAL_SITL executor refuses this record "
-                              "(OPERATOR_SIGNATURE_REQUIRED). An operational approval is a signed APPROVE_START from "
-                              "'python -m operator_console review|sign'; see docs/contracts/operator-authorization-v1.md")
+            out["note"] = ("an approval is not an execution; REAL_SITL accepts this record only for execution ID "
+                           f"{args.session} until {rec['expires_at_utc']}, and only while the .plan and mission hashes "
+                           "on disk match it (decision D7-4a; not authenticated)")
         print(json.dumps(out, indent=2))
         return 0
     if args.cmd == "execute":

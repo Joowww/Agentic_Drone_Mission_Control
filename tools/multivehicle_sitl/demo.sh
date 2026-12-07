@@ -12,27 +12,27 @@ OPERATOR=${2:-joelm}
 export OUT=${OUT:-$HOME/tfg-multivehicle-demo-runs}
 PY=${PY:-/home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python}
 mkdir -p "$OUT"
-# REAL_SITL accepts only SIGNED operator authorizations (tfg.operator-authorization/1, APPROVE_START) bound to one
-# execution ID, verified against an enabled trust store. They live in a WORKING COPY of the mission (never in the
-# versioned evidence). Without operational authorization enabled and the three signed envelopes nothing is started.
+# REAL_SITL accepts the operator's approval record (tfg.multiagent.plan-approval/1, source OPERATOR_CLI, decision D7-4a)
+# bound to this manifest, vehicle, .plan and mission hashes, ONE execution ID and a validity window. The records live
+# in a WORKING COPY of the mission (never in the versioned evidence). Without the three records nothing is started.
 EXECUTION_ID=${EXECUTION_ID:?set EXECUTION_ID=EXE-<12 hex>, chosen before approving}
-if ! PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m mission_control.authorization.operator_auth status \
-     | python3 -c "import json,sys;sys.exit(0 if json.load(sys.stdin)['enabled'] else 1)"; then
-  echo "NOT STARTED: operational authorization is DISABLED on this host" >&2
-  echo "  (python -m mission_control.authorization.operator_auth status; docs/contracts/operator-authorization-v1.md)" >&2
-  exit 5
-fi
 MID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['mission_id'])" "$MISSION/manifest.json")
 WORK="$OUT/missions/${MID}__$EXECUTION_ID"
-[[ -d "$WORK" ]] || { mkdir -p "$OUT/missions"; cp -r "$MISSION" "$WORK"; }   # approvals already recorded in MISSION travel with it
+if [[ ! -d "$WORK" ]]; then   # approvals of OTHER executions do not travel: they could only be refused, and block a new record
+  mkdir -p "$OUT/missions"; cp -r "$MISSION" "$WORK"
+  for f in "$WORK"/approvals/*.approval.json; do
+    [[ -f "$f" ]] || continue
+    python3 -c "import json,sys;sys.exit(0 if (json.load(open(sys.argv[1])).get('session') or {}).get('session_id')==sys.argv[2] else 1)" "$f" "$EXECUTION_ID" || rm -f "$f"
+  done
+fi
 missing=0
 for v in drone_01 drone_02 rover_01; do
   f="$WORK/approvals/$v.approval.json"
-  if [[ -f "$f" ]] && python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('schema')=='tfg.operator-authorization/1' else 1)" "$f"; then continue; fi
+  if [[ -f "$f" ]] && python3 -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r.get('schema')=='tfg.multiagent.plan-approval/1' and r.get('source')=='OPERATOR_CLI' and (r.get('session') or {}).get('session_id')==sys.argv[2] else 1)" "$f" "$EXECUTION_ID"; then continue; fi
   missing=1
-  echo "operator, in an interactive terminal: PYTHONPATH=$ROOT:$ROOT/src $PY -m operator_console review --mission $WORK --action APPROVE_START --vehicle $v --execution $EXECUTION_ID --out <review_dir>  &&  python -m operator_console sign --review <review_dir> --key <key outside the project> --operator-id <id> --out $f"
+  echo "operator: $PY -m mission_control supervisor approve --mode OPERATIONAL --mission $WORK --vehicle $v --operator $OPERATOR --session $EXECUTION_ID --valid-minutes 30 --statement \"<what you reviewed and approve>\""
 done
-[[ $missing == 0 ]] || { echo "NOT STARTED: the operator must review and sign the authorizations above, then rerun with the same EXECUTION_ID" >&2; exit 4; }
+[[ $missing == 0 ]] || { echo "NOT STARTED: the operator must approve the vehicles above, then rerun with the same EXECUTION_ID" >&2; exit 4; }
 MISSION="$WORK"
 before=$(ls "$OUT/runs" 2>/dev/null | sort || true)
 bash "$ROOT/tools/multivehicle_sitl/start_sitl.sh" "$MISSION"

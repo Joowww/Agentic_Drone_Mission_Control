@@ -143,12 +143,19 @@ def test_unknown_unauthorized_revoked_or_impersonating_operators_are_refused(key
     assert "KEY_REVOKED" in start(env(keys.alice))
 
 
-def test_historical_unsigned_approvals_stay_evidence_and_are_refused(keys):
+def test_operator_cli_records_are_accepted_only_for_their_execution_and_window(keys):
+    """D7-4a: the operator's plan-approval/1 record is the operational approval, bound to its execution and window."""
     path = FLIGHT / "approvals/drone_01.approval.json"
     before = path.read_bytes()
     rec = json.loads(before)
-    errors = start(rec, exe="EXE-240672bc97e8", now=datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc))
-    assert errors[0].startswith("OPERATOR_SIGNATURE_REQUIRED") and errors[1:] == []   # otherwise the record was valid
+    assert rec["source"] == "OPERATOR_CLI"
+    inside = datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc)
+    assert start(rec, exe="EXE-240672bc97e8", now=inside) == []
+    assert any(e.startswith("SESSION_MISMATCH") for e in start(rec, exe="EXE-000000000000", now=inside))
+    assert "APPROVAL_OUTSIDE_VALIDITY_WINDOW" in start(rec, exe="EXE-240672bc97e8",
+                                                       now=datetime(2026, 12, 7, tzinfo=timezone.utc))
+    fixture = {**rec, "source": "TEST_FIXTURE"}
+    assert "FIXTURE_APPROVAL_NOT_ACCEPTED_IN_OPERATIONAL_MODE" in start(fixture, exe="EXE-240672bc97e8", now=inside)
     assert path.read_bytes() == before
     sums = (FLIGHT / "SHA256SUMS").read_text()
     assert __import__("hashlib").sha256(before).hexdigest() in sums
@@ -182,12 +189,13 @@ def test_executor_starts_only_with_signed_unconsumed_authorizations(keys, tmp_pa
     out2 = _run(tmp_path / "a", signed, exe2)
     assert not any(d["decision"] == "EXECUTE" for d in out2["decisions"])
     assert all("EXECUTION_ID_MISMATCH" in d["problems"] for d in out2["decisions"] if d["decision"] == "APPROVAL_REFUSED")
-    # unsigned historical-style records: refused
+    # operator records of another execution (the 28/11 flight): refused for this one (D7-4a binds them to theirs)
     exe3 = mv.new_execution_id()
     legacy = {v["vehicle_id"]: json.loads((FLIGHT / "approvals" / f"{v['vehicle_id']}.approval.json").read_bytes()) for v in MAN["vehicles"]}
     out3 = _run(tmp_path / "b", legacy, exe3)
     assert not any(d["decision"] == "EXECUTE" for d in out3["decisions"])
-    assert all(d["problems"][0].startswith("OPERATOR_SIGNATURE_REQUIRED") for d in out3["decisions"] if d["decision"] == "APPROVAL_REFUSED")
+    assert all(any(p.startswith("SESSION_MISMATCH") for p in d["problems"])
+               for d in out3["decisions"] if d["decision"] == "APPROVAL_REFUSED")
 
 
 def test_replay_is_stopped_by_bindings_and_the_existing_one_start_claims(keys, tmp_path):
