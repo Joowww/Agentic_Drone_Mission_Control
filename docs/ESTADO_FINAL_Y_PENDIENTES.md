@@ -215,6 +215,8 @@ herramienta sigue siendo una opción, pendiente de decidir.
 
 ## 6. Mejoras opcionales o visuales (P3)
 
+- **rediseño estético del visor (pendiente, 7/12/2026)**: el rediseño de `f69537b29` funciona, pero Joel lo ve
+  «muy IA». Falta que decida el estilo (referencia visual) antes de rehacerlo; las historias HU-01..HU-15 no cambian;
 - más vistas en el visor;
 - gráficos adicionales;
 - tableros de Opik en línea;

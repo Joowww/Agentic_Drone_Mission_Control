@@ -109,6 +109,10 @@ registros cerrados y no abre conexiones con los vehículos (decisión de segurid
 No se implementa a propósito: la aprobación es un acto humano por la CLI, ligado a la sesión y a los hashes
 (D7-4a). Un botón web sería un camino nuevo hacia el vehículo.
 
+## Pendiente
+
+Rediseño estético (7/12/2026): el contenido está aceptado, el aspecto se rehará cuando Joel elija un estilo.
+
 ## Trazabilidad
 
 | Historia | Dónde está | Comprobación |
