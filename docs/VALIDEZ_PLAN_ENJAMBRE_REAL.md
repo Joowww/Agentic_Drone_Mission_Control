@@ -67,44 +67,76 @@ están no sirven para el DroneLab.
 ACCIÓN NECESARIA DE JOEL: conseguir las medidas del DroneLab (punto 1) con Juan o con el responsable del
 laboratorio, y confirmar los umbrales de margen y de separación.
 
-## Procedimiento en el DroneLab (añadido el 7/12)
+## Procedimiento en el DroneLab (revisado el 7/12 por la noche)
 
 Herramienta: `mission-control dronelab` (`src/mission_control/scenarios/dronelab.py`, tests en `tests/test_dronelab.py`).
-Las medidas del recinto (33 × 72 × 15 m) son las del TFG de 2024. Lo que falta es **dónde está** el recinto. Hay
-tres formas de averiguarlo; la A es la principal y la B y la C son de respaldo.
 
-**A · Con el dron en el recinto (principal).**
-1. Encender el dron en una esquina A, en un extremo de un lado largo. Esperar al pre-arm, que en el DroneLab el dron
-   hace solo, y anotar la latitud, la longitud y la altitud que muestra SafeFlight o QGroundControl.
-2. Repetir en la esquina B, en el otro extremo del **mismo** lado largo.
-3. Generar el emplazamiento y los planes, y comprobarlos:
+**Una sola fuente.** La posición y el tamaño del recinto solo están en el emplazamiento `tfg.site/1`
+(`missions/sites/dronelab.site.json` cuando exista). Los planes, sus geovallas y `plan-check` salen de ahí. El
+código ya no supone ningún tamaño, porque las fuentes no coinciden: 33 × 72 × 15 m según el TFG de 2024,
+80 × 40 × 15 m según la prensa y 80 × 45 m según otra nota. Por eso se miden las cuatro esquinas.
+
+**Decisiones de Joel (7/12):**
+1. Se leen las cuatro esquinas. Con dos sigue funcionando, pero entonces la anchura es un valor declarado
+   (`--width`) y el emplazamiento lo dice.
+2. Las lecturas en bruto se guardan como evidencia y el emplazamiento se genera a partir de ellas.
+3. El margen respecto a la red (3 m) y la separación entre drones (5 m) son parámetros de las comprobaciones,
+   no del emplazamiento. Si el laboratorio tiene límites propios obligatorios, como una altura máxima, sí van en el
+   emplazamiento, y se aplica el más restrictivo.
+4. Quien declara el emplazamiento como verificado es Joel. El sistema nunca lo hace por su cuenta.
+
+**En el DroneLab (método A, principal).**
+1. Copiar `missions/sites/dronelab.readings.template.json` a `evaluation/dronelab_survey_<fecha>/readings.json`.
+2. Con el dron **desarmado**, ir a cada esquina, al pie de la red: A y B en un **lado largo**, y después C y D
+   siguiendo la red. En cada esquina, esperar al fix 3D y anotar lo que muestra SafeFlight o QGroundControl:
+   latitud, longitud, altitud, tipo de fix, satélites y HDOP. Hacer dos lecturas y una foto.
+3. Anotar también:
+   - la altura de la red y el límite de altura del laboratorio, si lo hay;
+   - si se permiten vuelos simultáneos y con qué separación;
+   - los obstáculos interiores y dónde se despega.
+4. Generar el emplazamiento, los planes, y comprobarlos:
 
 ```bash
-mission-control dronelab site --corner-a LAT,LON,ALT --corner-b LAT,LON,ALT --source drone --side right --out dronelab.site.json
-mission-control dronelab plans --site dronelab.site.json --out dronelab_plans
-mission-control plan-check dronelab_plans/drone_1.plan dronelab_plans/drone_2.plan --site dronelab.site.json --cage 33x72x15
+mission-control dronelab site --readings evaluation/dronelab_survey_<fecha>/readings.json --out missions/sites/dronelab.site.json
+mission-control dronelab plans --site missions/sites/dronelab.site.json --out dronelab_plans
+mission-control plan-check dronelab_plans/drone_1.plan dronelab_plans/drone_2.plan --site missions/sites/dronelab.site.json
 ```
 
-El parámetro `--side` indica en qué lado queda el recinto mirando de A hacia B: `right` (derecha) o `left` (izquierda).
-Si A–B no mide unos 72 m, la orden avisa: las lecturas o las esquinas están mal.
+`site` avisa (código 3) si las lecturas no cuadran:
+- lados opuestos o diagonales que difieren más de lo esperable;
+- A–B no es el lado largo;
+- falta la altura;
+- alguna lectura es débil: fix no 3D, menos de 8 satélites o HDOP mayor que 1,5.
 
-**B · Con un mapa por satélite (respaldo).** Se hace igual, pero las esquinas se marcan en un mapa y se usa
-`--source satellite`. La incertidumbre queda registrada como 5 m frente a los 2 m de la opción A.
+El emplazamiento queda `MEASURED_UNVERIFIED`, y `plan-check` lo marca como WARN.
 
-**C · Desde el punto de despegue real (respaldo, sin emplazamiento).** Se coloca cada dron donde va a despegar,
-se lee su posición y se traslada el plan a ese punto. Si se conoce el ángulo del recinto, también se puede girar:
+**Confirmación (solo Joel).** Revisar las esquinas en un mapa y, si son correctas:
 
 ```bash
-mission-control dronelab rehome --plan dronelab_plans/drone_1.plan --home LAT,LON,ALT [--rotate-deg D] --out drone_1.real.plan
+mission-control dronelab confirm --site missions/sites/dronelab.site.json --by "Joel Moreno" --i-confirm-the-measurements --out missions/sites/dronelab.site.json
 ```
 
-**Distribución de la misión.**
-- Cada dron tiene la mitad del recinto a lo largo de los 72 m y **su propia geovalla** de inclusión dentro del
-  `.plan`.
-- Despegues a 15 m el uno del otro.
-- Rutas a 9 m de separación como mínimo y a 3 m de la red como mínimo.
-- 5 m de altura y 2 m/s.
+- Pasa a `VERIFIED_DECLARED` y registra quién, cuándo y el SHA-256 del fichero revisado (`provenance.declared_*`).
+- Un emplazamiento `VERIFIED_DECLARED` sin `declared_by` se rechaza: `validate_site` da error y `plan-check` da FAIL.
+- `confirm` no autoriza ningún vuelo. Las aprobaciones del operador siguen siendo un paso aparte.
 
-Con esquinas de prueba, en cuatro orientaciones, `plan-check` da PASS en todo menos en «emplazamiento medido»
-(WARN, porque una lectura no es una verificación). El lector de SafeFlight acepta los planes y avisa de que aún no
-valida las geovallas.
+**Métodos de respaldo.**
+- **B:** las esquinas se marcan en un mapa por satélite, con `--source satellite` (incertidumbre de 5 m).
+- **C:** `dronelab rehome --plan … --home LAT,LON,ALT [--rotate-deg D]` traslada un plan al punto de despegue real,
+  sin emplazamiento.
+
+**Distribución de la misión (calculada a partir del emplazamiento).**
+- Se toma el rectángulo interior a las cuatro esquinas, a 3 m de la red, y se divide en dos mitades a lo largo
+  del lado largo, separadas 2 m.
+- Cada dron tiene su mitad y su geovalla de inclusión en el `.plan`.
+- Cada ruta es un rectángulo a 3 m dentro de su mitad, a 5 m de altura y 2 m/s.
+- Cada dron despega a 3 m del borde de su mitad.
+
+Con esquinas de prueba de 33 × 72 y de 40 × 80 m, en cuatro orientaciones, `plan-check` da PASS en todo menos en
+«emplazamiento medido» (WARN). Después de `confirm`, el veredicto es `CHECKS_PASSED`, que tampoco es una
+autorización de vuelo.
+
+**Pendiente: misión en lenguaje natural sobre el DroneLab.** El supervisor ya lee un emplazamiento a través del
+contexto de su escenario (`site_path`). Falta crear el escenario del DroneLab: qué puntos de interés,
+qué flota (drones reales, rover en simulación) y qué límites. Esto se hará cuando exista el emplazamiento medido,
+para no inventar puntos.

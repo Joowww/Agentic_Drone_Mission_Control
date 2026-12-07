@@ -131,8 +131,12 @@ def check_site(plans, site: dict, cfg) -> list[dict]:
     if missing:
         return [_check(s.site_id, "emplazamiento medido", "NOT_CHECKABLE",
                        f"estado {s.status}; faltan {', '.join(missing)}")]
-    out = [_check(s.site_id, "emplazamiento medido", "PASS" if s.status == "VERIFIED_DECLARED" else "WARN",
-                  f"estado {s.status}")]
+    declared = s.status == "VERIFIED_DECLARED" and bool(s.provenance.declared_by and s.provenance.declared_on)
+    out = [_check(s.site_id, "emplazamiento medido", "PASS" if declared else
+                  "FAIL" if s.status == "VERIFIED_DECLARED" else "WARN",
+                  f"estado {s.status}" + (f", confirmado por {s.provenance.declared_by} el {s.provenance.declared_on}"
+                                          if declared else ", sin constancia de quién lo confirmó"
+                                          if s.status == "VERIFIED_DECLARED" else ""))]
     ref = dict(origin_latitude=s.geo_reference.latitude, origin_longitude=s.geo_reference.longitude,
                y_axis_bearing_deg=s.local_frame.y_axis_bearing_deg)
     perim, ceiling = s.operation_perimeter.polygon, s.vertical_limits.max_altitude_m

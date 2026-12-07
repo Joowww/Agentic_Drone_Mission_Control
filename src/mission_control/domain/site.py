@@ -36,6 +36,11 @@ class Provenance(_Strict):
     measured_on: str | None = None  # ISO date of the measurement campaign
     method: str | None = None
     notes: str | None = None
+    # VERIFIED_DECLARED only: the person who declared the measured site correct, the date, and the SHA-256 of
+    # the exact MEASURED_UNVERIFIED file they checked (``mission-control dronelab confirm``).
+    declared_by: str | None = None
+    declared_on: str | None = None
+    declared_from_sha256: str | None = None
 
 
 class Units(_Strict):
