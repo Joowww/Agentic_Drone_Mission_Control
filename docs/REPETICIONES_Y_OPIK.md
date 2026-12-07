@@ -57,6 +57,34 @@ Se registra en cada repetición: latencia del modelo, `intent_provenance`, hashe
 (N/N), estado por vehículo y métricas. Cada ejecución necesita las **tres aprobaciones de Joel**; el sistema
 no se las puede dar a sí mismo.
 
+### 2.1 Primer resultado: estabilidad de la interpretación (sin vuelo)
+
+El 7/12 se repitió 10 veces solo el paso de planificación de la demo integrada, sin vehículos ni aprobaciones
+(`supervisor plan --llm-intent`, escenario `sitl_joint_native`). Las 10 repeticiones usaron la misma petición en
+castellano, el modelo `qwen3-4b-instruct-64k` en Ollama local y los adaptadores con temperatura 0, su valor por
+defecto. Las misiones están en `~/tfg-llm-repetitions/out/` (SUP-20261207T160840Z-… a SUP-20261207T160945Z-…).
+Están fuera del repositorio.
+
+| Medida | Resultado (n = 10) |
+|---|---|
+| Llamadas al modelo correctas | 10/10 (`OK`, HTTP 200, sin reintentos ni respaldo) |
+| Intención extraída | idéntica en las 10: 2 drones, 1 rover, 2 sectores aéreos, 3 puntos terrestres, sin volver al origen |
+| Respuesta del modelo | mismo SHA-256 en las 10 (`d417cb3e…`) |
+| Planes | mismos SHA-256 en las 10: `44210be1…`, `5c605392…`, `89415a0e…` (los del vuelo del 27/11) |
+| Estado | `PLANNED_PENDING_APPROVAL` en las 10 |
+| Tokens | 142 de entrada y 47 de salida en cada llamada |
+| Latencia del modelo | primera 18,3 s (modelo cargándose); siguientes 5,36–5,70 s (media 5,55 s) |
+
+Lectura:
+- Con temperatura 0, una petición fija y un modelo ya cargado, la interpretación es reproducible: la misma
+  respuesta byte a byte y los mismos planes.
+- Esto mide la estabilidad en las condiciones de la demo, no la robustez del modelo. No responde a qué pasa con
+  peticiones reformuladas, con otra temperatura o con otros modelos. Esas variaciones son la comparación prevista
+  en Opik.
+- La primera llamada tarda unas 3 veces más porque Ollama carga el modelo en memoria. En la demo conviene una
+  llamada de calentamiento antes.
+- Ninguna de estas misiones se ha volado.
+
 ## 3. Panel de Opik
 
 - Cada ejecución ya genera `observability/opik_dry_run.json` (estado `DRY_RUN_NOT_SENT`, proyecto
