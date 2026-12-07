@@ -54,6 +54,8 @@ STAGES = {  # observability categories -> span names of the orchestrator graph
     "drone_swarm_agent": ["plan_aerial"], "objective_allocation": ["plan_aerial"],
     "swarm_coordination": ["deconfliction:*", "joint_spatial", "coordination_checks"],
     "rover_agent": ["plan_ground"], "global_result": ["mission"]}
+# tfg_import values this bridge (or opik_model_calls, which reuses its ledger) writes and can verify after a send
+VERIFIABLE_IMPORTS = ("HISTORICAL_SEALED_RECORD", "MODEL_CALL_RECORD")
 LOCAL_PATH = re.compile(r"/home/[^\s\"']+|/tmp/[^\s\"']+")
 
 
@@ -524,7 +526,7 @@ def verify_trace(trace_id: str, *, transport=get_transport, environ=None, config
                       project_id=body.get("project_id"))
     api_key = None
     verified = checks["found"] and checks.get("id_matches") and checks.get("project_matches") and \
-        checks.get("no_secret_in_reply") and checks.get("metadata_import") == "HISTORICAL_SEALED_RECORD"
+        checks.get("no_secret_in_reply") and checks.get("metadata_import") in VERIFIABLE_IMPORTS
     entry = ledger["traces"][trace_id]
     entry["verification"] = {**checks, "at_utc": datetime.now(timezone.utc).isoformat()}
     if status == 404:
