@@ -75,14 +75,6 @@ def test_agent_timeout_fails_the_agent_and_keeps_the_deterministic_reference(rol
         assert review["status"] == "FAILED" and review["reason"].startswith("INFRASTRUCTURE: AdapterUnavailable")
 
 
-def test_tracer_adapter_turns_an_infrastructure_span_into_a_named_error():
-    from observability.obs import tracer_adapter
-    from observability.obs.contract import Category, Status
-    result = im.run(im.SIMULATED, simulated=_with_timeout("orchestrator"))
-    events = tracer_adapter.from_records(result["traces"]["phase_a"], mission_id="m", attempt_id="a",
-                                         plan_sha256=None, input_kind="TEST")
-    errors = [e for e in events if e.status == Status.ERROR]
-    assert errors and all(e.category == Category.ERROR and "TimeoutError" in e.reason for e in errors)
 
 
 class _Graph:
@@ -95,35 +87,7 @@ class _Graph:
         raise self.exc
 
 
-def test_langgraph_node_timeout_is_recorded_and_re_raised():
-    from observability.obs import langgraph_adapter
-    from observability.obs.contract import Category, Status
-    exc = TimeoutError("node timed out (injected)")
-    with pytest.raises(TimeoutError) as info:
-        langgraph_adapter.traced_invoke(_Graph(exc), {}, mission_id="m", attempt_id="a", graph_name="g")
-    assert info.value is exc
-    events = info.value.tfg_obs_events
-    assert [e.status for e in events] == [Status.OK, Status.ERROR]
-    assert events[1].category == Category.ERROR and events[1].reason.startswith("TimeoutError")
-    assert events[1].identity.agent_id == "langgraph:g" and events[1].output == {"nodes_completed": 1}
 
 
-def test_langgraph_success_path_is_unchanged():
-    from observability.obs import langgraph_adapter
-
-    class Ok:
-        def stream(self, state, stream_mode):
-            yield {"validator": {"mission_status": "FEASIBLE"}}
-    merged, events = langgraph_adapter.traced_invoke(Ok(), {}, mission_id="m", attempt_id="a", graph_name="g")
-    assert merged == {"mission_status": "FEASIBLE"} and len(events) == 1
 
 
-def test_hermes_llm_timeout_becomes_an_error_event():
-    from mission_control.tracing.capture.hermes_plugin import capture
-    from observability.obs import hermes_adapter
-    from observability.obs.contract import Status
-    row = capture.llm_error_event({"provider": "ollama", "model": "m", "api_mode": "chat", "started_at": 100.0,
-                                   "ended_at": 160.0, "reason": "timeout", "error": {"type": "TimeoutError"}}, environ={})
-    events = hermes_adapter.to_events([row], mission_id="m", attempt_id="a")
-    assert len(events) == 1 and events[0].status == Status.ERROR and events[0].reason == "TimeoutError"
-    assert events[0].duration_s == 60.0

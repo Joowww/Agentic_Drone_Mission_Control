@@ -1,6 +1,104 @@
-# Código candidato a retirar
+# Código retirado y código pendiente de retirar
 
-Inventario de la revisión de diciembre de 2026 (bloque B7 del plan de migración). **No se ha retirado nada.**
+## Retirada del 7 de diciembre de 2026
+
+Se han retirado **51 módulos** y **26 ficheros de pruebas** que solo probaban esos módulos. El código sigue en la historia de git y en la etiqueta `v1.1.0`. Las evidencias (`evaluation/`, resultados y conjuntos de datos) no se han tocado.
+
+Criterio: se retira un módulo cuando ningún código que se mantiene lo importa, lo ejecuta por ruta (`python fichero.py`, `-m módulo`) ni lo usa como banco de pruebas de un test de código vigente. La primera pasada (solo importaciones estáticas) daba 82 candidatos; la batería completa mostró 31 que sí se usaban de esas otras formas, y se han conservado.
+
+Módulos retirados:
+
+- `agents/mission_parser.py`
+- `graph/mission_graph.py`
+- `graph/nodes.py`
+- `graph/routes.py`
+- `graph/state.py`
+- `multiagent/benchmark/detector_cmp.py`
+- `multiagent/benchmark/detector_cmp_opencv.py`
+- `multiagent/benchmark/integration_v2_evidence.py`
+- `multiagent/benchmark/rover_adapter_evidence.py`
+- `multiagent/benchmark/two_drone_eval.py`
+- `multiagent/handoff.py`
+- `multiagent/integration_smoke.py`
+- `multiagent/observation_contract.py`
+- `multiagent/opik_op1.py`
+- `multiagent/opik_pilots.py`
+- `multiagent/sitl_events.py`
+- `multiagent/supervisor/academic_demo.py`
+- `multiagent/supervisor/adaptation_scenarios.py`
+- `multiagent/supervisor/observation_scenarios.py`
+- `multiagent/supervisor/task_observer_examples.py`
+- `observability/obs/evidence.py`
+- `observability/obs/explain.py`
+- `observability/obs/hermes_adapter.py`
+- `observability/obs/langgraph_adapter.py`
+- `observability/obs/ledger.py`
+- `observability/obs/lineage.py`
+- `observability/obs/mission_demo.py`
+- `observability/obs/openmct_contract.py`
+- `observability/obs/opik_emitter.py`
+- `observability/obs/opik_evaluation.py`
+- `observability/obs/opik_projection.py`
+- `observability/obs/opik_sdk_validate.py`
+- `observability/obs/otel.py`
+- `observability/obs/outcome_report.py`
+- `observability/obs/perception_chain.py`
+- `observability/obs/pj_lab.py`
+- `observability/obs/pj_validate.py`
+- `observability/obs/plotjuggler.py`
+- `observability/obs/sequence_demo.py`
+- `observability/obs/telemetry.py`
+- `observability/obs/toni_view.py`
+- `observability/obs/toni_view_v2.py`
+- `observability/obs/tool_contract.py`
+- `observability/obs/tracer_adapter.py`
+- `observability/obs/trajectory_batch.py`
+- `observability/obs/trajectory_report.py`
+- `observability/obs/uav_metrics.py`
+- `replanning/mission_replanner.py`
+- `reporting/mission_report.py`
+- `safety/mission_validator.py`
+- `tools/demo_toni_offline.py`
+
+Conservados tras comprobarlo (banco de pruebas de tests vigentes, ejecución por ruta o importados por `opik_phase2`):
+
+- `multiagent/benchmark/agents_pilot.py`
+- `multiagent/benchmark/experiments.py`
+- `multiagent/benchmark/m4_pilot.py`
+- `multiagent/benchmark/milestone.py`
+- `multiagent/benchmark/pilot.py`
+- `multiagent/camera_observation.py`
+- `multiagent/capabilities.py`
+- `multiagent/card_detector.py`
+- `multiagent/demo.py`
+- `multiagent/drone_schedule.py`
+- `multiagent/frames2d.py`
+- `multiagent/historical_identifiers.py`
+- `multiagent/integration_battery.py`
+- `multiagent/isolation.py`
+- `multiagent/isolation_worker.py`
+- `multiagent/model_allocator.py`
+- `multiagent/precision_demo.py`
+- `multiagent/replay.py`
+- `multiagent/rover_contract_local.py`
+- `multiagent/rover_goal_contract.py`
+- `multiagent/rover_handoff.py`
+- `multiagent/rover_handoff_fixtures.py`
+- `multiagent/rover_mission_payload_bridge.py`
+- `multiagent/rover_sitl_interfaces.py`
+- `multiagent/rover_snapshot_runner.py`
+- `multiagent/rover_v2_bridge.py`
+- `multiagent/scenarios.py`
+- `multiagent/synthetic_scenes.py`
+- `multiagent/two_drone_demo.py`
+- `multiagent/vision_image.py`
+- `observability/obs/contract.py`
+
+Pendientes: el servidor MCP antiguo (`tools/hermes_mcp_server.py` y su superficie), que ya solo usan los ensayos registrados del capturador de Hermes, y las herramientas del rover ROS 2 (grupo G7), que se moverán o retirarán con la simplificación del ciclo de vida (D7-2).
+
+---
+
+## Inventario de la revisión de diciembre de 2026 (bloque B7 del plan de migración). **No se ha retirado nada.**
 Al comprobarlo, el plan inicial resultó demasiado agresivo, por tres motivos:
 
 - el supervisor y la evaluación aún importan parte de la línea histórica (orquestador, misión integrada, benchmark);
