@@ -36,6 +36,7 @@ from mission_control.execution import rover_contract as rc
 # The controller's first-trial envelope, as declared in tools/rover_demo_control.py (LIMITS / CONTRACT) of the
 # rover-controller work, sha256 fe88dea3ba59ff3c53434b37cb1c8ded10339e77c0b06637fbe7e2210185e439 (the hash bound in
 # its START scope of 2026-11-25; re-pinned 25/11 after a read_execution-only change, LIMITS/CONTRACT unchanged). Pinned, not imported: the supervisor must not load the controller.
+# Since 2.0 the hash only records which version was reviewed: the test compares these values with LIMITS/CONTRACT (D7).
 CONTROLLER_ENVELOPE = {
     "source": "tools/rover_demo_control.py",
     "source_sha256": "fe88dea3ba59ff3c53434b37cb1c8ded10339e77c0b06637fbe7e2210185e439",
