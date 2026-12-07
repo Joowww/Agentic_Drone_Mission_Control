@@ -85,6 +85,38 @@ Lectura:
   llamada de calentamiento antes.
 - Ninguna de estas misiones se ha volado.
 
+### 2.2 Comparación de modelos (sin vuelo), enviada a Opik
+
+Se repitió lo mismo con el modelo de la EETAC (`eetac-llm`, que publica la identidad
+`Qwen3-Coder-30B-A3B-Instruct-AWQ`), por UPCLink. Misiones en `~/tfg-llm-repetitions/eetac/`, fuera del
+repositorio.
+
+| Modelo | n | Llamadas correctas | Latencia media (mín.–máx.) | Respuestas distintas | Conjuntos de planes distintos |
+|---|---|---|---|---|---|
+| `qwen3-4b-instruct-64k` (Ollama local) | 10 | 10 | 6,82 s (5,36–18,30) | 1 | 1 |
+| `eetac-llm` (servidor EETAC) | 10 | 10 | 0,95 s (0,71–1,82) | 1 | 1 |
+
+- Los dos modelos dan **la misma respuesta byte a byte** (`d417cb3e…`), con 142 tokens de entrada y 47 de salida,
+  y por tanto los mismos planes. Para esta petición la elección de modelo no cambia el resultado.
+- La diferencia está en la latencia: el servidor de la EETAC responde unas 6 veces más rápido que el portátil
+  (media sin la primera llamada en frío: 5,55 s frente a 0,95 s).
+- AIDA (tercer modelo) no se ha podido probar: falta un `AIDA_TOKEN` nuevo.
+
+**Envío a Opik.** `python -m mission_control.tracing.export.opik_model_calls dry-run|send <misiones…>
+--experiment intent-stability-2026-12-07`.
+- Exporta una traza por misión, con un span LLM nativo que lleva modelo, proveedor y tokens, para que Opik agrupe y
+  dibuje la latencia y los tokens por modelo.
+- Reutiliza el puente `opik_bridge`: destino fijo, control de salida, registro que nunca reenvía y verificación
+  por GET.
+- Resultado del 7/12: 20 trazas, HTTP 204 en los dos lotes, **20/20 verificadas** en `joowww/tfg-multiagent-benchmarks`.
+- Evidencia en `multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/model_calls_2026-12-07/`
+  (simulacro con los cuerpos exactos y registro del envío).
+- En Opik: filtrar por la etiqueta `experiment:intent-stability-2026-12-07` y agrupar por `model:`.
+
+ACCIÓN NECESARIA DE JOEL: anotar tu autorización de este envío en `ledger.json`, en el campo `authorization` de
+las 20 trazas `MODEL_CALL_RECORD`. Hasta entonces falla `tests/test_multiagent_opik_phase2.py::test_e07_is_excluded_untouched_and_still_verified`,
+que exige que toda traza enviada tenga autorización anotada. El sistema no puede escribirla por ti.
+
 ## 3. Panel de Opik
 
 - Cada ejecución ya genera `observability/opik_dry_run.json` (estado `DRY_RUN_NOT_SENT`, proyecto
