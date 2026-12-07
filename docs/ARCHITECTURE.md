@@ -46,6 +46,7 @@ python -m mission_control <subcomando> [...]    # sin instalar, con PYTHONPATH=.
 | `safeflight` | `mission_control.adapters.safeflight.exchange` |
 | `console` | `mission_control.interfaces.cli.operator_console` |
 | `viewer` | `mission_control.interfaces.web.server` |
+| `plan-check` | `mission_control.safety.swarm_plan_check` (aptitud offline de varios `.plan` para un enjambre real) |
 | `agri` | `mission_control.scenarios.agri.flow` |
 
 El despachador no añade comportamiento: cada subcomando ejecuta el módulo como `python -m` lo haría, con sus propios
