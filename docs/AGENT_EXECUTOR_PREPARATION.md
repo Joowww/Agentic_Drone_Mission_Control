@@ -34,7 +34,7 @@ Desde este checkout, con Python 3.12 y las dependencias del proyecto:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
 .venv/bin/python -m multiagent.supervisor.executor_preparation_demo --out /tmp/preparacion-agentes-nueva
-TFG_PIPELINE_ROOT=/tmp/preparacion-agentes-nueva .venv/bin/python -m webapp.server --port 8765
+TFG_PIPELINE_ROOT=/tmp/preparacion-agentes-nueva .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Abrir `http://127.0.0.1:8765/experiments.html?run=replanned` o seleccionar

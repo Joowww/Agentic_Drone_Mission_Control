@@ -14,7 +14,7 @@ Python 3.12 y las dependencias existentes:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
 .venv/bin/python -m multiagent.supervisor.academic_demo --out /tmp/tfg-academic-nuevo
-TFG_PIPELINE_ROOT=/tmp/tfg-academic-nuevo .venv/bin/python -m webapp.server --port 8765
+TFG_PIPELINE_ROOT=/tmp/tfg-academic-nuevo .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Abrir `http://127.0.0.1:8765/experiments.html`. Utilizar una salida nueva.

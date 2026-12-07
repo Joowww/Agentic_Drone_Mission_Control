@@ -6,7 +6,7 @@ proveedor LLM: muestra la evidencia sellada.
 ## Arranque
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m webapp.server --port 8765
+PYTHONPATH=. .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Abre `http://127.0.0.1:8765/story.html`. El grupo «Demo para Toni» del selector tiene cinco entradas: A, B, C, D1 y D2.

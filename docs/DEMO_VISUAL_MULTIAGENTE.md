@@ -9,7 +9,7 @@ Muestra la misión ya realizada (`EXE-240672bc97e8`, REAL_SITL, `COMPLETED`) a p
 Desde el worktree de esta rama, con el `.venv` del proyecto:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m webapp.server --port 8765
+PYTHONPATH=. .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Salida esperada: `Mission viewer on http://127.0.0.1:8765`.

@@ -85,7 +85,7 @@ Con las dependencias del proyecto instaladas en una `.venv` propia:
   --provider ollama --model qwen3-4b-instruct-64k:latest --endpoint http://127.0.0.1:11434 \
   --out /tmp/demo-generativa-nueva
 
-TFG_PIPELINE_ROOT=/tmp/demo-generativa-nueva .venv/bin/python -m webapp.server --port 8765
+TFG_PIPELINE_ROOT=/tmp/demo-generativa-nueva .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Abrir `http://127.0.0.1:8765/experiments.html`: propuestas, llamadas, errores y

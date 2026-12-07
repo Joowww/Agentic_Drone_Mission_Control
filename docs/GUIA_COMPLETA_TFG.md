@@ -323,7 +323,7 @@ de pared.
 
 ## 13. Cómo se visualizan los resultados
 
-**Visor:** `python -m webapp.server --port 8765`, página `story.html`. Es de solo lectura y muestra la evidencia
+**Visor:** `python -m mission_control viewer --port 8765`, página `story.html`. Es de solo lectura y muestra la evidencia
 sellada:
 - el vuelo SITL histórico, con trayectorias y verificación;
 - la planificación y la replanificación con LLM;

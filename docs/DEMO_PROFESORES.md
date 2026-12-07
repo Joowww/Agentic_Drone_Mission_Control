@@ -10,7 +10,7 @@ TFG=/home/joelm/TFG/Agentic_Drone_Mission_Control; SUP=/home/joelm/TFG/Agentic_D
 
 ## 0. Arranque (5 min antes)
 1. Docker Desktop abierto. VPN UPC activa si se usa EETAC.
-2. Visor web: `cd $SUP && PYTHONPATH=$PWD $PY -m webapp.server --port 8765` → abrir http://127.0.0.1:8765
+2. Visor web: `cd $SUP && PYTHONPATH=$PWD $PY -m mission_control viewer --port 8765` → abrir http://127.0.0.1:8765
 3. (Opcional, para Hermes en directo) `cd $SUP && bash deploy/hermes_local_demo/ollama_demo_instance.sh start`
 
 ## 1. Qué hace Hermes y cómo entra una petición natural (4 min)
@@ -70,7 +70,7 @@ denegado; emisor no local → sesión SITL revocada; dron caído → rover bloqu
 
 ## Parada
 ```bash
-docker stop tfg-safeflight-sitl 2>/dev/null; pkill -f "webapp.server --port 8765"; cd $SUP && bash deploy/hermes_local_demo/ollama_demo_instance.sh stop
+docker stop tfg-safeflight-sitl 2>/dev/null; pkill -f "mission_control viewer --port 8765"; cd $SUP && bash deploy/hermes_local_demo/ollama_demo_instance.sh stop
 ```
 
 ## Evidencias

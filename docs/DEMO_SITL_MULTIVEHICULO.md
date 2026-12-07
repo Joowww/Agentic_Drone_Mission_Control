@@ -24,7 +24,7 @@ cd /home/joelm/TFG/Agentic_Drone_Mission_Control_candidate && PYTHONPATH=$PWD /h
 ## Preparación (antes de empezar)
 Docker Desktop abierto. Visor con las ejecuciones SITL:
 ```bash
-cd $W && TFG_MULTI_VEHICLE_RUNS=$W/evaluation/multivehicle_sitl_runs/runs PYTHONPATH=$W $PY -m webapp.server --port 8765
+cd $W && TFG_MULTI_VEHICLE_RUNS=$W/evaluation/multivehicle_sitl_runs/runs PYTHONPATH=$W $PY -m mission_control viewer --port 8765
 ```
 Abrir http://127.0.0.1:8765
 

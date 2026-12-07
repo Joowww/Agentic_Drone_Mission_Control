@@ -188,7 +188,7 @@ Contrato: [`docs/contracts/safeflight-mission-v1.md`](contracts/safeflight-missi
 **Clase:** solo lectura.
 
 ```bash
-.venv/bin/python -m webapp.server --port 8765
+.venv/bin/python -m mission_control viewer --port 8765
 ```
 
 Abrir `http://127.0.0.1:8765/story.html`.
@@ -206,7 +206,7 @@ Abrir `http://127.0.0.1:8765/story.html`.
 
 ```bash
 TFG_MULTI_VEHICLE_RUNS=evaluation/first_agent_sitl_flight_20261128/runs:evaluation/multivehicle_sitl_runs/runs \
-  .venv/bin/python -m webapp.server --port 8765
+  .venv/bin/python -m mission_control viewer --port 8765
 ```
 
 ## 6. Replay y verificación de ejecuciones registradas
