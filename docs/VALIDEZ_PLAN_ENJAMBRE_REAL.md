@@ -66,3 +66,45 @@ están no sirven para el DroneLab.
 
 ACCIÓN NECESARIA DE JOEL: conseguir las medidas del DroneLab (punto 1) con Juan o con el responsable del
 laboratorio, y confirmar los umbrales de margen y de separación.
+
+## Procedimiento en el DroneLab (añadido el 7/12)
+
+Herramienta: `mission-control dronelab` (`src/mission_control/scenarios/dronelab.py`, tests en `tests/test_dronelab.py`).
+Las medidas del recinto (33 × 72 × 15 m) son las del TFG de 2024. Lo que falta es **dónde está** el recinto. Hay
+tres formas de averiguarlo; la A es la principal y la B y la C son de respaldo.
+
+**A · Con el dron en el recinto (principal).**
+1. Encender el dron en una esquina A, en un extremo de un lado largo. Esperar al pre-arm, que en el DroneLab el dron
+   hace solo, y anotar la latitud, la longitud y la altitud que muestra SafeFlight o QGroundControl.
+2. Repetir en la esquina B, en el otro extremo del **mismo** lado largo.
+3. Generar el emplazamiento y los planes, y comprobarlos:
+
+```bash
+mission-control dronelab site --corner-a LAT,LON,ALT --corner-b LAT,LON,ALT --source drone --side right --out dronelab.site.json
+mission-control dronelab plans --site dronelab.site.json --out dronelab_plans
+mission-control plan-check dronelab_plans/drone_1.plan dronelab_plans/drone_2.plan --site dronelab.site.json --cage 33x72x15
+```
+
+El parámetro `--side` indica en qué lado queda el recinto mirando de A hacia B: `right` (derecha) o `left` (izquierda).
+Si A–B no mide unos 72 m, la orden avisa: las lecturas o las esquinas están mal.
+
+**B · Con un mapa por satélite (respaldo).** Se hace igual, pero las esquinas se marcan en un mapa y se usa
+`--source satellite`. La incertidumbre queda registrada como 5 m frente a los 2 m de la opción A.
+
+**C · Desde el punto de despegue real (respaldo, sin emplazamiento).** Se coloca cada dron donde va a despegar,
+se lee su posición y se traslada el plan a ese punto. Si se conoce el ángulo del recinto, también se puede girar:
+
+```bash
+mission-control dronelab rehome --plan dronelab_plans/drone_1.plan --home LAT,LON,ALT [--rotate-deg D] --out drone_1.real.plan
+```
+
+**Distribución de la misión.**
+- Cada dron tiene la mitad del recinto a lo largo de los 72 m y **su propia geovalla** de inclusión dentro del
+  `.plan`.
+- Despegues a 15 m el uno del otro.
+- Rutas a 9 m de separación como mínimo y a 3 m de la red como mínimo.
+- 5 m de altura y 2 m/s.
+
+Con esquinas de prueba, en cuatro orientaciones, `plan-check` da PASS en todo menos en «emplazamiento medido»
+(WARN, porque una lectura no es una verificación). El lector de SafeFlight acepta los planes y avisa de que aún no
+valida las geovallas.

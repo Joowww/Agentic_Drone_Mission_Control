@@ -26,6 +26,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "console": ("mission_control.interfaces.cli.operator_console", "operator console: review and approve a plan"),
     "viewer": ("mission_control.interfaces.web.server", "local web viewer of missions and runs"),
     "plan-check": ("mission_control.safety.swarm_plan_check", "offline check of .plan files for a real drone swarm"),
+    "dronelab": ("mission_control.scenarios.dronelab", "DroneLab: site from two corner readings, plans that fit the cage, rehome"),
     "agri": ("mission_control.scenarios.agri.flow", "agricultural scenario flow"),
 }
 
