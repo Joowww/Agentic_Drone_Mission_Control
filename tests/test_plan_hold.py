@@ -118,9 +118,8 @@ def test_an_active_hold_refuses_new_starts_even_with_an_existing_operational_app
     at = datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc)                           # inside its validity window
     kw = dict(mission_id=SITL_MAN["mission_id"], vehicle_id="drone_01", plan_sha256=v["plan"]["sha256"],
               execution_id="EXE-240672bc97e8", manifest=SITL_MAN, now=at, backend="REAL_SITL")
-    # since tfg.operator-authorization/1 an unsigned OPERATOR_CLI record is evidence only: without the hold it is
-    # refused for lacking a signature (and for nothing else); with the hold, the hold is reported first
-    assert mv.check_approval(rec, **kw)[0].startswith("OPERATOR_SIGNATURE_REQUIRED")
+    # D7-4a: without the hold the operator record is accepted for its execution; with the hold it is refused
+    assert mv.check_approval(rec, **kw) == []
     st = ph.state(tmp_path, SITL_MAN, "EXE-240672bc97e8")
     assert st["status"] == "ACTIVE" and st["hold_active"]
     assert mv.check_approval(rec, **kw, hold=st)[0].startswith("PLAN_ON_HOLD")

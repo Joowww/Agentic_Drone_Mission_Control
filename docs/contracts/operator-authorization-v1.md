@@ -1,5 +1,7 @@
 # Identidad verificable de operador y autorizaciones operativas (`tfg.operator-authorization/1`)
 
+> **Decisión D7-4a (07/12/2026).** El coordinador REAL_SITL vuelve a aceptar como aprobación operativa el registro `tfg.multiagent.plan-approval/1` con origen `OPERATOR_CLI` (`mission-control supervisor approve --mode OPERATIONAL`), ligado al manifiesto, al vehículo, a los hashes del `.plan` y de la misión, a un único ID de ejecución y a una ventana de validez. No está autenticado: cualquier proceso del usuario del operador podría escribirlo, aunque ningún agente ni herramienta MCP lo ofrece. El sobre firmado de este contrato sigue verificándose si se presenta, y solo se acepta con un almacén de confianza habilitado. La retención del plan (`tfg.plan-hold/1`) sigue requiriendo este contrato y, por tanto, sigue desactivada.
+
 **Estado:** implementado en `feature/operator-signed-authorization`, desde `feature/plan-hold-start-block` (`543e8939d`).
 
 **Código:**

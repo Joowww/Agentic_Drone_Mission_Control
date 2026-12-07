@@ -171,20 +171,22 @@ def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256
     now=now or datetime.now(timezone.utc)
     from mission_control.authorization import approval as security
     if APPROVAL_MODE_BY_BACKEND[backend] == "OPERATIONAL":
-        # OPERATIONAL: only a signed tfg.operator-authorization/1 APPROVE_START, verified here against the enabled
-        # trust store. An unsigned plan-approval/1 record (OPERATOR_CLI) stays evidence and is refused.
-        from mission_control.authorization import operator_auth
+        # OPERATIONAL (decision D7-4a): the operator's plan-approval/1 record (OPERATOR_CLI, written by
+        # `mission-control supervisor approve`) bound to this manifest, vehicle, .plan and executor mission hashes,
+        # this execution ID and a validity window. It is NOT authenticated: any process of the operator's user could
+        # write one; no agent or MCP tool can. A signed tfg.operator-authorization/1 envelope is still verified when
+        # given, and only accepted with an enabled trust store.
         if manifest is None:return ['MANIFEST_REQUIRED']
         mission_json=(security.entry(manifest,vehicle_id)or{}).get('mission_json')or{}
-        legacy=[]
         if approval.get('schema')==security.SCHEMA:
-            legacy=security.check(approval,manifest,vehicle_id,now=now,mode="OPERATIONAL",session_id=execution_id,
+            return security.check(approval,manifest,vehicle_id,now=now,mode="OPERATIONAL",session_id=execution_id,
                 plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=mission_json.get('sha256'))
-        elif approval.get('schema')!=operator_auth.SCHEMA:
+        from mission_control.authorization import operator_auth
+        if approval.get('schema')!=operator_auth.SCHEMA:
             return ["OFFLINE_FIXTURE_NOT_ACCEPTED_FOR_REAL_SITL: an operator approval record (approval.OPERATIONAL) is required"]
         return operator_auth.check_start(approval,manifest,vehicle_id,execution_id=execution_id,plan_version=plan_version,
             now=now,plan_sha256_on_disk=plan_sha256,mission_json_sha256_on_disk=mission_json.get('sha256'),
-            trust=operator_auth.trust_store())+legacy
+            trust=operator_auth.trust_store())
     if approval.get('schema')==security.SCHEMA:
         if manifest is None:return ['MANIFEST_REQUIRED']
         errors=security.check(approval,manifest,vehicle_id,now=now,mode=APPROVAL_MODE_BY_BACKEND[backend],session_id=execution_id,

@@ -8,7 +8,8 @@ mission, execution, vehicle, SYSID, plan, plan version, accredited state, events
 Vehicle states, each only when its evidence exists:
 
   PLANNED    a valid manifest (hashes re-checked on disk) and its per-vehicle validation PASS;
-  APPROVED   a signed tfg.operator-authorization/1 APPROVE_START that the EXISTING start check
+  APPROVED   an operator approval (plan-approval/1 OPERATOR_CLI since D7-4a, or a signed
+             tfg.operator-authorization/1 APPROVE_START) that the EXISTING start check
              (multi_vehicle.check_approval, REAL_SITL) accepts now, for this execution, and not yet consumed;
   ON_HOLD    an ACTIVE tfg.plan-hold/1 of this manifest and execution, verified by its reader;
   EXECUTING  a run record of this execution that declares the vehicle EXECUTING;
