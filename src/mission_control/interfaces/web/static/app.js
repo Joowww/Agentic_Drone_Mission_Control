@@ -1,155 +1,323 @@
-// Read-only viewer: renders /api data; never sends commands. Replay = recorded odometry, not an animation model.
+// Read-only mission viewer: renders /api data and never sends commands. Playback replays recorded positions only.
 const $ = (id) => document.getElementById(id);
-const COLORS = {ArduCopter: '#fb7185', ArduRover: '#e67e22'};
-const TRACK = {drone_01: '#2ecc71', drone_02: '#f1c40f', rover_01: '#e67e22'};
-// What a row's evidence is. A real autopilot run is never shown like a replay, a simulation or a validation.
-const EVIDENCE = {REAL_SITL: 'SITL real', SIMULATED_ADAPTERS: 'adaptadores simulados', REPLAY: 'reproducción grabada',
-                  OFFLINE_VALIDATION: 'validación offline', UNKNOWN: 'desconocido'};
-const ev = (k) => `<span class="ev ${k || 'UNKNOWN'}">${EVIDENCE[k] || k || '—'}</span>`;
 const esc = (x) => String(x ?? '—').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-let replay = null, playing = false, t = 0, last = null, frame = null, view = null;
+const num = (x, n = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('es-ES', {minimumFractionDigits: n, maximumFractionDigits: n});
+
+const VCOLOR = {drone_01: '#0f9d58', drone_02: '#d97706', rover_01: '#7c3aed'};
+const SPARE = ['#2563eb', '#db2777', '#0891b2', '#65a30d'];
+const color = (vid, i = 0) => VCOLOR[vid] || SPARE[i % SPARE.length];
+const VNAME = (vid) => ({drone_01: 'Dron 1', drone_02: 'Dron 2', rover_01: 'Rover'}[vid] || vid);
+const VCLASS = {ArduCopter: 'multirrotor', ArduRover: 'vehículo terrestre'};
+
+// What each record is. A run on real ArduPilot autopilots is never shown like a replay, a simulation or a validation.
+const EVIDENCE = {REAL_SITL: ['SITL · ArduPilot real', 'ok'], SIMULATED_ADAPTERS: ['Adaptadores simulados', 'warn'],
+  REPLAY: ['Reproducción grabada', 'info'], OFFLINE_VALIDATION: ['Solo validación', 'neutral'], UNKNOWN: ['Desconocido', 'neutral']};
+const STATE = {COMPLETED: ['Completada', 'ok'], FAILED: ['Fallida', 'bad'], INCOMPLETE: ['Incompleta', 'warn'],
+  ABORTED: ['Abortada', 'warn'], PLANNED: ['Planificada', 'info'], COMPLETED_SIMULATED_ADAPTERS: ['Completada (simulada)', 'neutral'],
+  INTERRUPTED_SUPERVISOR_LOST: ['Interrumpida', 'bad'], RUNNING: ['En curso', 'info'], CANCELLED: ['Cancelada', 'warn']};
+const NOTE = {VALID: ['Válida', 'ok'], INVALID: ['No válida', 'bad'], INVALID_SPEED: ['No válida: velocidad', 'bad'],
+  ADAPTER_BUG: ['Error del adaptador', 'bad'], EXPERIMENT: ['Experimento', 'info']};
+const KIND = {MULTI_VEHICLE_RUN: 'Ejecución en simulación', SUPERVISOR_MISSION: 'Misión planificada', ROVER_SESSION: 'Sesión del rover'};
+const pill = (map, k) => { const [t, c] = map[k] || [k || '—', 'neutral']; return `<span class="pill ${c}">${esc(t)}</span>`; };
+
+const DECISION = {RUN_START: ['Inicio de la ejecución', 'info'], PREADMISSION_STARTED: ['Comprobación previa (solo lectura)', ''],
+  APPROVAL_ACCEPTED: ['Aprobación del operador aceptada', 'ok'], APPROVAL_REFUSED: ['Aprobación rechazada', 'bad'],
+  EXECUTE: ['Arranca la misión', 'info'], RESULT: ['Resultado', ''], RUN_END: ['Fin de la ejecución', 'info'],
+  BLOCKED: ['Bloqueado', 'bad'], WAITING: ['En espera', ''], SKIPPED: ['Omitido', 'bad']};
+
+const fmtDate = (s) => { if (!s) return '—'; const d = new Date(s);
+  return isNaN(d) ? s : d.toLocaleString('es-ES', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC'; };
+const hms = (s) => (s || '').slice(11, 19) || '—';
 
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 
-async function loadList() {
-  const rows = await getJSON('/api/missions');
-  $('missions').innerHTML = '<table><tr><th>Misión</th><th>Fecha</th><th>Vehículos</th><th>Estado</th><th>Evidencia</th><th>IA</th><th>Resultado</th></tr>' +
-    rows.map(r => `<tr class="row" data-id="${r.id}"><td>${r.kind === 'ROVER_SESSION' ? 'Rover ' + r.id.slice(0, 8) : r.id}</td>
-      <td>${(r.created_at || '').slice(0, 19).replace('T', ' ')}</td><td>${r.vehicles.join(', ')}</td>
-      <td><span class="badge ${r.android_status}">${r.state}</span></td><td>${ev(r.evidence)}</td><td>${r.provider || '—'}</td><td>${r.result || '—'}${r.annotation ? `<br><span class="note ${esc(r.annotation.validity)}">${esc(r.annotation.validity)}</span>` : ''}</td></tr>`).join('') + '</table>';
-  document.querySelectorAll('.row').forEach(el => el.onclick = () => openMission(el.dataset.id));
+/* ---------------- list ---------------- */
+let rows = [], filter = 'all';
+const FILTERS = [['all', 'Todas', () => true], ['run', 'Ejecuciones', r => r.kind === 'MULTI_VEHICLE_RUN'],
+  ['plan', 'Planificadas', r => r.kind === 'SUPERVISOR_MISSION'], ['rover', 'Rover', r => r.kind === 'ROVER_SESSION']];
+
+function title(r) {
+  if (r.kind === 'MULTI_VEHICLE_RUN') return 'Ejecución ' + (r.id.split('__')[1] || r.id);
+  if (r.kind === 'ROVER_SESSION') return 'Sesión ' + r.id.slice(0, 8);
+  return 'Misión ' + missionTag(r.id);
+}
+const missionTag = (id) => (id.split('__')[0].split('-').pop() || id).slice(0, 10);
+const runsOf = (id) => rows.filter(r => r.kind === 'MULTI_VEHICLE_RUN' && r.id.startsWith(id + '__'));
+
+function renderList() {
+  const runs = rows.filter(r => r.kind === 'MULTI_VEHICLE_RUN' && r.evidence === 'REAL_SITL');
+  const ok = runs.filter(r => r.state === 'COMPLETED').length;
+  const last = runs.map(r => r.created_at).sort().pop();
+  $('kpis').innerHTML = [
+    [runs.length, 'ejecuciones en SITL', `${ok} completadas · ${runs.length - ok} fallidas o incompletas`],
+    [rows.filter(r => r.kind === 'SUPERVISOR_MISSION').length, 'misiones planificadas', 'por los agentes, pendientes o ejecutadas'],
+    [rows.filter(r => r.kind === 'ROVER_SESSION').length, 'sesiones del rover', 'reproducción de odometría grabada'],
+    [last ? fmtDate(last).replace(' UTC', '') : '—', 'última ejecución', 'hora UTC']]
+    .map(([v, l, s]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join('');
+  $('filters').innerHTML = FILTERS.map(([k, label, f]) =>
+    `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${label}<span class="n">${rows.filter(f).length}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; renderList(); });
+  const shown = rows.filter(FILTERS.find(f => f[0] === filter)[2]);
+  $('missions').innerHTML = shown.length ? shown.map(r => `
+    <article class="mcard" data-id="${esc(r.id)}" tabindex="0">
+      <div class="row1"><div><div class="kind">${KIND[r.kind] || r.kind}</div><div class="name">${esc(title(r))}</div></div>${pill(STATE, r.state)}</div>
+      <div class="date">${fmtDate(r.created_at)}${r.kind === 'MULTI_VEHICLE_RUN' ? ' · de la misión ' + esc(missionTag(r.id)) : r.kind === 'SUPERVISOR_MISSION' && runsOf(r.id).length ? ' · ' + runsOf(r.id).length + ' ejecuciones' : ''}</div>
+      <div class="veh">${r.vehicles.map((v, i) => `<span class="vtag"><i style="background:${color(v, i)}"></i>${VNAME(v)}</span>`).join('')}</div>
+      <div class="pills">${pill(EVIDENCE, r.evidence)}${r.annotation ? pill(NOTE, r.annotation.validity) : ''}${r.provider ? `<span class="pill outline">IA: ${esc(r.provider)}</span>` : ''}</div>
+    </article>`).join('') : '<div class="empty">No hay registros de este tipo.</div>';
+  document.querySelectorAll('.mcard').forEach(el => {
+    el.onclick = () => go(el.dataset.id);
+    el.onkeydown = (e) => { if (e.key === 'Enter') go(el.dataset.id); };
+  });
 }
 
-function bounds(routes, samples) {
-  const pts = routes.flatMap(r => r.points).concat(samples.map(s => [s.x, s.y]));
-  if (!pts.length) return null;
+function go(id) { history.pushState({}, '', id ? '?mission=' + encodeURIComponent(id) : '/'); route(); }
+window.onpopstate = () => route();
+
+/* ---------------- detail ---------------- */
+let anim = null, t = 0, playing = false, last = null, timer = null, view = null;
+
+function stepper(d, row) {
+  const rep = d.report || {}, dec = rep.decisions || [], vs = rep.vehicles || [], n = vs.length || (row?.vehicles || []).length;
+  const count = (k) => dec.filter(x => x.decision === k).length;
+  const results = dec.filter(x => x.decision === 'RESULT');
+  const failed = results.some(x => x.status && x.status !== 'COMPLETED');
+  const validated = vs.length && vs.every(v => ['VALIDATED', 'PASS'].includes(v.validation));
+  const isRun = row?.kind === 'MULTI_VEHICLE_RUN', isRover = row?.kind === 'ROVER_SESSION';
+  const st = (ok, fail) => fail ? 'fail' : ok ? 'done' : 'todo';
+  const s = [
+    ['Planificada', 'done', 'agentes de planificación'],
+    ['Validada', st(validated || isRover, vs.some(v => v.validation && !['VALIDATED', 'PASS'].includes(v.validation))), 'validador determinista'],
+    ['Aprobada', isRover ? 'done' : st(isRun && count('APPROVAL_ACCEPTED') >= n, false), isRun ? `operador · ${count('APPROVAL_ACCEPTED')}/${n}` : 'operador humano'],
+    ['Ejecutada', isRover ? st(row.state === 'COMPLETED', row.state !== 'COMPLETED') : st(isRun && results.length >= n && !failed, isRun && (failed || ['FAILED', 'INTERRUPTED_SUPERVISOR_LOST'].includes(row.state))),
+      isRun ? `${results.filter(x => x.status === 'COMPLETED').length}/${n} vehículos` : isRover ? 'rover en SITL' : runsOf(d.id || '').length ? `ver ${runsOf(d.id || '').length} ejecuciones` : 'pendiente'],
+    ['Registrada', st(isRun && d.run?.event_integrity?.events || isRover, false), isRun ? `${d.run?.event_integrity?.events ?? '—'} eventos encadenados` : isRover ? 'odometría grabada' : '—']];
+  $('stepper').innerHTML = s.map(([l, c, who], i) => `<li class="${c}"><div class="st"><span class="ic">${c === 'done' ? '✓' : c === 'fail' ? '✕' : i + 1}</span>${l}</div><div class="who">${esc(who)}</div></li>`).join('');
+}
+
+function kpisDetail(d, row) {
+  const det = d.vehicle_details || [];
+  let k = [];
+  if (det.length) {
+    const ok = det.filter(v => v.state === 'COMPLETED').length;
+    const lim = Math.max(...det.flatMap(v => (v.steps || []).map(s => s.speed_limit_mps || 0)), 0);
+    const vmax = Math.max(...det.map(v => v.max_speed_mps || 0));
+    const dec = d.report.decisions || [], a = dec.find(x => x.decision === 'RUN_START'), b = dec.find(x => x.decision === 'RUN_END');
+    const wall = a && b ? (new Date(b.at) - new Date(a.at)) / 1000 : null;
+    const errs = det.flatMap(v => v.waypoint_errors_m || []);
+    k = [[`${ok}/${det.length}`, 'vehículos completados', ok === det.length ? 'todos terminaron su misión' : 'ver detalle por vehículo'],
+      [num(det.reduce((s, v) => s + (v.path_m || 0), 0), 0) + ' m', 'distancia total recorrida', 'suma de los tres vehículos'],
+      [wall ? num(wall / 60, 1) + ' min' : '—', 'duración de la ejecución', 'desde el inicio hasta el cierre'],
+      [num(vmax, 2) + ' m/s', 'velocidad máxima', lim ? `límite del plan ${num(lim, 2)} m/s` : ''],
+      [errs.length ? num(Math.max(...errs), 2) + ' m' : '—', 'mayor error de llegada', 'a un punto de paso']];
+  } else if (anim && anim.rover) {
+    const m = ((d.report.vehicles || [])[0]?.execution || {}).metrics || {};
+    k = [[num(anim.duration, 0) + ' s', 'duración grabada', `${anim.recorded} muestras de odometría`],
+      [m.distance_m != null ? num(m.distance_m, 2) + ' m' : '—', 'distancia', ''],
+      [m.waypoints_planned ? `${m.waypoints_reached}/${m.waypoints_planned}` : '—', 'puntos alcanzados', ''],
+      [anim.events.length, 'eventos registrados', 'llegadas y paradas']];
+  } else {
+    const vs = d.report.vehicles || [];
+    k = [[vs.length, 'vehículos asignados', vs.map(v => VNAME(v.vehicle_id)).join(', ')],
+      [vs.reduce((s, v) => s + (v.waypoints || 0), 0) || '—', 'puntos de paso', 'en todos los planes'],
+      [vs.filter(v => v.validation === 'VALIDATED').length + '/' + vs.length, 'planes validados', 'validador determinista'],
+      [runsOf(d.id || '').length, 'ejecuciones en SITL', runsOf(d.id || '').filter(r => r.state === 'COMPLETED').length + ' completadas']];
+  }
+  $('dkpis').innerHTML = k.map(([v, l, s]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div><div class="s">${esc(s)}</div></div>`).join('');
+}
+
+function vehicles(d) {
+  const det = d.vehicle_details, rep = d.report.vehicles || [];
+  if (det && det.length) {
+    $('vehicles').innerHTML = det.map((v, i) => {
+      const lim = Math.max(...(v.steps || []).map(s => s.speed_limit_mps || 0), 0);
+      const wps = (v.steps || []).filter(s => s.kind === 'WAYPOINT'), reached = wps.filter(s => s.reached).length;
+      const pct = lim ? Math.min(100, 100 * (v.max_speed_mps || 0) / lim) : 0, over = lim && v.max_speed_mps > lim;
+      return `<div class="vcard" style="--c:${color(v.vehicle_id, i)}">
+        <div class="h"><div><span class="n">${VNAME(v.vehicle_id)}</span> <span class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class)} · SYSID ${esc(v.sysid)}</span></div>${pill(STATE, v.state)}</div>
+        <div class="metrics">
+          <div class="metric"><div class="v">${num(v.path_m, 1)} m</div><div class="l">recorrido</div></div>
+          <div class="metric"><div class="v">${num(v.duration_s, 1)} s</div><div class="l">en misión</div></div>
+          <div class="metric"><div class="v">${v.vehicle_class === 'ArduRover' ? '—' : num(v.max_alt_m, 1) + ' m'}</div><div class="l">altura máx.</div></div>
+          <div class="metric"><div class="v">${wps.length ? reached + '/' + wps.length : '—'}</div><div class="l">puntos alcanzados</div></div>
+        </div>
+        ${lim ? `<div class="bar ${over ? 'over' : ''}"><span style="width:${pct.toFixed(0)}%"></span></div>
+        <div class="barlabel"><span>velocidad máx. ${num(v.max_speed_mps, 2)} m/s</span><span>límite ${num(lim, 2)} m/s</span></div>` : ''}
+        ${v.failure ? `<p class="small" style="color:var(--bad);margin:6px 0 0">Fallo: ${esc(v.failure)}</p>` : ''}
+      </div>`; }).join('');
+    return;
+  }
+  $('vehicles').innerHTML = rep.map((v, i) => {
+    const ex = v.execution || {}, m = ex.metrics || {};
+    const state = ex.state || (ex.lifecycle_outcome ? (ex.lifecycle_outcome.includes('COMPLETE') && !ex.lifecycle_outcome.includes('INCOMPLETE') ? 'COMPLETED' : 'INCOMPLETE') : v.state);
+    return `<div class="vcard" style="--c:${color(v.vehicle_id, i)}">
+      <div class="h"><div><span class="n">${VNAME(v.vehicle_id)}</span> <span class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class || '')}</span></div>${pill(STATE, state)}</div>
+      <div class="metrics">
+        <div class="metric"><div class="v">${v.validation === 'VALIDATED' ? '✓' : esc(v.validation)}</div><div class="l">validación</div></div>
+        <div class="metric"><div class="v">${esc(v.waypoints ?? m.waypoints_planned ?? '—')}</div><div class="l">puntos de paso</div></div>
+        <div class="metric"><div class="v">${m.distance_m != null ? num(m.distance_m, 2) + ' m' : m.path_m != null ? num(m.path_m, 1) + ' m' : '—'}</div><div class="l">recorrido</div></div>
+        <div class="metric"><div class="v">${m.max_speed_mps != null ? num(m.max_speed_mps, 2) : '—'}</div><div class="l">v máx. (m/s)</div></div>
+      </div>
+      ${(v.validation_reasons || []).length ? `<p class="small muted">${esc(v.validation_reasons.join('; '))}</p>` : ''}
+    </div>`; }).join('') || '<p class="muted">Sin vehículos en el informe.</p>';
+}
+
+function timeline(d) {
+  const dec = (d.report || {}).decisions || [];
+  if (dec.length) {
+    $('timeline').innerHTML = dec.map(x => {
+      let [label, c] = DECISION[x.decision] || [x.decision, ''];
+      let extra = '';
+      if (x.decision === 'RESULT') { const okr = x.status === 'COMPLETED'; c = okr ? 'ok' : 'bad'; label = okr ? 'Misión completada' : 'Misión no completada';
+        extra = x.failure ? esc(x.failure) : (x.released ? 'vehículo liberado' : ''); }
+      if (x.decision === 'EXECUTE') extra = `SYSID ${esc(x.sysid)}`;
+      if (x.decision === 'RUN_START') extra = (x.dependencies || []).map(dp => `${VNAME(dp.task_id.replace('GROUND_', '').replace('AIR_', ''))} espera a ${VNAME(dp.after.replace('AIR_', '').replace('GROUND_', ''))}: ${dp.reason}`).join('; ');
+      if (x.decision === 'RUN_END') { c = x.status === 'COMPLETED' ? 'ok' : 'bad'; extra = (STATE[x.status] || [x.status])[0]; }
+      if (x.decision === 'APPROVAL_ACCEPTED') extra = 'registro ' + String(x.approval_id || '').slice(0, 10) + '…';
+      return `<li><span class="tm">${hms(x.at)}</span><span class="mk ${c}"></span><div class="tx"><b>${esc(label)}</b>${x.vehicle_id ? ' · ' + VNAME(x.vehicle_id) : ''}${extra ? `<div class="muted">${esc(extra)}</div>` : ''}</div></li>`;
+    }).join('');
+  } else if (anim && anim.events.length) {
+    $('timeline').innerHTML = anim.events.map(e => `<li data-t="${e.t}"><span class="tm">+${num(e.t, 1)} s</span><span class="mk ${/STOP|ARRIVED/.test(e.label) ? 'ok' : 'info'}"></span><div class="tx"><b>${esc(e.label.replace('ARRIVED_STATIONARY_GUIDED', 'llegada y parada').replace('STOP_OBSERVED', 'parada final observada').replace('error', 'error de llegada'))}</b></div></li>`).join('');
+  } else {
+    const n = runsOf(d.id || '').length;
+    $('timeline').innerHTML = n
+      ? `<li><span class="tm">—</span><span class="mk info"></span><div class="tx"><b>Informe de planificación</b><div class="muted">Este informe se generó al planificar y no incluye ejecuciones. Esta misión tiene ${n} ejecuciones registradas en SITL: ábrelas desde «Ejecuciones de este plan». Cada ejecución vuelve a validar los planes con los límites vigentes.</div></div></li>`
+      : `<li><span class="tm">—</span><span class="mk"></span><div class="tx"><b>Sin ejecución</b><div class="muted">La misión está planificada y espera la aprobación de un operador. El visor no puede aprobarla ni arrancarla.</div></div></li>`;
+  }
+}
+
+function files(d, id) {
+  const plans = (d.planned_routes || []).map(r => r.plan_file
+    ? `<li><span><span class="vtag"><i style="background:${color(r.vehicle_id)}"></i>${VNAME(r.vehicle_id)}</span> <a href="/api/missions/${encodeURIComponent(id)}/plan/${encodeURIComponent(r.plan_file)}">${esc(r.plan_file)}</a></span><span class="mono muted">${esc(String(r.plan_sha256).slice(0, 12))}…</span></li>`
+    : `<li><span>${VNAME(r.vehicle_id)} · plan</span><span class="mono muted">${esc(String(r.plan_sha256).slice(0, 12))}…</span></li>`).join('');
+  const runs = Object.entries(d.executed_by || {}).map(([v, s]) => `<li><span>${VNAME(v)} ejecutado en</span><a href="?mission=${encodeURIComponent(s)}">${esc(s.slice(0, 12))}…</a></li>`).join('')
+    + runsOf(id).map(r => `<li><span>${esc(title(r))} · ${fmtDate(r.created_at)}</span>${pill(STATE, r.state)} <a href="?mission=${encodeURIComponent(r.id)}">abrir</a></li>`).join('');
+  $('files').innerHTML = `<h3>Informe</h3><ul class="filelist"><li><span>Informe legible</span><a href="/api/missions/${encodeURIComponent(id)}/report.md" target="_blank">Markdown</a></li>
+      <li><span>Informe completo</span><a href="/api/missions/${encodeURIComponent(id)}/report.json" target="_blank">JSON</a></li></ul>
+    ${plans ? `<h3>Planes de vuelo (.plan, QGroundControl)</h3><ul class="filelist">${plans}</ul>` : ''}
+    ${runs ? `<h3>Ejecuciones de este plan</h3><ul class="filelist">${runs}</ul>` : ''}`;
+  const rowsT = [];
+  const add = (k, v) => v != null && v !== '' && rowsT.push(`<tr><th>${esc(k)}</th><td class="mono">${esc(v)}</td></tr>`);
+  add('Identificador', id);
+  if (d.run) { add('Backend', d.run.execution_backend); add('Interfaces de red', (d.isolation || {}).network_interfaces?.join(', '));
+    add('Fallos inyectados', Object.keys(d.fault_injection || {}).length ? JSON.stringify(d.fault_injection) : 'ninguno');
+    add('Órdenes entregadas / rechazadas', `${d.run.commands_delivered} / ${(d.run.commands_refused || []).length}`);
+    add('Cadena de eventos (cabeza)', d.run.event_integrity?.head); add('Protección contra repetición', d.run.replay_protection); }
+  (d.vehicle_details || []).forEach(v => { add(`${VNAME(v.vehicle_id)} · conexión`, `SYSID ${v.sysid} · ${v.endpoint}`);
+    add(`${VNAME(v.vehicle_id)} · plan sha256`, v.plan_sha256); add(`${VNAME(v.vehicle_id)} · traza sha256`, v.trace_sha256); });
+  if (anim && anim.rover) add('Fuente de la reproducción', anim.source);
+  $('tech').innerHTML = `<table>${rowsT.join('')}</table>`;
+}
+
+/* ---------------- map ---------------- */
+function niceStep(span) { const raw = span / 8, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw) || 10 * p; }
+
+function drawMap(d) {
+  const svg = $('map'), W = 720, H = 480, M = 36;
+  const routes = d.planned_routes || [], series = anim ? anim.series : [];
+  const pts = routes.flatMap(r => r.points).concat(series.flatMap(s => s.pts));
+  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#667085">Sin geometría registrada</text>`; return; }
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
-  const pad = Math.max(0.5, 0.1 * Math.max(x1 - x0, y1 - y0));
-  return {x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad};
+  const pad = Math.max(1, 0.08 * Math.max(x1 - x0, y1 - y0)); x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const s = Math.min((W - 2 * M) / (x1 - x0), (H - 2 * M) / (y1 - y0));
+  const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const P = (x, y) => [ox + (x - x0) * s, H - (oy + (y - y0) * s)];
+  const F = (x, y) => P(x, y).map(v => v.toFixed(1)).join(',');
+  view = {P};
+  let h = '';
+  const step = niceStep(Math.max(x1 - x0, y1 - y0));
+  for (let gx = Math.ceil(x0 / step) * step; gx <= x1; gx += step) { const [px] = P(gx, 0);
+    h += `<line x1="${px}" y1="${oy - 10}" x2="${px}" y2="${H - oy + 10}" stroke="${Math.abs(gx) < 1e-9 ? '#d0d5dd' : '#eef0f3'}"/>`; }
+  for (let gy = Math.ceil(y0 / step) * step; gy <= y1; gy += step) { const [, py] = P(0, gy);
+    h += `<line x1="${ox - 10}" y1="${py}" x2="${W - ox + 10}" y2="${py}" stroke="${Math.abs(gy) < 1e-9 ? '#d0d5dd' : '#eef0f3'}"/>`; }
+  routes.forEach((r, i) => { const c = color(r.vehicle_id, i);
+    h += `<polyline points="${r.points.map(p => F(p[0], p[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="6 5" opacity=".55"/>`; });
+  series.forEach(se => { h += `<polyline points="${se.pts.map(p => F(p[0], p[1])).join(' ')}" fill="none" stroke="${se.color}" stroke-width="3" opacity=".22" stroke-linejoin="round"/>`
+    + `<polyline id="drv-${se.key}" fill="none" stroke="${se.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`; });
+  routes.forEach((r, i) => { const c = color(r.vehicle_id, i);
+    r.points.forEach((p, j) => { const [x, y] = P(p[0], p[1]);
+      h += j === 0 ? `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" fill="#fff" stroke="${c}" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="${c}">H</text>`
+        : `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${c}" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="${c}">${j}</text>`; }); });
+  series.forEach(se => { h += `<g id="veh-${se.key}"><circle r="8" fill="${se.color}" stroke="#fff" stroke-width="2.5"/></g>`; });
+  // scale bar + north arrow
+  const sb = step * s, [bx, by] = [M - 12, H - 16];
+  h += `<g font-size="11" fill="#475467"><line x1="${bx}" y1="${by}" x2="${bx + sb}" y2="${by}" stroke="#475467" stroke-width="2"/>
+    <line x1="${bx}" y1="${by - 4}" x2="${bx}" y2="${by + 1}" stroke="#475467" stroke-width="2"/><line x1="${bx + sb}" y1="${by - 4}" x2="${bx + sb}" y2="${by + 1}" stroke="#475467" stroke-width="2"/>
+    <text x="${bx + sb + 6}" y="${by + 4}">${step} m</text>
+    <g transform="translate(${W - 26},30)"><path d="M0,-14 L6,6 L0,2 L-6,6 Z" fill="#475467"/><text y="20" text-anchor="middle" font-weight="700">N</text></g></g>`;
+  svg.innerHTML = h;
+  $('legend').innerHTML = [...new Set(routes.map(r => r.vehicle_id).concat(series.map(s => s.vid)))].map((v, i) =>
+    `<span><span class="sw" style="border-color:${color(v, i)}"></span>${VNAME(v)}</span>`).join('') +
+    '<span><span class="sw dash" style="border-color:#98a2b3"></span>planificado</span><span><span class="sw" style="border-color:#98a2b3"></span>ejecutado</span>';
 }
 
-function project(b, x, y) {   // Gazebo ENU metres -> SVG, equal scale, north up
-  const s = Math.min(600 / (b.x1 - b.x0), 420 / (b.y1 - b.y0));
-  return [(x - b.x0) * s + (600 - (b.x1 - b.x0) * s) / 2, 420 - ((y - b.y0) * s + (420 - (b.y1 - b.y0) * s) / 2)];
-}
-
-function drawMap(routes, samples, tracks = []) {
-  const svg = $('map'); view = bounds(routes.concat(tracks), samples); if (!view) { svg.innerHTML = ''; return; }
-  const P = (x, y) => project(view, x, y).map(v => v.toFixed(1)).join(',');
-  let html = '';
-  for (const r of routes) {
-    const c = COLORS[r.vehicle_class] || '#9cc9ef';
-    html += `<polyline points="${r.points.map(p => P(p[0], p[1])).join(' ')}" fill="none" stroke="#9cc9ef" stroke-dasharray="6 4" stroke-width="2"/>`;
-    r.points.forEach((p, i) => { const [x, y] = project(view, p[0], p[1]);
-      html += `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${c}"/><text x="${x + 7}" y="${y - 7}" fill="#aaa" font-size="11">${i ? (r.vehicle_id.startsWith('rover') ? 'WP' : 'P') + i : 'inicio ' + r.vehicle_id}</text>`; });
-  }
-  for (const tr of tracks) {    // executed route of each vehicle, from its own autopilot positions
-    const c = TRACK[tr.vehicle_id] || '#2ecc71', pts = tr.points.map(p => P(p[0], p[1]));
-    html += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" opacity="0.9"/>`;
-    if (pts.length) { const [x, y] = pts[pts.length - 1].split(',');
-      html += `<text x="${Number(x) + 7}" y="${Number(y) + 14}" fill="${c}" font-size="11">fin ${tr.vehicle_id}</text>`; }
-  }
-  html += '<polyline id="driven" fill="none" stroke="#2ecc71" stroke-width="2.5"/><rect id="veh" width="10" height="10" fill="#e67e22" visibility="hidden"/>';
-  svg.innerHTML = html;
-}
-
-function at(time) {        // last recorded sample at or before `time` (no interpolation beyond the data)
-  const s = replay.samples; let lo = 0, hi = s.length - 1;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (s[mid].t <= time) lo = mid; else hi = mid - 1; }
-  return lo;
-}
+function idx(ts, time) { let lo = 0, hi = ts.length - 1; if (time < ts[0]) return -1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ts[m] <= time) lo = m; else hi = m - 1; } return lo; }
 
 function render() {
-  const i = at(t), s = replay.samples[i];
-  $('driven').setAttribute('points', replay.samples.slice(0, i + 1).map(p => project(view, p.x, p.y).join(',')).join(' '));
-  const [x, y] = project(view, s.x, s.y); const v = $('veh');
-  v.setAttribute('x', x - 5); v.setAttribute('y', y - 5); v.setAttribute('visibility', 'visible');
-  $('clock').textContent = `t = ${t.toFixed(1)} s / ${replay.duration_s.toFixed(1)} s`;
-  $('telemetry').textContent = `x ${s.x.toFixed(3)} m · y ${s.y.toFixed(3)} m · v ${(s.speed ?? 0).toFixed(3)} m/s`;
-  $('scrub').value = Math.round(1000 * t / Math.max(replay.duration_s, 1e-9));
-  document.querySelectorAll('#events li').forEach(li => li.classList.toggle('done', Number(li.dataset.t) <= t));
-  if (t >= replay.duration_s) { playing = false; $('play').textContent = '▶ Play'; $('final').hidden = false; }
+  if (!anim || !view) return;
+  anim.series.forEach(se => {
+    const i = idx(se.ts, t), g = $('veh-' + se.key), line = $('drv-' + se.key);
+    if (i < 0) { g.setAttribute('visibility', 'hidden'); line.setAttribute('points', ''); return; }
+    line.setAttribute('points', se.pts.slice(0, i + 1).map(p => view.P(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join(' '));
+    const [x, y] = view.P(se.pts[i][0], se.pts[i][1]);
+    g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); g.setAttribute('visibility', 'visible');
+  });
+  $('clock').textContent = `${num(t, 1)} / ${num(anim.duration, 1)} s`;
+  $('scrub').value = Math.round(1000 * t / Math.max(anim.duration, 1e-9));
+  document.querySelectorAll('#timeline li[data-t]').forEach(li => li.classList.toggle('done', Number(li.dataset.t) <= t));
+  if (t >= anim.duration && playing) { playing = false; $('play').textContent = '▶'; }
 }
 
-// 50 ms timer on performance.now() (not requestAnimationFrame): same behaviour in a browser, and it also runs in
-// headless verification where animation frames are never produced.
-const TICK_MS = 50;
-function tick() {
-  if (!playing) return;
-  const now = performance.now();
-  if (last !== null) t = Math.min(replay.duration_s, t + (now - last) / 1000 * Number($('rate').value));
-  last = now; render(); frame = setTimeout(tick, TICK_MS);
-}
+const TICK_MS = 50;   // timer on performance.now(): also runs headless, where animation frames are never produced
+function tick() { if (!playing) return; const now = performance.now();
+  if (last !== null) t = Math.min(anim.duration, t + (now - last) / 1000 * Number($('rate').value));
+  last = now; render(); timer = setTimeout(tick, TICK_MS); }
 
 async function openMission(id) {
-  playing = false; clearTimeout(frame);
-  const d = await getJSON('/api/missions/' + id), rep = d.report;
-  $('list').hidden = true; $('detail').hidden = false; $('final').hidden = true;
-  $('title').innerHTML = `<a href="#" id="back">← volver</a> · ${rep.mission_id} ${d.evidence ? ev(d.evidence) : ''}`;
-  $('back').onclick = (e) => { e.preventDefault(); playing = false; $('detail').hidden = true; $('list').hidden = false; };
-  $('summary').textContent = rep.summary_es;
-  if (d.annotation) $('summary').innerHTML += `<p><span class="note ${esc(d.annotation.validity)}">${esc(d.annotation.validity)}</span> ${esc(d.annotation.note)}</p>`;
-  $('vehicles').innerHTML = '<tr><th>Vehículo</th><th>Clase</th><th>Validación</th><th>Estado</th><th>Duración / recorrido</th><th>Análisis aislado</th></tr>' + rep.vehicles.map(v =>
-    `<tr><td>${v.vehicle_id}</td><td>${v.vehicle_class || '—'}</td><td>${v.validation}</td><td>${(v.execution || {}).state || v.state}</td><td>${v.execution?.metrics?.duration_s ?? '—'} s / ${v.execution?.metrics?.path_m ?? '—'} m</td><td>${v.execution?.metrics?.analysis_status ?? '—'}</td></tr>`).join('');
-  const runs = Object.entries(d.executed_by || {});
-  $('reportlinks').innerHTML = `<a href="/api/missions/${id}/report.md" target="_blank">informe (Markdown)</a> · ` +
-    `<a href="/api/missions/${id}/report.json" target="_blank">informe (JSON)</a>` +
-    (runs.length ? '<br>' + runs.map(([v, s]) => `${v} ejecutado en la sesión protegida <a href="?mission=${s}">${s.slice(0, 8)}</a>`).join('<br>')
-                 : (id.startsWith('SUP-') && !id.includes('__EXE-') ? '<br><span class="muted">Sin ejecución: ninguna sesión protegida ha usado este .plan.</span>' : ''));
-  $('plans').innerHTML = d.planned_routes.map(r => r.plan_file ?
-    `<li><a href="/api/missions/${id}/plan/${r.plan_file}">${r.plan_file}</a> <span class="muted">${r.plan_sha256.slice(0, 12)}…</span></li>` :
-    `<li>${r.vehicle_id}: plan ${String(r.plan_sha256).slice(0, 12)}…</li>`).join('');
-  replay = d.replay ? await getJSON(d.replay) : null;
-  const has = replay && replay.samples.length;
-  $('player').hidden = !has; $('noreplay').hidden = !!has;
+  playing = false; clearTimeout(timer); anim = null;
+  const d = await getJSON('/api/missions/' + encodeURIComponent(id)); d.id = id; const row = rows.find(r => r.id === id) || {};
+  const rep = d.report || {};
+  $('list').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0);
+  $('title').textContent = row.kind ? title(row) : id;
+  $('pills').innerHTML = `<span class="pill outline">${KIND[row.kind] || 'Registro'}</span>${pill(STATE, row.state || rep.global)}${pill(EVIDENCE, d.evidence || row.evidence)}${d.annotation ? pill(NOTE, d.annotation.validity) : ''}`;
+  $('ids').innerHTML = `${esc(rep.mission_id || id)}<br>${fmtDate(row.created_at)}`;
+  $('summary').textContent = rep.summary_es || '';
+  if (d.annotation?.note) $('summary').innerHTML += `<br><b>Nota:</b> ${esc(d.annotation.note)}`;
   const tracks = d.executed_tracks || [];
-  drawMap(d.planned_routes, has ? replay.samples : [], tracks);
-  if (d.vehicle_details) {
-    $('noreplay').textContent = tracks.length ? 'Recorridos ejecutados: posiciones registradas de cada autopiloto (no animación).'
-                                              : 'Sin telemetría registrada para esta ejecución.';
-    const mode = (v) => v.final_mode == null ? '—' : `${v.final_mode}${v.final_armed ? ' armado' : ' desarmado'}`;
-    const num = (x, n = 2) => x == null ? '—' : Number(x).toFixed(n);
-    $('final').hidden = false;
-    $('final').innerHTML = `<h3>Ejecución por vehículo ${ev(d.evidence)}</h3>
-      <p class="muted">Aislamiento: interfaces ${esc((d.isolation || {}).network_interfaces)} ·
-      ${Object.keys(d.fault_injection || {}).length ? 'EXPERIMENTO con fallo inyectado: ' + esc(JSON.stringify(d.fault_injection)) : 'sin fallos inyectados'}</p>
-      <table><tr><th>Vehículo</th><th>SYSID · puerto</th><th>Estado</th><th>Modo final</th><th>Distancia</th><th>Duración</th>
-      <th>Alt. máx</th><th>v máx</th><th>Errores de llegada</th><th>Fallo / recuperación</th></tr>` +
-      d.vehicle_details.map(v => `<tr><td>${esc(v.vehicle_id)}<br><span class="muted">${esc(v.vehicle_class)}</span></td>
-        <td>${esc(v.sysid)} · ${esc(v.endpoint)}</td><td><span class="badge ${v.state === 'COMPLETED' ? 'COMPLETED' : (v.state === 'FAILED' ? 'FAILED' : 'PENDING')}">${esc(v.state)}</span></td>
-        <td>${mode(v)}</td><td>${num(v.path_m, 1)} m</td><td>${num(v.duration_s, 1)} s</td><td>${num(v.max_alt_m)} m</td>
-        <td>${num(v.max_speed_mps)} m/s</td><td>${v.waypoint_errors_m.map(e => num(e, 3)).join(' / ') || '—'} m</td>
-        <td>${esc(v.failure || '—')}${v.recovery ? '<br><span class="muted">' + esc(JSON.stringify(v.recovery)) + '</span>' : ''}</td></tr>`).join('') +
-      '</table><h3>Integridad</h3><ul>' + d.vehicle_details.map(v => `<li>${esc(v.vehicle_id)}: plan ${esc(String(v.plan_sha256).slice(0, 12))}… ·
-        traza ${v.trace_sha256 ? esc(v.trace_sha256.slice(0, 12)) + '…' : '—'} · ` + Object.entries(v.telemetry_files).map(([f, h]) => `${esc(f)} ${h.slice(0, 12)}…`).join(' · ') + '</li>').join('') + '</ul>';
+  if (tracks.length && tracks.some(tr => tr.times && tr.times.length)) {
+    const t0 = Math.min(...tracks.map(tr => tr.times[0]));
+    const series = tracks.map((tr, i) => ({key: i, vid: tr.vehicle_id, color: color(tr.vehicle_id, i), pts: tr.points, ts: tr.times.map(x => x - t0)}));
+    anim = {series, duration: Math.max(...series.map(s => s.ts[s.ts.length - 1])), events: [], rover: false};
+  } else if (d.replay) {
+    const r = await getJSON(d.replay);
+    if (r.samples.length) anim = {series: [{key: 0, vid: 'rover_01', color: color('rover_01'), pts: r.samples.map(p => [p.x, p.y]), ts: r.samples.map(p => p.t)}],
+      duration: r.duration_s, events: r.events || [], rover: true, recorded: r.recorded_samples, source: r.source};
   }
-  if (has) {
-    t = 0; last = null;
-    $('events').innerHTML = replay.events.map(e => `<li data-t="${e.t}">${e.t.toFixed(1)} s — ${e.label}</li>`).join('');
-    const ex = rep.vehicles[0].execution || {}, m = ex.metrics || {};
-    $('final').innerHTML = `<h3>Resultado: ${rep.global}</h3><p>${rep.summary_es}</p><p>Puntos ${m.waypoints_reached}/${m.waypoints_planned} ·
-      distancia ${m.distance_m ? m.distance_m.toFixed(3) : '—'} m · v máx ${m.max_speed_mps ? m.max_speed_mps.toFixed(3) : '—'} m/s ·
-      desviación lateral máx ${m.max_lateral_m ? m.max_lateral_m.toFixed(3) : '—'} m ·
-      errores de llegada ${(m.arrival_errors_m || []).map(e => e.toFixed(3)).join(' / ') || '—'} m ·
-      duración del movimiento ${m.motion_duration_s ?? '—'} s · incidencias: ${(ex.safety_events || []).join(', ') || 'ninguna'}</p>
-      <p class="muted">Fuente: ${replay.recorded_samples} muestras de odometría grabadas (${replay.source}).</p>`;
-    render();
-  }
+  stepper(d, row); kpisDetail(d, row); drawMap(d); vehicles(d); timeline(d); files(d, id);
+  $('player').hidden = !anim;
+  $('maphint').textContent = anim ? (anim.rover ? 'Posiciones de odometría grabadas del rover (no es una animación calculada).'
+      : 'Trayectorias registradas por cada autopiloto ArduPilot SITL. Pulsa ▶ para reproducirlas en su orden real.')
+    : 'Solo se muestran las rutas planificadas: esta misión no tiene telemetría de ejecución.';
+  if (anim) { t = anim.duration; render(); }
 }
 
-$('play').onclick = () => { if (!replay) return; if (t >= replay.duration_s) t = 0; playing = !playing;
-  $('play').textContent = playing ? '❚❚ Pausa' : '▶ Play'; last = null; if (playing) { clearTimeout(frame); frame = setTimeout(tick, 0); } };
-$('scrub').oninput = (e) => { if (!replay) return; t = replay.duration_s * Number(e.target.value) / 1000; render(); };
+$('play').onclick = () => { if (!anim) return; if (t >= anim.duration) t = 0; playing = !playing;
+  $('play').textContent = playing ? '❚❚' : '▶'; last = null; if (playing) { clearTimeout(timer); timer = setTimeout(tick, 0); } };
+$('scrub').oninput = (e) => { if (!anim) return; t = anim.duration * Number(e.target.value) / 1000; render(); };
+$('back').onclick = (e) => { e.preventDefault(); go(null); };
+
 // Deep link (shareable instant, also used for headless verification): ?mission=<id>&t=<s>&rate=<x>&play=1
-async function boot() {
-  await loadList();
+async function route() {
   const q = new URLSearchParams(location.search);
-  if (!q.get('mission')) return;
+  if (!q.get('mission')) { playing = false; $('detail').hidden = true; $('list').hidden = false; renderList(); return; }
   await openMission(q.get('mission'));
-  if ([...$('rate').options].some(o => o.value === q.get('rate'))) $('rate').value = q.get('rate');  // only listed rates
-  if (replay && q.get('t')) { t = Math.min(replay.duration_s, Math.max(0, Number(q.get('t')))); render(); }
-  if (replay && q.get('play') === '1') $('play').click();
-  document.body.dataset.ready = '1';
+  if ([...$('rate').options].some(o => o.value === q.get('rate'))) $('rate').value = q.get('rate');
+  if (anim && q.get('t')) { t = Math.min(anim.duration, Math.max(0, Number(q.get('t')))); render(); }
+  if (anim && q.get('play') === '1') $('play').click();
 }
-boot().catch(e => $('missions').textContent = 'Error: ' + e.message);
+
+async function boot() { rows = await getJSON('/api/missions'); await route(); document.body.dataset.ready = '1'; }
+boot().catch(e => { $('missions').innerHTML = `<div class="empty">Error al cargar: ${esc(e.message)}</div>`; document.body.dataset.ready = '1'; });

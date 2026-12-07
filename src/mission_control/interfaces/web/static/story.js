@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "—").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const short = (h, n = 12) => (h ? esc(String(h).slice(0, n)) + "…" : "—");
 const hm = (u) => (u ? esc(String(u).slice(11, 23)) : "—");
-const COLORS = {drone_01: "#fb7185", drone_02: "#f472b6", rover_01: "#f59e0b"};
+const COLORS = {drone_01: "#0f9d58", drone_02: "#d97706", rover_01: "#7c3aed"};
 let current = null, timer = null;
 
 async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
@@ -137,9 +137,9 @@ function setupMap(s) {
     svg += `<polyline id="ex-${v}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
     t.planned.forEach((p, i) => { if (p.kind !== "TAKEOFF") {
       const w = s.vehicles[v].waypoints.find((q) => q.step === i + 1) || {};
-      svg += `<circle cx="${X(p.east_m)}" cy="${Y(p.north_m)}" r="6" fill="none" stroke="${col}"/><text x="${X(p.east_m) + 8}" y="${Y(p.north_m) - 6}" fill="${col}" font-size="11">${esc(p.kind)}${w.closest_m != null ? " · " + w.closest_m + " m" : ""}</text>`;
+      svg += `<circle cx="${X(p.east_m)}" cy="${Y(p.north_m)}" r="6" fill="none" stroke="${col}"/><text x="${X(p.east_m) + 8}" y="${Y(p.north_m) - 6}" fill="${col}" font-size="11">${w.closest_m != null ? esc(w.closest_m) + " m" : esc(p.kind)}</text>`;
     }});
-    svg += `<circle id="pos-${v}" r="7" fill="${col}"/><text id="lab-${v}" fill="#fff" font-size="11"></text>`;
+    svg += `<circle id="pos-${v}" r="7" fill="${col}"/><text id="lab-${v}" fill="#1d2433" font-size="11"></text>`;
   }
   $("#map").innerHTML = svg;
   const draw = (frac) => {

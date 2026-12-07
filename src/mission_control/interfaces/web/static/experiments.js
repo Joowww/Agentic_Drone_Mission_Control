@@ -49,7 +49,7 @@ async function openRun(id) {
   node('gaps').replaceChildren(...view.gaps.map(g=>text('li',g)));
   history.replaceState(null,'','?run=' + encodeURIComponent(id));
 }
-get('/api/experiments').then(runs => {node('runs').replaceChildren(...runs.map(r => {const b=text('button',`${r.id} · ${r.status} · ${r.data_kind}`);b.onclick=()=>openRun(r.id).catch(e=>node('errors').textContent=e.message);return b;}));const id=new URLSearchParams(location.search).get('run');if(id) return openRun(id);}).catch(e=>node('runs').textContent=e.message);
+get('/api/experiments').then(runs => {if(!runs.length) node('runs').append(text('p','No hay ejecuciones del pipeline experimental en este equipo. Se listan las de la carpeta de resultados del pipeline cuando existen.'));node('runs').replaceChildren(...node('runs').childNodes,...runs.map(r => {const b=text('button',`${r.id} · ${r.status} · ${r.data_kind}`);b.className='chip';b.onclick=()=>openRun(r.id).catch(e=>node('errors').textContent=e.message);return b;}));const id=new URLSearchParams(location.search).get('run');if(id) return openRun(id);}).catch(e=>node('runs').textContent=e.message);
 
 function plot(vehicles) {
   const svg=node('trajectory');svg.replaceChildren();node('legend').replaceChildren();
@@ -60,7 +60,7 @@ function plot(vehicles) {
   const xs=points.map(p=>p.longitude_deg*cos),ys=points.map(p=>p.latitude_deg);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
   const scale=Math.min(700/Math.max(maxX-minX,1e-8),280/Math.max(maxY-minY,1e-8));
-  const colors=['#65d6ad','#f0b85b','#9cb9ff','#eb8ca8'];
+  const colors=['#0f9d58','#d97706','#7c3aed','#2563eb'];
   vehicles.forEach((v,i)=>{
     const color=colors[i%colors.length];
     for(const [name,dashed] of [['planned',true],['executed',false]]){

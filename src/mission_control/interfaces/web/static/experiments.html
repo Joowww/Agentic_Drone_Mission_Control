@@ -14,14 +14,29 @@
 #modelcalls{table-layout:fixed}
 #modelcalls td,#modelcalls th{overflow-wrap:anywhere;vertical-align:top}
 </style></head>
-<body><header><h1>Pipeline experimental</h1><span class="sub">Solo lectura · tipos de evidencia explícitos · sin controles de vuelo</span></header>
-<main><p><a href="/">Misiones</a></p><div id="runs"></div><section id="detail" hidden>
+<body><header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="5" fill="currentColor"/>
+      <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 4v6M16 22v6M4 16h6M22 16h6"/></g></svg>
+    <div><div class="brand-name">Mission Control</div><div class="brand-sub">Visor de misiones · drones y rover</div></div>
+  </div>
+  <nav class="tabs">
+    <a href="/" class="tab">Misiones</a>
+    <a href="/story.html" class="tab">De la petición al vuelo</a>
+    <a href="/experiments.html" class="tab active">Experimentos</a>
+  </nav>
+  <div class="readonly" title="Este visor solo lee los registros: nunca aprueba, arranca ni envía órdenes a ningún vehículo.">
+    <span class="dot"></span>Solo lectura</div>
+</header>
+<main><div class="page-head"><h1>Experimentos</h1><p class="lead">Ejecuciones del pipeline experimental de agentes: etapas,
+  propuestas del modelo, decisiones y evidencias verificadas por SHA-256. Cada fila indica su tipo de evidencia.</p></div>
+<div id="runs" class="card"></div><section id="detail" class="card" hidden>
 <h2 id="title"></h2><p id="kind" class="card"></p><h3>Solicitud e interpretación</h3><p id="request"></p>
 <h3>Etapas y decisiones</h3><table id="stages"></table><h3>Vehículos y resultado observado</h3><table id="vehicles"></table>
 <h3>Últimos canales registrados</h3><table id="channels"></table>
 <h3>Trayectorias previstas y registradas</h3>
 <p>Coordenadas WGS84. Línea discontinua: plan; línea continua: muestras registradas. El origen de cada vehículo se indica en la leyenda. Un replay no confirma una conexión actual.</p>
-<svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%;background:#101722;border:1px solid #556"></svg><ul id="legend"></ul>
+<svg id="trajectory" viewBox="0 0 760 340" role="img" aria-label="Trayectorias de los vehículos" style="width:100%"></svg><ul id="legend"></ul>
 <h3>Eventos registrados</h3><table id="events"></table>
 <h3>Delegación, propuestas y decisiones de los agentes</h3><table id="agentmessages"></table>
 <section id="inferencepanel" hidden><h3>Propuestas del modelo y fallos registrados</h3>
