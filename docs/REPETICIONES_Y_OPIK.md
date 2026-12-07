@@ -1,0 +1,77 @@
+# Repeticiones y panel de Opik (tarea 7)
+
+Fecha: 7/12/2026.
+
+## 1. Repetibilidad con las ejecuciones que ya existen
+
+Fuente: dataset `multivehicle_v1` (repositorio de datasets, commits `de23227` y `327d333`). Se toman las
+ejecuciones de la misión `SUP-20261127T190007Z-6ce40de7ee` que terminaron `COMPLETED` y cumplen la regla de
+velocidad actual (`within_absolute_limit`: velocidad máxima de cada tramo ≤ límite del plan, sin tolerancia).
+Quedan **4 ejecuciones** en ArduPilot SITL, con los mismos planes (mismos SHA-256): `EXE-d068372b60b9`,
+`EXE-fb3490c4e2f7` y `EXE-f7bc0846636c` del 28/11, y `EXE-56f75ae9a6e9` del 7/12.
+
+`EXE-0c16b23d00c1` (27/11, anotada `VALID`) se deja fuera. Es anterior a esa regla: el dron 1 alcanzó 3,44 m/s
+en la aproximación al aterrizaje, frente al límite de 3,33 m/s. Con la regla actual no cumpliría. La anotación
+original no se modifica.
+
+Media ± desviación típica muestral (n = 4) y rango:
+
+| Vehículo | Recorrido (m) | Tiempo en misión (s) | Velocidad máx. (m/s) / límite | Mayor error de llegada (m) |
+|---|---|---|---|---|
+| Dron 1 | 67,95 ± 0,06 (67,9–68,0) | 47,55 ± 0,24 (47,2–47,7) | 3,11 ± 0,01 / 3,33 | 0,91 ± 0,07 (0,85–0,99) |
+| Dron 2 | 67,78 ± 0,05 (67,7–67,8) | 51,42 ± 0,10 (51,3–51,5) | 2,56 ± 0,01 / 2,78 | 0,87 ± 0,12 (0,77–1,00) |
+| Rover | 15,15 ± 0,06 (15,1–15,2) | 42,90 ± 0,00 | 0,44 ± 0,00 / 0,50 | 0,60 ± 0,01 (0,58–0,60) |
+
+Lectura:
+- El recorrido varía menos de 0,1 m y el tiempo en misión menos de 0,5 s.
+- La velocidad máxima queda entre un 7 % y un 12 % por debajo del límite en los tres vehículos.
+- Todos los errores de llegada quedan dentro de la tolerancia de 1 m. El dron 2 llegó a 0,998 m, muy cerca del
+  límite: con más repeticiones podría quedar fuera, y conviene vigilarlo.
+- Con n = 4 y una sola misión, es un indicio de repetibilidad del sistema en SITL. No es una evaluación
+  estadística ni generaliza a otras misiones.
+
+## 2. Repeticiones nuevas: protocolo
+
+Objetivo: n ≥ 10 ejecuciones de la **demo integrada** (petición → LLM → planes → aprobaciones → SITL), para medir
+dos cosas:
+- la repetibilidad del vuelo (tabla anterior con más n);
+- la estabilidad de la interpretación del modelo: ¿da la misma intención y los mismos planes en cada repetición?
+
+Cada repetición:
+
+```bash
+tools/demo_integrada.sh plan            # nueva misión con el LLM; anota mission_dir y los hashes
+```
+
+```bash
+export EXECUTION_ID=EXE-<12 hex>        # uno nuevo por repetición
+```
+
+```bash
+tools/demo_integrada.sh fly <mission_dir>   # imprime las 3 aprobaciones; tras aprobar, repetir
+```
+
+Al terminar todas, reconstruir el dataset (`tools/build_multivehicle_v1.py`) y repetir la tabla.
+
+Se registra en cada repetición: latencia del modelo, `intent_provenance`, hashes de los planes, `verify`
+(N/N), estado por vehículo y métricas. Cada ejecución necesita las **tres aprobaciones de Joel**; el sistema
+no se las puede dar a sí mismo.
+
+## 3. Panel de Opik
+
+- Cada ejecución ya genera `observability/opik_dry_run.json` (estado `DRY_RUN_NOT_SENT`, proyecto
+  `tfg-multiagent`): trazas del coordinador con `RUN_START`, aprobaciones, `EXECUTE` y `RESULT`, y spans por
+  vehículo.
+- Enviar a Opik significa publicar datos en un servicio externo. Hace falta la clave `OPIK_API_KEY` y la
+  autorización explícita de Joel. El envío anterior (E07, 4/11) se hizo así.
+- Propuesta de panel (proyecto `tfg-multiagent`):
+  - una traza por ejecución;
+  - filtros por `global_status` y por vehículo;
+  - duración por vehículo;
+  - latencia del modelo en la interpretación (span `supervisor_intent`);
+  - recuento de rechazos por motivo.
+
+ACCIÓN NECESARIA DE JOEL:
+1. Decidir cuándo hacer las repeticiones. Cada una pide 3 aprobaciones y unos 3 minutos de SITL.
+2. Autorizar el envío a Opik de las ejecuciones (qué ejecuciones y a qué workspace) y exportar `OPIK_API_KEY` en tu
+   terminal.
