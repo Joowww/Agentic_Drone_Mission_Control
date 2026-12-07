@@ -69,7 +69,7 @@ la copia a su propio *home*.
 | Ubicación | Motivo | Próximo paso |
 |---|---|---|
 | `tools/` del backend ROS 2: ciclo de vida, cerrojos, prevuelo virtual, rover y trazas XRCE | su evidencia sellada liga rutas y bytes de código; los ayudantes se despliegan dentro del contenedor | moverlo junto con la simplificación del ciclo de vida (D7-2), con una comprobación en SITL |
-| `tools/hermes_mcp_server.py` y su superficie (`mission_state`, vistas de respuesta) | es el servidor MCP que usa el contenedor de planificación | sustituirlo por `adapters/hermes` en la configuración del planificador |
+| `tools/hermes_mcp_server.py` y su superficie (`mission_state`, vistas de respuesta) | el perfil de planificación ya usa `adapters/hermes/draft_server` (solo las dos herramientas de planificación); el servidor antiguo sigue porque los ensayos registrados del capturador de Hermes lo nombran | retirarlo cuando se archive ese capturador |
 | `multiagent/` (orquestador, benchmark, pilotos, demostraciones) | el supervisor y la evaluación aún lo usan; los resultados publicados dependen del benchmark | ver [CODIGO_A_RETIRAR.md](CODIGO_A_RETIRAR.md) |
 | `observability/` (contrato `tfg_obs`, OTel, Opik, PlotJuggler) | integración pedida en la revisión del TFG | decidir qué parte entra en `tracing` |
 | `experiments/` | experimentos reproducibles de la memoria | se mantienen |

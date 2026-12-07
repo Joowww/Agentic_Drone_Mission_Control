@@ -4,6 +4,10 @@
 # Provider and model are the ones of the executed H1 planning turn (24/10/2026, Hermes d923a5eb).
 # The planning home additionally gets mcp_servers.tfg-mission-control.tools (include filter) and
 # tools.tool_search.enabled "off", added by the existing restrict_mcp_text/disable_tool_search_text.
+# Since 2.0 the server is mission_control.adapters.hermes.draft_server: it registers only the two planning tools
+# and does not import simulation, preflight, reservation or execution code. Drafts go to /planning_store/drafts,
+# the same planning store mounted outside /opt/tfg (the server refuses a directory inside the repository).
+# prepare-trial still writes tools.hermes_mcp_server: the capture runner's recorded trials name that server.
 model:
   provider: nous
   default: poolside/laguna-s-2.1:free
@@ -19,7 +23,8 @@ mcp_servers:
     command: /opt/tfg/.venv/bin/python
     args:
       - -m
-      - tools.hermes_mcp_server
+      - mission_control.adapters.hermes.draft_server
     env:
       PYTHONPATH: /opt/tfg:/opt/tfg/src
+      TFG_DEMO_DRAFT_ROOT: /planning_store/drafts
     enabled: true

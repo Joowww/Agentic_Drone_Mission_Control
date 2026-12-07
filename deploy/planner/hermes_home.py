@@ -34,6 +34,10 @@ TEMPLATE = Path(__file__).with_name("hermes-config.base.yaml")
 HERMES_BIN = Path(os.environ.get("TFG_HERMES_BIN", "/opt/hermes/agent/.venv/bin/hermes"))
 HERMES_AGENT = Path(os.environ.get("TFG_HERMES_AGENT", "/opt/hermes/agent"))
 SERVER_COMMAND = "/opt/tfg/.venv/bin/python"
+# The planning profile's server (2.0): only the two planning tools exist in it. The capture runner's single real
+# trial keeps its recorded server (TRIAL_SERVER_ARGS, tools.hermes_mcp_server); prepare-trial writes that one.
+PLANNER_SERVER_ARGS = ["-m", "mission_control.adapters.hermes.draft_server"]
+PLANNER_DRAFT_ROOT = "/planning_store/drafts"
 STORE = Path(__file__).resolve().parents[2] / "missions" / "generated"
 TEST_DOUBLE_MODEL = "tfg-test-double"
 
@@ -55,8 +59,11 @@ def config_problems(raw: bytes | None) -> list[str]:
     problems = []
     servers = config.get("mcp_servers") if isinstance(config.get("mcp_servers"), dict) else {}
     entry = servers.get(MCP_SERVER) if isinstance(servers.get(MCP_SERVER), dict) else {}
-    if entry.get("command") != SERVER_COMMAND or entry.get("args") != TRIAL_SERVER_ARGS or "url" in entry:
-        problems.append(f"mcp_servers.{MCP_SERVER} is not this image's stdio project server")
+    if entry.get("command") != SERVER_COMMAND or entry.get("args") != PLANNER_SERVER_ARGS or "url" in entry:
+        problems.append(f"mcp_servers.{MCP_SERVER} is not this image's stdio planning server")
+    env = entry.get("env") if isinstance(entry.get("env"), dict) else {}
+    if env.get("TFG_DEMO_DRAFT_ROOT") != PLANNER_DRAFT_ROOT:
+        problems.append(f"mcp_servers.{MCP_SERVER}.env.TFG_DEMO_DRAFT_ROOT is not {PLANNER_DRAFT_ROOT}")
     if entry.get("enabled", True) is not True or entry.get("lazy"):
         problems.append(f"mcp_servers.{MCP_SERVER} disabled or lazy")
     if entry.get("tools") != tools_filter(PLANNING_TOOLS):
@@ -162,9 +169,18 @@ def status() -> int:
     return 0 if not problems else 1
 
 
+def trial_config(base: bytes) -> bytes:
+    """The template with the capture runner's recorded trial server instead of the planning server."""
+    planner = "".join(f"      - {a}\n" for a in PLANNER_SERVER_ARGS).encode()
+    trial = "".join(f"      - {a}\n" for a in TRIAL_SERVER_ARGS).encode()
+    if base.count(planner) != 1:
+        raise SystemExit("refused: template server block not found")
+    return base.replace(planner, trial).replace(f"      TFG_DEMO_DRAFT_ROOT: {PLANNER_DRAFT_ROOT}\n".encode(), b"")
+
+
 def prepare_trial(home: Path) -> int:
     if _read(home) is None:
-        _write_new(home / "config.yaml", TEMPLATE.read_bytes())
+        _write_new(home / "config.yaml", trial_config(TEMPLATE.read_bytes()))
     link = home / "hermes-agent"
     if not link.exists():
         link.symlink_to(HERMES_AGENT)  # the capture runner checks the verified sources at <home>/hermes-agent

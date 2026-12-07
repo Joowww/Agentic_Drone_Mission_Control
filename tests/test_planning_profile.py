@@ -143,3 +143,25 @@ def test_fake_provider_scripts_update_then_finalize_and_records_no_header_values
     assert "not offered" in fake._planning_reply({"tools": [], "messages": []})["content"]
     with pytest.raises(KeyError):
         fake._message({})
+
+
+def test_planning_profile_runs_the_draft_server_and_the_trial_keeps_its_recorded_server():
+    """2.0: the planning home names the two-tool draft server; prepare-trial still writes the capture trial's server."""
+    import yaml
+    planning = yaml.safe_load(home_mod.planning_config(home_mod.TEMPLATE.read_bytes()))
+    entry = planning["mcp_servers"][capture_run.MCP_SERVER]
+    assert entry["args"] == ["-m", "mission_control.adapters.hermes.draft_server"]
+    assert entry["env"]["TFG_DEMO_DRAFT_ROOT"] == "/planning_store/drafts"
+    trial = yaml.safe_load(home_mod.trial_config(home_mod.TEMPLATE.read_bytes()))
+    trial_entry = trial["mcp_servers"][capture_run.MCP_SERVER]
+    assert trial_entry["args"] == capture_run.TRIAL_SERVER_ARGS
+    assert "TFG_DEMO_DRAFT_ROOT" not in trial_entry["env"]
+
+
+def test_a_home_naming_the_old_full_server_is_refused():
+    safe = home_mod.planning_config(home_mod.TEMPLATE.read_bytes())
+    old = safe.replace(b"      - mission_control.adapters.hermes.draft_server\n", b"      - tools.hermes_mcp_server\n")
+    assert old != safe
+    assert any("planning server" in p for p in home_mod.config_problems(old))
+    no_root = safe.replace(b"      TFG_DEMO_DRAFT_ROOT: /planning_store/drafts\n", b"")
+    assert any("TFG_DEMO_DRAFT_ROOT" in p for p in home_mod.config_problems(no_root))

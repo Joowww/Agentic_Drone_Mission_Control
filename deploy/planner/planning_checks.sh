@@ -53,7 +53,8 @@ import asyncio
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 async def main():
-    params = StdioServerParameters(command='/opt/tfg/.venv/bin/python', args=['-m', 'tools.hermes_mcp_server'], cwd='/opt/tfg')
+    params = StdioServerParameters(command='/opt/tfg/.venv/bin/python', args=['-m', 'mission_control.adapters.hermes.draft_server'],
+                                   cwd='/opt/tfg', env={'PYTHONPATH': '/opt/tfg:/opt/tfg/src', 'TFG_DEMO_DRAFT_ROOT': '/planning_store/drafts'})
     async with stdio_client(params) as (r, w):
         async with ClientSession(r, w) as s:
             await s.initialize()
@@ -61,7 +62,7 @@ async def main():
             print('SERVER_TOOLS', len(names), ' '.join(names))
 asyncio.run(main())"
 grep -q "SERVER_TOOLS" "$WORK/02_mcp_tools.log" && result 02_mcp_server_starts PASS \
-    "$(grep -o 'SERVER_TOOLS [0-9]*' "$WORK/02_mcp_tools.log") (the server publishes all; Hermes must offer 2)" \
+    "$(grep -o 'SERVER_TOOLS [0-9]*' "$WORK/02_mcp_tools.log") (planning server: exactly the 2 planning tools)" \
     || result 02_mcp_server_starts FAIL "see 02_mcp_tools.log"
 
 echo "== [2] Restricción de herramientas (configuración comprobada antes de arrancar Hermes)"

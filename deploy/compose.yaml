@@ -52,6 +52,12 @@ x-planner: &planner
       source: ${TFG_PLANNING_STORE:-../work/planning_store}
       target: /opt/tfg/missions/generated
       bind: {create_host_path: false}
+    # The same store outside /opt/tfg, for the planning MCP server (draft_server refuses a directory inside the
+    # repository): drafts land in <store>/drafts, as before.
+    - type: bind
+      source: ${TFG_PLANNING_STORE:-../work/planning_store}
+      target: /planning_store
+      bind: {create_host_path: false}
     - type: bind
       source: ${TFG_WORK_DIR:-../work}
       target: /work
@@ -66,6 +72,10 @@ x-planner-test: &planner-test
     - type: bind
       source: ${TFG_PLANNING_STORE:-../work/planning_store}
       target: /opt/tfg/missions/generated
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${TFG_PLANNING_STORE:-../work/planning_store}
+      target: /planning_store
       bind: {create_host_path: false}
     - type: bind
       source: ${TFG_WORK_DIR:-../work}
