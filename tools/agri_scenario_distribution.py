@@ -133,7 +133,10 @@ APP_DATA_ENTRIES = [  # 27/10/2026: inputs and evidence of the offline walkthrou
 IMAGE_KINDS = {"entry", "code", "code_rover_uncommitted", "dependencies", "reference", "example", "evidence"}
 # 27/10/2026, planning profile (deploy/planner): the offline set plus the project's MCP server, the existing Hermes
 # capture runner and its plugin, the example inputs and the profile's own launcher and config template.
-PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("tools.hermes_mcp_server", "mission_control.tracing.capture.run")
+# 2.0: the planning profile runs mission_control.adapters.hermes.draft_server; tools.hermes_mcp_server stays for the
+# capture runner's recorded trial.
+PLANNER_ENTRYPOINTS = APP_ENTRYPOINTS + ("mission_control.adapters.hermes.draft_server", "tools.hermes_mcp_server",
+                                         "mission_control.tracing.capture.run")
 PLANNER_DATA_ENTRIES = [
     *[(rel, kind, purpose) for rel, kind, purpose in APP_DATA_ENTRIES if kind != "distribution"],
     *[(f"src/mission_control/tracing/capture/hermes_plugin/{name}", "code", "Hermes capture plugin data (existing runner)")

@@ -291,11 +291,33 @@ def test_authentic_plan_result_completes_the_task(tmp_path):
     assert rs.global_status([vr], planning_status="PLANNED") == "COMPLETED"
 
 
-@pytest.mark.skipif(not (CONTROLLER / "tools/rover_demo_control.py").exists(), reason="controller source not present")
-def test_pinned_envelope_matches_controller_source_hash():
-    """If this fails the controller changed its contract: re-read it, never auto-update the pin."""
-    digest = hashlib.sha256((CONTROLLER / "tools/rover_demo_control.py").read_bytes()).hexdigest()
-    assert digest == rpe.CONTROLLER_ENVELOPE["source_sha256"]
+def _controller_contract(source: Path) -> dict:
+    """LIMITS keywords and CONTRACT literal entries of the controller, read from its source (never imported)."""
+    import ast
+    found = {}
+    for node in ast.parse(source.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name == "LIMITS" and isinstance(node.value, ast.Call):
+                found.update({k.arg: ast.literal_eval(k.value) for k in node.value.keywords})
+            elif name == "CONTRACT" and isinstance(node.value, ast.Dict):
+                for key, value in zip(node.value.keys, node.value.values):
+                    try:
+                        found[ast.literal_eval(key)] = ast.literal_eval(value)
+                    except ValueError:
+                        pass  # 'limits': asdict(LIMITS) is covered by the LIMITS keywords
+    return found
+
+
+def test_pinned_envelope_matches_controller_contract():
+    """The envelope the supervisor checks against must equal the limits the controller declares.
+
+    Compares the contract values, not the file bytes (decision D7: source files are no longer pinned byte to byte).
+    If this fails the controller changed its contract: re-read it, never auto-update the envelope."""
+    contract = _controller_contract(ROOT / rpe.CONTROLLER_ENVELOPE["source"])
+    for key in ("max_forward_mps", "distance_m", "longitudinal_tolerance_m", "lateral_abort_m",
+                "absolute_abort_m", "stopped_linear_mps", "stopped_dwell_s"):
+        assert contract[key] == rpe.CONTROLLER_ENVELOPE[key], key
 
 
 # ---------------------------------------------------------------- combined motion START report (25/11)
