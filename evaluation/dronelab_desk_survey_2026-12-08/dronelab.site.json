@@ -1,0 +1,138 @@
+{
+  "schema": "tfg.site/1",
+  "site_id": "dronelab",
+  "version": 1,
+  "name": "DroneLab UPC Castelldefels (recinto con red, 47.5 x 89.8 m medidos)",
+  "status": "MEASURED_UNVERIFIED",
+  "provenance": {
+    "kind": "MEASURED",
+    "source": "esquinas marcadas en un mapa por satélite",
+    "measured_by": "OpenStreetMap contributors (way 1116242296, 'Drone Research Laboratory', barrier=fence, version 1, 2022-11-22); copied by the TFG, not measured",
+    "measured_on": "2026-12-08",
+    "method": "four corners; readings with OpenStreetMap fence outline (outer fence; the net may be smaller)",
+    "notes": "esquina A: falta fix_type, satellites, hdop (calidad no comprobada); esquina B: falta fix_type, satellites, hdop (calidad no comprobada); esquina C: falta fix_type, satellites, hdop (calidad no comprobada); esquina D: falta fix_type, satellites, hdop (calidad no comprobada)"
+  },
+  "units": {
+    "length": "m",
+    "angle": "deg"
+  },
+  "local_frame": {
+    "frame_id": "dronelab_local",
+    "convention": "ENU_ROTATED",
+    "origin_point_id": "ORIGIN",
+    "y_axis_bearing_deg": 73.228,
+    "orientation_verification": "MEASURED_UNVERIFIED",
+    "orientation_source": "esquinas marcadas en un mapa por satélite"
+  },
+  "geo_reference": {
+    "latitude": 41.2764804,
+    "longitude": 1.9880791,
+    "horizontal_datum": "WGS84",
+    "source": "esquinas marcadas en un mapa por satélite",
+    "uncertainty_m": 5.0,
+    "verification": "MEASURED_UNVERIFIED"
+  },
+  "vertical_reference": {
+    "origin_ground_amsl_m": null,
+    "vertical_datum": null,
+    "terrain": "DECLARED_FLAT",
+    "source": null,
+    "uncertainty_m": null,
+    "verification": "PENDING_MEASUREMENT"
+  },
+  "vertical_limits": {
+    "max_altitude_m": 15.0,
+    "reference": "above_site_origin_ground",
+    "source": "red 15 m"
+  },
+  "operation_perimeter": {
+    "zone_id": "PERIMETER",
+    "polygon": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        47.52,
+        -0.01
+      ],
+      [
+        47.52,
+        89.77
+      ],
+      [
+        0.0,
+        89.77
+      ]
+    ],
+    "verification": "MEASURED_UNVERIFIED",
+    "uncertainty_m": 5.0,
+    "description": "red del recinto (47.5 x 89.8 m medidos)"
+  },
+  "exclusions": [],
+  "takeoff_landing_zones": [
+    {
+      "zone_id": "PAD_1",
+      "polygon": [
+        [
+          3.0,
+          3.0
+        ],
+        [
+          44.52,
+          3.0
+        ],
+        [
+          44.52,
+          10.0
+        ],
+        [
+          3.0,
+          10.0
+        ]
+      ],
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "franja de despegue propuesta junto al lado corto de A: confirmar en el laboratorio"
+    }
+  ],
+  "rover_start_zones": [],
+  "rover_drivable_area": {
+    "zone_id": "DRIVABLE",
+    "polygon": null,
+    "verification": "PENDING_MEASUREMENT",
+    "uncertainty_m": null,
+    "description": "area the rover may drive (not the aerial perimeter)"
+  },
+  "points": [
+    {
+      "point_id": "ORIGIN",
+      "kind": "reference",
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "local origin: a marked, re-findable point"
+    },
+    {
+      "point_id": "TAKEOFF_A",
+      "kind": "planned_takeoff",
+      "x_m": 12.88,
+      "y_m": 6.0,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "planned takeoff",
+      "zone_id": "PAD_1"
+    },
+    {
+      "point_id": "TAKEOFF_B",
+      "kind": "planned_takeoff",
+      "x_m": 34.64,
+      "y_m": 6.0,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "planned takeoff",
+      "zone_id": "PAD_1"
+    }
+  ]
+}
