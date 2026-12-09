@@ -10,18 +10,18 @@ function agentSummary(message) {
   const p=message.payload, parts=['action','decision','status','result','reason','recommendation','global_validation']
     .filter(k=>p[k]!==undefined).map(k=>`${k}: ${p[k]}`);
   if(p.sector) parts.push(`${p.sector.sector_id}: ${p.sector.points.join(', ')}`);
-  if(p.points) parts.push(`puntos: ${p.points.join(', ')}`);
-  if(p.missing?.length) parts.push(`pendiente: ${p.missing.join(', ')}`);
-  if(p.vehicle_validation) parts.push(`validación: ${p.vehicle_validation.status}`);
-  if(p.candidate?.status) parts.push(`alternativa: ${p.candidate.status}`);
+  if(p.points) parts.push(`${T('puntos')}: ${p.points.join(', ')}`);
+  if(p.missing?.length) parts.push(`${T('pendiente')}: ${p.missing.join(', ')}`);
+  if(p.vehicle_validation) parts.push(`${T('validación')}: ${p.vehicle_validation.status}`);
+  if(p.candidate?.status) parts.push(`${T('alternativa')}: ${p.candidate.status}`);
   return parts.join(' · ') || Object.keys(p).join(', ');
 }
 async function openRun(id) {
   const d = await get('/api/experiments/' + encodeURIComponent(id)), r = d.report;
-  node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? 'Sin misión generada'} · ${r.status}`;
-  node('kind').textContent = `${r.data_kind} · ${r.interpretation} · comandos físicos: ${r.physical_commands_sent} · Opik remoto: ${r.opik_remote_sent}`;
-  node('request').textContent = (r.recorded_stages ?? r.stages).find(s => s.stage === 'request_received')?.request ?? 'No registrado';
-  table('stages', ['Etapa','Estado','Tiempo s','Motivo / comprobación'], [...(r.recorded_stages ?? []).map(s=>({...s,stage:'Registrado: '+s.stage})),...r.stages].map(s => [s.stage,s.status,s.duration_s,JSON.stringify(s.reason ?? s.statuses ?? s.source ?? '')]));
+  node('detail').hidden = false; node('title').textContent = `${r.mission_id ?? T('Sin misión generada')} · ${r.status}`;
+  node('kind').textContent = `${r.data_kind} · ${r.interpretation} · ${T('comandos físicos')}: ${r.physical_commands_sent} · ${T('Opik remoto')}: ${r.opik_remote_sent}`;
+  node('request').textContent = (r.recorded_stages ?? r.stages).find(s => s.stage === 'request_received')?.request ?? T('No registrado');
+  table('stages', ['Etapa','Estado','Tiempo s','Motivo / comprobación'], [...(r.recorded_stages ?? []).map(s=>({...s,stage:T('Registrado')+': '+s.stage})),...r.stages].map(s => [s.stage,s.status,s.duration_s,JSON.stringify(s.reason ?? s.statuses ?? s.source ?? '')]));
   node('errors').textContent = JSON.stringify(r.errors, null, 2); node('correlation').textContent = JSON.stringify(r.correlation ?? {run_id:r.run_id}, null, 2);
   node('files').replaceChildren(...d.artifacts.map(f => {const li = document.createElement('li'), a = text('a',f); a.href = '/api/experiments/' + encodeURIComponent(id) + '/artifact/' + f.split('/').map(encodeURIComponent).join('/');a.target='_blank';li.append(a);return li;}));
   node('limits').replaceChildren(...r.limitations.map(v => text('li',v)));
@@ -36,12 +36,12 @@ async function openRun(id) {
   table('events',['Vehículo','Evento','Tiempo de origen s','Timestamp registrado'],view.events.map(e=>[e.vehicle_id,e.payload.event ?? e.type,e.payload.sample_t_s,e.sent_at]));
   table('agentmessages',['Secuencia','Emisor','Receptor','Vehículo','Mensaje','Revisión','Referencia','Resumen; contenido completo en artefactos'],(view.agent_messages ?? []).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,m.revision,m.in_reply_to,agentSummary(m)]));
   node('inferencepanel').hidden=!(view.model_calls?.length);
-  if(view.model_calls?.length) table('modelcalls',['Rol','Proveedor / modelo','Origen','Estado de respuesta','Tiempo s','Tokens declarados','Propuesta o fallo'],view.model_calls.map(c=>[c.role,`${c.provider} / ${c.response_model??c.requested_model??'no registrado'}`,c.data_kind??'SIN RESPUESTA',c.status,c.duration_s,JSON.stringify(c.usage),JSON.stringify(c.proposal??{error_class:c.error_class,error_code:c.error_code})]));
+  if(view.model_calls?.length) table('modelcalls',['Rol','Proveedor / modelo','Origen','Estado de respuesta','Tiempo s','Tokens declarados','Propuesta o fallo'],view.model_calls.map(c=>[c.role,`${c.provider} / ${c.response_model??c.requested_model??T('no registrado')}`,c.data_kind??T('SIN RESPUESTA'),c.status,c.duration_s,JSON.stringify(c.usage),JSON.stringify(c.proposal??{error_class:c.error_class,error_code:c.error_code})]));
   const preparation=view.preparation;
   node('preparationpanel').hidden=!preparation;
   if(preparation){
-    node('preparationstatus').textContent=`${preparation.status} · evaluado ${preparation.evaluated_at_utc} · perfil ${preparation.rover_profile} · ejecución: NO INICIADA · autorización real: NO · ${preparation.reasons.join('; ')}`;
-    table('preparationtasks',['Vehículo / SYSID previsto','Tarea del agente → ejecutor','SHA-256 del plan','Dependencias declaradas','Aprobación de prueba registrada'],preparation.vehicles.map(v=>[`${v.vehicle_id} / ${v.binding.sysid}`,`${v.agent_task_id} → ${v.executor_task_id}`,v.plan_sha256,v.dependencies.map(d=>`${d.after}: ${d.condition}`).join(', ')||'Sin dependencia declarada',preparation.test_approval_checks[v.vehicle_id]?.status]));
+    node('preparationstatus').textContent=`${preparation.status} · ${T('evaluado')} ${preparation.evaluated_at_utc} · ${T('perfil')} ${preparation.rover_profile} · ${T('ejecución: NO INICIADA · autorización real: NO')} · ${preparation.reasons.join('; ')}`;
+    table('preparationtasks',['Vehículo / SYSID previsto','Tarea del agente → ejecutor','SHA-256 del plan','Dependencias declaradas','Aprobación de prueba registrada'],preparation.vehicles.map(v=>[`${v.vehicle_id} / ${v.binding.sysid}`,`${v.agent_task_id} → ${v.executor_task_id}`,v.plan_sha256,v.dependencies.map(d=>`${d.after}: ${d.condition}`).join(', ')||T('Sin dependencia declarada'),preparation.test_approval_checks[v.vehicle_id]?.status]));
     table('preparationmessages',['Secuencia','Emisor','Receptor','Vehículo','Evento','Resultado'],(view.preparation_messages??[]).map(m=>[m.sequence,m.sender,m.recipient,m.vehicle_id,m.type,agentSummary(m)]));
   }
   node('decisions').textContent=JSON.stringify(view.planning_decisions?.length?{planificacion:view.planning_decisions,ejecucion:view.decisions}:view.decisions,null,2);
@@ -69,7 +69,7 @@ function plot(vehicles) {
       path.setAttribute('fill','none');path.setAttribute('stroke',color);path.setAttribute('stroke-width',dashed?'2':'3');
       if(dashed)path.setAttribute('stroke-dasharray','7 5');svg.append(path);
     }
-    const item=text('li',`${v.vehicle_id} · SYSID ${v.sysid ?? 'no registrado'} · ${v.source_data_kind} · ${v.state} · ${v.shown_samples}/${v.total_samples} muestras · waypoint actual: ${v.current_waypoint ?? 'no registrado'}`);
+    const item=text('li',`${v.vehicle_id} · SYSID ${v.sysid ?? T('no registrado')} · ${v.source_data_kind} · ${v.state} · ${T('{a}/{b} muestras', {a: v.shown_samples, b: v.total_samples})} · ${T('waypoint actual')}: ${v.current_waypoint ?? T('no registrado')}`);
     item.style.color=color;node('legend').append(item);
   });
 }

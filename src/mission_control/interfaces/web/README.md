@@ -36,3 +36,7 @@ Pruebas: `tests/test_webapp_viewer.py`.
 Limitaciones: mapa 2D sin teselas (sin conexión externa). Una misión planificada muestra el informe generado al
 planificar; sus ejecuciones posteriores se enlazan aparte («Ejecuciones de este plan»), porque cada ejecución
 vuelve a validar los planes con los límites vigentes.
+
+## Idioma y tema
+
+Las tres páginas cargan `static/ui.js`, que añade a la barra superior un selector de idioma (castellano, catalán, inglés) y un botón de tema claro u oscuro; la elección se guarda en el navegador (`localStorage`) y también se puede fijar por URL con `?lang=ca|en|es` y `?theme=dark|light`. Los textos de la interfaz están en `static/i18n.js` (clave en castellano, valores en catalán e inglés). Se traducen solo las etiquetas del visor: el contenido registrado (resúmenes de los informes, notas, mensajes de los agentes, códigos como `COMPLETED`) se muestra tal como se grabó.
