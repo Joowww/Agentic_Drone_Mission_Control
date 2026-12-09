@@ -17,8 +17,8 @@ Variables opcionales: `TFG_SUPERVISOR_OUT`, `TFG_MULTI_VEHICLE_RUNS` (varias car
 
 | Página | Qué muestra |
 |---|---|
-| `/` Misiones | Indicadores globales, filtros (ejecuciones, planificadas, rover) y una ficha por registro con su estado y su tipo de evidencia. |
-| `/?mission=<id>` Detalle | Pasos Planificada → Validada → Aprobada → Ejecutada → Registrada; indicadores; mapa con rutas planificadas (discontinuas) y recorridos registrados (continuos) con reproducción; tarjetas por vehículo con la velocidad máxima frente al límite del plan; cronología de decisiones traducida; ficheros `.plan`, informes y detalles técnicos (hashes, SYSID, aislamiento). |
+| `/` Misiones | Lecturas globales, filtros (ejecuciones, planificadas, rover) y un registro en tabla, ordenado por fecha, con el estado, el origen de los datos y la revisión de cada registro. El título de cada registro es su fecha; el identificador interno queda como referencia en el detalle. |
+| `/?mission=<id>` Detalle | Pasos Planificada → Validada → Aprobada → Ejecutada → Registrada; indicadores; mapa con rutas planificadas (discontinuas) y recorridos registrados (continuos) con reproducción; una ficha de vuelo por vehículo (despegue, puntos de paso, aproximación y aterrizaje con la distancia medida en cada paso, de qué vehículo depende, recorrido, tiempo y velocidad máxima frente al límite del plan); cronología de decisiones traducida; ficheros `.plan`, informes y detalles técnicos (hashes, SYSID, aislamiento). |
 | `/story.html` | De la petición al vuelo: agentes, mensajes, trazabilidad por vehículo y trayectorias. |
 | `/experiments.html` | Ejecuciones del pipeline experimental de agentes (si existe `TFG_PIPELINE_ROOT`). |
 

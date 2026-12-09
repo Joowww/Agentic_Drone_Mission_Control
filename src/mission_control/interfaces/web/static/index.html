@@ -27,12 +27,16 @@
   <section id="list">
     <div class="page-head">
       <h1>Misiones</h1>
-      <p class="lead">Cada ficha es una misión planificada por los agentes o una ejecución en simulación.
-        Pulsa una para ver el mapa, la reproducción del vuelo y quién decidió cada paso.</p>
+      <p class="lead">Planes de los agentes y ejecuciones en simulación. Pulsa una fila para ver el mapa, la reproducción y quién decidió cada paso.</p>
     </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="filters" id="filters" role="tablist"></div>
-    <div class="cards" id="missions"><div class="empty">Cargando…</div></div>
+    <div class="readouts" id="kpis"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Registro</h2><div class="seg" id="filters" role="tablist"></div></div>
+      <table class="log">
+        <thead><tr><th>Fecha (UTC)</th><th>Registro</th><th>Vehículos</th><th>Estado</th><th>Origen de los datos</th><th>Revisión</th></tr></thead>
+        <tbody id="missions"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- DETALLE -->
@@ -48,7 +52,12 @@
     <p class="lead" id="summary"></p>
 
     <ol class="stepper" id="stepper"></ol>
-    <div class="kpis" id="dkpis"></div>
+    <div class="readouts" id="dkpis"></div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Fichas de vuelo</h2><span class="muted small" id="striphint"></span></div>
+      <div id="vehicles" class="strips"></div>
+    </div>
 
     <div class="grid2">
       <div class="panel map-panel">
@@ -64,18 +73,14 @@
         <p class="hint" id="maphint"></p>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Vehículos</h2></div>
-        <div id="vehicles" class="vehicles"></div>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="panel">
         <div class="panel-head"><h2>Cronología</h2><span class="muted small">hora UTC</span></div>
         <ol class="timeline" id="timeline"></ol>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Ficheros y verificación</h2></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Ficheros</h2></div>
+      <div class="panel-body">
         <div id="files"></div>
         <details class="tech"><summary>Detalles técnicos</summary><div id="tech"></div></details>
       </div>

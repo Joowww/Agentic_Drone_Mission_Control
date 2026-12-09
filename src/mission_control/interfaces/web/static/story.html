@@ -1,15 +1,15 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Demo multiagente · trazabilidad</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css">
 <style>
-.banner{padding:10px 14px;border-radius:10px;font-weight:600;margin-top:12px}
+.banner{padding:10px 14px;border-radius:2px;font-weight:600;margin-top:12px}
 .banner.REAL_SITL{background:var(--ok-soft);color:var(--ok);border:1px solid #b7e4c7}.banner.SIMULATED_ADAPTERS{background:var(--warn-soft);color:var(--warn);border:1px solid #f5d9a8}
 .banner.REPLAY{background:var(--info-soft);color:var(--info);border:1px solid #c7d7fe}.banner.OFFLINE_VALIDATION{background:var(--neutral-soft);color:#475467;border:1px solid var(--line)}
 .agents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.agent{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;border-left:4px solid #98a2b3}
+.agent{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:10px;border-left:4px solid #98a2b3}
 .agent.supervisor{border-left-color:#2563eb}.agent.drone{border-left-color:#0f9d58}.agent.rover{border-left-color:#7c3aed}
 .vehicles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.bar{height:8px;background:var(--soft);border-radius:5px;position:relative;margin:4px 0}.bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ok)}
-.lane{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--neutral-soft);color:#344054}
+.bar{height:8px;background:var(--soft);border-radius:2px;position:relative;margin:4px 0}.bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ok)}
+.lane{font-size:11px;padding:1px 6px;border-radius:2px;background:var(--neutral-soft);color:#344054}
 .lane.supervisor{background:#e8efff;color:#1d4ed8}.lane.drone{background:#e7f6ec;color:#15803d}.lane.rover{background:#f1eafe;color:#6d28d9}.lane.validator{background:#eef0f3}
 .lane.operator{background:#fdf2e3;color:#b45309}.lane.coordinator{background:#e0f2fe;color:#0369a1}.lane.mavlink{background:#ccfbf1;color:#0f766e}
 td.mono,.mono{font-family:ui-monospace,monospace;font-size:12px}.small{font-size:12px}
@@ -17,15 +17,15 @@ td.mono,.mono{font-family:ui-monospace,monospace;font-size:12px}.small{font-size
 .card td{overflow-wrap:anywhere;word-break:break-word}
 
 .ok{color:var(--ok)}.bad{color:var(--bad)}
-.cls{font-size:11px;padding:1px 7px;border-radius:6px;font-weight:600;white-space:nowrap}
+.cls{font-size:11px;padding:1px 7px;border-radius:2px;font-weight:600;white-space:nowrap}
 .cls.REAL_LLM_INFERENCE{background:#f1eafe;color:#6d28d9}.cls.HEURISTIC{background:#eef0f3;color:#344054}
 .cls.DETERMINISTIC_VALIDATION{background:#e7f6ec;color:#15803d}.cls.REPLAY{background:#e8efff;color:#1d4ed8}
 .cls.REAL_SITL{background:#e7f6ec;color:#15803d}.cls.SYNTHETIC_MODEL_FIXTURE{background:#fdf2e3;color:#b45309}
 .cls.MODEL_INFERENCE_ERROR{background:#fdecea;color:#b42318}
 .banner.GENERATIVE_PLANNING{background:#f1eafe;color:#6d28d9;border:1px solid #ddd0fb}.banner.SYNTHETIC{background:var(--warn-soft);color:var(--warn);border:1px solid #f5d9a8}
 .banner.BENCHMARK,.banner.STRATEGY_BENCHMARK{background:var(--neutral-soft);color:#344054;border:1px solid var(--line)}
-pre.resp{white-space:pre-wrap;font-size:11px;max-height:160px;overflow:auto;background:var(--soft);padding:6px;border-radius:6px;margin:4px 0}
-.barh{height:12px;background:#8b5cf6;border-radius:4px}
+pre.resp{white-space:pre-wrap;font-size:11px;max-height:160px;overflow:auto;background:var(--soft);padding:6px;border-radius:2px;margin:4px 0}
+.barh{height:12px;background:#8b5cf6;border-radius:2px}
 </style></head><body>
 <header class="top">
   <div class="brand">

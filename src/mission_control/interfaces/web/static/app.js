@@ -14,10 +14,11 @@ const EVIDENCE = {REAL_SITL: ['SITL · ArduPilot real', 'ok'], SIMULATED_ADAPTER
   REPLAY: ['Reproducción grabada', 'info'], OFFLINE_VALIDATION: ['Solo validación', 'neutral'], UNKNOWN: ['Desconocido', 'neutral']};
 const STATE = {COMPLETED: ['Completada', 'ok'], FAILED: ['Fallida', 'bad'], INCOMPLETE: ['Incompleta', 'warn'],
   ABORTED: ['Abortada', 'warn'], PLANNED: ['Planificada', 'info'], COMPLETED_SIMULATED_ADAPTERS: ['Completada (simulada)', 'neutral'],
-  INTERRUPTED_SUPERVISOR_LOST: ['Interrumpida', 'bad'], RUNNING: ['En curso', 'info'], CANCELLED: ['Cancelada', 'warn']};
+  INTERRUPTED_SUPERVISOR_LOST: ['Interrumpida', 'bad'], RUNNING: ['En curso', 'info'], CANCELLED: ['Cancelada', 'warn'],
+  BLOCKED_DEPENDENCY: ['Bloqueado por dependencia', 'warn'], NOT_STARTED: ['No iniciado', 'neutral'], INTERRUPTED: ['Interrumpida', 'bad']};
 const NOTE = {VALID: ['Válida', 'ok'], INVALID: ['No válida', 'bad'], INVALID_SPEED: ['No válida: velocidad', 'bad'],
   ADAPTER_BUG: ['Error del adaptador', 'bad'], EXPERIMENT: ['Experimento', 'info']};
-const KIND = {MULTI_VEHICLE_RUN: 'Ejecución en simulación', SUPERVISOR_MISSION: 'Misión planificada', ROVER_SESSION: 'Sesión del rover'};
+const KIND = {MULTI_VEHICLE_RUN: 'Ejecución multivehículo', SUPERVISOR_MISSION: 'Misión planificada', ROVER_SESSION: 'Sesión del rover'};
 const pill = (map, k) => { const [t, c] = map[k] || [k || '—', 'neutral']; return `<span class="pill ${c}">${esc(t)}</span>`; };
 
 const DECISION = {RUN_START: ['Inicio de la ejecución', 'info'], PREADMISSION_STARTED: ['Comprobación previa (solo lectura)', ''],
@@ -28,6 +29,11 @@ const DECISION = {RUN_START: ['Inicio de la ejecución', 'info'], PREADMISSION_S
 const fmtDate = (s) => { if (!s) return '—'; const d = new Date(s);
   return isNaN(d) ? s : d.toLocaleString('es-ES', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC'; };
 const hms = (s) => (s || '').slice(11, 19) || '—';
+// '07/12/2026 15:23' in UTC: the list column and the human title of a record.
+const fmtShort = (s) => { const d = new Date(s); if (!s || isNaN(d)) return '—';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+const ro = (k) => k.map(([v, l, s]) => `<div class="ro"><span class="l">${esc(l)}</span><span class="v">${esc(v)}</span>${s ? `<span class="s">${esc(s)}</span>` : ''}</div>`).join('');
 
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 
@@ -36,11 +42,15 @@ let rows = [], filter = 'all';
 const FILTERS = [['all', 'Todas', () => true], ['run', 'Ejecuciones', r => r.kind === 'MULTI_VEHICLE_RUN'],
   ['plan', 'Planificadas', r => r.kind === 'SUPERVISOR_MISSION'], ['rover', 'Rover', r => r.kind === 'ROVER_SESSION']];
 
+// Human titles: the date says which record it is; the internal identifiers stay in the reference line and the technical details.
 function title(r) {
-  if (r.kind === 'MULTI_VEHICLE_RUN') return 'Ejecución ' + (r.id.split('__')[1] || r.id);
-  if (r.kind === 'ROVER_SESSION') return 'Sesión ' + r.id.slice(0, 8);
-  return 'Misión ' + missionTag(r.id);
+  const when = r.created_at ? ' del ' + fmtShort(r.created_at) : '';
+  if (r.kind === 'MULTI_VEHICLE_RUN') return (r.evidence === 'REAL_SITL' ? 'Ejecución en SITL' : 'Ejecución simulada') + when;
+  if (r.kind === 'ROVER_SESSION') return 'Sesión del rover' + when;
+  return 'Plan' + when;
 }
+const ref = (id) => id.split('__').pop();
+const planOf = (r) => { const p = rows.find(x => x.id === r.id.split('__')[0]); return p?.created_at ? 'del plan del ' + fmtShort(p.created_at) : ''; };
 const missionTag = (id) => (id.split('__')[0].split('-').pop() || id).slice(0, 10);
 const runsOf = (id) => rows.filter(r => r.kind === 'MULTI_VEHICLE_RUN' && r.id.startsWith(id + '__'));
 
@@ -48,24 +58,28 @@ function renderList() {
   const runs = rows.filter(r => r.kind === 'MULTI_VEHICLE_RUN' && r.evidence === 'REAL_SITL');
   const ok = runs.filter(r => r.state === 'COMPLETED').length;
   const last = runs.map(r => r.created_at).sort().pop();
-  $('kpis').innerHTML = [
-    [runs.length, 'ejecuciones en SITL', `${ok} completadas · ${runs.length - ok} fallidas o incompletas`],
-    [rows.filter(r => r.kind === 'SUPERVISOR_MISSION').length, 'misiones planificadas', 'por los agentes, pendientes o ejecutadas'],
-    [rows.filter(r => r.kind === 'ROVER_SESSION').length, 'sesiones del rover', 'reproducción de odometría grabada'],
-    [last ? fmtDate(last).replace(' UTC', '') : '—', 'última ejecución', 'hora UTC']]
-    .map(([v, l, s]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join('');
+  $('kpis').innerHTML = ro([
+    [runs.length, 'ejecuciones en SITL', `${ok} completadas, ${runs.length - ok} fallidas o incompletas`],
+    [rows.filter(r => r.kind === 'SUPERVISOR_MISSION').length, 'planes de los agentes', 'pendientes o ejecutados'],
+    [rows.filter(r => r.kind === 'ROVER_SESSION').length, 'sesiones del rover', 'odometría grabada'],
+    [last ? fmtShort(last) : '—', 'última ejecución en SITL', 'hora UTC']]);
   $('filters').innerHTML = FILTERS.map(([k, label, f]) =>
     `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${label}<span class="n">${rows.filter(f).length}</span></button>`).join('');
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; renderList(); });
-  const shown = rows.filter(FILTERS.find(f => f[0] === filter)[2]);
-  $('missions').innerHTML = shown.length ? shown.map(r => `
-    <article class="mcard" data-id="${esc(r.id)}" tabindex="0">
-      <div class="row1"><div><div class="kind">${KIND[r.kind] || r.kind}</div><div class="name">${esc(title(r))}</div></div>${pill(STATE, r.state)}</div>
-      <div class="date">${fmtDate(r.created_at)}${r.kind === 'MULTI_VEHICLE_RUN' ? ' · de la misión ' + esc(missionTag(r.id)) : r.kind === 'SUPERVISOR_MISSION' && runsOf(r.id).length ? ' · ' + runsOf(r.id).length + ' ejecuciones' : ''}</div>
-      <div class="veh">${r.vehicles.map((v, i) => `<span class="vtag"><i style="background:${color(v, i)}"></i>${VNAME(v)}</span>`).join('')}</div>
-      <div class="pills">${pill(EVIDENCE, r.evidence)}${r.annotation ? pill(NOTE, r.annotation.validity) : ''}${r.provider ? `<span class="pill outline">IA: ${esc(r.provider)}</span>` : ''}</div>
-    </article>`).join('') : '<div class="empty">No hay registros de este tipo.</div>';
-  document.querySelectorAll('.mcard').forEach(el => {
+  const shown = rows.filter(FILTERS.find(f => f[0] === filter)[2]).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  $('missions').innerHTML = shown.length ? shown.map(r => {
+    const n = runsOf(r.id).length;
+    const sub = r.kind === 'SUPERVISOR_MISSION' ? [n ? `${n} ejecuciones` : 'sin ejecutar', r.provider ? 'IA: ' + r.provider : ''].filter(Boolean).join(' · ')
+      : r.kind === 'MULTI_VEHICLE_RUN' ? planOf(r) : '';
+    return `<tr data-id="${esc(r.id)}" tabindex="0">
+      <td class="when">${fmtShort(r.created_at)}</td>
+      <td class="what">${esc(title(r).replace(/ del .*$/, ''))}<span class="muted">${esc(sub)}</span></td>
+      <td>${r.vehicles.map((v, i) => `<span class="vtag"><i style="background:${color(v, i)}"></i>${VNAME(v)}</span>`).join('')}</td>
+      <td>${pill(STATE, r.state)}</td>
+      <td>${pill(EVIDENCE, r.evidence)}</td>
+      <td>${r.annotation ? pill(NOTE, r.annotation.validity) : ''}</td></tr>`; }).join('')
+    : '<tr><td colspan="6" class="empty">No hay registros de este tipo.</td></tr>';
+  document.querySelectorAll('#missions tr[data-id]').forEach(el => {
     el.onclick = () => go(el.dataset.id);
     el.onkeydown = (e) => { if (e.key === 'Enter') go(el.dataset.id); };
   });
@@ -123,43 +137,63 @@ function kpisDetail(d, row) {
       [vs.filter(v => v.validation === 'VALIDATED').length + '/' + vs.length, 'planes validados', 'validador determinista'],
       [runsOf(d.id || '').length, 'ejecuciones en SITL', runsOf(d.id || '').filter(r => r.state === 'COMPLETED').length + ' completadas']];
   }
-  $('dkpis').innerHTML = k.map(([v, l, s]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div><div class="s">${esc(s)}</div></div>`).join('');
+  $('dkpis').innerHTML = ro(k);
 }
 
+// Flight strips: one row per vehicle, its sequence of steps as the autopilot reported them, and what it waited for.
+const VID = (task) => String(task || '').replace(/^(AIR|GROUND)_/, '');
+function waits(d) {
+  const start = ((d.report || {}).decisions || []).find(x => x.decision === 'RUN_START');
+  const out = {};
+  (start?.dependencies || []).forEach(dp => {
+    const m = /proximity ([\d.]+) m < ([\d.]+) m/.exec(dp.reason || '');
+    out[VID(dp.task_id)] = `sale cuando ${VNAME(VID(dp.after))} termina` + (m ? ` (aire y tierra a ${num(Number(m[1]), 2)} m, menos de ${num(Number(m[2]), 1)} m)` : dp.reason ? ` (${dp.reason})` : '');
+  });
+  return out;
+}
+function stepCells(v) {
+  let wp = 0;
+  const cell = (name, val, st, tip) => `<div class="step ${st}" title="${esc(tip)}"><b>${esc(name)}</b><span>${esc(val || ' ')}</span></div>`;
+  const cells = (v.steps || []).map(s => {
+    const res = s.reached === false ? 'bad' : 'ok';
+    if (s.kind === 'TAKEOFF') return cell('Despegue', s.alt_m != null ? num(s.alt_m, 1) + ' m' : '', res, 'altura alcanzada');
+    if (s.kind === 'WAYPOINT') { wp++; return cell('WP' + wp, s.closest_m != null ? num(s.closest_m, 2) + ' m' : '', res, 'distancia mínima al punto de paso'); }
+    if (s.kind === 'LAND_APPROACH') return cell('Aproximación', s.closest_m != null ? num(s.closest_m, 2) + ' m' : '', res, 'distancia mínima al punto de aterrizaje');
+    if (s.kind === 'LAND') return cell('Aterrizaje', s.landing_error_m != null ? num(s.landing_error_m, 2) + ' m' : '', s.landing_error_m != null || s.reached ? 'ok' : s.reached === false ? 'bad' : 'todo', 'distancia al punto de aterrizaje del plan');
+    if (s.kind === 'HOLD+DISARM') return cell('Parada', s.stopped && s.disarmed ? 'desarmado' : '', s.stopped && s.disarmed ? 'ok' : 'bad', 'parada y desarmado observados');
+    return cell(s.kind, '', res, '');
+  });
+  if (v.state && v.state !== 'COMPLETED') cells.push(cell('Sin terminar', '', 'todo', 'la secuencia no se completó'));
+  return cells.join('');
+}
 function vehicles(d) {
-  const det = d.vehicle_details, rep = d.report.vehicles || [];
+  const det = d.vehicle_details, rep = d.report.vehicles || [], wait = waits(d);
   if (det && det.length) {
+    $('striphint').textContent = 'cifra de cada paso: altura alcanzada o distancia al punto (m)';
     $('vehicles').innerHTML = det.map((v, i) => {
-      const lim = Math.max(...(v.steps || []).map(s => s.speed_limit_mps || 0), 0);
-      const wps = (v.steps || []).filter(s => s.kind === 'WAYPOINT'), reached = wps.filter(s => s.reached).length;
-      const pct = lim ? Math.min(100, 100 * (v.max_speed_mps || 0) / lim) : 0, over = lim && v.max_speed_mps > lim;
-      return `<div class="vcard" style="--c:${color(v.vehicle_id, i)}">
-        <div class="h"><div><span class="n">${VNAME(v.vehicle_id)}</span> <span class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class)} · SYSID ${esc(v.sysid)}</span></div>${pill(STATE, v.state)}</div>
-        <div class="metrics">
-          <div class="metric"><div class="v">${num(v.path_m, 1)} m</div><div class="l">recorrido</div></div>
-          <div class="metric"><div class="v">${num(v.duration_s, 1)} s</div><div class="l">en misión</div></div>
-          <div class="metric"><div class="v">${v.vehicle_class === 'ArduRover' ? '—' : num(v.max_alt_m, 1) + ' m'}</div><div class="l">altura máx.</div></div>
-          <div class="metric"><div class="v">${wps.length ? reached + '/' + wps.length : '—'}</div><div class="l">puntos alcanzados</div></div>
-        </div>
-        ${lim ? `<div class="bar ${over ? 'over' : ''}"><span style="width:${pct.toFixed(0)}%"></span></div>
-        <div class="barlabel"><span>velocidad máx. ${num(v.max_speed_mps, 2)} m/s</span><span>límite ${num(lim, 2)} m/s</span></div>` : ''}
-        ${v.failure ? `<p class="small" style="color:var(--bad);margin:6px 0 0">Fallo: ${esc(v.failure)}</p>` : ''}
-      </div>`; }).join('');
+      const lim = Math.max(...(v.steps || []).map(s => s.speed_limit_mps || 0), 0), over = lim && v.max_speed_mps > lim;
+      return `<div class="strip" style="--c:${color(v.vehicle_id, i)}"><div class="band"></div>
+        <div class="cs"><div class="n">${VNAME(v.vehicle_id)}</div><div class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class)} · SYSID ${esc(v.sysid)}</div></div>
+        <div class="seq">${stepCells(v)}${wait[v.vehicle_id] ? `<div class="dep">${esc(wait[v.vehicle_id])}</div>` : ''}${v.failure ? `<div class="fail">${esc(v.failure)}</div>` : ''}</div>
+        <div class="nums"><div class="v">${num(v.path_m, 1)} m</div><div class="v">${num(v.duration_s, 1)} s</div><div class="v ${over ? 'over' : ''}">${num(v.max_speed_mps, 2)}${lim ? ' / ' + num(lim, 2) : ''}</div>
+          <div class="l">recorrido</div><div class="l">en misión</div><div class="l">v máx. / límite (m/s)</div></div>
+        <div class="state">${pill(STATE, v.state)}</div></div>`; }).join('');
     return;
   }
+  $('striphint').textContent = 'sin telemetría de ejecución: se muestra el plan';
   $('vehicles').innerHTML = rep.map((v, i) => {
     const ex = v.execution || {}, m = ex.metrics || {};
     const state = ex.state || (ex.lifecycle_outcome ? (ex.lifecycle_outcome.includes('COMPLETE') && !ex.lifecycle_outcome.includes('INCOMPLETE') ? 'COMPLETED' : 'INCOMPLETE') : v.state);
-    return `<div class="vcard" style="--c:${color(v.vehicle_id, i)}">
-      <div class="h"><div><span class="n">${VNAME(v.vehicle_id)}</span> <span class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class || '')}</span></div>${pill(STATE, state)}</div>
-      <div class="metrics">
-        <div class="metric"><div class="v">${v.validation === 'VALIDATED' ? '✓' : esc(v.validation)}</div><div class="l">validación</div></div>
-        <div class="metric"><div class="v">${esc(v.waypoints ?? m.waypoints_planned ?? '—')}</div><div class="l">puntos de paso</div></div>
-        <div class="metric"><div class="v">${m.distance_m != null ? num(m.distance_m, 2) + ' m' : m.path_m != null ? num(m.path_m, 1) + ' m' : '—'}</div><div class="l">recorrido</div></div>
-        <div class="metric"><div class="v">${m.max_speed_mps != null ? num(m.max_speed_mps, 2) : '—'}</div><div class="l">v máx. (m/s)</div></div>
-      </div>
-      ${(v.validation_reasons || []).length ? `<p class="small muted">${esc(v.validation_reasons.join('; '))}</p>` : ''}
-    </div>`; }).join('') || '<p class="muted">Sin vehículos en el informe.</p>';
+    const n = v.waypoints ?? m.waypoints_planned;
+    const val = v.validation === 'VALIDATED' ? 'ok' : v.validation ? 'bad' : 'todo';
+    return `<div class="strip" style="--c:${color(v.vehicle_id, i)}"><div class="band"></div>
+      <div class="cs"><div class="n">${VNAME(v.vehicle_id)}</div><div class="c">${VCLASS[v.vehicle_class] || esc(v.vehicle_class || '')}</div></div>
+      <div class="seq"><div class="step ${val}"><b>Validación</b><span>${v.validation === 'VALIDATED' ? 'válido' : esc(v.validation || '—')}</span></div>
+        <div class="step ok"><b>Puntos de paso</b><span>${esc(n ?? '—')}</span></div>
+        ${(v.validation_reasons || []).length ? `<div class="fail">${esc(v.validation_reasons.join('; '))}</div>` : ''}</div>
+      <div class="nums"><div class="v">${m.distance_m != null ? num(m.distance_m, 2) + ' m' : m.path_m != null ? num(m.path_m, 1) + ' m' : '—'}</div><div class="v">${m.max_speed_mps != null ? num(m.max_speed_mps, 2) : '—'}</div><div class="v"></div>
+        <div class="l">recorrido</div><div class="l">v máx. (m/s)</div><div class="l"></div></div>
+      <div class="state">${state ? pill(STATE, state) : ''}</div></div>`; }).join('') || '<p class="muted" style="padding:8px 12px">Sin vehículos en el informe.</p>';
 }
 
 function timeline(d) {
@@ -171,7 +205,7 @@ function timeline(d) {
       if (x.decision === 'RESULT') { const okr = x.status === 'COMPLETED'; c = okr ? 'ok' : 'bad'; label = okr ? 'Misión completada' : 'Misión no completada';
         extra = x.failure ? esc(x.failure) : (x.released ? 'vehículo liberado' : ''); }
       if (x.decision === 'EXECUTE') extra = `SYSID ${esc(x.sysid)}`;
-      if (x.decision === 'RUN_START') extra = (x.dependencies || []).map(dp => `${VNAME(dp.task_id.replace('GROUND_', '').replace('AIR_', ''))} espera a ${VNAME(dp.after.replace('AIR_', '').replace('GROUND_', ''))}: ${dp.reason}`).join('; ');
+      if (x.decision === 'RUN_START') extra = Object.entries(waits(d)).map(([v, w]) => `${VNAME(v)} ${w}`).join('; ');
       if (x.decision === 'RUN_END') { c = x.status === 'COMPLETED' ? 'ok' : 'bad'; extra = (STATE[x.status] || [x.status])[0]; }
       if (x.decision === 'APPROVAL_ACCEPTED') extra = 'registro ' + String(x.approval_id || '').slice(0, 10) + '…';
       return `<li><span class="tm">${hms(x.at)}</span><span class="mk ${c}"></span><div class="tx"><b>${esc(label)}</b>${x.vehicle_id ? ' · ' + VNAME(x.vehicle_id) : ''}${extra ? `<div class="muted">${esc(extra)}</div>` : ''}</div></li>`;
@@ -283,8 +317,9 @@ async function openMission(id) {
   $('list').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0);
   $('title').textContent = row.kind ? title(row) : id;
   $('pills').innerHTML = `<span class="pill outline">${KIND[row.kind] || 'Registro'}</span>${pill(STATE, row.state || rep.global)}${pill(EVIDENCE, d.evidence || row.evidence)}${d.annotation ? pill(NOTE, d.annotation.validity) : ''}`;
-  $('ids').innerHTML = `${esc(rep.mission_id || id)}<br>${fmtDate(row.created_at)}`;
-  $('summary').textContent = rep.summary_es || '';
+  $('ids').innerHTML = `ref. ${esc(ref(id))}<br>${fmtDate(row.created_at)}`;
+  // The report summary opens with internal identifiers and raw states; the header and the strips already say that.
+  $('summary').textContent = (rep.summary_es || '').split(/(?<=\.)\s+/).filter(x => !/EXE-|SUP-|\b\w+_0\d: /.test(x)).join(' ');
   if (d.annotation?.note) $('summary').innerHTML += `<br><b>Nota:</b> ${esc(d.annotation.note)}`;
   const tracks = d.executed_tracks || [];
   if (tracks.length && tracks.some(tr => tr.times && tr.times.length)) {
@@ -320,4 +355,4 @@ async function route() {
 }
 
 async function boot() { rows = await getJSON('/api/missions'); await route(); document.body.dataset.ready = '1'; }
-boot().catch(e => { $('missions').innerHTML = `<div class="empty">Error al cargar: ${esc(e.message)}</div>`; document.body.dataset.ready = '1'; });
+boot().catch(e => { $('missions').innerHTML = `<tr><td colspan="6" class="empty">Error al cargar: ${esc(e.message)}</td></tr>`; document.body.dataset.ready = '1'; });
