@@ -249,6 +249,11 @@ def test_editing_declarations_in_the_template_does_not_produce_an_approved_packa
     full.update(status="VERIFIED_DECLARED", provenance={"kind": "MEASURED", "source": "test", "measured_on": "2026-10-27"})
     full["local_frame"]["orientation_verification"] = "VERIFIED_DECLARED"
     full["geo_reference"]["verification"] = full["vertical_reference"]["verification"] = "VERIFIED_DECLARED"
+    unsigned = tmp_path / "unsigned.site.json"   # declared verified, but nobody is named as having confirmed it
+    unsigned.write_text(json.dumps(full))
+    blocked = build_package(instantiate(BASE, unsigned, FLEET), tmp_path / "e0", target="field")
+    assert set(_states(blocked).values()) == {"BLOCKED_MISSING_DATA"}
+    full["provenance"].update(declared_by="test", declared_on="2026-10-27")
     declared = tmp_path / "declared.site.json"
     declared.write_text(json.dumps(full))
     manifest = build_package(instantiate(BASE, declared, FLEET), tmp_path / "e2", target="field")

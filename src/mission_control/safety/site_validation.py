@@ -44,6 +44,8 @@ def validate_site(site: Site) -> dict:
         errors.append(f"status {site.status} requires provenance.kind {expected_kind}")
     if expected_kind == "MEASURED" and not (site.provenance.source and site.provenance.measured_on):
         errors.append("measured sites need provenance.source and provenance.measured_on")
+    if site.status == "VERIFIED_DECLARED" and not (site.provenance.declared_by and site.provenance.declared_on):
+        errors.append("VERIFIED_DECLARED needs provenance.declared_by and provenance.declared_on (who confirmed it, when)")
 
     zone_ids = [site.operation_perimeter.zone_id, *[z.zone_id for z in site.exclusions],
                 *[z.zone_id for z in site.takeoff_landing_zones], *[z.zone_id for z in site.rover_start_zones],
