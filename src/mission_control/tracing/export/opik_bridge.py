@@ -55,7 +55,7 @@ STAGES = {  # observability categories -> span names of the orchestrator graph
     "swarm_coordination": ["deconfliction:*", "joint_spatial", "coordination_checks"],
     "rover_agent": ["plan_ground"], "global_result": ["mission"]}
 # tfg_import values this bridge (or opik_model_calls, which reuses its ledger) writes and can verify after a send
-VERIFIABLE_IMPORTS = ("HISTORICAL_SEALED_RECORD", "MODEL_CALL_RECORD")
+VERIFIABLE_IMPORTS = ("HISTORICAL_SEALED_RECORD", "MODEL_CALL_RECORD", "SITL_REPETITION_RECORD")
 LOCAL_PATH = re.compile(r"/home/[^\s\"']+|/tmp/[^\s\"']+")
 
 
@@ -416,7 +416,7 @@ def subset(plan, trace_ids: set) -> "opik.OpikPlan":
 def send_import(plan, *, authorized: bool, record_path: Path, transport=opik.urllib_transport, environ=None,
                 config_path: Path = CONFIG_PATH, timeout: float = 30.0, root: Path = IMPORTS,
                 max_traces: int = 1, retry_verified_absent: bool = False, supersedes=(), error_body_path=None,
-                now: datetime | None = None) -> dict:
+                now: datetime | None = None, project: str = PROJECT) -> dict:
     """One controlled send of at most ``max_traces`` traces not yet in the ledger. Never automatic.
 
     Refused before connecting when an id is outside the service's UUIDv7 window, or when the same sealed case is
@@ -424,8 +424,8 @@ def send_import(plan, *, authorized: bool, record_path: Path, transport=opik.url
     found absent (404), which an authorization may explicitly replace."""
     if not authorized:
         raise ExportError("sending needs explicit authorization (--i-authorize-send)")
-    if plan.destination != opik.make_destination(PROJECT, WORKSPACE):
-        raise ExportError(f"plan destination is not {WORKSPACE}/{PROJECT}")
+    if plan.destination != opik.make_destination(project, WORKSPACE):
+        raise ExportError(f"plan destination is not {WORKSPACE}/{project}")
     if plan.errors:
         raise ExportError(f"plan has errors: {plan.errors}")
     findings = egress_findings(plan)
@@ -495,7 +495,7 @@ def get_transport(url, headers, timeout):
 
 
 def verify_trace(trace_id: str, *, transport=get_transport, environ=None, config_path: Path = CONFIG_PATH,
-                 timeout: float = 30.0, root: Path = IMPORTS) -> dict:
+                 timeout: float = 30.0, root: Path = IMPORTS, project: str = PROJECT) -> dict:
     """GET /v1/private/traces/{id}: the trace exists, in the right project, with our metadata and no secret.
     The path follows the Opik REST API; it is NOT verified until this first real use (recorded either way)."""
     ledger = load_ledger(root)
@@ -519,7 +519,7 @@ def verify_trace(trace_id: str, *, transport=get_transport, environ=None, config
             project_name = json.loads(p_raw).get("name") if p_status == 200 and p_raw else None
         api_key = None
         checks.update(id_matches=body.get("id") == trace_id, project_name=project_name,
-                      project_matches=project_name == PROJECT,
+                      project_matches=project_name == project,
                       metadata_case=(body.get("metadata") or {}).get("tfg_case_id"),
                       metadata_import=(body.get("metadata") or {}).get("tfg_import"),
                       no_secret_in_reply=not secret_in_reply and not SECRET_VALUE.search(raw.decode("utf-8", "replace")),
