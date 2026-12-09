@@ -26,6 +26,15 @@ Ficheros:
 - `dronelab.site.json`: emplazamiento generado, en estado `MEASURED_UNVERIFIED`;
 - `plans/`: planes de los dos drones;
 - `plan_check.txt`: resultado de la comprobación, `REVIEW_REQUIRED`;
+- `supervisor/`: escenario del supervisor sobre este emplazamiento (`mission-control dronelab scenario`): el
+  emplazamiento con 8 puntos de inspección (las esquinas de la ruta de cada dron), el contexto (dos drones, sin
+  rover, perfiles de SITL) y el escenario. `mission-control supervisor plan --scenario
+  evaluation/dronelab_desk_survey_2026-12-08/supervisor/dronelab.scenario.json --out DIR --text "Planifica una
+  inspección de la zona con dos drones. Divide la zona en dos sectores aéreos."` da `PLANNED`, una mitad por dron;
+  `plan-check` de esos planes avisa del emplazamiento no verificado y de que el `.plan` del supervisor aún no lleva
+  geovalla (los de `plans/` sí);
+- AMSL del suelo: la «Elevación del terreno» de Google Maps en cada esquina (0,87–2,21 m), marcada como
+  elevación de mapa; las altitudes de los planes son relativas al despegue;
 - `dronelab_provisional.geojson`: para verlo sobre el mapa por satélite (rojo: red; gris: valla de OSM).
 
 ACCIÓN NECESARIA DE JOEL:

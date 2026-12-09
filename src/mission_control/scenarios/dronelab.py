@@ -6,6 +6,7 @@
     mission-control dronelab plans   --site dronelab.site.json --out DIR [--speed 2.0] [--alt 5]
     mission-control dronelab confirm --site dronelab.site.json --by "NAME" --i-confirm-the-measurements --out FILE
     mission-control dronelab rehome  --plan drone_1.plan --home LAT,LON[,AMSL] [--rotate-deg D] --out new.plan
+    mission-control dronelab scenario --site dronelab.site.json --out DIR   (supervisor scenario on that site)
 
 The site file (``tfg.site/1``) is the ONLY place where the cage's position and size live: the plans, their
 geofences and ``plan-check`` all derive from it. Nothing here assumes a cage size. Published figures disagree
@@ -153,7 +154,8 @@ def build_site(corners, *, source: str, net_height_m: float | None = None, lab_m
                                  verification="MEASURED_UNVERIFIED")
     amsl = [p[2] for p in corners if len(p) == 3]
     site["vertical_reference"].update(origin_ground_amsl_m=round(sum(amsl) / len(amsl), 2) if amsl else None,
-                                      vertical_datum="as reported by the autopilot" if amsl else None,
+                                      vertical_datum=("as reported by the autopilot" if source == "drone" else "map terrain elevation (orthometric)")
+                                      if amsl else None,
                                       terrain="DECLARED_FLAT", source=how if amsl else None,
                                       uncertainty_m=unc if amsl else None,
                                       verification="MEASURED_UNVERIFIED" if amsl else "PENDING_MEASUREMENT")
@@ -164,7 +166,8 @@ def build_site(corners, *, source: str, net_height_m: float | None = None, lab_m
                                                    if v is not None) or None}
     site["operation_perimeter"].update(polygon=polygon, verification="MEASURED_UNVERIFIED", uncertainty_m=unc,
                                        description=f"red del recinto ({size})")
-    site["exclusions"], site["rover_start_zones"], site["rover_drivable_area"]["polygon"] = [], [], None
+    # drones only: the rover is not part of the DroneLab scope, so the site declares no rover area at all
+    site["exclusions"], site["rover_start_zones"], site["rover_drivable_area"] = [], [], None
     lay = layout(site)
     site["takeoff_landing_zones"] = [{"zone_id": "PAD_1", "polygon": lay["pad"], "verification": "MEASURED_UNVERIFIED",
                                       "uncertainty_m": unc,
@@ -295,6 +298,72 @@ def rehome(plan: dict, home, *, rotate_deg: float = 0.0) -> dict:
     return out
 
 
+FLEET_PATH = "multiagent/fixtures/swarm_fleet_v1.json"
+SUPERVISOR_DRONES = {"drone_1": "drone_01", "drone_2": "drone_02"}
+
+
+def _rel(path: Path) -> str:
+    path = path.resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+
+def supervisor_scenario(site: dict, out_dir: Path, *, alt_m: float = 5.0) -> dict[str, dict]:
+    """Site with survey points, operating context and supervisor scenario for a two-drone DroneLab mission.
+
+    The survey points are the corners of each drone's route from ``layout`` (four per half), so the supervisor's
+    sector split (by x) gives each drone its own half. The site keeps its status: on a MEASURED_UNVERIFIED site
+    ``plan-check`` keeps warning, and nothing here makes it fit for a real flight. Drone profiles and the
+    separation policy are the SITL defaults (SYNTHETIC), not the laboratory's rules."""
+    lay = layout(site)
+    ceiling = site["vertical_limits"]["max_altitude_m"]
+    if ceiling is not None and alt_m > ceiling - NET_CLEARANCE_M:
+        raise ValueError(f"altitude {alt_m} m is above the net ceiling {ceiling} m minus the {NET_CLEARANCE_M} m margin")
+    status = site["status"]
+    unc = site["geo_reference"].get("uncertainty_m")
+    out = copy.deepcopy(site)
+    ids = {"drone_1": "TAKEOFF_A", "drone_2": "TAKEOFF_B"}
+    points = [p for p in out["points"] if p["kind"] != "poi"]
+    have = {p["point_id"] for p in points}
+    for drone, tid in ids.items():
+        if tid not in have:
+            raise ValueError(f"the site has no {tid} take-off point (regenerate it with dronelab site)")
+    survey = []
+    for drone, tag in (("drone_1", "L"), ("drone_2", "R")):
+        for i, (x, y) in enumerate(lay["routes"][drone], 1):
+            pid = f"POI_{tag}{i}"
+            survey.append(pid)
+            points.append({"point_id": pid, "kind": "poi", "x_m": x, "y_m": y, "verification": status,
+                           "uncertainty_m": unc, "description": f"route corner {i} of the {drone} half (layout)"})
+    out["points"] = points
+    site_path, ctx_path, sc_path = out_dir / "dronelab_supervisor.site.json", out_dir / "dronelab.context.json", \
+        out_dir / "dronelab.scenario.json"
+    profile = dict(battery_percent=100.0, consumption_percent_per_minute=1.0, cruise_speed_kmh=7.2,
+                   max_wind_kmh=20.0, survey_speed_kmh=7.2, sensors=["rgb"], provenance="SYNTHETIC")
+    context = {
+        "schema": "tfg.multiagent.operating-context/1", "context_id": f"dronelab_{status.lower()}",
+        "provenance": "SYNTHETIC", "site_path": _rel(site_path), "fleet_path": FLEET_PATH,
+        "drones": [{"vehicle_id": SUPERVISOR_DRONES[d], "takeoff_point": ids[d], **profile} for d in ids],
+        "rovers": [], "altitude_m": alt_m, "requested_speed_kmh": 7.2, "minimum_battery_reserve_percent": 30.0,
+        "planning_margin_m": 0.5, "wind_speed_kmh": 0.0, "coordinate_match_tolerance_m": 0.05,
+        "separation_policy": {"min_separation_m": 5.0, "position_uncertainty_m": 1.5, "vehicle_extent_m": 0.5,
+                              "timing_uncertainty_s": 3.0, "timing_uncertainty_fraction": 0.2,
+                              "takeoff_climb_s": 10.0, "landing_s": 15.0, "start_delay_step_s": 5.0,
+                              "max_start_delay_s": 300.0, "max_mission_duration_s": 900.0,
+                              "provenance": "SYNTHETIC"},
+        "export_policy": "FLEET_PROFILE_REQUIRED"}
+    scenario = {
+        "schema": "tfg.multiagent.supervisor-scenario/1", "scenario_id": f"dronelab_{status.lower()}",
+        "provenance": status,
+        "description": (f"Two drones inside the DroneLab net, one half each. Site status {status}: "
+                        + ("planning only, NOT fit for a real flight until the corners are read with the drone and "
+                           "Joel confirms them. " if status != "VERIFIED_DECLARED" else "")
+                        + "Drone profiles, speeds and separation are SITL defaults, not the laboratory's rules."),
+        "context_path": _rel(ctx_path), "evidence_path": "multiagent/fixtures/supervisor/capability_evidence.json",
+        "parcel": {"parcel_id": "DRONELAB_NET", "aerial_survey_points": survey, "ground_visit_points": []},
+        "availability_overrides": {}}
+    return {site_path.name: out, ctx_path.name: context, sc_path.name: scenario}
+
+
 def site_from_readings(doc: dict) -> tuple[dict, list[str]]:
     if doc.get("schema") != READINGS_SCHEMA:
         raise ValueError(f"expected a {READINGS_SCHEMA} file")
@@ -343,6 +412,10 @@ def main(argv=None) -> int:
     r.add_argument("--home", type=_point, required=True)
     r.add_argument("--rotate-deg", type=float, default=0.0)
     r.add_argument("--out", type=Path, required=True)
+    sc = sub.add_parser("scenario", help="supervisor scenario (site + context + scenario) on a site file")
+    sc.add_argument("--site", type=Path, required=True)
+    sc.add_argument("--out", type=Path, required=True)
+    sc.add_argument("--alt", type=float, default=5.0)
     a = ap.parse_args(argv)
     if a.cmd == "site":
         if a.readings:
@@ -372,6 +445,15 @@ def main(argv=None) -> int:
         out = confirm(json.loads(raw), by=a.by, site_bytes=raw)
         a.out.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
         print(f"{a.out}: VERIFIED_DECLARED por {out['provenance']['declared_by']} el {out['provenance']['declared_on']}")
+        return 0
+    if a.cmd == "scenario":
+        a.out.mkdir(parents=True, exist_ok=True)
+        files = supervisor_scenario(json.loads(a.site.read_text()), a.out, alt_m=a.alt)
+        for name, doc in files.items():
+            (a.out / name).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+            print(a.out / name)
+        print(f"planificar: mission-control supervisor plan --scenario {a.out}/dronelab.scenario.json --out DIR "
+              f"--text \"...\"")
         return 0
     a.out.write_text(json.dumps(rehome(json.loads(a.plan.read_text()), a.home, rotate_deg=a.rotate_deg), indent=2) + "\n")
     print(a.out)

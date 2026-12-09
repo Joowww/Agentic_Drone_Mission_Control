@@ -144,3 +144,39 @@ def test_rehome_keeps_the_mission_shape_and_moves_it_onto_the_real_home(tmp_path
     rotated = dl.rehome(plan, (41.5, 2.5), rotate_deg=90)
     assert legs(rotated) == pytest.approx(legs(plan), abs=0.05)
     assert plan["mission"]["plannedHomePosition"][0] == pytest.approx(A[0], abs=1e-3)   # the input is not modified
+
+
+def test_a_drone_only_site_declares_no_rover_area_and_validates_complete():
+    site, _ = dl.build_site(rectangle(30.0, 72.0, 33.0), source="drone", net_height_m=15.0)
+    assert site["rover_drivable_area"] is None
+    assert site["vertical_reference"]["vertical_datum"] == "as reported by the autopilot"
+    sat, _ = dl.build_site(rectangle(30.0, 72.0, 33.0), source="satellite", net_height_m=15.0)
+    assert sat["vertical_reference"]["vertical_datum"].startswith("map terrain elevation")
+    assert sv.validate_site(Site.model_validate(site))["status"] == "VALID"
+
+
+def test_the_supervisor_scenario_plans_one_half_per_drone_and_keeps_the_site_status(tmp_path):
+    from mission_control.supervisor.graph import Supervisor
+    site, _ = dl.build_site(rectangle(73.5, 75.0, 34.4), source="satellite", net_height_m=15.0)
+    files = dl.supervisor_scenario(site, tmp_path)
+    for name, doc in files.items():
+        (tmp_path / name).write_text(json.dumps(doc))
+    scenario = files["dronelab.scenario.json"]
+    assert scenario["provenance"] == "MEASURED_UNVERIFIED" and "NOT fit for a real flight" in scenario["description"]
+    assert files["dronelab.context.json"]["rovers"] == [] and scenario["parcel"]["ground_visit_points"] == []
+    out = Supervisor(tmp_path / "dronelab.scenario.json", out_root=tmp_path / "runs").plan(
+        "Planifica una inspección de la zona con dos drones. Divide la zona en dos sectores aéreos.")
+    assert out["status"] == "PLANNED", out["reasons"]
+    plans = sorted((tmp_path / "runs").rglob("*.plan"))
+    assert [p.name for p in plans] == ["drone_1.plan", "drone_2.plan"]
+    rep = spc.run(plans, site=site)
+    warned = {c["check"] for c in rep["checks"] if c["status"] != "PASS"}
+    # the supervisor's export carries no geofence yet; the site stays unverified: nothing else may fail
+    assert warned <= {"emplazamiento medido", "geovalla en el .plan"} and "emplazamiento medido" in warned
+    assert rep["verdict"] == "REVIEW_REQUIRED"
+
+
+def test_the_scenario_refuses_an_altitude_too_close_to_the_net(tmp_path):
+    site, _ = dl.build_site(rectangle(0.0, 72.0, 33.0), source="drone", net_height_m=10.0)
+    with pytest.raises(ValueError, match="ceiling"):
+        dl.supervisor_scenario(site, tmp_path, alt_m=8.0)

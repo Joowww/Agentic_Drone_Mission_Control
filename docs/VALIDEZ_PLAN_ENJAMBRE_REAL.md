@@ -71,7 +71,9 @@ laboratorio, y confirmar los umbrales de margen y de separación.
 un mapa: Joel marcó a mano en Google Maps (satélite) los postes de las cuatro esquinas de la red, que dan
 75,0 × 34,4 m, coherente con los 33 × 72 m. El emplazamiento está en `MEASURED_UNVERIFIED`, los planes de los dos
 drones dejan ≥ 6 m hasta la red y 8 m entre rutas, y `plan-check` da `REVIEW_REQUIRED`, con el único aviso de
-emplazamiento no verificado. Sirve para preparar la visita, no para volar: las esquinas se vuelven a leer con el
+emplazamiento no verificado. `mission-control dronelab scenario` genera además el escenario del supervisor sobre
+ese emplazamiento (dos drones, una mitad cada uno, sin rover); el supervisor planifica `PLANNED`, pero su `.plan`
+aún no lleva geovalla. Sirve para preparar la visita, no para volar: las esquinas se vuelven a leer con el
 dron siguiendo el procedimiento de abajo.
 
 ## Procedimiento en el DroneLab (revisado el 7/12 por la noche)
