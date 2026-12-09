@@ -20,14 +20,37 @@ petición en lenguaje natural
 Se distingue de lo que ya se había hecho por un motivo. El vuelo del 7/12 ejecutó una misión planificada el 27/11
 sin modelo de lenguaje. La demo integrada planifica una misión **nueva** con el modelo y vuela esa misma misión.
 
-## Estado a 7/12/2026
+## Estado a 9/12/2026
 
 | Paso | Estado |
 |---|---|
 | 1-3. Petición → LLM → planes → validación → `plan-check` | **Hecho** (15:23 UTC). Misión `SUP-20261207T152340Z-b25db4de8c`, intención `MODEL_INTENT` de `qwen3-4b-instruct-64k` (ollama-local, 54,6 s, 142 + 47 tokens), 3/3 planes validados (PASS) |
-| 4. Aprobaciones del operador | Pendiente: las tiene que escribir Joel |
-| 5-6. Vuelo SITL y verificación | Pendiente de las aprobaciones |
-| 7. Visor | Disponible |
+| 4. Aprobaciones del operador | **Hecho** (9/12, 10:57 UTC). Joel escribió las tres (`OPERATOR_CLI`, D7-4a), ligadas a `EXE-6a1dc260ad12` y válidas 30 min |
+| 5-6. Vuelo SITL y verificación | **Hecho** (9/12, 10:58–11:00 UTC). `EXE-6a1dc260ad12`: 3/3 `COMPLETED`, reverificación 22/22 |
+| 7. Visor | Disponible; la ejecución aparece enlazada a su misión |
+
+## Resultado del vuelo (9/12/2026)
+
+Contenedor sin red (solo `lo`), 2 ArduCopter y 1 ArduRover en ArduPilot SITL. Antes de aprobar se comprobó que los
+tres `.plan` de la copia de ejecución eran idénticos a los validados (`44210be1…`, `5c605392…`, `89415a0e…`, PASS).
+
+| Vehículo | Resultado | Recorrido | En misión | v máx / límite (m/s) | Llegada a los puntos (m) | Aterrizaje (m) |
+|---|---|---|---|---|---|---|
+| Dron 1 | `COMPLETED` | 68,0 m | 47,6 s | 3,10 / 3,33 | 0,82 · 0,69 | 0,04 |
+| Dron 2 | `COMPLETED` | 67,8 m | 51,5 s | 2,56 / 2,78 | 0,67 · 0,78 | 0,08 |
+| Rover | `COMPLETED` | 15,2 m | 42,9 s | 0,44 / 0,50 | 0,51 · 0,57 · 0,57 | — (parada y desarmado) |
+
+- Los dos drones arrancaron a la vez (10:59:05) y terminaron a las 10:59:49 y 10:59:53. El rover arrancó a las
+  10:59:53, en cuanto acabó el dron 2, porque su zona queda a 4,11 m de la del dron 2 (menos de los 8,5 m exigidos
+  entre aire y tierra). Terminó a las 11:00:34.
+- Ejecución completa: 2 min 8 s, con 24 eventos encadenados y todos los vehículos desarmados al final.
+- Carpeta de la ejecución, fuera del repositorio: `~/tfg-multivehicle-demo-runs/runs/SUP-20261207T152340Z-b25db4de8c__EXE-6a1dc260ad12`.
+- Las declaraciones de texto de las tres aprobaciones se quedaron con el texto de ejemplo de la guía («ESCRIBE AQUÍ
+  LO QUE HAS REVISADO…»). Las aprobaciones son válidas, porque D7-4a liga el registro a los hashes y a la
+  ejecución y el texto es libre. Aun así, ese texto no se debe citar como una revisión escrita.
+- Las cifras coinciden prácticamente con las del vuelo de regresión del 7/12 (`EXE-56f75ae9a6e9`). Es lo esperado:
+  los planes son idénticos byte a byte. La diferencia entre las dos ejecuciones es de dónde salen los planes: aquí
+  vienen de una petición nueva interpretada por el modelo.
 
 **Resultado relevante:** los tres `.plan` generados a partir de la interpretación del modelo son idénticos byte a byte
 a los de la misión del 27/11 (`44210be1…`, `5c605392…`, `89415a0e…`). El modelo solo aporta la intención. Si la
