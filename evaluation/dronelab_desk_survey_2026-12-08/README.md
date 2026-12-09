@@ -1,31 +1,38 @@
-# DroneLab: emplazamiento provisional desde un mapa (8/12/2026)
+# DroneLab: emplazamiento provisional desde un mapa (8–9/12/2026)
 
-**Provisional. No sirve para volar.** Son las esquinas de la valla «Drone Research Laboratory» de OpenStreetMap
-(way 1116242296, `barrier=fence`, dibujada en 2022), no lecturas tomadas en el DroneLab.
+**Provisional. No sirve para volar.** No son lecturas tomadas en el DroneLab.
+
+- **9/12 (versión actual):** Joel marcó a mano en Google Maps (vista de satélite) el poste de cada esquina de la
+  red. Resultado: **75,0 × 34,4 m** (lados 77,0 / 33,6 / 72,8 / 35,1 m), eje largo a 73,5° del norte. Cuadra con
+  los 33 × 72 m del TFG de 2024. Las esquinas quedan entre 8 y 11 m hacia dentro de la valla de OSM.
+- **8/12 (primera versión):** esquinas de la valla «Drone Research Laboratory» de OpenStreetMap (way 1116242296,
+  `barrier=fence`, 2022), de 89,8 × 47,5 m. Era la valla exterior; se conservan en las notas de cada esquina.
 
 | Dato | Valor | Origen |
 |---|---|---|
-| Valla | 89,8 × 47,5 m, eje largo a 73,2° del norte | OpenStreetMap |
+| Red (esquinas de Joel) | 75,0 × 34,4 m, eje largo a 73,5° del norte | Google Maps, satélite, a mano |
+| Valla exterior | 89,8 × 47,5 m | OpenStreetMap |
 | Centro | 41,2763924, 1,9886747 | calculado |
 | Coordenada histórica de otro TFG | a 10 m del centro | prompt de Codex |
 | Punto de Google Maps de Joel | 180 m al oeste, en el parque | enlace de Joel |
 | Altura de la red | 15 m | TFG de 2024 y prensa; no medida |
 
-La valla de OSM puede ser la valla exterior: la red puede ser más pequeña (las fuentes dan 33 × 72 m y
-80 × 40 m). Los planes dejan 6 m hasta la valla, pero eso no garantiza que estén dentro de la red.
+Las esquinas marcadas sobre una foto aérea tienen error de unos pocos metros (inclinación de la imagen, postes
+altos). Los planes dejan al menos 6 m hasta la red y 8 m entre rutas; `plan-check` solo avisa de que el
+emplazamiento no está verificado.
 
 Ficheros:
 - `readings.json`: lecturas de partida (`tfg.site-readings/1`), con el origen de cada esquina;
 - `dronelab.site.json`: emplazamiento generado, en estado `MEASURED_UNVERIFIED`;
 - `plans/`: planes de los dos drones;
 - `plan_check.txt`: resultado de la comprobación, `REVIEW_REQUIRED`;
-- `dronelab_provisional.geojson`: para verlo sobre el mapa por satélite.
+- `dronelab_provisional.geojson`: para verlo sobre el mapa por satélite (rojo: red; gris: valla de OSM).
 
 ACCIÓN NECESARIA DE JOEL:
-1. Abrir `dronelab_provisional.geojson` en https://geojson.io (o en Google Earth) y comprobar sobre el satélite
-   si el rectángulo rojo coincide con la red.
-2. Si no coincide, corregir las cuatro esquinas en `readings.json`, con clic derecho sobre cada esquina de la red
-   en Google Maps, y regenerar:
+1. Hecho el 9/12: esquinas marcadas en Google Maps. Si se vuelven a retocar, corregir las cuatro esquinas en `readings.json`, con clic derecho sobre cada esquina de la red
+   en Google Maps, y regenerar (el emplazamiento, los planes y la comprobación):
    `mission-control dronelab site --readings evaluation/dronelab_desk_survey_2026-12-08/readings.json --out evaluation/dronelab_desk_survey_2026-12-08/dronelab.site.json`
+   `mission-control dronelab plans --site evaluation/dronelab_desk_survey_2026-12-08/dronelab.site.json --out evaluation/dronelab_desk_survey_2026-12-08/plans`
+2. En el DroneLab, leer las cuatro esquinas con el dron (fix, satélites, HDOP) en un fichero de lecturas nuevo.
 3. No ejecutar `dronelab confirm` con estos datos: el emplazamiento verificado debe salir de las lecturas con el
    dron en el DroneLab.
