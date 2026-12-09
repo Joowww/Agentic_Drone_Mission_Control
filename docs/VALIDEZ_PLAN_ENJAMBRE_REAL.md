@@ -67,6 +67,13 @@ están no sirven para el DroneLab.
 ACCIÓN NECESARIA DE JOEL: conseguir las medidas del DroneLab (punto 1) con Juan o con el responsable del
 laboratorio, y confirmar los umbrales de margen y de separación.
 
+**Estado a 9/12 (provisional).** `evaluation/dronelab_desk_survey_2026-12-08/` tiene un emplazamiento sacado de
+un mapa: Joel marcó a mano en Google Maps (satélite) los postes de las cuatro esquinas de la red, que dan
+75,0 × 34,4 m, coherente con los 33 × 72 m. El emplazamiento está en `MEASURED_UNVERIFIED`, los planes de los dos
+drones dejan ≥ 6 m hasta la red y 8 m entre rutas, y `plan-check` da `REVIEW_REQUIRED`, con el único aviso de
+emplazamiento no verificado. Sirve para preparar la visita, no para volar: las esquinas se vuelven a leer con el
+dron siguiendo el procedimiento de abajo.
+
 ## Procedimiento en el DroneLab (revisado el 7/12 por la noche)
 
 Herramienta: `mission-control dronelab` (`src/mission_control/scenarios/dronelab.py`, tests en `tests/test_dronelab.py`).
