@@ -2,12 +2,13 @@
 
   fig_rutes_EXE-56f75ae9a6e9.svg   planned vs flown route of the three vehicles (ArduPilot SITL, 7/12/2026)
   fig_repetibilitat_error.svg      worst arrival error per vehicle in the 4 valid runs, against the 1 m tolerance
-  fig_latencia_models.svg          model latency of the planning step, per model (Opik experiment 7/12/2026)
+  fig_latencia_models.svg          model latency of the planning step, per model (Opik experiment intent-stability-2026-12-07)
 
 Usage:
   .venv/bin/python tools/memoria_figures.py --dataset ../Agentic_Drone_Mission_Control_Datasets/multivehicle_v1 \
       --mission evaluation/multivehicle_sitl_runs/missions/SUP-20261127T190007Z-6ce40de7ee \
       --opik multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/model_calls_2026-12-07/dry_run.json \
+             multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/model_calls_2026-12-09_aida/dry_run.json \
       --out docs/figures
 Labels are in Catalan (the memoria's language). Simulation data: never present these as real flights.
 """
@@ -137,16 +138,16 @@ def fig_repeatability(dataset: Path):
     return svg(W, H, "".join(body))
 
 
-def fig_latency(opik_dry_run: Path):
-    doc = json.loads(opik_dry_run.read_text())
-    traces = [t for b in doc["bodies"]["traces"] for t in b["traces"]]
+def fig_latency(opik_dry_runs: list[Path]):
+    traces = [t for f in opik_dry_runs for b in json.loads(f.read_text())["bodies"]["traces"] for t in b["traces"]]
     groups = {}
     for t in sorted(traces, key=lambda t: t["start_time"]):
         m = t["metadata"]
         groups.setdefault(m["tfg_model"]["model"], []).append(m["tfg_latency"]["model_call_s"])
     names = {"qwen3-4b-instruct-64k": ("Qwen3-4B (Ollama, portàtil)", "#1d4ed8"),
-             "eetac-llm": ("Qwen3-Coder-30B (servidor EETAC)", "#7c3aed")}
-    W, H, left, top, right, bottom = 640, 300, 250, 60, 40, 70
+             "eetac-llm": ("Qwen3-Coder-30B (servidor EETAC)", "#7c3aed"),
+             "qwen": ("qwen (AIDA, HPC)", "#0f766e")}
+    W, H, left, top, right, bottom = 640, 60 + 85 + 60 * 3, 250, 60, 40, 85
     vmax = 20
     X = lambda v: left + v / vmax * (W - left - right)  # noqa: E731
     body = [text(20, 28, "Latència de la crida al model en la planificació (n = 10 per model)", 15, weight="bold")]
@@ -167,7 +168,8 @@ def fig_latency(opik_dry_run: Path):
         if vals[0] > 2 * max(vals[1:]):   # only a clearly separated first call is labelled as the cold start
             body.append(text(X(vals[0]), yc + 26, "1a crida (en fred)", 10.5, MUTED, "end"))
     body.append(text((left + W - right) / 2, H - bottom + 40, "latència (s); línia: mediana sense la primera crida", 12, INK, "middle"))
-    body.append(text(20, H - 10, "Mateixa petició, temperatura 0. Les 20 respostes són idèntiques. Experiment intent-stability-2026-12-07 (Opik).", 10.5, MUTED))
+    body.append(text(20, H - 24, "Mateixa petició, temperatura 0: mateixa intenció i mateixos plans en les 30 crides.", 10.5, MUTED))
+    body.append(text(20, H - 9, "Experiment Opik intent-stability-2026-12-07 (local i EETAC 7/12, AIDA 9/12).", 10.5, MUTED))
     return svg(W, H, "".join(body))
 
 
@@ -175,7 +177,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--dataset", type=Path, required=True)
     p.add_argument("--mission", type=Path, required=True)
-    p.add_argument("--opik", type=Path, required=True)
+    p.add_argument("--opik", type=Path, nargs="+", required=True)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)

@@ -95,12 +95,21 @@ repositorio.
 |---|---|---|---|---|---|
 | `qwen3-4b-instruct-64k` (Ollama local) | 10 | 10 | 6,82 s (5,36–18,30) | 1 | 1 |
 | `eetac-llm` (servidor EETAC) | 10 | 10 | 0,95 s (0,71–1,82) | 1 | 1 |
+| `qwen` (AIDA, HPC; 9/12) | 10 | 10 | 0,86 s (0,74–1,12) | 1 | 1 |
 
 - Los dos modelos dan **la misma respuesta byte a byte** (`d417cb3e…`), con 142 tokens de entrada y 47 de salida,
   y por tanto los mismos planes. Para esta petición la elección de modelo no cambia el resultado.
 - La diferencia está en la latencia: el servidor de la EETAC responde unas 6 veces más rápido que el portátil
   (media sin la primera llamada en frío: 5,55 s frente a 0,95 s).
-- AIDA (tercer modelo) no se ha podido probar: falta un `AIDA_TOKEN` nuevo.
+- **AIDA** (`aida-qwen`, `https://aida-hpc.widening.eu`, modelo `qwen`; su `/v1/models` lo sirve desde la ruta
+  `Qwen4-35B-A3B-FP8`, identidad declarada por el servidor, no comprobada) se probó el 9/12, cuando el servidor
+  volvió a funcionar. Misiones en `~/tfg-llm-repetitions/aida_2026-12-09/` (el intento fallido del 7/12, con el
+  servidor caído, queda aparte en `~/tfg-llm-repetitions/aida/` y no cuenta).
+- AIDA da **otra respuesta textual** (`d31734e2…`, 157 tokens de entrada y 117 de salida: otra plantilla de chat
+  y una salida más larga), siempre la misma en las 10 llamadas, pero **la misma intención interpretada y los mismos
+  planes** (`drone_1` `44210be1…`, `drone_2` `5c605392…`, `rover` `89415a0e…`) que los otros dos modelos.
+- Latencia de AIDA parecida a la de la EETAC (mediana sin la primera llamada 0,79 s frente a 0,74 s) y sin
+  arranque en frío visible. Figura: `docs/figures/fig_latencia_models.svg`.
 
 **Envío a Opik.** `python -m mission_control.tracing.export.opik_model_calls dry-run|send <misiones…>
 --experiment intent-stability-2026-12-07`.
@@ -109,12 +118,16 @@ repositorio.
 - Reutiliza el puente `opik_bridge`: destino fijo, control de salida, registro que nunca reenvía y verificación
   por GET.
 - Resultado del 7/12: 20 trazas, HTTP 204 en los dos lotes, **20/20 verificadas** en `joowww/tfg-multiagent-benchmarks`.
-- Evidencia en `multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/model_calls_2026-12-07/`
-  (simulacro con los cuerpos exactos y registro del envío).
+- Resultado del 9/12 (AIDA, mismo experimento): 10 trazas, HTTP 204 en los dos lotes, **10/10 verificadas**.
+  Lotes: trazas `df1f60f8e7ef…`, spans `08a835f3cd11…` (sha256 completos en el registro del envío).
+- Evidencia en `multiagent/benchmark/opik_imports/joowww__tfg-multiagent-benchmarks/model_calls_2026-12-07/` y
+  `model_calls_2026-12-09_aida/` (simulacro con los cuerpos exactos y registro del envío).
 - En Opik: filtrar por la etiqueta `experiment:intent-stability-2026-12-07` y agrupar por `model:`.
 
-ACCIÓN NECESARIA DE JOEL: anotar tu autorización de este envío en `ledger.json`, en el campo `authorization` de
-las 20 trazas `MODEL_CALL_RECORD`. Hasta entonces falla `tests/test_multiagent_opik_phase2.py::test_e07_is_excluded_untouched_and_still_verified`,
+Las 20 trazas del 7/12 ya llevan la autorización de Joel (commit `5e01e6744`).
+
+ACCIÓN NECESARIA DE JOEL: anotar tu autorización del envío de AIDA del 9/12 en `ledger.json`, en el campo
+`authorization` de las 10 trazas `01a25a00-…`, igual que hiciste con las del 7/12. Hasta entonces falla `tests/test_multiagent_opik_phase2.py::test_e07_is_excluded_untouched_and_still_verified`,
 que exige que toda traza enviada tenga autorización anotada. El sistema no puede escribirla por ti.
 
 ## 3. Panel de Opik
