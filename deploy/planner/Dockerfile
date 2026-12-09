@@ -8,7 +8,7 @@
 #   python3 deploy/planner/hermes_source.py fetch --out deploy/planner/vendor/hermes-agent-d923a5eb.tar
 #       (or `export --repo <a clone holding the commit>`; both verify the commit's tree)
 #   docker build -f deploy/planner/Dockerfile --build-context hermes_src=deploy/planner/vendor \
-#       -t tfg/planner:2026.10.28 .                                                (context: repository root)
+#       -t tfg/planner:2026.12.09 .                                                (context: repository root)
 #
 # Hermes: NousResearch/hermes-agent at d923a5eb487a17c0a68801bba9ef0f56c81040a8 (the commit of the executed H1 turn
 # and of the capture runner's verified sources), installed like Joel's install record: its uv.lock, extra "all",
@@ -20,7 +20,16 @@ ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:24737cef17f4e22b1977df7d9a05e77c4e28b7da5b8
 FROM ${UBUNTU_IMAGE} AS certs
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
-# ---- base: Python 3.12 (project) and CA certificates from the pinned Ubuntu snapshot ----
+# ---- python: CPython 3.14.7, the "install_only_stripped" asset of python-build-standalone 20260901 (the same build
+# without debug symbols; sha256 as published in the release's SHA256SUMS). Extracted here so neither the tarball nor
+# the symbols reach the image (the unstripped libpython alone is 237 MB). ----
+FROM ${UBUNTU_IMAGE} AS python
+ADD --checksum=sha256:3959f92825141e04adf44982d3a83ee57af0877e893b0796e04c1468749d9b04 \
+    https://github.com/astral-sh/python-build-standalone/releases/download/20260901/cpython-3.14.7+20260901-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz \
+    /tmp/python.tar.gz
+RUN mkdir -p /opt/python && tar -xzf /tmp/python.tar.gz -C /opt/python --strip-components=1
+
+# ---- base: CA certificates from the pinned Ubuntu snapshot and the pinned CPython 3.14.7 build (project) ----
 FROM ${UBUNTU_IMAGE} AS base
 ARG APT_SNAPSHOT=20261024T000000Z
 RUN --mount=type=bind,from=certs,source=/etc/ssl/certs/ca-certificates.crt,target=/run/tfg-ca.crt \
@@ -28,8 +37,11 @@ RUN --mount=type=bind,from=certs,source=/etc/ssl/certs/ca-certificates.crt,targe
         /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get -o Acquire::https::CaInfo=/run/tfg-ca.crt -o APT::Update::Error-Mode=any update \
     && apt-get -o Acquire::https::CaInfo=/run/tfg-ca.crt install -y --no-install-recommends \
-        python3 python3-venv ca-certificates \
+        ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=python /opt/python /opt/python
+RUN ln -s /opt/python/bin/python3 /usr/local/bin/python3 \
+    && python3 -c "import sys; assert sys.version_info[:3] == (3, 14, 7), sys.version"
 
 # ---- deps: the project's verified versions (same as deploy/app) ----
 FROM base AS deps
@@ -81,10 +93,11 @@ RUN cd /opt/tfg && find . -type f -print0 | sort -z | xargs -0 sha256sum > /opt/
     && chmod -R a+rX,go-w /opt/tfg /opt/tfg-provenance /opt/hermes
 
 LABEL org.opencontainers.image.title="tfg-planner" \
-      org.opencontainers.image.version="2026.10.28" \
+      org.opencontainers.image.version="2026.12.09" \
       org.opencontainers.image.description="Planning profile: Hermes + project MCP server restricted to planning tools" \
       tfg.hermes.commit="d923a5eb487a17c0a68801bba9ef0f56c81040a8" \
-      tfg.apt.snapshot="20261024T000000Z"
+      tfg.apt.snapshot="20261024T000000Z" \
+      tfg.python.version="3.14.7"
 
 ENV PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=C.UTF-8 \
