@@ -15,7 +15,7 @@ Para regenerarlo tras un cambio, se sustituye el apéndice por la salida del com
 | `.venv/`, `__pycache__/`, `.pytest_cache/` | entorno y cachés |
 | `evaluation/`, `simulation/ros2_gazebo/results/`, `multiagent/benchmark/results/`, `experiments/agent_sandbox/results/` | evidencias selladas: contienen 87 scripts congelados con su evidencia y no forman parte del código en uso |
 | `tests/` (364 ficheros) | se describen por áreas en el §5 |
-| `docs/*.md` | se describen en el `README` y en `docs/INDEX.md` |
+| `docs/*.md` | se describen en el `README` |
 
 **Estados del apéndice.** Son reglas explícitas de `tools/repo_inventory.py`, no juicios manuales:
 

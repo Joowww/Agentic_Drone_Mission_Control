@@ -44,7 +44,7 @@ python3.14 -m venv .venv     # Python 3.14 (p. ej. uv python install 3.14)
 .venv/bin/python -m pytest -q
 ```
 
-**Resultado esperado** (consolidación del 29/11/2026, ver [CONSOLIDACION_REPOSITORIO.md](CONSOLIDACION_REPOSITORIO.md)):
+**Resultado esperado:**
 - todo pasa;
 - los tests que se saltan son, sobre todo, los que necesitan artefactos locales ignorados por Git (resultados de
   simulación del subsistema rover), credenciales remotas (`TFG_REMOTE_PROVIDER_TESTS=1`) o una sesión real de Hermes
@@ -149,10 +149,9 @@ de la intención al proveedor de `TFG_LLM_PROVIDER`.
 - si el proveedor no responde, el flujo se **bloquea** con `PROVIDER_ERROR`: no hay sustitución silenciosa.
 
 **Opciones y proveedores remotos:**
-- **Hermes y MCP:** ver `docs/hermes-supervisor-providers.md`. El servidor MCP (`python -m
-  multiagent.supervisor.mcp_server`) solo ofrece planificación y consulta.
-- **EETAC y AIDA:** necesitan su credencial y, en el caso de EETAC, la VPN de la universidad. Su estado está en
-  `docs/providers-aida-status.md`.
+- **Hermes y MCP:** el perfil se prepara con `python -m multiagent.supervisor.hermes_profile prepare`. El servidor
+  MCP (`python -m mission_control.adapters.hermes.mcp_server`) solo ofrece planificación y consulta.
+- **EETAC y AIDA:** necesitan su credencial y, en el caso de EETAC, la VPN de la universidad.
 
 **Snapshot de misión para SafeFlight** (solo lectura; misión del primer vuelo y su ejecución REAL_SITL registrada):
 
@@ -230,7 +229,7 @@ for d in evaluation/*/; do [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --
 ```
 
 Dos sellos del subsistema rover no se verifican en un clon limpio. Uno enumera artefactos ignorados por Git; el otro,
-artefactos que nunca se versionaron (detalle en [CONSOLIDACION_REPOSITORIO.md](CONSOLIDACION_REPOSITORIO.md) §5).
+artefactos que nunca se versionaron.
 
 **Observación y adaptación**, regeneradas en carpetas nuevas:
 
@@ -281,8 +280,7 @@ mkdir -p /tmp/sf-exchange && chmod 700 /tmp/sf-exchange
   rover llega a `RUNNING` y nunca a `COMPLETED` en la observación (no hay informe de finalización de confianza);
 - Ctrl+C para en cualquier momento sin dejar ficheros a medias.
 
-Detalles en el [contrato](contracts/live-observation-v1.md) §10, y cómo compartirlo con SafeFlight en Windows en
-[PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md](PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md).
+Detalles en el [contrato](contracts/live-observation-v1.md) §10.
 
 ## 7. Evaluación científica
 
@@ -296,8 +294,7 @@ tar -xzf evaluation/agent_strategy_20261128/sources/new-run.tar.gz -C $R
 .venv/bin/python -m experiments.agent_strategy.analyze --run $R/run --existing $R/historical --out $R/analysis
 ```
 
-El protocolo completo, los bloques nuevos con inferencia y los controles de fallo están en
-`docs/AGENT_STRATEGY_EVALUATION.md`.
+El protocolo y los controles de fallo están en `experiments/agent_strategy/`.
 
 ## 8. Autorización de operador
 
@@ -368,9 +365,8 @@ y se reverifican con `sitl_verify` (§6).
 
 **Otros caminos del simulador:**
 - El simulador ROS 2 y Gazebo del subsistema rover (`tools/simulation_lifecycle.py`) tiene su propio ciclo de vida
-  protegido, con autorizaciones por paso. Está documentado en `docs/simulation-*.md` y `docs/rover-*.md`.
+  protegido, con autorizaciones por paso. Está documentado en `docs/rover-*.md` y `docs/simulation-profiles.md`.
 - Gazebo Harmonic está en NO-GO en la configuración probada.
-- `documentation/COMMANDS_CHEATSHEET.md` y `documentation/DEMO_GUIDE.md` son históricos y **no deben ejecutarse**.
 
 ## 11. Diagnóstico de errores
 

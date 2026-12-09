@@ -4,11 +4,7 @@
 
 **Otros documentos de esta serie:**
 - [inventario técnico](INVENTARIO_TECNICO.md);
-- [manual de instalación y demostraciones](MANUAL_INSTALACION_Y_DEMOS.md);
-- [evaluación científica](EVALUACION_CIENTIFICA.md);
-- [estado final y pendientes](ESTADO_FINAL_Y_PENDIENTES.md);
-- [integración con SafeFlight](INTEGRACION_SAFEFLIGHT.md);
-- [consolidación del repositorio](CONSOLIDACION_REPOSITORIO.md).
+- [manual de instalación y demostraciones](MANUAL_INSTALACION_Y_DEMOS.md).
 
 **Cómo leer las afirmaciones:** cada afirmación indica su grado de evidencia, con cuatro niveles:
 
@@ -353,8 +349,7 @@ sellada:
 - **Observación viva no conectada:** falta el enganche de solo lectura en el adaptador y la ruta REAL del motor de
   adaptación.
 - **LLM:**
-  - las mejoras medidas son pequeñas y dependen de casos concretos (ver la
-    [evaluación científica](EVALUACION_CIENTIFICA.md));
+  - las mejoras medidas son pequeñas y dependen de casos concretos;
   - el modelo local tarda unas 65 veces más que la heurística.
 - **Registros locales:** los registros de retención y de reclamación detectan alteraciones parciales, pero no
   resisten a un atacante local que los borre por completo.

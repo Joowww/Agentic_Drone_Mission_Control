@@ -30,14 +30,6 @@ agentes. No hay ningún procedimiento para hardware físico.
 | [Cómo contribuir](CONTRIBUTING.md) | entorno, dónde va el código nuevo, pruebas y evidencias |
 | [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 475 módulos |
 | [Manual de instalación y demostraciones](docs/MANUAL_INSTALACION_Y_DEMOS.md) | entorno, tests, modo offline, inferencia opcional, visor, replay, evaluación, SITL y diagnóstico |
-| [Evaluación científica](docs/EVALUACION_CIENTIFICA.md) | hipótesis, metodología, benchmarks D1 y D2, adaptación, SITL, amenazas a la validez y conclusiones demostradas |
-| [Estado final y pendientes](docs/ESTADO_FINAL_Y_PENDIENTES.md) | matriz de funcionalidades, clasificación y prioridades para cerrar el TFG |
-| [Integración con SafeFlight](docs/INTEGRACION_SAFEFLIGHT.md) | identificadores, datos exportados, interfaces implementadas y propuestas |
-| [Referencia para el consumidor SafeFlight](docs/REFERENCIA_SAFEFLIGHT_OBSERVACION.md) | contrato, fixtures, ids, tiempos, estados, AGL, validación y relación entre `observation.json` y `current.json` |
-| [SafeFlight en Windows/WSL](docs/PROCEDIMIENTO_SAFEFLIGHT_WINDOWS.md) | ubicación, permisos, escritura atómica, frecuencia, validación, desconexión y diagnóstico de los ficheros compartidos |
-| [Propuesta: observación pasiva de SITL vivos](docs/PROPUESTA_OBSERVACION_DOS_SITL.md) | propuesta revisable, **no aplicada**: puertos, tasas `MAV2_*`, pasividad y qué requiere autorización operativa |
-| [Consolidación del repositorio](docs/CONSOLIDACION_REPOSITORIO.md) | ramas revisadas, criterios, comprobaciones, commits y vuelta atrás |
-| [Índice histórico](docs/INDEX.md) | mapa de la documentación y las evidencias anteriores (registros de su fecha) |
 | Contratos | [`docs/contracts/`](docs/contracts/) |
 
 ## Inicio rápido (solo lectura)
@@ -70,7 +62,7 @@ El resto de los procedimientos, con sus resultados esperados, está en el
 |---|---|
 | `src/mission_control/` | el sistema, por capas: dominio, seguridad, planificación (agentes e inferencia), trazas, autorización, ejecución, observación, supervisor, adaptadores (QGroundControl, SafeFlight, Hermes), escenarios, menú e interfaces ([arquitectura](docs/ARCHITECTURE.md)) |
 | `tools/` | backend ROS 2 (ciclo de vida del simulador, cerrojos, prevuelo, rover y trazas XRCE), servidor MCP del contenedor de planificación y scripts SITL multivehículo |
-| `multiagent/` | línea histórica de agentes, benchmark y pilotos que la evaluación aún usa ([candidatos a retirar](docs/CODIGO_A_RETIRAR.md)) |
+| `multiagent/` | línea histórica de agentes, benchmark y pilotos que la evaluación aún usa |
 | `observability/` | contrato de eventos, OpenTelemetry, Opik y PlotJuggler |
 | `experiments/` | evaluaciones reproducibles |
 | `evaluation/` | evidencias selladas (`SHA256SUMS`); no se modifican |
