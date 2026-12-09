@@ -3,7 +3,7 @@
 ## Entorno
 
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv     # Python 3.14 (p. ej. uv python install 3.14)
 .venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
 .venv/bin/python -m pip install -e . --no-deps      # instala el paquete mission_control y la orden mission-control
 ```

@@ -12,11 +12,11 @@ Este repositorio no contiene ningún procedimiento para hardware físico.
 
 ## 1. Preparación del entorno
 
-**Requisitos:** Linux x86_64 (verificado en Ubuntu sobre WSL2), Python 3.12, `git`. Docker solo hace falta para la
+**Requisitos:** Linux x86_64 (verificado en Ubuntu sobre WSL2), Python 3.14 (verificado con 3.14.7; Ubuntu 24.04 no lo incluye, se puede instalar con `uv python install 3.14`), `git`. Docker solo hace falta para la
 simulación.
 
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv     # Python 3.14 (p. ej. uv python install 3.14)
 .venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
 ```
 

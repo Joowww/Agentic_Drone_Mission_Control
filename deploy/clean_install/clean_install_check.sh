@@ -11,7 +11,7 @@ SRC=${1:?source repository}; BRANCH=${2:?branch}; WORK=${3:?new work directory}
 mkdir -p "$WORK"
 git clone --quiet --no-hardlinks --branch "$BRANCH" "$SRC" "$WORK/repo"        # local clone, no network
 git -C "$WORK/repo" show-ref --verify --quiet refs/heads/main || git -C "$WORK/repo" branch --quiet main origin/main  # as a default clone
-python3 -m venv "$WORK/repo/.venv"           # project convention: tests and backend scripts use <repo>/.venv
+"${PYTHON:-python3.14}" -m venv "$WORK/repo/.venv"   # Python >= 3.14 (override with PYTHON=); project convention: tests and backend scripts use <repo>/.venv
 "$WORK/repo/.venv/bin/python" -m pip install --quiet --upgrade pip
 "$WORK/repo/.venv/bin/python" -m pip install --quiet -r "$WORK/repo/requirements-dev.txt" -c "$WORK/repo/constraints-verified.txt"
 "$WORK/repo/.venv/bin/python" -m pip freeze > "$WORK/pip-freeze.txt"

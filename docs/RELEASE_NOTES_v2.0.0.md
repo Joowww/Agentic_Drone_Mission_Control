@@ -43,4 +43,4 @@ Etiqueta `v2.0.0`, puesta el 9/12/2026 después del vuelo SITL de la demo integr
 ## Después de esta versión
 
 - Migración a Python 3.14 (entorno, dependencias e imágenes `deploy/app` y `deploy/planner`), autorizada por Joel el
-  9/12 para después del vuelo. Irá en `v2.1.0`.
+  9/12 para después del vuelo. Hecha en `v2.1.0` (`docs/RELEASE_NOTES_v2.1.0.md`).

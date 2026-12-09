@@ -30,7 +30,7 @@ La entrega nunca incluye credenciales, tokens ni sesiones de Joel. **Ollama no f
 **Opcional:** VS Code, solo para desarrollar; **no sustituye a Docker**.
 
 **Lo que viene dentro de las imágenes:**
-- Python 3.12 y dependencias del proyecto;
+- Python 3.14 y dependencias del proyecto;
 - Hermes con su CPython 3.14 y su entorno;
 - QGroundControl 5.1.5;
 - en el futuro, ArduPilot SITL, ROS 2 Humble con AP_DDS, Gazebo Harmonic, plugins, puentes y modelos.
@@ -101,7 +101,7 @@ docker compose -f deploy/compose.yaml --profile app build app
 docker compose -f deploy/compose.yaml --profile qgc build qgc
 ```
 
-- **`app`**: base `ubuntu:24.04` fijada por digest, Python 3.12.3 y paquetes de sistema del snapshot de Ubuntu del 24/10/2026, y dependencias Python exactamente las de `constraints-verified.txt`. El código entra solo a través de la lista generada `deploy/app/Dockerfile.dockerignore`, que no admite `.venv`, `missions/generated`, tests, cachés ni credenciales.
+- **`app`**: base `ubuntu:24.04` fijada por digest, CPython 3.14.7 (python-build-standalone, comprobado por sha256), `ca-certificates` del snapshot de Ubuntu del 24/10/2026, y dependencias Python exactamente las de `constraints-verified.txt`. El código entra solo a través de la lista generada `deploy/app/Dockerfile.dockerignore`, que no admite `.venv`, `missions/generated`, tests, cachés ni credenciales.
 - **`qgc`**: el AppImage de la release oficial v5.1.5, comprobado por sha256.
 - Ambos *builds* necesitan red; la ejecución, no.
 - Si `snapshot.ubuntu.com` no responde (el 27/10 dio 503 durante unos minutos), el build falla de forma explícita y basta con repetirlo.

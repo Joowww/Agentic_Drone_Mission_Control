@@ -96,7 +96,7 @@ Los componentes y sus rutas están en el [inventario técnico](INVENTARIO_TECNIC
 
 | Ámbito | Tecnología | Versión verificada |
 |---|---|---|
-| Lenguaje | Python | 3.12.3 |
+| Lenguaje | Python | 3.14.7 (desde v2.1.0; ROS 2 y Gazebo siguen con el Python 3.12 del sistema) |
 | Orquestación de agentes | LangGraph (con `langgraph-checkpoint`) | 1.2.12 |
 | Modelos de datos y validación | pydantic | 2.13.5 |
 | Herramientas para el LLM | MCP (servidor del proyecto), Hermes Agent | `mcp` 2.3.0; Hermes v0.22.2 |

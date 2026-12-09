@@ -7,7 +7,7 @@ Las historias describen **qué** necesita cada usuario. El aspecto elegido (9/12
 
 | Parte | Lenguaje y herramientas |
 |---|---|
-| Servidor | Python 3.12, solo biblioteca estándar (`http.server.ThreadingHTTPServer`) en `server.py`; escucha en 127.0.0.1. |
+| Servidor | Python 3.14, solo biblioteca estándar (`http.server.ThreadingHTTPServer`) en `server.py`; escucha en 127.0.0.1. |
 | API | JSON por `GET` (`/api/missions`, `/api/stories`, `/api/experiments`…); `data.py` lee las carpetas de evidencias. Un `POST` devuelve 405. |
 | Páginas | HTML, CSS y JavaScript sin frameworks ni dependencias externas (nada se descarga de internet). Mapas en SVG dibujados por el propio script. |
 | Idioma y tema | `ui.js` (selector y tema) e `i18n.js` (textos en catalán e inglés; el castellano es el idioma de origen). |
