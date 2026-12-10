@@ -7,8 +7,8 @@ manifest, a tampered record or an expired one is refused.
 
 Sources accepted per mode:
   OFFLINE_TEST   TEST_FIXTURE only (tests, offline flows; can only reach the test-double executor);
-  OPERATIONAL    OPERATOR_CLI only (``mission-control supervisor approve``), NOT AUTHENTICATED. Since decision D7-4a
-                 it is the operational approval the REAL_SITL coordinator accepts (the session is the execution ID);
+  OPERATIONAL    OPERATOR_CLI only (``mission-control supervisor approve``), NOT AUTHENTICATED. It
+                 is the operational approval the REAL_SITL coordinator accepts (the session is the execution ID);
                  the signed tfg.operator-authorization/1 envelope stays an optional alternative.
 A model (Hermes) can never create an approval: the MCP facade exposes no approval tool.
 """

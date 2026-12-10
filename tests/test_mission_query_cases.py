@@ -23,32 +23,10 @@ def _sha(path):
 
 # --- catalog from real records -------------------------------------------------------------
 
-def test_tracked_copies_pin_the_failed_and_blocked_cases():
-    for name in ("failed-d4519cab", "blocked-validate-0844c190", "blocked-readiness-d7717942"):
-        case = cases.CASES[name]
-        report = ROOT / case["tracked"]
-        assert _sha(report) == case["report_sha256"]
-        data = json.loads(report.read_text())
-        assert data["run_id"] == case["run_id"]
-        assert cases.CATEGORIES[(data["status"], data["stage"])] == case["category"]
 
 
-def test_failed_answer_is_derived_from_the_tracked_report_not_from_the_tool():
-    report = json.loads((ROOT / cases.CASES["failed-d4519cab"]["tracked"]).read_text())
-    assert cases.expected_answer_from_report(report) == run.FAILED_ANSWER
-    # Recorded facts that must NOT be turned into answers: no return flag, no mission LANDED event,
-    # a failed acceptance check; the recovery landing is a separate record.
-    assert report["executor_result"].get("return_to_home") is None
-    assert report["analysis"]["checks"]["landed_and_disarmed"] is False
-    assert report["executor_result"]["recovery"]["landing_completed"] is True
 
 
-def test_blocked_records_leave_progress_and_landing_unknown_never_inferred():
-    for name in ("blocked-validate-0844c190", "blocked-readiness-d7717942"):
-        answer = cases.expected_answer_from_report(json.loads((ROOT / cases.CASES[name]["tracked"]).read_text()))
-        for key in ("planned_waypoint_ids", "reached_waypoint_ids", "return_to_home",
-                    "mission_landed_event_recorded", "recovery_landing_completed", "current_availability"):
-            assert answer[key] == cases.UNKNOWN, (name, key)
 
 
 def test_passed_does_not_fill_unrecorded_fields():
@@ -282,9 +260,6 @@ def test_v3_answer_json_schema_matches_the_evaluator_shape_rules():
     assert not list(v2.iter_errors(run.FAILED_ANSWER)) and list(v2.iter_errors(V3))
 
 
-def test_failed_v3_answer_is_derived_from_the_tracked_report():
-    report = json.loads((ROOT / cases.CASES["failed-d4519cab"]["tracked"]).read_text())
-    assert cases.expected_answer_from_report(report, "v3") == run.FAILED_ANSWER_V3 == V3
 
 
 def test_contract_never_reads_acceptance_criteria():

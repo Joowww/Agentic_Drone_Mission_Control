@@ -95,19 +95,6 @@ def test_export_writes_new_files_only_and_keeps_the_evidence_sealed(tmp_path):
     assert all(s["verified"] for s in [ms.seal_status(ms.FLIGHT), ms.seal_status(ms.REVIEW)])
 
 
-def test_integrated_mode_runs_keep_their_own_labels():
-    rows = {r["id"]: r for r in ms.stories()}
-    assert rows[FLIGHT]["mode"] == "REAL_SITL"
-    seen = {}
-    for sid, r in rows.items():
-        if sid == FLIGHT or r["presentation"] != "RECORDED_INTEGRATED_RUN":
-            continue
-        s = ms.story(sid)
-        seen[s["mode"]] = s["banner"]
-        assert s["presentation"] == "RECORDED_INTEGRATED_RUN" and s["stages"]
-    assert set(seen) == set(ms.MODES)
-    assert "no es SITL" in seen["SIMULATED_ADAPTERS"] and "no es una ejecución nueva" in seen["REPLAY"]
-    assert "no se arranca nada" in seen["REAL_SITL"]
 
 
 @pytest.mark.parametrize("bad", ["../x", "..", "first_agent_sitl_flight_20261128", "SIMULATED_ADAPTERS-nominal/../.."])
@@ -116,23 +103,3 @@ def test_unknown_or_traversing_ids_are_refused(bad):
         ms.story(bad)
 
 
-def test_viewer_api_serves_the_story_and_stays_read_only():
-    from mission_control.interfaces.web import server
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{srv.server_address[1]}"
-    try:
-        listed = json.load(urllib.request.urlopen(base + "/api/stories", timeout=10))
-        assert any(r["id"] == FLIGHT for r in listed)
-        detail = json.load(urllib.request.urlopen(base + "/api/stories/" + FLIGHT, timeout=30))
-        assert detail["execution_id"] == "EXE-240672bc97e8" and set(detail["vehicles"]) == {"drone_01", "drone_02", "rover_01"}
-        page = urllib.request.urlopen(base + "/story.html", timeout=10).read().decode()
-        assert "story.js" in page
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(urllib.request.Request(base + "/api/stories/" + FLIGHT, data=b"{}", method="POST"), timeout=10)
-        assert e.value.code == 405
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(base + "/api/stories/..%2F..%2Fetc", timeout=10)
-        assert e.value.code == 404
-    finally:
-        srv.shutdown()

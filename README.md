@@ -12,25 +12,11 @@ agricultura de precisión. Trabajo de Fin de Grado.
 
 El proyecto evoluciona del repositorio anterior `Langchain_Agent_Basics` (`05_langgraph_autonomous_mission_planner.py`).
 
-## Estado en una línea
+## Estado
 
-**Funciona offline y está demostrado en ArduPilot SITL** con la ejecución `EXE-240672bc97e8`: misión de los agentes
-`COMPLETED` y reverificada 22/22.
-
-**Las ejecuciones SITL nuevas están bloqueadas por diseño en el equipo actual:** la autorización operativa firmada
-(Ed25519) existe, pero no puede habilitarse mientras no se separen las credenciales del operador de las de los
-agentes. No hay ningún procedimiento para hardware físico.
-
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [Guía general del proyecto](docs/GUIA_COMPLETA_TFG.md) | objetivo, problema, arquitectura, tecnologías, agentes, LLM, validación, autorización, SITL, observación, visor y limitaciones |
-| [Arquitectura del paquete](docs/ARCHITECTURE.md) | capas de `src/mission_control`, regla de dependencias, orden `mission-control` y lo que queda fuera del paquete |
-| [Cómo contribuir](CONTRIBUTING.md) | entorno, dónde va el código nuevo, pruebas y evidencias |
-| [Inventario técnico](docs/INVENTARIO_TECNICO.md) | áreas, componentes principales, scripts, contratos, pruebas y tabla completa de los 475 módulos |
-| [Manual de instalación y demostraciones](docs/MANUAL_INSTALACION_Y_DEMOS.md) | entorno, tests, modo offline, inferencia opcional, visor, replay, evaluación, SITL y diagnóstico |
-| Contratos | [`docs/contracts/`](docs/contracts/) |
+La misión conjunta de los agentes (dos ArduCopter y un ArduRover) está demostrada en ArduPilot SITL, con la
+aprobación del operador por línea de órdenes y la reverificación independiente de cada ejecución. El rover también
+se puede simular con ROS 2 y Gazebo. No hay ningún vuelo físico hecho con este sistema.
 
 ## Inicio rápido (solo lectura)
 
@@ -50,32 +36,33 @@ Planificar una misión de forma determinista, sin vehículos ni modelo:
 ```
 
 La misma planificación puede partir de ficheros `.plan` de QGroundControl, uno por vehículo:
-`--qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_01.plan …` (ver el
-[contrato](docs/contracts/supervisor-qgc-input-v1.md)).
+`--qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_01.plan …`.
 
-El resto de los procedimientos, con sus resultados esperados, está en el
-[manual](docs/MANUAL_INSTALACION_Y_DEMOS.md).
+La demo integrada completa (planificación con el modelo, comprobación de los `.plan`, aprobaciones del operador,
+SITL, reverificación y visor) es `tools/demo_integrada.sh`.
+
+## Órdenes
+
+`mission-control --help` lista las órdenes: `supervisor`, `agents-sitl`, `sitl-run`, `verify`, `observe`, `replay`,
+`safeflight`, `console`, `viewer`, `plan-check` y `dronelab`.
 
 ## Estructura
 
 | Ruta | Contenido |
 |---|---|
-| `src/mission_control/` | el sistema, por capas: dominio, seguridad, planificación (agentes e inferencia), trazas, autorización, ejecución, observación, supervisor, adaptadores (QGroundControl, SafeFlight, Hermes), escenarios, menú e interfaces ([arquitectura](docs/ARCHITECTURE.md)) |
-| `tools/` | backend ROS 2 (ciclo de vida del simulador, cerrojos, prevuelo, rover y trazas XRCE), servidor MCP del contenedor de planificación y scripts SITL multivehículo |
-| `multiagent/` | línea histórica de agentes, benchmark y pilotos que la evaluación aún usa |
-| `observability/` | contrato de eventos, OpenTelemetry, Opik y PlotJuggler |
-| `experiments/` | evaluaciones reproducibles |
-| `evaluation/` | evidencias selladas (`SHA256SUMS`); no se modifican |
+| `src/mission_control/` | el sistema, por capas: dominio, seguridad, planificación (agentes e inferencia), trazas, autorización, ejecución, observación, supervisor, adaptadores (QGroundControl, SafeFlight, Hermes), escenarios e interfaces |
+| `tools/` | backend ROS 2 (ciclo de vida del simulador, cerrojos, prevuelo, rover y trazas XRCE), scripts SITL multivehículo y demo integrada |
 | `simulation/`, `deploy/` | Gazebo y ROS 2, imágenes y composición |
+| `multiagent/` | escenarios y datos de prueba de los agentes, y módulos que aún usa el backend ROS 2 |
+| `missions/` | ejemplos de misión, flotas y plantillas de emplazamiento (DroneLab) |
+| `evaluation/multivehicle_sitl_runs/` | ejecuciones SITL selladas que muestra el visor; no se modifican |
+| `tests/` | pruebas automáticas (`pytest`) |
 
 ## Reglas que el repositorio mantiene
 
-- Un LLM nunca aprueba ni ejecuta: el servidor MCP solo ofrece planificación y consulta.
+- Un modelo de lenguaje nunca aprueba ni ejecuta: el servidor MCP solo ofrece planificación y consulta.
 - Una validación no es una autorización, y una evidencia histórica no es una autorización actual.
-- La ejecución falla cerrada:
-  - sin autorización firmada verificada no se inicia ningún vehículo;
-  - un plan retenido no se inicia;
-  - la telemetría incompleta o caducada no habilita nada.
-- `PASSIVE_SCOPE_POLICY_ENABLED = False`; los failsafes de ArduPilot no se modifican.
-- Las evidencias de `evaluation/` no se reescriben. La ejecución de referencia está protegida por la etiqueta
-  `baseline/agents-sitl-first-flight-2026-11-28`.
+- La ejecución falla cerrada: sin la aprobación del operador para esa ejecución no se inicia ningún vehículo, y la
+  telemetría incompleta o caducada no habilita nada.
+- Los failsafes de ArduPilot no se modifican.
+- Las ejecuciones selladas no se reescriben.

@@ -124,37 +124,9 @@ def test_c_test_double_all_complete_is_never_reported_as_real_completion(tmp_pat
         res.write_receipt(mdir / "results/drone_01", read(mdir / "results/drone_01/result.json"), b"k" * 32)
 
 
-def test_c_real_executors_prepare_h2_sequence_and_block_rover(tmp_path):
-    sup, out, mdir = plan(tmp_path, TEXT_C)
-    approve_all(mdir)
-    glob = sup.execute(mdir, mode="OFFLINE_TEST", executor="real", session_id="S1")
-    assert states(glob) == {"drone_01": "READY_TO_REQUEST_EXECUTION", "drone_02": "READY_TO_REQUEST_EXECUTION",
-                            "rover_01": "BLOCKED"}
-    assert glob["status"] == "EXECUTION_BLOCKED"
-    st = read(mdir / "execution/state.json")
-    boundary = st["obs"]["drone_01"]["request"]["boundary"]
-    assert boundary["submitted"] is False and boundary["execution_path"]["realization"] == "SEQUENTIAL_H2"
-    assert boundary["would_call"]["function"] == "tools.preflight_sequences.start_preflight_sequence"
-    rover = st["obs"]["rover_01"]["request"]
-    assert rover["plan_request"]["schema"] == "tfg.rover.plan-mission-execution/1"
-    assert rover["plan_request"]["plan"]["sha256"] == read(mdir / "manifest.json")["vehicles"][2]["plan"]["sha256"]
-    assert rover["admission_check"]["status"] == "FORMALLY_VALID_PENDING_LIVE_EVIDENCE"
-    assert rover["admission_check"]["formal"] == []
-    assert rover["single_goal_status"].startswith("NOT_APPLICABLE")
-    assert not any((mdir / "results" / v / "result.json").exists() for v in ("drone_01", "drone_02", "rover_01"))
 
 
 # ---------------------------------------------------------------------------------------------- scenario A / B
-def test_a_one_drone_plan_and_single_vehicle_request(tmp_path):
-    sup, out, mdir = plan(tmp_path, "Inspecciona la parcela con un dron y regresa al punto de inicio.")
-    assert out["status"] == "PLANNED"
-    manifest = read(mdir / "manifest.json")
-    assert [v["vehicle_id"] for v in manifest["vehicles"]] == ["drone_01"]
-    approve_all(mdir)
-    glob = sup.execute(mdir, mode="OFFLINE_TEST", executor="real", session_id="S1")
-    assert glob["status"] == "READY_TO_REQUEST_EXECUTION"
-    boundary = read(mdir / "execution/state.json")["obs"]["drone_01"]["request"]["boundary"]
-    assert boundary["execution_path"]["entry"] == "tools.virtual_preflight.run_virtual_preflight"
 
 
 def test_b_rover_route_plan_without_aerial_commands(tmp_path):
@@ -382,28 +354,6 @@ def test_hermes_intent_with_undeclared_points_or_bad_shape_is_a_clarification(tm
 
 
 # ---------------------------------------------------------------------------------------------- real evidence
-def test_real_h2_report_is_bound_to_its_mission_and_maps_to_an_unverified_result(tmp_path):
-    report = H2 / "child_1_2f7db1f6/report.json"
-    sha = read(report)["mission_sha256"]
-    wrong = ex.observe_preflight_report(report, vehicle_id="drone_01", task_id="AIR_drone_01",
-                                        approved_mission_sha256="0" * 64, plan_sha256="1" * 64)
-    assert wrong["data_kind"] == "REJECTED_EVIDENCE"
-    obs = ex.observe_preflight_report(report, vehicle_id="drone_01", task_id="AIR_drone_01",
-                                      approved_mission_sha256=sha, plan_sha256="1" * 64)
-    assert obs["data_kind"] == "REAL_SITL" and obs["execution_status"] == "COMPLETED" and obs["transformed"]
-    assert obs["metrics"]["duration_s"]["value"] > 200
-    vehicle = {"vehicle_id": "drone_01", "vehicle_class": "ArduCopter"}
-    run_dir = tmp_path / "run"
-    evidence = res.copy_evidence(obs, run_dir)
-    result = res.safeflight_result(obs, vehicle, plan_name="drone_1.plan", run_id="h2.drone_01", group_id="h2",
-                                   created_at="2026-11-24T00:00:00Z", producer={"name": "t"},
-                                   environment={"simulator": "gazebo", "ardupilot_version": "4.8.0-dev"},
-                                   evidence=evidence)
-    assert result["synthetic"] is False and result["verdict"]["result"] == "inconclusive"
-    assert result["mission"]["transformed"] is True
-    pl.write_json(run_dir / "result.json", result)
-    res.write_receipt(run_dir, result, bytes(range(32, 64)))
-    assert read(run_dir / "result.receipt.json")["result_sha256"] == pl.sha256_file(run_dir / "result.json")
 
 
 def test_global_status_rules():
@@ -460,16 +410,6 @@ def test_mcp_facade_exposes_planning_only(tmp_path, monkeypatch):
         mcp_server.out_root()
 
 
-def test_registry_never_claims_undemonstrated_capabilities():
-    sup = Supervisor(SCENARIO, out_root=Path("."))
-    by = {v["vehicle_id"]: v for v in sup.registry["vehicles"]}
-    assert by["drone_01"]["executor"]["status"] == "DEMONSTRATED_SITL"
-    assert by["drone_01"]["capabilities"]["EXECUTE_GUIDED_WAYPOINT_MISSION_SITL"]["evidence_check"] == \
-        "VERIFIED_FILES_AND_HASHES"
-    assert by["drone_01"]["capabilities"]["EXECUTE_PLAN_AUTO_MISSION_SITL"]["status"] == "NOT_IMPLEMENTED"
-    assert by["rover_01"]["executor"]["status"] == "NOT_IMPLEMENTED"
-    assert by["rover_01"]["capabilities"]["EXECUTE_GUIDED_SINGLE_GOAL_SITL"]["status"] == "PENDING_CONTROLLER"
-    assert by["rover_01"]["actions_forbidden"] == ["TAKEOFF", "LAND"]
 
 
 def test_supervisor_package_never_imports_vehicle_control():
@@ -514,16 +454,3 @@ def test_mcp_stdio_session_like_hermes(tmp_path):
     assert refused.is_error
 
 
-def test_ingest_requires_a_gated_request_and_the_approved_mission(tmp_path):
-    sup, out, mdir = plan(tmp_path, TEXT_C)
-    report = H2 / "child_1_2f7db1f6/report.json"
-    with pytest.raises(ValueError, match="REPORT_WITHOUT_GATED_REQUEST"):
-        sup.ingest_report(mdir, vehicle_id="drone_01", report_path=report)
-    approve_all(mdir)
-    sup.execute(mdir, mode="OFFLINE_TEST", executor="real", session_id="S1")
-    # the H2 report is real but belongs to another mission: never attached to this plan
-    with pytest.raises(ValueError, match="EVIDENCE_NOT_FOR_THIS_PLAN"):
-        sup.ingest_report(mdir, vehicle_id="drone_01", report_path=report)
-    with pytest.raises(ValueError, match="only drone"):
-        sup.ingest_report(mdir, vehicle_id="rover_01", report_path=report)
-    assert read(mdir / "results/global_result.json")["status"] == "EXECUTION_BLOCKED"

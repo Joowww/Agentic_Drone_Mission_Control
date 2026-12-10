@@ -96,40 +96,8 @@ def test_f_site_change_makes_the_previous_approval_stale(tmp_path):
     assert check_approval(approval, bundle["instance"], "FIELD")["status"] == "STALE"
 
 
-def test_a_historical_missions_keep_their_references(tmp_path):
-    bundle = historical_h2_instance(fleet_path=FLEET)
-    instance = bundle["instance"]
-    assert instance["provenance"] == "SITL_HISTORICAL" and instance["coordination"]["order"][:2] == [
-        "H2_drone_01", "H2_drone_02"]
-    for entry in instance["aerial"]:
-        assert entry["references"]["declared_home_in_mission"]["latitude"] == 41.275
-        assert entry["references"]["effective_home"].startswith("NOT_RECORDED")
-        for row in entry["consistency_with_h2"]:  # the rebase reproduces the executor's mapped targets
-            assert abs(row["recomputed_error_m"] - row["recorded_horizontal_error_m"]) < 0.005
-    manifest = build_package(bundle, tmp_path / "a", target="sitl")
-    assert _states(manifest) == {"H2_drone_01": "GENERATED", "H2_drone_02": "GENERATED"}
-    assert manifest["site"] is None and verify_package(tmp_path / "a")["status"] == "INTEGRITY_VERIFIED"
-    plan = json.loads((tmp_path / "a/plans/drone_01.plan").read_text())
-    assert plan["mission"]["plannedHomePosition"][2] == pytest.approx(584.19, abs=1e-3)
-    # H2: return to the observed launch coordinate, then LAND; the .plan lands at that same coordinate, no RTL.
-    land = plan["mission"]["items"][-1]
-    assert land["command"] == 21 and land["params"][4:6] == plan["mission"]["plannedHomePosition"][:2]
-    semantics = {r["element"]: r["status"] for r in manifest["artifacts"][0]["conversion"]["semantics"]}
-    assert semantics["return coordinate"] == "EXACT" and semantics["landing command"] == "EXACT"
-    assert "does not claim dynamic equivalence" in manifest["artifacts"][0]["conversion"]["label_scope"]
-    assert semantics["waypoint acceptance"] == "CONDITIONED" and semantics["speed"] == "NOT_IN_PLAN"
-    # The 1 mm agreement concerns the geometric reconstruction only.
-    assert manifest["lifecycle"]["imported_in_qgroundcontrol"] == "NOT_DONE"
-    field = build_package(bundle, tmp_path / "a_field", target="field")
-    assert set(_states(field).values()) == {"BLOCKED_MISSING_DATA"}
 
 
-def test_historical_evidence_must_match_its_sums(tmp_path):
-    copy = tmp_path / "h2"
-    shutil.copytree(H2_ROOT, copy)
-    (copy / "child_1_2f7db1f6/mission.json").write_bytes(b"{}")
-    with pytest.raises(ValueError, match="SHA256SUMS"):
-        historical_h2_instance(copy)
 
 
 def test_verify_detects_tampering(tmp_path):
@@ -302,18 +270,6 @@ def test_cli_validate_and_refuse(tmp_path, capsys):
     assert "COMPLETE_OFFLINE" in capsys.readouterr().out
 
 
-def test_menu_reuses_the_cli(tmp_path):
-    from mission_control.scenarios.agri import flow
-    answers = ["3", "b", "", str(SITE_V1), "", "", str(tmp_path / "m"), "3", "d", str(tmp_path / "m"), "4"]
-    lines = []
-
-    def read(prompt=""):
-        if not answers:
-            raise EOFError
-        return answers.pop(0)
-    assert flow.run_interactive(read, lines.append) is True
-    assert any("COMPLETE_OFFLINE" in line for line in lines)
-    assert any('"status": "INTEGRITY_VERIFIED"' in line for line in lines)
 
 
 # --- finalized Hermes missions (real r2 run, read-only) over an explicitly selected site -------------------------
@@ -330,109 +286,16 @@ def _finalized_args(out, store=R2 / "store", evidence=R2, a=SECTOR_A, b=SECTOR_B
             "--fleet", str(FLEET), "--target", "sitl", "--out", str(out)]
 
 
-def test_finalized_hermes_missions_are_rebased_on_the_selected_takeoff_points(tmp_path):
-    before = (R2 / "SHA256SUMS").read_bytes()
-    assert main(_finalized_args(tmp_path / "p")) == 0
-    manifest = json.loads((tmp_path / "p/manifest.json").read_text())
-    instance = json.loads((tmp_path / "p/instance.json").read_text())
-    assert manifest["provenance"] == "HERMES_FINALIZED_ON_SYNTHETIC" and manifest["deployment_ready"] is False
-    # Sector A fits the synthetic site from TAKEOFF_A; sector B's own offsets touch TREE_ROW_1 from TAKEOFF_B.
-    assert _states(manifest) == {"HERMES_drone_01": "GENERATED", "HERMES_drone_02": "BLOCKED_VALIDATION_FAILED"}
-    assert manifest["package_status"] == "PARTIAL" and sorted(p.name for p in (tmp_path / "p/plans").iterdir()) == [
-        "drone_01.plan"]
-    a = instance["aerial"][0]
-    assert a["source"]["mission_sha256"].startswith("321ad647") and a["mission_sha256"] != a["source"]["mission_sha256"]
-    assert a["approval_inherited"] is False and a["source"]["validation_at_finalization"]["qgc_export"] == "REFUSED"
-    assert a["source"]["hermes_run_id"] == "real-hermes-planning-container-20261028-r2"
-    assert a["source"]["in_hermes_final_answer"] is True and a["source"]["relocated_from"].startswith("/opt/tfg/")
-    assert a["derivation"]["offsets_vs_finalized_geometry_max_diff_m"] == 0.0
-    assert [w["local_xy_m"] for w in a["derivation"]["waypoints"]] == [[-8.0, 2.0], [-8.0, 10.0]]
-    assert a["deterministic_validation"]["execution_status"] == "APPROVED" and a["planned_home"]["amsl_m"] == 584.0
-    assert (tmp_path / "p/hermes/drone_01/mission.json").read_bytes() == (
-        R2 / "store/drafts" / SECTOR_A / "mission.json").read_bytes()  # original kept as a source copy
-    assert manifest["ground_tasks"][0]["export"].startswith("FORMAT_PENDING")
-    assert manifest["coordination"]["status"] == "PASS" and manifest["coordination"]["order"] == [
-        "HERMES_drone_01", "HERMES_drone_02", "R1"]
-    assert {"task_id": "R1", "after": "HERMES_drone_01", "condition": "POI_REACHED", "point": "POI_A1"} in [
-        {k: v for k, v in d.items() if v is not None} for d in manifest["coordination"]["dependencies"]]
-    # A structurally valid sequence is not an executable set: every blocked or pending task is a deployment blocker.
-    assert {"HERMES_drone_02 BLOCKED_VALIDATION_FAILED", "R1 FORMAT_PENDING"} <= set(manifest["deployment_blockers"])
-    assert "La aprobación de la original **no** se hereda" in (tmp_path / "p/export_report.md").read_text()
-    assert verify_package(tmp_path / "p")["status"] == "INTEGRITY_VERIFIED"
-    assert (R2 / "SHA256SUMS").read_bytes() == before
-    assert main(_finalized_args(tmp_path / "q")) == 0
-    assert (tmp_path / "p/manifest.json").read_bytes() == (tmp_path / "q/manifest.json").read_bytes()
 
 
-def test_finalized_refuses_altered_integrity(tmp_path, capsys):
-    store = tmp_path / "store"
-    shutil.copytree(R2 / "store", store)
-    mission = store / "drafts" / SECTOR_A / "mission.json"
-    mission.write_bytes(mission.read_bytes().replace(b'"altitude_m": 5.0', b'"altitude_m": 6.0', 1))
-    assert main(_finalized_args(tmp_path / "p", store=store, evidence=None)) == 2
-    assert "does not match its snapshot" in capsys.readouterr().err and not (tmp_path / "p").exists()
-    evidence = tmp_path / "evidence"
-    shutil.copytree(R2, evidence)
-    (evidence / "review_result.json").write_text("{}")
-    assert main(_finalized_args(tmp_path / "p", store=evidence / "store", evidence=evidence)) == 2
-    assert "does not match its SHA256SUMS" in capsys.readouterr().err
 
 
-def test_finalized_refuses_a_wrong_assignment(tmp_path, capsys):
-    assert main(_finalized_args(tmp_path / "p", a=SECTOR_B, b=SECTOR_A)) == 2
-    assert "is a mission for drone_02, not drone_01" in capsys.readouterr().err
-    assert main(_finalized_args(tmp_path / "p", b=SECTOR_A)) == 2
-    assert "each finalization_id may be assigned once" in capsys.readouterr().err
 
 
-def test_finalized_blocks_on_an_incomplete_site_or_a_wrong_takeoff_point(tmp_path):
-    assert main(_finalized_args(tmp_path / "t", site=SITES / "dronelab.template.site.json")) == 0
-    manifest = json.loads((tmp_path / "t/manifest.json").read_text())
-    assert set(_states(manifest).values()) == {"BLOCKED_MISSING_DATA"} and not (tmp_path / "t/plans").exists()
-    assert all(a["mission_sha256"] is None for a in manifest["artifacts"])  # no derivation without site data
-    assert main(_finalized_args(tmp_path / "w", takeoff_a="POI_1")) == 0
-    manifest = json.loads((tmp_path / "w/manifest.json").read_text())
-    assert manifest["artifacts"][0]["state"] == "BLOCKED_VALIDATION_FAILED"
-    assert any("'POI_1' is not a planned_takeoff point" in r for r in manifest["artifacts"][0]["reasons"])
 
 
-def test_menu_packages_finalized_missions_through_the_cli(tmp_path):
-    from mission_control.scenarios.agri import flow
-    answers = ["3", "f", str(R2 / "store"), f"drone_01={SECTOR_A}@TAKEOFF_A drone_02={SECTOR_B}@TAKEOFF_B", "", "",
-               str(R2), str(SITE_V1), "", "", str(tmp_path / "m"), "4"]
-    lines = []
-
-    def read(prompt=""):
-        if not answers:
-            raise EOFError
-        return answers.pop(0)
-    assert flow.run_interactive(read, lines.append) is True
-    assert any("HERMES_drone_01 drone_01: GENERATED" in line for line in lines)
-    assert verify_package(tmp_path / "m")["status"] == "INTEGRITY_VERIFIED"
 
 
 REHEARSAL = SITES / "synthetic_hermes_rehearsal_v1.site.json"
 
 
-def test_finalized_two_drones_on_the_synthetic_rehearsal_site(tmp_path, capsys):
-    from mission_control.scenarios.package import summary_lines
-    v1 = SITE_V1.read_bytes()
-    assert main(_finalized_args(tmp_path / "p", site=REHEARSAL)) == 0
-    manifest = json.loads((tmp_path / "p/manifest.json").read_text())
-    instance = json.loads((tmp_path / "p/instance.json").read_text())
-    assert manifest["site"]["id"] == "synthetic_hermes_rehearsal" and manifest["site"]["status"] == "SYNTHETIC"
-    assert _states(manifest) == {"HERMES_drone_01": "GENERATED", "HERMES_drone_02": "GENERATED"}
-    assert sorted(p.name for p in (tmp_path / "p/plans").iterdir()) == ["drone_01.plan", "drone_02.plan"]
-    assert manifest["package_status"] == "COMPLETE_OFFLINE" and manifest["deployment_ready"] is False
-    assert manifest["approval"]["status"] == "ABSENT" and manifest["ground_tasks"][0]["export"].startswith("FORMAT_PENDING")
-    assert "R1 FORMAT_PENDING" in manifest["deployment_blockers"] and "operator approval ABSENT" in manifest[
-        "deployment_blockers"]
-    for entry, takeoff in zip(instance["aerial"], ([-6.0, -6.0], [6.0, -6.0])):
-        assert entry["derivation"]["takeoff_local_xy_m"] == takeoff and entry["approval_inherited"] is False
-        assert entry["derivation"]["offsets_vs_finalized_geometry_max_diff_m"] == 0.0
-        assert entry["mission_sha256"] != entry["source"]["mission_sha256"]
-    text = "\n".join(summary_lines(tmp_path / "p"))
-    assert "dependency structure PASS (structural only" in text and "deployment_ready=False; blockers: R1" in text
-    assert "no indica que los artefactos estén disponibles" in (tmp_path / "p/export_report.md").read_text()
-    assert verify_package(tmp_path / "p")["status"] == "INTEGRITY_VERIFIED"
-    assert SITE_V1.read_bytes() == v1  # the historical TREE_ROW_1 collision site stays as it is

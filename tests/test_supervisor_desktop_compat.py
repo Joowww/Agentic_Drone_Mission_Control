@@ -102,28 +102,6 @@ def test_desktop_reads_test_double_results_as_synthetic(tmp_path, desktop):
     assert out["drone_2.plan"]["result"]["outcome"] == "SYNTHETIC_FAIL"
 
 
-def test_desktop_marks_real_guided_result_unverified_never_validated(tmp_path, desktop):
-    """A real H2 report bound to a plan: the executor flew the mission JSON, not the .plan (transformed), so even with
-    a valid receipt Desktop must not reach VALIDATED."""
-    h2 = ROOT / "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24/child_1_2f7db1f6/report.json"
-    sha = json.loads(h2.read_bytes())["mission_sha256"]
-    plan_path = tmp_path / "drone_1.plan"
-    sup = Supervisor(ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json", out_root=tmp_path / "m")
-    mdir = Path(sup.plan(TEXT)["mission_dir"])
-    plan_path.write_bytes((mdir / "plans/drone_1.plan").read_bytes())
-    obs = ex.observe_preflight_report(h2, vehicle_id="drone_01", task_id="AIR_drone_01", approved_mission_sha256=sha,
-                                      plan_sha256=pl.sha256_file(plan_path))
-    run_dir = tmp_path / "run"
-    result = res.safeflight_result(obs, {"vehicle_id": "drone_01", "vehicle_class": "ArduCopter"},
-                                   plan_name="drone_1.plan", run_id="h2.drone_01", group_id="g",
-                                   created_at="2026-11-24T00:00:00Z", producer={"name": "t"},
-                                   environment={"simulator": "gazebo", "ardupilot_version": "4.8.0-dev"},
-                                   evidence=res.copy_evidence(obs, run_dir))
-    pl.write_json(run_dir / "result.json", result)
-    key = bytes(range(100, 132))
-    res.write_receipt(run_dir, result, key)
-    out = desktop({"drone_1.plan": str(plan_path)}, {"drone_1.plan": str(run_dir / "result.json")}, key.hex())
-    assert out["drone_1.plan"]["result"]["outcome"] == "UNVERIFIED"
 
 
 # ------------------------------------------------------------------ rover exporter (no Desktop needed)

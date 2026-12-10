@@ -44,7 +44,7 @@ IMPORTS = ROOT / "multiagent/benchmark/opik_imports" / f"{WORKSPACE}__{PROJECT}"
 KIND = "real_model_output_sealed_record"  # passes the existing export gate; never "captured" or "synthetic"
 KIND_DETERMINISTIC = "deterministic_baseline_sealed_record"
 # Opik Cloud rejects (HTTP 400 "Invalid UUID for id") an ingested UUIDv7 whose embedded time is more than its window
-# (default 24 h, comet-ml/opik config.yml uuidValidation) in the past or future. Learned from OP-1 (2026-11-06).
+# (default 24 h, comet-ml/opik config.yml uuidValidation) in the past or future.
 ID_WINDOW = timedelta(hours=24)
 ID_WINDOW_MARGIN = timedelta(hours=1)
 STAGES = {  # observability categories -> span names of the orchestrator graph

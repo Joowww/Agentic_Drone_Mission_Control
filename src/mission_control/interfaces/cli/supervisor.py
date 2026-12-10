@@ -140,7 +140,7 @@ def main(argv=None) -> int:
         if args.mode == "OPERATIONAL":
             out["note"] = ("an approval is not an execution; REAL_SITL accepts this record only for execution ID "
                            f"{args.session} until {rec['expires_at_utc']}, and only while the .plan and mission hashes "
-                           "on disk match it (decision D7-4a; not authenticated)")
+                           "on disk match it (not authenticated)")
         print(json.dumps(out, indent=2))
         return 0
     if args.cmd == "execute":

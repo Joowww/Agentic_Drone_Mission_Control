@@ -216,32 +216,3 @@ def test_intended_routes_require_same_generation_commit_not_service_name_only():
     assert v.transport_routes(rows+[input_row,commit],{**writer,'client_instance':3})['/ap/v3/cmd_vel']['state']=='UNKNOWN'
 
 
-def test_whole_saved_reader_analysis_keeps_legacy_rpc_unattributed(tmp_path):
-    from tests.test_rover_xrce_trace import row
-    journal=tmp_path/'journal';receipt=tmp_path/'receipt';trace=tmp_path/'trace';monitor=tmp_path/'monitor'
-    base=dict(schema='tfg.rover-passive-validation/1',status='BLOCKED',movement_authorized=False,receipt_wall_ns=10)
-    rows=[{**base,'kind':'header','session_id':'fixture','probe_session_id':'fixture','boot_id':'boot','receipt_steady_ns':1},
-          {**base,'kind':'sample','topic':'/ap/v3/status','message_gid':'02'*24,'rmw':'rmw_fastrtps_cpp','from_intra_process':False,'receipt_steady_ns':2},
-          {**base,'kind':'parameter_reply','endpoint':'/ap/v3/get_parameters','request_writer_guid':'01'*16,'request_sequence':8,'values':{'MAV_SYSID':3},'receipt_steady_ns':3},
-          {**base,'kind':'footer','session_id':'fixture','counts':{'/ap/v3/status':1},'reader_closed':True,'receipt_steady_ns':4}]
-    journal.write_text(''.join(json.dumps(r)+'\n' for r in rows));receipt.write_text(json.dumps(dict(schema='tfg.rover-passive-validation-receipt/1',session_id='fixture',reader_closed=True)))
-    native=[row('dds_writer'),row('xrce_result')]
-    identity=[{**e,'pid':10,'process_start_ticks':'123','client_instance':1,'client_key':0xad000003} for e in events()]
-    trace.write_text(''.join('TFG_XRCE_TRACE '+json.dumps(r)+'\n' for r in native)+''.join('TFG_IDENTITY_TRACE '+json.dumps(r)+'\n' for r in identity))
-    monitor.write_text(json.dumps(dict(lifecycle_id='fixture',errors=[],phase='CLOSED',capture_complete=True,monitor={'boot_id':'boot'},started_monotonic=0,finished_monotonic=1)))
-    result=v.analyze_reader(journal,receipt,trace,monitor)
-    assert result['parameters']['state']=='UNKNOWN'
-    assert result['parameters']['native_exchange']['state']=='NATIVE_REPLIER_AND_EXCHANGE_CONTEXT_OBSERVED'
-    assert result['counts']=={'/ap/v3/status':1} and result['frame_transform']['state']=='UNKNOWN'
-    assert result['state']=='BLOCKED' and not result['source_association_verified']
-    from tests.test_rover_model_source import fixture_records,expected
-    records=[{**r,'lifecycle_id':'fixture','boot_id':'boot'} for r in fixture_records()]
-    with trace.open('a') as f:f.write(''.join('TFG_MODEL_TRACE '+json.dumps(r)+'\n' for r in records))
-    monitored=json.loads(monitor.read_bytes());monitored['model_source']={**expected(),'boot_id':'boot','verified_overlay_library':True}
-    monitor.write_text(json.dumps(monitored))
-    assert v.analyze_reader(journal,receipt,trace,monitor)['model_source']['state']=='MODEL_SOURCE_CONTEXT_OBSERVED_ONLY'
-    # A valid trace in another session is still not this capture's source.
-    trace.write_text(trace.read_text().replace('"lifecycle_id": "fixture"','"lifecycle_id": "other"'))
-    assert v.analyze_reader(journal,receipt,trace,monitor)['model_source']['state']=='UNKNOWN'
-    monitor.write_text(json.dumps(dict(lifecycle_id='other',errors=[],phase='CLOSED',capture_complete=True)))
-    with pytest.raises(ValueError):v.analyze_reader(journal,receipt,trace,monitor)

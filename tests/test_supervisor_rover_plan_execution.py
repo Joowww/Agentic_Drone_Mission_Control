@@ -312,7 +312,7 @@ def _controller_contract(source: Path) -> dict:
 def test_pinned_envelope_matches_controller_contract():
     """The envelope the supervisor checks against must equal the limits the controller declares.
 
-    Compares the contract values, not the file bytes (decision D7: source files are no longer pinned byte to byte).
+    Compares the contract values, not the file bytes (source files are no longer pinned byte to byte).
     If this fails the controller changed its contract: re-read it, never auto-update the envelope."""
     contract = _controller_contract(ROOT / rpe.CONTROLLER_ENVELOPE["source"])
     for key in ("max_forward_mps", "distance_m", "longitudinal_tolerance_m", "lateral_abort_m",

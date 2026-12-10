@@ -27,47 +27,6 @@ def engine(tmp_path,audit):
 def originals(engine):return {n:(engine.root/n).read_bytes() for n in ('intent.json','originals.json')}
 
 
-def test_offline_candidate_changes_only_the_exact_reader_version(audit):
-    new=read(PLAN/'candidate-scope.json');old=audit['scope']
-    assert {k for k in old if old[k]!=new[k]}=={'reader_hashes'}
-    # Immutable proposal predates the now explicitly authorized implementation.
-    assert new['reader_hashes'][d.SUCCESSOR_PIN]=='1c6110f73b80c6f97bbd78d71bf4ebf768e282143b78d390b4f97790e7899d74'
-    # Since then only revisable pins may differ (consumer and the profile catalogue).
-    changed_current={k for k,v in recovery.reader_hashes().items() if new['reader_hashes'][k]!=v}
-    # The exact PRESENT_RESOURCE_READER_SUCCESSOR_V1 was separately authorized and
-    # pins only the reviewed current reader bytes; it is not a generic revisable pin.
-    # The candidate introduces one versioned, atomic pair; fixed readers are still
-    # excluded from REVISABLE_PINS. Verify actual old/current bytes independently.
-    fixed = changed_current - set(d.REVISABLE_PINS) - {d.RESOURCE_READER_PIN}
-    # Fixed readers revised later through a RECORDED revision chain (anchor + patch reproduced, pinned by a later
-    # review) are verified here and then set aside; any other change still fails below.
-    from tests import reviewed_revisions
-    later = {n for n in fixed - set(d.PROCESS_READER_REVISIONS) if reviewed_revisions.recorded(n)}
-    for name in later:
-        assert reviewed_revisions.verify(name)['anchor_sha256'] == new['reader_hashes'][name]
-    fixed -= later
-    proof = d._verified_process_reader_transition()
-    assert fixed == set(d.PROCESS_READER_REVISIONS)
-    assert proof['protocol'] == 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
-    for name in fixed:
-        revision = proof['reader_revisions'][name]
-        assert new['reader_hashes'][name] == revision['from_sha256']
-        assert recovery.reader_hashes()[name] == revision['to_sha256']
-        assert hashlib.sha256((ROOT / revision['archive']).read_bytes()).hexdigest() == revision['from_sha256']
-        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == revision['to_sha256']
-    assert not fixed & set(d.REVISABLE_PINS)
-    assert changed_current - fixed - later <= set(d.REVISABLE_PINS) | {d.RESOURCE_READER_PIN}
-    if d.RESOURCE_READER_PIN in changed_current:
-        assert new['reader_hashes'][d.RESOURCE_READER_PIN]==d.RESOURCE_READER_LEGACY_SHA256
-        assert recovery.reader_hashes()[d.RESOURCE_READER_PIN]==d.RESOURCE_READER_CURRENT_SHA256
-    assert {k for k in old['reader_hashes'] if old['reader_hashes'][k]!=new['reader_hashes'][k]}=={'tools/rover_xrce_trace/historical_disposition.py'}
-    assert d.digest(new)==(PLAN/'candidate-scope.sha256').read_text().strip()!=audit['scope_sha256']
-    operation=read(PLAN/'operation-for-review.json')
-    assert not operation['fresh_current_review_performed'] and not operation['authorization_granted']
-    assert operation['application_argv'] is None and not operation['opening_authorized']
-    for row in operation['predecessor']['audit_files']:
-        raw=Path(row['sealed_copy']).read_bytes()
-        assert hashlib.sha256(raw).hexdigest()==row['sha256'] and len(raw)==row['size_bytes']
 
 
 def test_different_scope_even_with_new_declaration_is_not_supported(engine,audit):

@@ -1,6 +1,6 @@
-"""Supervisor prompt interpret_brief/4 and the PROVENANCE contract of a brief (after pilot M4b).
+"""Supervisor prompt interpret_brief/4 and the PROVENANCE contract of a brief.
 
-M4b's supervisor reply had the right objectives but invented three inputs (battery {"drone_01": null}, rover_01
+An earlier supervisor reply had the right objectives but invented three inputs (battery {"drone_01": null}, rover_01
 availability UNKNOWN, drones ["drone_01"]): brief /2 lets a model write a value where the operator said nothing.
 Here every material fact has an origin, and the four kinds are never interchangeable:
 

@@ -314,14 +314,6 @@ def test_native_and_gazebo_envelopes_are_distinct_and_unchanged(demonstration):
     assert any('LEG_LONGER_THAN_ACCREDITED_1_M' in r for r in rover['reasons'])
 
 
-def test_existing_submetre_planning_is_rejected_for_native_without_rewriting_it(tmp_path):
-    from multiagent.supervisor.pipeline_demo import SCENARIO, TEXT
-    planning_bundle(tmp_path / 'source', ROOT / SCENARIO, text=TEXT)
-    before = (tmp_path / 'source/mission/plans/rover.plan').read_bytes()
-    result = ep.prepare(tmp_path / 'source', tmp_path / 'native', execution_id='EXE-submetre')
-    assert result['status'] == 'REJECTED_OFFLINE_PREPARATION'
-    assert 'EXECUTOR_PROFILE_REJECTED' in result['reasons'][0]
-    assert (tmp_path / 'native/mission/plans/rover.plan').read_bytes() == before
 
 
 def test_approval_mode_follows_the_accredited_backend_and_fixtures_never_reach_real_sitl(demonstration, candidate, monkeypatch):

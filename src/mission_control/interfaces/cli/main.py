@@ -13,7 +13,6 @@ import sys
 
 # subcommand -> (module, one-line description)
 COMMANDS: dict[str, tuple[str, str]] = {
-    "menu": ("mission_control.interactive.menu", "interactive menu: missions, QGroundControl import/export, agri flow"),
     "supervisor": ("mission_control.interfaces.cli.supervisor",
                    "multi-vehicle supervisor: plan, approve, execute, ingest, run-sim"),
     "agents-sitl": ("mission_control.interfaces.cli.agents_sitl",
@@ -27,7 +26,6 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "viewer": ("mission_control.interfaces.web.server", "local web viewer of missions and runs"),
     "plan-check": ("mission_control.safety.swarm_plan_check", "offline check of .plan files for a real drone swarm"),
     "dronelab": ("mission_control.scenarios.dronelab", "DroneLab: site from corner readings, plans and supervisor scenario inside the net, rehome"),
-    "agri": ("mission_control.scenarios.agri.flow", "agricultural scenario flow"),
 }
 
 
