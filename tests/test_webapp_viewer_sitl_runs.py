@@ -76,7 +76,7 @@ def test_real_sitl_runs_show_evidence_tracks_metrics_and_annotations(tmp_path, m
 
 def test_a_recovered_run_is_listed_as_interrupted_never_completed(tmp_path, monkeypatch):
     import pytest
-    from multiagent.supervisor import sitl_recover
+    from mission_control.execution import sitl_recover
     scenario = ROOT / "multiagent/fixtures/supervisor/sitl_joint_native.scenario.json"
     mission = Path(Supervisor(scenario, out_root=tmp_path).plan(TEXT)["mission_dir"])
     man = json.loads((mission / "manifest.json").read_bytes())

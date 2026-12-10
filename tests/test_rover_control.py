@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from tools.rover_control import (
+from ros2_gazebo.rover_control import (
     Observation, Reply, RoverControlCore, RoverControlError, RoverLimits, RoverMode, PulseSafety,
 )
 from mission_control.domain.vehicle_binding import resolve_vehicle, VehicleSelectionError
@@ -231,8 +231,8 @@ def test_rover_mission_blocked_before_public_executor_or_admission(tmp_path, mon
     import json
     from unittest.mock import Mock
     from tests.test_virtual_preflight import EXAMPLE
-    import tools.simulation_mission_executor as executor
-    import tools.virtual_preflight_jobs as jobs
+    import ros2_gazebo.simulation_mission_executor as executor
+    import ros2_gazebo.virtual_preflight_jobs as jobs
 
     data = json.loads(EXAMPLE.read_bytes())
     data['vehicle']['vehicle_id'] = 'rover_01'
@@ -284,7 +284,7 @@ def test_missing_or_contradictory_native_completion_rejected(core, reply):
 def test_synchronous_deadline_restores_timer_and_has_no_background_sender():
     import signal
     import time
-    from tools.rover_control import synchronous_deadline
+    from ros2_gazebo.rover_control import synchronous_deadline
     previous=signal.getsignal(signal.SIGALRM)
     with pytest.raises(TimeoutError,match='Synchronous'):
         with synchronous_deadline(.02):time.sleep(.2)
@@ -294,7 +294,7 @@ def test_synchronous_deadline_restores_timer_and_has_no_background_sender():
 
 def test_unowned_timer_blocks_before_backend():
     import signal
-    from tools.rover_control import synchronous_deadline
+    from ros2_gazebo.rover_control import synchronous_deadline
     previous=signal.getitimer(signal.ITIMER_REAL)
     signal.setitimer(signal.ITIMER_REAL,5.)
     try:

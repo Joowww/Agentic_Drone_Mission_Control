@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import session_precheck as p, historical_disposition as d, present_recovery
+from ros2_gazebo.rover_xrce_trace import session_precheck as p, historical_disposition as d, present_recovery
 from tests.test_rover_present_recovery import proc, tree, review_data
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_authorized_capture_2026_10_28/f15f176e-0710-42cc-9dd9-c0c5fa8448e1'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_authorized_capture_2026_10_28/f15f176e-0710-42cc-9dd9-c0c5fa8448e1'
 
 
 def read(path):return json.loads(path.read_bytes())

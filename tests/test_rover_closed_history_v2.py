@@ -3,10 +3,10 @@ import copy
 import json
 from pathlib import Path
 import pytest
-from tools.rover_xrce_trace import historical_disposition as d
-from tools.rover_xrce_trace.session_precheck import closure_archive_reference,verified_closure_archive,POINTER
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d
+from ros2_gazebo.rover_xrce_trace.session_precheck import closure_archive_reference,verified_closure_archive,POINTER
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
 
 @pytest.fixture
 def records():
@@ -74,7 +74,7 @@ def test_real_application_path_only_in_temporary_project(records,current,tmp_pat
 def test_partial_persistence_and_lost_response_do_not_reapply(records,current,tmp_path):
     owner=records['target']['descriptor']['lifecycle_id'];sha=d.dry_run(records,current,now=10)['scope_sha256']
     def write(path,value):
-        from tools.vehicle_execution_lock import atomic_json
+        from ros2_gazebo.vehicle_execution_lock import atomic_json
         atomic_json(path,value)
         if path.name=='intent.json':raise OSError('final acknowledgement lost')
     e=d.OfflineDisposition(tmp_path/'audit',clock=lambda:10,owner=owner,write=write)

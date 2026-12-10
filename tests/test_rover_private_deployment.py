@@ -10,7 +10,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as p
+from ros2_gazebo.sim.scripts import sim_processes as p
 from tests.test_rover_session_process_revision import world,OWNER,BOOT,INIT_TICKS,row
 
 
@@ -18,7 +18,7 @@ from tests.test_rover_session_process_revision import world,OWNER,BOOT,INIT_TICK
 def private(world,tmp_path,monkeypatch):
     base=tmp_path/'tmp';base.mkdir();monkeypatch.setattr(p,'PASSIVE_DEPLOYMENT_BASE',base)
     root=Path(__file__).resolve().parents[1]
-    inputs=[(root/n).read_bytes() for n in (p.PASSIVE_START_SOURCES[0],'tools/simulation_profiles.py',p.PASSIVE_START_SOURCES[-1])]
+    inputs=[(root/n).read_bytes() for n in (p.PASSIVE_START_SOURCES[0],'gazebo/ros2_gazebo/simulation_profiles.py',p.PASSIVE_START_SOURCES[-1])]
     context=json.loads(os.environ['TFG_SIM_START_CONTEXT'])
     context['passive_source_hashes']={n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in p.PASSIVE_START_SOURCES}
     monkeypatch.setenv('TFG_SIM_START_CONTEXT',json.dumps(context));monkeypatch.setenv('TFG_PASSIVE_SESSION_INIT_TICKS',str(INIT_TICKS))

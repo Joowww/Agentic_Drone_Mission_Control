@@ -10,9 +10,9 @@ For every plan of a mission manifest it records SEPARATE stages, which are never
   CONFIRMED     telemetry confirmed every waypoint (only from an authentic result file)
 
 Execution strategies (declared, with their real accreditation level):
-  ArduCopter -> COPTER_GUIDED_SEQUENCE_H2: tools.preflight_sequences / virtual_preflight, DEMONSTRATED_SITL on
+  ArduCopter -> COPTER_GUIDED_SEQUENCE_H2: ros2_gazebo.preflight_sequences / virtual_preflight, DEMONSTRATED_SITL on
                 24/10/2026; it flies the paired mission JSON produced with the .plan, not the .plan bytes themselves.
-  ArduRover  -> ROVER_GUIDED_ROUTE: sequential GUIDED goals of the demo rover controller (tools.rover_plan_route),
+  ArduRover  -> ROVER_GUIDED_ROUTE: sequential GUIDED goals of the demo rover controller (ros2_gazebo.rover_plan_route),
                 envelope 0.10 m/s and <=1 m legs; driven in Gazebo on 25/11 (fe03b239) but not yet formally COMPLETED.
   any        -> AUTO_MISSION_UPLOAD: NOT_IMPLEMENTED (no MAVLink mission upload/readback executor exists).
 A plan outside its executor's envelope is REJECTED intact; it is never rewritten to fit.

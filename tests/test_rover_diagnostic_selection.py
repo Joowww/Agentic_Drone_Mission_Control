@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools.rover_xrce_trace import selection as s, monitor as m
+from ros2_gazebo.rover_xrce_trace import selection as s, monitor as m
 
 OWNER='12345678-1234-4234-8234-123456789abc'
 
@@ -24,7 +24,7 @@ def artifacts(tmp_path,monkeypatch):
     value=s.descriptor(manifest,OWNER)
     # TEST_FIXTURE: the active container execution a diagnostic START runs in (same container/image/engine as the
     # manifest); the lifecycle records it so the later STOP can build the exact descriptor/boot pair.
-    from tools import reconciliation_environment as execution_reader
+    from ros2_gazebo import reconciliation_environment as execution_reader
     execution={'persistent_identity':{'engine_id':'engine','container_id':'a'*64,'image_id':'sha256:'+'b'*64,
                'name':'/tfg-ardupilot-gazebo','created_at':'2026-11-01T00:00:00Z'},
                'container_started_at':'2026-11-01T00:00:01Z','container_boot_id':'fixture-boot'}
@@ -161,7 +161,7 @@ def manifest_file(tmp_path,value):
 
 @pytest.mark.parametrize('action,profile',[('stop','two_drones_rover'),('restart','two_drones_rover'),('start','two_drones')])
 def test_invalid_diagnostic_selection_precedes_all_backend_effects(artifacts,tmp_path,monkeypatch,action,profile):
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks
     backend=Mock(side_effect=AssertionError('No backend'))
     monkeypatch.setattr(life,'_backend',backend)
     assert life.run_lifecycle(action,profile=profile,diagnostic_agent_manifest=manifest_file(tmp_path,artifacts[0]))['status']=='BLOCKED'
@@ -171,7 +171,7 @@ def test_invalid_diagnostic_selection_precedes_all_backend_effects(artifacts,tmp
 def test_explicit_selection_persisted_and_global_exclusion(artifacts,tmp_path,monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks
     entered=Event();finish=Event()
     def backend(action,gui,fd,process,log):
         record=json.loads((locks.LOCK_ROOT/'lifecycle.json').read_text())
@@ -194,7 +194,7 @@ def test_explicit_selection_persisted_and_global_exclusion(artifacts,tmp_path,mo
 
 
 def test_failed_diagnostic_backend_keeps_uncertain_restriction(artifacts,tmp_path,monkeypatch):
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks
     backend=Mock(return_value=1);monkeypatch.setattr(life,'_backend',backend)
     r=life.run_lifecycle('start',profile='two_drones_rover',diagnostic_agent_manifest=manifest_file(tmp_path,artifacts[0]))
     assert r['status']=='UNCONFIRMED' and backend.call_count==1
@@ -205,7 +205,7 @@ def test_failed_diagnostic_backend_keeps_uncertain_restriction(artifacts,tmp_pat
 @pytest.mark.parametrize('state',['ACTIVE','STOPPED','wrong_engine'])
 def test_host_backend_pins_active_environment_and_sanitizes_default(artifacts,tmp_path,monkeypatch,state):
     from types import SimpleNamespace
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
     value=artifacts[0];locks.LOCK_ROOT.mkdir()
     record={'owner_id':OWNER,'profile':'two_drones_rover','diagnostic_agent':value}
     locks.atomic_json(locks.LOCK_ROOT/'lifecycle.json',record)
@@ -228,7 +228,7 @@ def test_host_backend_pins_active_environment_and_sanitizes_default(artifacts,tm
 @pytest.mark.parametrize('failure',[None,'monitor_exit','launch_error','monitor_failed','supervisor_exit'])
 def test_supervisor_diagnostic_start_and_failure_do_not_spawn_second_agent(artifacts,tmp_path,monkeypatch,failure):
     from types import SimpleNamespace
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
+    from ros2_gazebo.sim.scripts import sim_processes as sup
     value,prefix=overlay(artifacts)
     monkeypatch.setenv(s.ENV,json.dumps(value));monkeypatch.setattr(sup,'diagnostic_api',lambda:s)
     monkeypatch.setattr(sup,'LOG_FILE',tmp_path/'launch.log');monkeypatch.setattr(sup,'PID_FILE',tmp_path/'pid')
@@ -255,7 +255,7 @@ def test_supervisor_diagnostic_start_and_failure_do_not_spawn_second_agent(artif
 
 
 def test_shutdown_retains_incomplete_diagnostic_as_evidence(tmp_path,monkeypatch):
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
+    from ros2_gazebo.sim.scripts import sim_processes as sup
     prefix=tmp_path/'old-overlay';(prefix/'capture').mkdir(parents=True)
     s.atomic_record(prefix/'capture/monitor.json',{'phase':'FAILED','capture_complete':False,'errors':['write failed']})
     state=tmp_path/'pointer';state.write_text(json.dumps({'prefix':str(prefix)}))
@@ -277,7 +277,7 @@ def test_native_incomplete_marker_and_write_close_failure(tmp_path):
 
 
 def test_unknown_diagnostic_auxiliaries_block_without_becoming_signal_targets():
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
+    from ros2_gazebo.sim.scripts import sim_processes as sup
     a=sup.Process(10,1,100,('/tmp/tfg_diagnostic_agents/uuid/lib/micro_ros_agent/micro_ros_agent','udp4','__ns:=/drone1'))
     b=sup.Process(20,1,200,('/usr/bin/python3','/tmp/tfg_diagnostic_agents/uuid/monitor.py','/tmp/tfg_diagnostic_agents/uuid'))
     table={10:a,20:b}
@@ -289,11 +289,11 @@ def test_unknown_diagnostic_auxiliaries_block_without_becoming_signal_targets():
 def test_effective_backend_uses_only_pinned_container_and_validates_before_start(tmp_path,artifacts,prepare_failure):
     """Execute real Bash against inert, logging fake docker/metadata tools."""
     import subprocess,sys
-    repo=Path(__file__).resolve().parents[1];project=tmp_path/'project';scripts=project/'simulation/ros2_gazebo/scripts';scripts.mkdir(parents=True)
-    source=(repo/'simulation/ros2_gazebo/scripts/start_sim_backend.sh').read_text()
+    repo=Path(__file__).resolve().parents[1];project=tmp_path/'project';scripts=project/'gazebo/ros2_gazebo/sim/scripts';scripts.mkdir(parents=True)
+    source=(repo/'gazebo/ros2_gazebo/sim/scripts/start_sim_backend.sh').read_text()
     source=source.replace('/tmp/tfg_simulation_control.lock',str(tmp_path/'local.lock'))
     (scripts/'start_sim_backend.sh').write_text(source)
-    launch=project/'simulation/ros2_gazebo/launch';launch.mkdir();(launch/'tfg_demo.launch.py').write_text('# synthetic')
+    launch=project/'gazebo/ros2_gazebo/sim/launch';launch.mkdir();(launch/'tfg_demo.launch.py').write_text('# synthetic')
     bindir=tmp_path/'bin';bindir.mkdir();log=tmp_path/'calls.jsonl'
     docker=bindir/'docker';docker.write_text('''#!/usr/bin/python3
 import json,os,sys
@@ -309,11 +309,11 @@ sys.exit(0)
     python=project/'.venv/bin/python';python.parent.mkdir(parents=True)
     python.write_text('''#!'''+sys.executable+'''
 import os,sys,runpy
-if sys.argv[1:]==['-m','tools.simulation_lifecycle','verify']:sys.exit(0)
+if sys.argv[1:]==['-m','ros2_gazebo.simulation_lifecycle','verify']:sys.exit(0)
 sys.path.insert(0,os.environ['REPOSITORY'])
 if sys.argv[1]=='-c':exec(sys.argv[2]);sys.exit(0)
 sys.argv=sys.argv[2:]
-runpy.run_module('tools.simulation_profiles',run_name='__main__')
+runpy.run_module('ros2_gazebo.simulation_profiles',run_name='__main__')
 ''');python.chmod(0o755)
     result_dir=tmp_path/'lifecycle-result';result_dir.mkdir()
     env={**os.environ,'TFG_LIFECYCLE_RESULT_DIR':str(result_dir),'PATH':str(bindir)+':/usr/bin:/bin','CALLS':str(log),'PREPARE_FAILURE':'1' if prepare_failure else '0',
@@ -359,7 +359,7 @@ def test_monitor_close_failure_keeps_partial_context_and_fails_closed(tmp_path,m
 @pytest.mark.parametrize('changed',[False,True])
 def test_stop_is_bound_to_original_diagnostic_environment(artifacts,tmp_path,monkeypatch,changed):
     from types import SimpleNamespace
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
     value=artifacts[0];locks.LOCK_ROOT.mkdir()
     execution=env.inspect_active_execution()  # TEST_FIXTURE execution of the artifacts fixture
     # The protected diagnostic close: descriptor, the execution recorded at its START and its boot fence.
@@ -386,7 +386,7 @@ def test_stop_is_bound_to_original_diagnostic_environment(artifacts,tmp_path,mon
 
 
 def test_started_session_requires_explicit_stop_and_retains_target_history(artifacts,tmp_path,monkeypatch):
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks
     calls=[]
     def backend(step,gui,fd,process,log):
         lease=json.loads((locks.LOCK_ROOT/'lifecycle.json').read_text())
@@ -407,9 +407,9 @@ def test_started_session_requires_explicit_stop_and_retains_target_history(artif
 @pytest.mark.parametrize('running,code,expected',[('true',0,0),('false',0,0),('',9,9),('unknown',0,1)])
 def test_stop_script_does_not_confuse_inspection_failure_with_stopped(tmp_path,artifacts,running,code,expected):
     import subprocess,sys
-    repo=Path(__file__).resolve().parents[1];project=tmp_path/'project';scripts=project/'simulation/ros2_gazebo/scripts';scripts.mkdir(parents=True)
+    repo=Path(__file__).resolve().parents[1];project=tmp_path/'project';scripts=project/'gazebo/ros2_gazebo/sim/scripts';scripts.mkdir(parents=True)
     script=scripts/'stop_sim_backend.sh'
-    script.write_text((repo/'simulation/ros2_gazebo/scripts/stop_sim_backend.sh').read_text().replace('/tmp/tfg_simulation_control.lock',str(tmp_path/'lock')))
+    script.write_text((repo/'gazebo/ros2_gazebo/sim/scripts/stop_sim_backend.sh').read_text().replace('/tmp/tfg_simulation_control.lock',str(tmp_path/'lock')))
     python=project/'.venv/bin/python';python.parent.mkdir(parents=True)
     python.write_text('#!'+sys.executable+'\nimport sys\nif sys.argv[1]=="-c":exec(sys.argv[2])\n');python.chmod(0o755)
     bindir=tmp_path/'bin';bindir.mkdir();log=tmp_path/'calls'
@@ -457,7 +457,7 @@ def test_deployed_prepare_entry_without_repo_sibling(tmp_path, monkeypatch, orig
     pair = tuple(hashlib.sha256(p.read_bytes()).hexdigest() for p in (wrapper, library))
     source = Path(s.__file__).read_text()
     if original_bug:
-        source = (Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_22/5d541497-25cb-4b23-af81-07808ade6eab/source_snapshots/tools/rover_xrce_trace/selection.py').read_text()
+        source = (Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_22/5d541497-25cb-4b23-af81-07808ade6eab/source_snapshots/tools/rover_xrce_trace/selection.py').read_text()
     source = source.replace(s.PAIR[0], pair[0]).replace(s.PAIR[1], pair[1])
     source = source.replace("ROOT = Path('/tmp/tfg_diagnostic_agents')", f'ROOT = Path({str(tmp_path/"overlays")!r})')
     entry.write_text(source)
@@ -508,7 +508,7 @@ def test_deployment_rejects_missing_helper_before_copy(tmp_path, monkeypatch):
 
 
 def test_reviewed_peer_build_pair_is_explicit_and_cannot_mix_generations():
-    manifest = json.loads((Path(__file__).resolve().parents[1] / 'tools/rover_xrce_trace/diagnostic-agent.peer.json').read_text())
+    manifest = json.loads((Path(__file__).resolve().parents[1] / 'gazebo/ros2_gazebo/rover_xrce_trace/diagnostic-agent.peer.json').read_text())
     assert s.check_manifest(manifest) == manifest
     assert (manifest['wrapper_sha256'],manifest['library_sha256']) == s.PEER_PAIR
     for wrapper, library in ((s.PAIR[0],s.PEER_PAIR[1]), (s.PEER_PAIR[0],s.PAIR[1])):
@@ -578,8 +578,8 @@ def test_full_capture_and_close_schedule(case):
 
 def test_supervisor_wait_status_is_separate_from_monitor_receipt(tmp_path,monkeypatch):
     from types import SimpleNamespace
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
-    from tools.rover_xrce_trace.selection import atomic_record
+    from ros2_gazebo.sim.scripts import sim_processes as sup
+    from ros2_gazebo.rover_xrce_trace.selection import atomic_record
     (tmp_path/'capture').mkdir()
     monkeypatch.setattr(sup,'diagnostic_api',lambda:SimpleNamespace(atomic_record=atomic_record))
     sup.record_monitor_exit(SimpleNamespace(pid=42),1,tmp_path,SimpleNamespace(pid=42,start_ticks=987))

@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from tools.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES, UnknownSimulationProfile, get_profile
+from ros2_gazebo.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES, UnknownSimulationProfile, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCH = ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
+LAUNCH = ROOT / "gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py"
 FIXTURES = ROOT / "tests/fixtures/iris_no_camera"
 TREE = ast.parse(LAUNCH.read_text())
 
@@ -204,11 +204,9 @@ def test_default_path_still_includes_iris_launch_with_the_same_arguments():
     assert "if gimbal is None:" in body
     assert "gimbal = write_no_camera_gimbal(pkg_ardupilot_gazebo)" in body
     assert "if variant == 'iris_no_camera':" in body
-    # Identity of the two drones: names, instance/sysid formula, one DDS agent.
-    robots = next(n for n in ast.walk(TREE) if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "robots")
-    names = [ast.literal_eval(d.values[0]) for d in robots.value.elts]
-    assert names == ["drone1", "drone2"]
-    assert "sysid = i + 1" in body and "instance = i" in body
+    # Identity: fleet order (drone1, drone2 by default), sysid = instance + 1, one DDS agent.
+    assert "for robot in fleet(drone_count, rover_count):" in body
+    assert "instance = robot['instance']" in body and "sysid = robot['sysid']" in body
     assert "if instance > 0:" in body and "'use_dds_agent': 'False'" in body
 
 
@@ -253,7 +251,7 @@ def test_unknown_camera_less_profile_names_are_rejected(name):
 def test_profile_cli_emits_the_same_fields_except_nothing_else(tmp_path):
     for field in ("launch-package", "launch-file", "ports-json", "status-topics", "prearm-services",
                   "process-check", "world"):
-        out = {name: subprocess.run([sys.executable, "-m", "tools.simulation_profiles", "--profile", name, field],
+        out = {name: subprocess.run([sys.executable, "-m", "ros2_gazebo.simulation_profiles", "--profile", name, field],
                                     cwd=ROOT, capture_output=True, text=True, check=True).stdout
                for name in ("two_drones", "two_drones_no_camera")}
         assert out["two_drones"] == out["two_drones_no_camera"], field

@@ -1,6 +1,6 @@
 """Mission viewer: http://127.0.0.1:8765 . Read-only GET API + static files. Never executes or authorizes anything.
 
-    PYTHONPATH=$PWD:$PWD/src python -m mission_control.interfaces.web.server [--port 8765]
+    PYTHONPATH=$PWD:$PWD/src:$PWD/gazebo python -m mission_control.interfaces.web.server [--port 8765]
 """
 from __future__ import annotations
 

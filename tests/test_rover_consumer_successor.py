@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from tools.rover_xrce_trace import historical_disposition as d,present_recovery as recovery
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d,present_recovery as recovery
 
 ROOT=Path(__file__).resolve().parents[1]
 APPLIED=ROOT/'evaluation/operations/rover_clock_execution_2026_10_31/58a4a593-4bbe-4ac1-a645-7ab593f381a8'

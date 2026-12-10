@@ -6,11 +6,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import hashlib
 import json
 
-from tools import simulation_lifecycle as life
-from tools.rover_passive_phases import PHASES
-from tools.rover_passive_scope import canonical_json, authorization_text, scope_sha256
-from tools.rover_parameter_correlation import REQUIRED
-from tools.rover_stationarity import StationarityThresholds, analyze
+from ros2_gazebo import simulation_lifecycle as life
+from ros2_gazebo.rover_passive_phases import PHASES
+from ros2_gazebo.rover_passive_scope import canonical_json, authorization_text, scope_sha256
+from ros2_gazebo.rover_parameter_correlation import REQUIRED
+from ros2_gazebo.rover_stationarity import StationarityThresholds, analyze
 from test_rover_passive_scope_start import scope_auth, setup, start
 
 STATUS_GID="a"*48
@@ -140,7 +140,7 @@ def _stop_returned_event(monkeypatch):
 
 def test_host_monotonic_supervisor_requests_protected_stop_while_provider_is_blocked(monkeypatch,tmp_path):
     # The real threading.Timer of the supervisor: the provider stays blocked until that STOP has returned.
-    from tools import rover_passive_scope as passive
+    from ros2_gazebo import rover_passive_scope as passive
     monkeypatch.setattr(passive,"MAX_SESSION_DURATION_S",0.15)
     monkeypatch.setattr(life,"PASSIVE_STOP_GUARD_S",0.03)
     now=datetime.now(timezone.utc); precheck,scope,digest,authorization=scope_auth(now)

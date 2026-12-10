@@ -7,10 +7,10 @@ import uuid
 
 import pytest
 
-from tools import simulation_lifecycle as life
-from tools import rover_demo_target as d
-from tools import rover_demo_control as control
-from tools import rover_guid_timeout as guid
+from ros2_gazebo import simulation_lifecycle as life
+from ros2_gazebo import rover_demo_target as d
+from ros2_gazebo import rover_demo_control as control
+from ros2_gazebo import rover_guid_timeout as guid
 from tests.test_rover_passive_scope_start import scope_auth, setup, start
 from tests.test_rover_demo_target import case, execute  # noqa: F401  (fixture)
 

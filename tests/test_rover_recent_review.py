@@ -4,8 +4,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import rover_pipe_session as pipe
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_pipe_session as pipe
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_first_navigation import EXECUTION, autopilot_fact, evidence, trial
 from tests.test_rover_stop_contract import _factory
 from tests.test_rover_pipe_watchdog import ARM_ON, ex, worker
@@ -19,7 +19,7 @@ def test_effective_braking_must_keep_every_runaway_scenario_within_budget(accel,
 
 
 def test_parameter_fact_binds_full_container_execution_not_only_id():
-    from tools.rover_autopilot_failsafe import autopilot_fact as make
+    from ros2_gazebo.rover_autopilot_failsafe import autopilot_fact as make
     from tests.test_rover_first_navigation import BOOT, LIFECYCLE, SYNTHETIC_AUTOPILOT_VALUES
     execution = copy.deepcopy(EXECUTION)
     execution['container_started_at'] = 'another-execution'

@@ -9,7 +9,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 import pytest
 from mission_control.persistence.artifact_store import fingerprint
-from tools import rover_observation_stream as stream, rover_ros2_adapter as ros
+from ros2_gazebo import rover_observation_stream as stream, rover_ros2_adapter as ros
 from tests.test_rover_control import Clock
 from tests.test_rover_transport_preparation import fake_ros
 from tests.test_rover_ground_executor import setup as ground_setup
@@ -217,8 +217,8 @@ def configure_graph(fake_ros):
 
 @pytest.mark.parametrize('fault',[None,'disconnect','cancel','close_failure','no_control_close_failure'])
 def test_existing_public_worker_uses_stream_and_retains_uncertain_reservation(ground_setup,fake_ros,monkeypatch,fault):
-    from tools import rover_ground_executor as g,vehicle_execution_lock as locks
-    from tools.rover_control import Reply
+    from ros2_gazebo import rover_ground_executor as g,vehicle_execution_lock as locks
+    from ros2_gazebo.rover_control import Reply
     from tests.test_rover_ground_executor import admit
     configure_graph(fake_ros)
     # Explicit TEST source guard only. Neither real policy nor accreditation is changed.

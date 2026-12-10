@@ -7,7 +7,7 @@ import pytest
 
 from tests.fixtures.rover_receiver_protocol_native import SESSION_STUB, build
 from tests.test_rover_receiver_protocol import Protocol
-from tools.rover_xrce_trace.monitor import Drain
+from ros2_gazebo.rover_xrce_trace.monitor import Drain
 
 ROOT = Path(__file__).resolve().parents[1]
 HISTORY = ROOT / 'evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c'

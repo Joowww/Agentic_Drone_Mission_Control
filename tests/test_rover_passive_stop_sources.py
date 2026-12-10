@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as processes
+from ros2_gazebo.sim.scripts import sim_processes as processes
 from tests import test_rover_session_process_revision as base
 from tests.test_rover_session_process_revision import shell, world
 from tests.test_rover_passive_start_revision import RACE_DOCKER, staged
@@ -42,7 +42,7 @@ def test_stop_execution_change_or_unknown_has_no_signal_or_copy(stop_shell,mode)
 
 
 @pytest.mark.parametrize('moment',['source_at_probe','source_after_probe'])
-@pytest.mark.parametrize('name',(*processes.PASSIVE_START_SOURCES,'simulation/ros2_gazebo/scripts/stop_sim_backend.sh'))
+@pytest.mark.parametrize('name',(*processes.PASSIVE_START_SOURCES,'gazebo/ros2_gazebo/sim/scripts/stop_sim_backend.sh'))
 def test_stop_host_source_drift_is_rejected_before_effects(stop_shell,moment,name):
     result,calls=stop_shell(action='stop',RACE=moment,MUTATE_SOURCE=name)
     assert result.returncode!=0 and 'source changed' in result.stderr.lower()
@@ -84,7 +84,7 @@ def test_start_cli_uses_paths_from_captured_catalog(staged,monkeypatch):
         # /root/ardu_ws launch paths. The guarantee is unchanged: the launch comes from the captured catalog only.
         body=ast.parse(run.stdout).body
         node=next(n for n in body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='launch' for t in n.targets))
-        assert ast.literal_eval(node.value)==(capture/'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py').read_bytes()
+        assert ast.literal_eval(node.value)==(capture/'gazebo/ros2_gazebo/sim/launch/tfg_rover_only.launch.py').read_bytes()
         assert 'm.deploy_private_passive(source_code.encode(), profile_code.encode(), launch)' in ast.unparse(ast.Module(body=body,type_ignores=[]))
         assert profile.launch_file=='tfg_rover_only.launch.py'
         # no top-level write catalog to the shared launch paths any more (the embedded source text may name them)

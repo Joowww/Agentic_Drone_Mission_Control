@@ -6,8 +6,8 @@ import subprocess
 
 import pytest
 
-from tools.rover_xrce_trace.analyze import analyze
-from tools.rover_xrce_trace.prepare import prepare
+from ros2_gazebo.rover_xrce_trace.analyze import analyze
+from ros2_gazebo.rover_xrce_trace.prepare import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,7 +81,7 @@ int main() {
  tfg_xrce_trace::writer(5,"03030303030303030303030303030303","040404040404040404040404040404040404040404040404","rmw_fastrtps_cpp","rt/ap/v1/status","type",0);b.commit(true);}
  tfg_xrce_trace::writer(5,"01010101010101010101010101010101","020202020202020202020202020202020202020202020202","rmw_fastrtps_cpp","rt/ap/v3/status","type",0);a.commit(true);
 }''')
-    subprocess.run([compiler,'-std=c++14','-Wall','-Wextra','-Werror','-pthread','-I',str(ROOT/'tools/rover_xrce_trace'),str(source),'-o',str(binary)],check=True,capture_output=True)
+    subprocess.run([compiler,'-std=c++14','-Wall','-Wextra','-Werror','-pthread','-I',str(ROOT/'gazebo/ros2_gazebo/rover_xrce_trace'),str(source),'-o',str(binary)],check=True,capture_output=True)
     import os
     env=dict(os.environ);env.pop('TFG_XRCE_TRACE',None)
     assert subprocess.run([str(binary)],capture_output=True,env=env,check=True).stderr==b''

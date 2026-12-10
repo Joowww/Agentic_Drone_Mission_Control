@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint
-from tools import rover_demo_control as demo
-from tools import rover_control as control, rover_ros2_adapter as ros
-from tools import rover_plan_route as pr
+from ros2_gazebo import rover_demo_control as demo
+from ros2_gazebo import rover_control as control, rover_ros2_adapter as ros
+from ros2_gazebo import rover_plan_route as pr
 from tests.test_rover_control import Clock, observation
 from tests.test_rover_demo_control import BIND
 
@@ -212,7 +212,7 @@ def test_wrong_accredited_start_refuses_before_guided():
 # ---------------------------------------------------------------- scope / budgets / dispatch
 
 def test_route_contract_binds_plan_hash_and_derives_budgets_inside_the_existing_caps():
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     data = plan()
     c = t.route_contract(data)
     assert c['plan_sha256'] == hashlib.sha256(data).hexdigest() == c['route']['plan_sha256']
@@ -221,14 +221,14 @@ def test_route_contract_binds_plan_hash_and_derives_budgets_inside_the_existing_
 
 
 def test_route_that_does_not_fit_one_start_is_refused():
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     long = plan(waypoints=[(0, -2), (1, -2), (1, -1), (0, -1), (0, 0)])
     with pytest.raises(Exception, match='225 s motion window|Leg needs'):
         t.route_contract(long)
 
 
 def test_launch_budget_is_bounded_and_defaults_to_the_accredited_150_s():
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     sid = '11111111-2222-4333-8444-555555555555'
     assert ' 150s python3 -B /demo/config/diagnostic_runtime.py' in t.passive_payload(sid, diagnostic=True)
     assert ' 270s python3' in t.passive_payload(sid, diagnostic=True, diagnostic_timeout_s=270)
@@ -237,7 +237,7 @@ def test_launch_budget_is_bounded_and_defaults_to_the_accredited_150_s():
 
 
 def test_route_needs_the_combined_motion_start():
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     for kw in ({'diagnostic': True, 'parameter_trial': True}, {'control_trial': True, 'parameter_trial': True}):
         with pytest.raises(Exception, match='combined motion START'):
             t.prepare('start', route_plan=plan(), **kw)

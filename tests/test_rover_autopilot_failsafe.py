@@ -11,15 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from tools import rover_autopilot_failsafe as af, rover_first_navigation as nav, rover_ground_executor as ground
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_autopilot_failsafe as af, rover_first_navigation as nav, rover_ground_executor as ground
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_first_navigation import (BOOT, EXECUTION, LIFECYCLE, SYNTHETIC_AUTOPILOT_VALUES, autopilot_fact,
                                                facts, trial)
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / af.SOURCE_ROOT
 SEAL = SOURCE.parents[1] / 'SHA256SUMS'
-EFFECTIVE = ROOT / ('simulation/ros2_gazebo/results/rover_passive_regression_2026_10_22/'
+EFFECTIVE = ROOT / ('gazebo/ros2_gazebo/sim/results/rover_passive_regression_2026_10_22/'
                     '56c886cf-5df9-4ff7-9815-656d8c06c466/effective_files')
 SITL_LAUNCH = SOURCE.parents[1] / ('dependencies/root/root/ardu_ws/install/ardupilot_sitl/local/lib/python3.10/'
                                    'dist-packages/ardupilot_sitl/launch.py')
@@ -69,7 +69,7 @@ def test_our_defaults_files_do_not_set_it_and_eeprom_can_override_the_default():
     assert names.isdisjoint({'GUID_TIMEOUT', 'ATC_ACCEL_MAX', 'ATC_DECEL_MAX', 'FS_GCS_ENABLE'})
     launch = SITL_LAUNCH.read_text()
     assert '"wipe",\n                default_value="False"' in launch and 'store eeprom.bin' in launch
-    ours = (ROOT / 'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py').read_text()
+    ours = (ROOT / 'gazebo/ros2_gazebo/sim/launch/tfg_rover_only.launch.py').read_text()
     assert '"use_instance_dir": "True"' in ours and '"wipe"' not in ours  # persisted values win: read it live
 
 
@@ -190,8 +190,8 @@ def test_gate_recomputes_the_assessment_and_never_trusts_the_stored_verdict(tamp
 
 def test_module_reads_and_writes_nothing():
     import ast
-    tree = ast.parse((ROOT / 'tools/rover_autopilot_failsafe.py').read_text())
+    tree = ast.parse((ROOT / 'gazebo/ros2_gazebo/rover_autopilot_failsafe.py').read_text())
     imported = {n.module if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(tree)
                 if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-    assert imported <= {'copy', 'math', 'mission_control.persistence.artifact_store', 'tools.rover_control'}
-    assert 'open(' not in (ROOT / 'tools/rover_autopilot_failsafe.py').read_text()
+    assert imported <= {'copy', 'math', 'mission_control.persistence.artifact_store', 'ros2_gazebo.rover_control'}
+    assert 'open(' not in (ROOT / 'gazebo/ros2_gazebo/rover_autopilot_failsafe.py').read_text()

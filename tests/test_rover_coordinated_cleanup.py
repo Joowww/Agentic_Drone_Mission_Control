@@ -7,8 +7,8 @@ import threading
 import time
 from types import SimpleNamespace
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as sup
-from tools.rover_xrce_trace import monitor as m,selection as s
+from ros2_gazebo.sim.scripts import sim_processes as sup
+from ros2_gazebo.rover_xrce_trace import monitor as m,selection as s
 from tests.test_rover_model_selection import model
 
 

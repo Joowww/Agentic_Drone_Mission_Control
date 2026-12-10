@@ -9,7 +9,7 @@ import shutil
 
 import pytest
 
-from tools.rover_xrce_trace import historical_disposition as d, present_recovery as recovery
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d, present_recovery as recovery
 from tests.test_rover_consumer_successor import APPLIED, REPLAY, read
 
 ROOT_BOOT = '11f52aeb-7eb2-4fa0-8a68-275cf6d2b8be'
@@ -167,7 +167,7 @@ def test_reboot_link_rejects_anything_beyond_the_new_execution_context(boot_cand
         scope['environment_execution']['container_started_at'] = old['environment_execution']['container_started_at']
     elif bad == 'empty_namespace': scope['resource_context']['pid_namespace'] = ''
     elif bad == 'extra_context': scope['resource_context']['extra'] = 'x'
-    elif bad == 'other_pin': scope['reader_hashes']['tools/rover_xrce_trace/budget.py'] = 'f'*64
+    elif bad == 'other_pin': scope['reader_hashes']['gazebo/ros2_gazebo/rover_xrce_trace/budget.py'] = 'f'*64
     elif bad == 'extra_field': scope['opening_scope'] = 'x'
     elif bad == 'removed_field': scope.pop('freshness_basis')
     else:  # container restart inside the audited boot: not a reboot recovery
@@ -302,7 +302,7 @@ def test_historical_stores_remain_exact_and_new_reader_link_is_versioned(world):
     assert world.engine.chain_bindings() == (parent, None)
     scope = {k: v for k, v in world.review()['scope'].items() if k != 'consumer_revision'}
     link = d._successor_link(parent, scope)
-    assert set(link) - {'reader_revision', 'reader_transition', 'process_reader_transition', 'freshness_transition'} == {'protocol', 'owner_id',
+    assert set(link) - {'reader_revision', 'reader_transition', 'process_reader_transition', 'freshness_transition', 'relocation_transition'} == {'protocol', 'owner_id',
         'predecessor_scope_sha256', 'predecessor_authorization', 'audit_file_hashes',
         'pin', 'before_sha256', 'after_sha256'}
     assert link['protocol'] == d.RESOURCE_READER_SUCCESSOR_PROTOCOL
@@ -338,7 +338,7 @@ def test_versioned_present_reader_successor_is_exact_and_fail_closed(boot_candid
     elif bad == 'wrong_current_pin':
         candidate['reader_hashes'][d.RESOURCE_READER_PIN] = 'f' * 64
     else:
-        candidate['reader_hashes']['tools/rover_xrce_trace/budget.py'] = 'f' * 64
+        candidate['reader_hashes']['gazebo/ros2_gazebo/rover_xrce_trace/budget.py'] = 'f' * 64
     candidate['consumer_revision'] = link
     with pytest.raises(ValueError):
         d._successor_link(parent, candidate)

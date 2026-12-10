@@ -6,8 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from tools import reconciliation_environment as environment,vehicle_execution_lock as locks
-from tools.rover_xrce_trace import historical_disposition as h,present_recovery as recovery
+from ros2_gazebo import reconciliation_environment as environment,vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import historical_disposition as h,present_recovery as recovery
 from tests.test_rover_consumer_successor import setup
 
 
@@ -82,7 +82,7 @@ def acquisition(setup,tmp_path,monkeypatch):
         if config['mutation']=='audit':
             target=engine.root/'intent.json';target.write_bytes(target.read_bytes()+b' ')
         if config['mutation']=='source':
-            changed=recovery.reader_hashes();changed['tools/rover_xrce_trace/present_recovery.py']='f'*64
+            changed=recovery.reader_hashes();changed['gazebo/ros2_gazebo/rover_xrce_trace/present_recovery.py']='f'*64
             monkeypatch.setattr(recovery,'reader_hashes',lambda:copy.deepcopy(changed))
         if config['mutation']=='process':inventory['owned']=[{'pid':123,'start_ticks':456}]
         return SimpleNamespace(returncode=0,stdout=json.dumps(inventory),stderr='')

@@ -18,9 +18,9 @@ import math
 
 import pytest
 
-from tools import rover_first_navigation as nav, rover_pipe_session as ps
-from tools import rover_ros2_adapter as ros
-from tools import vehicle_execution_lock as locks
+from ros2_gazebo import rover_first_navigation as nav, rover_pipe_session as ps
+from ros2_gazebo import rover_ros2_adapter as ros
+from ros2_gazebo import vehicle_execution_lock as locks
 from tests.test_rover_ground_executor import setup  # noqa: F401  tmp LOCK_ROOT/RUN_ROOT
 from tests.test_rover_first_navigation import KinematicRover, commands, run
 from tests.test_rover_pipe_worker import session as pipe_session

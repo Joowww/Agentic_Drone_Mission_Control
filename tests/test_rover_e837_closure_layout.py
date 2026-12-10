@@ -6,9 +6,9 @@ import shutil
 
 import pytest
 
-from tools.rover_xrce_trace import session_precheck as s
+from ros2_gazebo.rover_xrce_trace import session_precheck as s
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
 
 
 def test_real_layout_uses_complete_later_read_without_rewriting_stale_stdout():

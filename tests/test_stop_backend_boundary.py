@@ -15,7 +15,7 @@ import sys
 
 import pytest
 
-from simulation.ros2_gazebo.scripts import sim_processes as cleanup
+from ros2_gazebo.sim.scripts import sim_processes as cleanup
 from tests.test_simulation_lifecycle import FakeProcesses, files, launch, proc  # noqa: F401  (files: tmp state)
 
 REPO = Path(__file__).resolve().parents[1]
@@ -35,10 +35,10 @@ if args[0] == "exec":
 def backend(tmp_path):
     """Run the real stop script against a docker double; returns (result, docker calls)."""
     project = tmp_path / "project"
-    scripts = project / "simulation/ros2_gazebo/scripts"
+    scripts = project / "gazebo/ros2_gazebo/sim/scripts"
     scripts.mkdir(parents=True)
     script = scripts / "stop_sim_backend.sh"
-    script.write_text((REPO / "simulation/ros2_gazebo/scripts/stop_sim_backend.sh").read_text()
+    script.write_text((REPO / "gazebo/ros2_gazebo/sim/scripts/stop_sim_backend.sh").read_text()
                       .replace("/tmp/tfg_simulation_control.lock", str(tmp_path / "lock")))
     python = project / ".venv/bin/python"
     python.parent.mkdir(parents=True)

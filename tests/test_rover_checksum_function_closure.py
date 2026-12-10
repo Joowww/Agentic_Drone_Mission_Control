@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import session_precheck as p, historical_disposition as d
+from ros2_gazebo.rover_xrce_trace import session_precheck as p, historical_disposition as d
 from tests.test_rover_present_recovery import proc, tree, review_data
 
 REPO=Path(__file__).resolve().parents[1]
@@ -75,7 +75,7 @@ def test_function_inventory_rejects_insufficient_or_wrong_association(archive,ba
     elif bad=='query_rc':ctx['inventory_return_code']=1
     elif bad=='complete':c['complete']=False
     elif bad=='provenance':ctx['inventory_source_sha256']='0'*64
-    elif bad=='source_provenance':c['resources']['reader_hashes']['tools/simulation_profiles.py']='0'*64
+    elif bad=='source_provenance':c['resources']['reader_hashes']['gazebo/ros2_gazebo/simulation_profiles.py']='0'*64
     elif bad=='context':inv['query_context_after']['net_namespace']='net:[999]'
     elif bad=='boot':inv['boot_id']='other'
     elif bad=='environment':ctx['environment_recheck']['state']['StartedAt']='2020-01-01T00:00:00Z'

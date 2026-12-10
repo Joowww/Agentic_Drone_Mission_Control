@@ -1,6 +1,6 @@
 """Numerical offline tests for the demo limits; no live provenance or authority."""
 import pytest
-from tools import rover_autopilot_failsafe as a
+from ros2_gazebo import rover_autopilot_failsafe as a
 
 
 def envelope(timeout):
@@ -26,7 +26,7 @@ def test_existing_observer_records_real_qos_and_never_grants_admission():
     import importlib.util
     from pathlib import Path
     from types import SimpleNamespace as S
-    path=Path(__file__).parents[1]/'simulation/ros2_gazebo/demo_20261124/observe.py'
+    path=Path(__file__).parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124/observe.py'
     spec=importlib.util.spec_from_file_location('demo_observer_qos_test',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     endpoint=S(node_name='reader',node_namespace='/',topic_type='ardupilot_msgs/msg/Status',
@@ -42,8 +42,8 @@ def test_existing_observer_records_real_qos_and_never_grants_admission():
 def test_status_probe_pair_is_exact_and_private_to_demo(change):
     import importlib.util,json
     from pathlib import Path
-    from tools.rover_xrce_trace import selection as original
-    folder=Path(__file__).parents[1]/'simulation/ros2_gazebo/demo_20261124'
+    from ros2_gazebo.rover_xrce_trace import selection as original
+    folder=Path(__file__).parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124'
     spec=importlib.util.spec_from_file_location('demo_status_pair_test',folder/'diagnostic_helpers/selection.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     manifest=json.loads((folder/'diagnostic-selection.json').read_text())['manifest']
@@ -55,7 +55,7 @@ def test_status_probe_pair_is_exact_and_private_to_demo(change):
 
 
 def test_common_dds_profile_is_bound_before_existing_observer_starts():
-    from tools import rover_demo_target as target
+    from ros2_gazebo import rover_demo_target as target
     payload=target.passive_payload('11111111-1111-4111-8111-111111111111',diagnostic=True)
     assert payload.index('export FASTRTPS_DEFAULT_PROFILES_FILE=')<payload.index('/demo/config/observe.py')
     assert payload.index('export FASTDDS_DEFAULT_PROFILES_FILE=')<payload.index('/demo/config/observe.py')
@@ -67,7 +67,7 @@ def test_diagnostic_bootstrap_refuses_an_unbound_dds_profile(tmp_path,monkeypatc
     import importlib.util,json,sys
     from pathlib import Path
     from types import SimpleNamespace
-    folder=Path(__file__).parents[1]/'simulation/ros2_gazebo/demo_20261124'
+    folder=Path(__file__).parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124'
     spec=importlib.util.spec_from_file_location('bootstrap_profile_guard',folder/'diagnostic_runtime.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     monkeypatch.setattr(module,'ROOT',tmp_path)
@@ -86,7 +86,7 @@ def test_diagnostic_bootstrap_refuses_an_unbound_dds_profile(tmp_path,monkeypatc
 def test_loopback_restriction_preserves_standard_participant_discovery():
     import xml.etree.ElementTree as E
     from pathlib import Path
-    root=Path(__file__).parents[1]/'simulation/ros2_gazebo/demo_20261124/fastdds-loopback.xml'
+    root=Path(__file__).parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124/fastdds-loopback.xml'
     tree=E.parse(root);ns={'f':'http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles'}
     assert [n.text for n in tree.findall('.//f:interfaceWhiteList/f:address',ns)]==['127.0.0.1']
     assert tree.find('.//f:useBuiltinTransports',ns).text=='false'

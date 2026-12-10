@@ -1,7 +1,7 @@
 """Only the image replacement operation; all Docker effects are mocked."""
 import copy
 from tests.test_rover_demo_target import case
-from tools import rover_demo_target as d,simulation_lifecycle as life
+from ros2_gazebo import rover_demo_target as d,simulation_lifecycle as life
 
 
 def test_recreation_preserves_evidence_and_never_starts(case,monkeypatch):

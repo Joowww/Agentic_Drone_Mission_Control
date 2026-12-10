@@ -54,7 +54,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 async def main():
     params = StdioServerParameters(command='/opt/tfg/.venv/bin/python', args=['-m', 'mission_control.adapters.hermes.draft_server'],
-                                   cwd='/opt/tfg', env={'PYTHONPATH': '/opt/tfg:/opt/tfg/src', 'TFG_DEMO_DRAFT_ROOT': '/planning_store/drafts'})
+                                   cwd='/opt/tfg', env={'PYTHONPATH': '/opt/tfg:/opt/tfg/src:/opt/tfg/gazebo', 'TFG_DEMO_DRAFT_ROOT': '/planning_store/drafts'})
     async with stdio_client(params) as (r, w):
         async with ClientSession(r, w) as s:
             await s.initialize()

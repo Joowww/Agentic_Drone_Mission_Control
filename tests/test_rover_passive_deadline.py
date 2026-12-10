@@ -18,7 +18,7 @@ def test_setup_is_charged_to_shared_budget_and_closure_has_room(tmp_path):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text('#include "contract.hpp"\n')
     source = r'''
-#include "tools/rover_passive_rclcpp/collector_core.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/collector_core.hpp"
 #include <cassert>
 #include <cmath>
 using namespace tfg::rover_passive;

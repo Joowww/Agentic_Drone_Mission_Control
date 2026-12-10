@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from tests.test_rover_demo_target import case
-from tools import rover_demo_target as d,simulation_lifecycle as life
+from ros2_gazebo import rover_demo_target as d,simulation_lifecycle as life
 
 
 def test_runtime_paths_and_exact_closed_retry(case,tmp_path):

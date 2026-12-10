@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import session_precheck as p, historical_disposition as d
+from ros2_gazebo.rover_xrce_trace import session_precheck as p, historical_disposition as d
 from tests.test_rover_present_recovery import proc, tree, review_data
 
 REPO=Path(__file__).resolve().parents[1]
-FAILED=REPO/'simulation/ros2_gazebo/results/rover_socket_capture_2026_10_28/6021022b-f8eb-44c5-a785-0c6adc6644ea'
-SUCCEEDED=REPO/'simulation/ros2_gazebo/results/rover_authorized_capture_2026_10_28/f15f176e-0710-42cc-9dd9-c0c5fa8448e1'
+FAILED=REPO/'gazebo/ros2_gazebo/sim/results/rover_socket_capture_2026_10_28/6021022b-f8eb-44c5-a785-0c6adc6644ea'
+SUCCEEDED=REPO/'gazebo/ros2_gazebo/sim/results/rover_authorized_capture_2026_10_28/f15f176e-0710-42cc-9dd9-c0c5fa8448e1'
 
 
 def read(path):return json.loads(path.read_bytes())

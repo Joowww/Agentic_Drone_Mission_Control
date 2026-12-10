@@ -67,14 +67,14 @@ def qgc_mission(
 @pytest.fixture(autouse=True)
 def isolated_vehicle_lock(tmp_path, monkeypatch):
     # Never create or clear a real vehicle restriction from offline tests.
-    import tools.vehicle_execution_lock as vehicle_lock
+    import ros2_gazebo.vehicle_execution_lock as vehicle_lock
     monkeypatch.setattr(vehicle_lock, "LOCK_ROOT", tmp_path / "vehicle_locks")
 
 
 @pytest.fixture(autouse=True)
 def isolated_demo_restoration_debt(tmp_path, monkeypatch):
     # The real restoration-owed marker of the rover demo must never leak into offline tests (nor be written by them).
-    import tools.rover_demo_target as demo_target
+    import ros2_gazebo.rover_demo_target as demo_target
     monkeypatch.setattr(demo_target, "OWED", tmp_path / "restoration-owed.json")
 
 
@@ -82,7 +82,7 @@ def isolated_demo_restoration_debt(tmp_path, monkeypatch):
 # A clean checkout does not contain the Oct-Nov rover session artifacts (gitignored, ~7.7 GB). The tests listed in
 # tests/local_artifact_tests.txt read them; there they are SKIPPED with an explicit reason instead of failing as if
 # the code had regressed. Where the artifacts exist (the original checkout) they run normally.
-_LOCAL_ARTIFACT_ROOTS = ("simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24", "evaluation/operations",
+_LOCAL_ARTIFACT_ROOTS = ("gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24", "evaluation/operations",
                          "missions/generated/simulation_lifecycle")
 
 

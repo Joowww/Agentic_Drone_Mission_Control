@@ -1,7 +1,7 @@
 """Logical fleet description (``fleet.json``): which vehicles a scenario may assign and how each one can be exported.
 
 Authorities, so the same fact is not kept in two places:
-- logical vehicle -> SITL interface: ``tools.simulation_profiles`` (``sim_binding`` only names a vehicle_id
+- logical vehicle -> SITL interface: ``ros2_gazebo.simulation_profiles`` (``sim_binding`` only names a vehicle_id
   there and is checked against it);
 - vehicle type/autopilot used by a mission: ``mission_control.domain.mission.VehicleDefinition`` (an instantiated
   mission must agree with its fleet entry);

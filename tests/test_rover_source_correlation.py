@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_identity_inventory import correlate_capture
-from tools.rover_passive_journal import main
+from ros2_gazebo.rover_identity_inventory import correlate_capture
+from ros2_gazebo.rover_passive_journal import main
 
 RUN = '40e8c751-6d70-4280-b94b-b1512e1e2802'
-SOURCE = Path(__file__).resolve().parents[1] / 'simulation/ros2_gazebo/results/rover_passive_quota_2026_10_22' / RUN
+SOURCE = Path(__file__).resolve().parents[1] / 'gazebo/ros2_gazebo/sim/results/rover_passive_quota_2026_10_22' / RUN
 
 
 @pytest.fixture

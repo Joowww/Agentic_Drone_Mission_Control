@@ -6,9 +6,9 @@ import json
 
 import pytest
 
-from multiagent import integrated_mission as im
+from mission_control.multiagent import integrated_mission as im
 from mission_control.planning.agents import perception as pc
-from multiagent.mission_coordinator import MISSION_TRANSITIONS, Coordinator
+from mission_control.multiagent.mission_coordinator import MISSION_TRANSITIONS, Coordinator
 
 SITE, FLEET = im._site_fleet(im.load_context(im.CONTEXT))
 CTX = im.load_context(im.CONTEXT)

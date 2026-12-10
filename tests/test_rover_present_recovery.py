@@ -8,8 +8,8 @@ import sys
 
 import pytest
 
-from tools.rover_xrce_trace import present_resources as r, present_recovery as recovery, historical_disposition as d
-from tools.rover_xrce_trace.session_precheck import closure_archive_reference
+from ros2_gazebo.rover_xrce_trace import present_resources as r, present_recovery as recovery, historical_disposition as d
+from ros2_gazebo.rover_xrce_trace.session_precheck import closure_archive_reference
 from tests.test_rover_socket_inventory import tree, put, udp, stat, HEADER, FixtureClock
 
 
@@ -106,7 +106,7 @@ def test_incomplete_or_changed_observation_never_free(proc,kind):
 
 @pytest.fixture
 def review_data(proc,monkeypatch):
-    history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+    history=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
     records=json.loads((history/'post-current-records-serializable.json').read_text())
     records.update(recovery_basis=recovery.BASIS,historical_evidence=closure_archive_reference(history))
     records['inventory']['boot_id']='boot'
@@ -187,7 +187,7 @@ def test_interrupted_persistence_is_uncertain_and_never_replayed(review_data,tmp
 
 
 def test_bound_endpoints_and_startup_failure_guard(tmp_path,monkeypatch):
-    path=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/scripts/sim_processes.py'
+    path=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/scripts/sim_processes.py'
     spec=importlib.util.spec_from_file_location('present_guard_fixture',path);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
     log=tmp_path/'launch.log';monkeypatch.setattr(m,'LOG_FILE',log)
     log.write_text('launch running\n');assert m.verify_start_log()['success']
@@ -233,9 +233,9 @@ def test_project_apply_route_is_only_exercised_in_synthetic_tmp_project(review_d
 
 
 def test_present_basis_is_not_an_exception_for_e837(review_data):
-    from tools.rover_xrce_trace.session_precheck import recorded_cleanup_archive
+    from ros2_gazebo.rover_xrce_trace.session_precheck import recorded_cleanup_archive
     records,current,now=review_data
-    directory=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
+    directory=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
     ref=closure_archive_reference(directory);history=recorded_cleanup_archive(ref)['historical']
     records.update(history,historical_evidence=ref)
     pointer=records['target']['descriptor']
@@ -294,7 +294,7 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
     """Actual host reader with doubled Docker results; no live subprocess."""
     import types
     import subprocess
-    from tools import reconciliation_environment as env
+    from ros2_gazebo import reconciliation_environment as env
     records,current,_=review_data
     root=tmp_path/'generated';lockroot=root/'vehicle_locks';lockroot.mkdir(parents=True)
     monkeypatch.setattr(d.locks,'LOCK_ROOT',lockroot)
@@ -353,7 +353,7 @@ def test_complete_host_acquisition_groups_reads_and_checks_both_contexts(review_
 
 
 def test_sealed_function_result_inventory_v1_remains_readable():
-    from tools.rover_xrce_trace.session_precheck import recorded_cleanup_archive
+    from ros2_gazebo.rover_xrce_trace.session_precheck import recorded_cleanup_archive
     directory=Path(__file__).resolve().parents[1]/'evaluation/operations/rover_status_authorized_window_2026_10_31/8a4d30bd-ed13-45bc-b181-fd24f1f4dc5c'
     reference=closure_archive_reference(directory)
     historical=recorded_cleanup_archive(reference)['historical']

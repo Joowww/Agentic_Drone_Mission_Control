@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from tools import rover_first_navigation as nav
-from tools import rover_sim_metrics as metrics
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_first_navigation as nav
+from ros2_gazebo import rover_sim_metrics as metrics
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_sitl_preparation import EXECUTION, LIFECYCLE
 
 ROOT = Path(__file__).resolve().parents[1]

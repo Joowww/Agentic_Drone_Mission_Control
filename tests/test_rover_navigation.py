@@ -4,9 +4,9 @@ import json
 import math
 import pytest
 from mission_control.persistence.artifact_store import fingerprint, sha256
-from tools import rover_ground_executor as ground, vehicle_execution_lock as locks
-from tools.rover_control import NavigationGoal, RoverLimits, GoalController, Reply
-from tools.rover_ros2_adapter import Ros2RoverAdapter, MotionBinding, MODE, DISARM
+from ros2_gazebo import rover_ground_executor as ground, vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import NavigationGoal, RoverLimits, GoalController, Reply
+from ros2_gazebo.rover_ros2_adapter import Ros2RoverAdapter, MotionBinding, MODE, DISARM
 from tests.test_rover_ground_executor import setup  # existing temporary-project policy fixture
 
 SESSION='11111111-1111-4111-8111-111111111111'

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import present_resources
-from tools.simulation_profiles import get_profile
+from ros2_gazebo.rover_xrce_trace import present_resources
+from ros2_gazebo.simulation_profiles import get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCH = ROOT / 'simulation/ros2_gazebo/launch/tfg_rover_only.launch.py'
+LAUNCH = ROOT / 'gazebo/ros2_gazebo/sim/launch/tfg_rover_only.launch.py'
 TREE = ast.parse(LAUNCH.read_text())
 
 
@@ -117,5 +117,5 @@ def test_existing_profiles_and_their_shared_agent_scheme_are_unchanged():
     assert two.bindings == (('drone_01', 'v1'), ('drone_02', 'v2'))
     assert three.bindings == (('drone_01', 'v1'), ('drone_02', 'v2'), ('rover_01', 'v3'))
     for name in ('tfg_demo.launch.py', 'tfg_demo_2drones.launch.py'):
-        text = (ROOT/'simulation/ros2_gazebo/launch'/name).read_text()
+        text = (ROOT/'gazebo/ros2_gazebo/sim/launch'/name).read_text()
         assert 'if instance > 0:' in text and '"use_dds_agent": "False"' in text

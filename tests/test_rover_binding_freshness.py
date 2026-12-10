@@ -8,11 +8,11 @@ from types import ModuleType, SimpleNamespace as NS
 
 import pytest
 
-from tools import rover_motion_binding as mb
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_motion_binding as mb
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_sitl_preparation import BOOT, EXECUTION, LIFECYCLE, NOW, Q, GZ, CONFIG, raw
 from tests.test_rover_binding_metrics import FakeGraph, ODOM_OK, STATUS_OK, ODOM_EARLY, STATUS_EARLY, EXPECTED
-from tools.rover_ros2_adapter import ODOMETRY, STATUS
+from ros2_gazebo.rover_ros2_adapter import ODOMETRY, STATUS
 
 ROOT=Path(__file__).resolve().parents[1]
 

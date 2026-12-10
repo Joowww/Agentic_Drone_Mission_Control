@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint
-from tools import rover_demo_control as demo, rover_demo_target as target
-from tools import rover_control as control, rover_ros2_adapter as ros
-from tools import rover_sitl_trial_policy as policy, rover_ground_executor as ground
+from ros2_gazebo import rover_demo_control as demo, rover_demo_target as target
+from ros2_gazebo import rover_control as control, rover_ros2_adapter as ros
+from ros2_gazebo import rover_sitl_trial_policy as policy, rover_ground_executor as ground
 from tests.test_rover_control import Clock, observation
 from tests.test_rover_navigation import BIND
 
@@ -161,7 +161,7 @@ def test_existing_core_moves_only_synthetic_model_then_stops_and_disarms(failure
 
 
 def test_policy_closed_prevents_private_worker_spawn(monkeypatch):
-    from tools.rover_pipe_session import demo_adapter_factory
+    from ros2_gazebo.rover_pipe_session import demo_adapter_factory
     def forbidden(*a,**k):pytest.fail('no worker may spawn')
     factory=demo_adapter_factory({}, {'container_id':'a'*64}, {}, {}, demo.LIMITS,popen=forbidden)
     with pytest.raises(control.RoverControlError):factory(lambda event:None)
@@ -213,7 +213,7 @@ def test_demo_collectors_reject_closed_or_other_session_without_queries(live):
 
 
 def test_metric_reader_cannot_launder_a_fake_finished_start(live):
-    from tools.rover_sim_metrics import _active_profile
+    from ros2_gazebo.rover_sim_metrics import _active_profile
     scope,identity,guard=live
     fake={**guard,'state':'FINISHED'}
     with pytest.raises((RuntimeError,ValueError,control.RoverControlError)):
@@ -267,7 +267,7 @@ def test_state_transition_failure_aborts_without_success(failure):
 
 
 def test_real_identity_shape_allows_only_rover_metrics(live):
-    from tools.rover_sim_metrics import _active_profile
+    from ros2_gazebo.rover_sim_metrics import _active_profile
     scope,identity,guard=live
     assert _active_profile(scope['owner_id'],'rover_01',lambda owner:guard)=='rover_only'
     with pytest.raises(RuntimeError):_active_profile(scope['owner_id'],'drone_01',lambda owner:guard)

@@ -1,7 +1,7 @@
 """Rover-only scenario of the Gazebo demo area: the supervisor plans inside the accredited controller envelope.
 
 Offline and deterministic (no model call). Operator-stated ground limits only tighten the declared ones; a stated
-value above them is a clarification. The executor-side conversion check runs only where tools/rover_plan_route.py
+value above them is a clarification. The executor-side conversion check runs only where gazebo/ros2_gazebo/rover_plan_route.py
 exists (the controller branch), so this file also passes on the supervisor branch alone.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ def test_rover_only_plan_is_inside_the_envelope_and_validated(tmp_path):
 
 
 def test_executor_accepts_the_plan_bytes_unchanged(tmp_path):
-    route_mod = pytest.importorskip("tools.rover_plan_route")
+    route_mod = pytest.importorskip("ros2_gazebo.rover_plan_route")
     out = _plan(tmp_path, TEXT)
     data = (Path(out["mission_dir"]) / "plans/rover.plan").read_bytes()
     route = route_mod.plan_to_route(data, start_xy=(0.0, -3.0))

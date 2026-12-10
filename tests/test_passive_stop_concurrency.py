@@ -15,7 +15,7 @@ import threading
 
 import pytest
 
-from tools import simulation_lifecycle as life
+from ros2_gazebo import simulation_lifecycle as life
 from tests.test_rover_passive_scope_start import scope_auth, setup
 from tests.test_rover_passive_vertical_integration import phase_operations
 
@@ -307,9 +307,9 @@ def test_another_process_holding_the_os_mutex_is_never_bypassed(h, monkeypatch):
 def test_policies_stay_closed_in_the_shipped_sources():
     """Read from the committed sources, independently of any fixture that patches the module attribute."""
     from pathlib import Path
-    root = Path(life.__file__).resolve().parents[1]
-    for path, name in (('tools/simulation_lifecycle.py', 'PASSIVE_SCOPE_POLICY_ENABLED'),
-                       ('tools/rover_sitl_trial_policy.py', 'SITL_TRIAL_POLICY_ENABLED'),
-                       ('tools/rover_ground_executor.py', 'OPERATIONAL_ROVER_ENABLED')):
+    root = Path(life.__file__).resolve().parents[2]
+    for path, name in (('gazebo/ros2_gazebo/simulation_lifecycle.py', 'PASSIVE_SCOPE_POLICY_ENABLED'),
+                       ('gazebo/ros2_gazebo/rover_sitl_trial_policy.py', 'SITL_TRIAL_POLICY_ENABLED'),
+                       ('gazebo/ros2_gazebo/rover_ground_executor.py', 'OPERATIONAL_ROVER_ENABLED')):
         assignments = [line for line in (root / path).read_text().splitlines() if line.startswith(name + ' =')]
         assert assignments == [name + ' = False'], (path, assignments)

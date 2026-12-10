@@ -12,7 +12,7 @@ No timeout may grant authorization or send a command.
 """
 import pytest
 
-from multiagent import integrated_mission as im
+from mission_control.multiagent import integrated_mission as im
 from mission_control.planning.inference import model_adapters as models
 from mission_control.planning.inference import simulated_llm
 

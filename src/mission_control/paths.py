@@ -28,9 +28,9 @@ def relocations() -> dict[str, str]:
 
 
 def pythonpath(root: str | Path = PROJECT_ROOT) -> str:
-    """PYTHONPATH that makes a checkout importable without installing it: the checkout and its src/."""
+    """PYTHONPATH that makes a checkout importable without installing it: the checkout, src/ and gazebo/."""
     root = Path(root)
-    return f"{root}{os.pathsep}{root / 'src'}"
+    return os.pathsep.join(str(p) for p in (root, root / "src", root / "gazebo"))
 
 
 def source_path(recorded: str | Path) -> Path:

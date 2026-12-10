@@ -6,9 +6,9 @@ Adapters:
   OfflineTestDouble        OFFLINE_TEST only. Scripted outcome per vehicle; data_kind TEST_DOUBLE; no measurements.
   DroneH2RequestAdapter    ArduCopter. Reuses mission_control.planning.mission_adapter.adapt_proposal (Hermes validation,
                            strict .plan, SITL binding) and mission_control.execution.drone_request.request_execution (the
-                           side-effect-free boundary tools/multiagent_drone_sequence.py in a separate process). The
+                           side-effect-free boundary gazebo/ros2_gazebo/multiagent_drone_sequence.py in a separate process). The
                            result is at most READY_TO_REQUEST_EXECUTION with the exact protected call the operator
-                           makes (tools.preflight_sequences.start_preflight_sequence / virtual_preflight). That path
+                           makes (ros2_gazebo.preflight_sequences.start_preflight_sequence / virtual_preflight). That path
                            is the one that flew H2 (24/10/2026): GUIDED, ARM, TAKEOFF, waypoints, return, LAND.
   RoverPlanAdapter         ArduRover. No executor accepts a multi-waypoint .plan today: the request is prepared in
                            the contract ROVER_PLAN_EXECUTOR_CONTRACT below and the vehicle stays BLOCKED with
@@ -134,7 +134,7 @@ def observe_preflight_report(report_path: Path, *, vehicle_id: str, task_id: str
     if problems:
         return observation(vehicle_id, task_id, data_kind="REJECTED_EVIDENCE", status="NOT_EXECUTED",
                            plan_sha256=plan_sha256, failure_reason="; ".join(problems),
-                           executor="tools.virtual_preflight (report)")
+                           executor="ros2_gazebo.virtual_preflight (report)")
     ex, analysis = report.get("executor_result") or {}, report.get("analysis") or {}
     checks = analysis.get("checks") or {}
     expected = len(analysis.get("expected_waypoint_ids") or [])
@@ -174,7 +174,7 @@ def observe_preflight_report(report_path: Path, *, vehicle_id: str, task_id: str
         evidence=[{"source_path": str(report_path), "kind": "executor_log", "sha256": report_sha,
                    "description": "protected-entry preflight report (schema 1.1)"}],
         failure_reason=None if status == "COMPLETED" else "; ".join(analysis.get("reasons") or ["executor did not pass"]),
-        executor="tools.virtual_preflight (report)")
+        executor="ros2_gazebo.virtual_preflight (report)")
 
 
 class RoverPlanAdapter:

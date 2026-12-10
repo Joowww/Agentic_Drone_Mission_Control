@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from simulation.ros2_gazebo.scripts import sim_processes as processes
+from ros2_gazebo.sim.scripts import sim_processes as processes
 
 OWNER = '72f72345-f60c-46c9-af70-9dfad66f51b0'
 OTHER = 'c60c8074-e906-415b-9a87-29681a419ffc'
@@ -179,18 +179,18 @@ sys.exit(0)
 @pytest.fixture
 def shell(tmp_path):
     project = tmp_path/'project'
-    source = Path(processes.__file__).resolve().parents[3]
-    for relative in ['simulation/ros2_gazebo/scripts/start_sim_backend.sh',
-                     'simulation/ros2_gazebo/scripts/stop_sim_backend.sh',
-                     'simulation/ros2_gazebo/scripts/sim_processes.py', 'tools/simulation_profiles.py', 'tools/__init__.py']:
+    source = Path(processes.__file__).resolve().parents[4]
+    for relative in ['gazebo/ros2_gazebo/sim/scripts/start_sim_backend.sh',
+                     'gazebo/ros2_gazebo/sim/scripts/stop_sim_backend.sh',
+                     'gazebo/ros2_gazebo/sim/scripts/sim_processes.py', 'gazebo/ros2_gazebo/simulation_profiles.py', 'gazebo/ros2_gazebo/__init__.py']:
         target = project/relative; target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes((source/relative).read_bytes())
         if target.suffix == '.sh':
             target.write_text(target.read_text().replace('/tmp/tfg_simulation_control.lock', str(tmp_path/'shell.lock')))
     for name in ('tfg_rover_only.launch.py','tfg_demo_2drones.launch.py'):
-        target=project/'simulation/ros2_gazebo/launch'/name;target.parent.mkdir(parents=True,exist_ok=True);target.touch()
+        target=project/'gazebo/ros2_gazebo/sim/launch'/name;target.parent.mkdir(parents=True,exist_ok=True);target.touch()
     python=project/'.venv/bin/python';python.parent.mkdir(parents=True)
-    python.write_text('#!'+sys.executable+'\nimport os,sys\nif sys.argv[1:]==["-m","tools.simulation_lifecycle","verify"]:sys.exit(0)\nos.execv(sys.executable,[sys.executable,*sys.argv[1:]])\n')
+    python.write_text('#!'+sys.executable+'\nimport os,sys\nif sys.argv[1:]==["-m","ros2_gazebo.simulation_lifecycle","verify"]:sys.exit(0)\nos.execv(sys.executable,[sys.executable,*sys.argv[1:]])\n')
     python.chmod(0o755)
     bindir=tmp_path/'bin';bindir.mkdir()
     docker=bindir/'docker';docker.write_text(DOCKER.replace('PYTHON',sys.executable,1));docker.chmod(0o755)
@@ -207,13 +207,13 @@ def shell(tmp_path):
                        TFG_SIM_START_CONTEXT=json.dumps({'lifecycle_id':OWNER,'profile':profile,'environment':EXECUTION['persistent_identity']}))
         if profile=='rover_only':
             import hashlib
-            from simulation.ros2_gazebo.scripts.sim_processes import PASSIVE_START_SOURCES
+            from ros2_gazebo.sim.scripts.sim_processes import PASSIVE_START_SOURCES
             context=json.loads(env['TFG_SIM_START_CONTEXT'])
             context['passive_source_hashes']={name:hashlib.sha256((project/name).read_bytes()).hexdigest() for name in PASSIVE_START_SOURCES}
             env['TFG_SIM_START_CONTEXT']=json.dumps(context)
         env['TEST_PROJECT']=str(project)
         env.update(extra)
-        result=subprocess.run(['bash',str(project/f'simulation/ros2_gazebo/scripts/{action}_sim_backend.sh')],
+        result=subprocess.run(['bash',str(project/f'gazebo/ros2_gazebo/sim/scripts/{action}_sim_backend.sh')],
                                cwd=project,env=env,capture_output=True,text=True,timeout=15)
         return result,[json.loads(line) for line in calls.read_text().splitlines()]
     return invoke

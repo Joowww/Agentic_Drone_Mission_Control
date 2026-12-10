@@ -8,9 +8,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as reader
-from tools import simulation_lifecycle as life
-from tools import rover_passive_stop_recovery as recovery
+from ros2_gazebo.sim.scripts import sim_processes as reader
+from ros2_gazebo import simulation_lifecycle as life
+from ros2_gazebo import rover_passive_stop_recovery as recovery
 from tests.test_rover_session_process_revision import shell
 
 ROOT = Path(__file__).resolve().parents[1]

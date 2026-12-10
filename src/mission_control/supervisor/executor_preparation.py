@@ -17,7 +17,7 @@ from mission_control.adapters.qgc import plan_export as copter_export
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
 from mission_control.planning.agents.messages import OperatingContext
-from multiagent.orchestrator import _swarm_summary
+from mission_control.multiagent.orchestrator import _swarm_summary
 from mission_control.tracing.trace import Tracer, opik_dry_run
 from mission_control.planning.scenario_instance import mission_bytes
 from mission_control.supervisor import validation

@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import rover_ros2_adapter as ros
-from tools import rover_identity_inventory as inv
-from tools.rover_control import RoverControlCore, RoverControlError
+from ros2_gazebo import rover_ros2_adapter as ros
+from ros2_gazebo import rover_identity_inventory as inv
+from ros2_gazebo.rover_control import RoverControlCore, RoverControlError
 
 
 @pytest.fixture

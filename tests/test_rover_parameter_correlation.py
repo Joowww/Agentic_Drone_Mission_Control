@@ -1,6 +1,6 @@
 import copy
 import pytest
-from tools.rover_parameter_correlation import verify, REQUIRED
+from ros2_gazebo.rover_parameter_correlation import verify, REQUIRED
 
 
 def pair():

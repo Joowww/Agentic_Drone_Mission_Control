@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from tools import rover_motion_binding as mb, rover_sim_metrics as metrics
-from tools.rover_control import RoverControlError
-from tools.rover_ros2_adapter import ODOMETRY, STATUS
+from ros2_gazebo import rover_motion_binding as mb, rover_sim_metrics as metrics
+from ros2_gazebo.rover_control import RoverControlError
+from ros2_gazebo.rover_ros2_adapter import ODOMETRY, STATUS
 from tests.test_rover_sitl_preparation import BOOT, EXECUTION, LIFECYCLE, NOW, raw
 
 TOPICS = [ODOMETRY, STATUS]

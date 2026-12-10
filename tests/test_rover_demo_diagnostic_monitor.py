@@ -3,7 +3,7 @@ import copy,importlib.util,json
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from tools import rover_demo_target as target
+from ros2_gazebo import rover_demo_target as target
 
 
 def load(name,path):
@@ -14,7 +14,7 @@ def load(name,path):
 
 @pytest.fixture
 def monitor_case(tmp_path,monkeypatch):
-    module=load('tools.rover_xrce_trace.demo_monitor_test',target.FOLDER/'diagnostic_helpers/monitor.py')
+    module=load('ros2_gazebo.rover_xrce_trace.demo_monitor_test',target.FOLDER/'diagnostic_helpers/monitor.py')
     prefix=tmp_path/'overlay';binary=prefix/'lib/micro_ros_agent/micro_ros_agent';binary.parent.mkdir(parents=True);binary.write_bytes(b'\x7fELF\x02\x01')
     root={'pid':10,'ppid':1,'start_ticks':10,'boot_id':'synthetic-boot'}
     agent={'pid':20,'ppid':10,'start_ticks':20,'boot_id':'synthetic-boot','executable':str(binary),
@@ -48,7 +48,7 @@ def test_demo_stays_strict_for_other_namespace_or_identity(monitor_case,bad):
 
 
 def test_original_monitor_contract_is_unchanged(monitor_case,monkeypatch):
-    from tools.rover_xrce_trace import monitor as original
+    from ros2_gazebo.rover_xrce_trace import monitor as original
     _,value,root,agent,reader,maps,checked=monitor_case
     with pytest.raises(ValueError,match='namespace'):original.verify_agent(value,root,[agent],process_reader=reader,maps_reader=maps)
 

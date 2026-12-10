@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from uuid import UUID
 
-from tools.vehicle_execution_lock import atomic_json, file_mutex, utc_now
+from ros2_gazebo.vehicle_execution_lock import atomic_json, file_mutex, utc_now
 
 
 class Conflict(ValueError):

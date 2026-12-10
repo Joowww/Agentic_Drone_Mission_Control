@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools.rover_identity_inventory import Reading, collect_inventory
+from ros2_gazebo.rover_identity_inventory import Reading, collect_inventory
 
 
 def reader():
@@ -74,7 +74,7 @@ def test_invalid_budget_never_calls_reader(budget):
 
 def test_public_node_reader_connects_discovery_only():
     from types import SimpleNamespace
-    from tools.rover_identity_inventory import collect_node_inventory
+    from ros2_gazebo.rover_identity_inventory import collect_node_inventory
     calls = []
 
     def publishers(topic):
@@ -105,7 +105,7 @@ def test_public_node_reader_connects_discovery_only():
 
 def test_graph_reader_failure_is_unknown_without_losing_service_discovery():
     from types import SimpleNamespace
-    from tools.rover_identity_inventory import collect_node_inventory
+    from ros2_gazebo.rover_identity_inventory import collect_node_inventory
     node = SimpleNamespace(get_publishers_info_by_topic=Mock(side_effect=RuntimeError('graph unavailable')),
                            get_service_names_and_types=lambda: [])
     report = collect_node_inventory(node)

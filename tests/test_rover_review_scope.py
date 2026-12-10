@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import rover_first_navigation as nav, rover_ground_executor as ground
-from tools import rover_pipe_worker as worker, rover_ros2_adapter as ros
-from tools.rover_control import RoverControlError, synchronous_deadline
+from ros2_gazebo import rover_first_navigation as nav, rover_ground_executor as ground
+from ros2_gazebo import rover_pipe_worker as worker, rover_ros2_adapter as ros
+from ros2_gazebo.rover_control import RoverControlError, synchronous_deadline
 from tests.test_rover_first_navigation import CADENCE, facts, trial
 from tests.test_rover_pipe_watchdog import worker as make_worker, ex
 from tests.test_rover_pipe_worker import MODE_GUIDED, MODE_HOLD, session, velocity
@@ -51,7 +51,7 @@ def test_changed_outer_trial_context_cannot_reuse_its_original_scope(field, key)
 
 
 def test_factory_refuses_disabled_motion_policy_before_any_spawn(monkeypatch):
-    from tools import rover_pipe_session as pipe
+    from ros2_gazebo import rover_pipe_session as pipe
     from tests.test_rover_sitl_preparation import EXECUTION, LIFECYCLE, BOOT
     from tests.test_rover_first_navigation import evidence
     spawn = Mock()
@@ -68,7 +68,7 @@ def test_factory_refuses_disabled_motion_policy_before_any_spawn(monkeypatch):
 @pytest.mark.parametrize('dx,yaw,frame', [(0.1, 0.0, 'odom'), (0.0, 0.1, 'odom'), (0.0, 0.0, 'map')])
 def test_live_start_pose_drift_is_rejected_before_preparation(dx, yaw, frame):
     import math
-    from tools.rover_target_frame import verify_trial_start
+    from ros2_gazebo.rover_target_frame import verify_trial_start
     context = trial()['scope']['control_context']
     start = context['start_pose']
     angle = start['heading_rad'] + yaw
@@ -81,7 +81,7 @@ def test_live_start_pose_drift_is_rejected_before_preparation(dx, yaw, frame):
 
 def test_live_start_pose_within_tolerance_is_read_only():
     import math
-    from tools.rover_target_frame import verify_trial_start
+    from ros2_gazebo.rover_target_frame import verify_trial_start
     context = trial()['scope']['control_context']; start = context['start_pose']; angle = start['heading_rad']
     observation = SimpleNamespace(position_m=(start['x_m'], start['y_m'], 0.0),
         orientation_xyzw=(0.0, 0.0, math.sin(angle/2), math.cos(angle/2)), pose_frame='odom',

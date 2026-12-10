@@ -8,9 +8,9 @@ import pytest
 from mission_control.domain.mission import MissionDefinition
 from mission_control.adapters.qgc.import_context import QGroundControlImportContext
 from mission_control.domain.geometry import local_to_geo
-from multiagent import integrated_mission as im
+from mission_control.multiagent import integrated_mission as im
 from mission_control.planning import mission_inputs as mi
-from multiagent.orchestrator import MissionOrchestrator
+from mission_control.multiagent.orchestrator import MissionOrchestrator
 from mission_control.tracing.trace import Tracer
 from mission_control.paths import PROJECT_ROOT
 

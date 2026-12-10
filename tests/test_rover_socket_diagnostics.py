@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools.rover_xrce_trace import monitor as m, socket_inventory as s, selection
+from ros2_gazebo.rover_xrce_trace import monitor as m, socket_inventory as s, selection
 from tests.test_rover_socket_inventory import tree, write_trace, FixtureClock
 from tests.test_rover_diagnostic_selection import artifacts, overlay, candidate
 

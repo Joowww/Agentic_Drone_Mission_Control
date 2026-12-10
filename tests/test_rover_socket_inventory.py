@@ -6,15 +6,15 @@ import subprocess
 
 import pytest
 
-from tools.rover_xrce_trace import socket_inventory as s
-from tools.rover_xrce_trace.monitor import SocketRecorder
+from ros2_gazebo.rover_xrce_trace import socket_inventory as s
+from ros2_gazebo.rover_xrce_trace.monitor import SocketRecorder
 
 
 def write_trace(prefix,identity,port=35242):
     # Evidence-derived fixture: retained writer/commit structure; process IDs and
     # selected peer changed for fake /proc. Never operational evidence.
     from pathlib import Path
-    source=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/cedfd5c5-9955-4ca0-b61a-0a4bda305098'
+    source=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/cedfd5c5-9955-4ca0-b61a-0a4bda305098'
     owner='c974c925-db90-4874-acaa-21c862efa53f'
     data=(source/'container_after/container_copies/tmp/tfg_diagnostic_agents'/owner/'capture/trace.log').read_text()
     rows=[]
@@ -432,7 +432,7 @@ def old_measure(tree):
     # Execute only frozen Python algorithm on the FAKE proc. Never import/write
     # caches into historical evidence. Captured before fallback for this fixture.
     import types,hashlib
-    source=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/cedfd5c5-9955-4ca0-b61a-0a4bda305098/source_snapshots/tools/rover_xrce_trace/socket_inventory.py'
+    source=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/cedfd5c5-9955-4ca0-b61a-0a4bda305098/source_snapshots/tools/rover_xrce_trace/socket_inventory.py'
     data=source.read_bytes()
     assert hashlib.sha256(data).hexdigest()=='8f541fde54bb6f0d9fb0344913012012891b6429088dd4ef5da75eb83ea82907'
     mod=types.ModuleType('frozen_algorithm_offline_fixture');mod.__file__=str(source)
@@ -605,13 +605,13 @@ def writer_8076(ctx):
 
 def frozen_8076_reader():
     import types,hashlib
-    source=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/b9ee5ec5-049d-47cc-b22f-26535b972b5f/offline_correction_sources/tools/rover_xrce_trace/socket_inventory.py'
+    source=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/b9ee5ec5-049d-47cc-b22f-26535b972b5f/offline_correction_sources/tools/rover_xrce_trace/socket_inventory.py'
     data=source.read_bytes()
     assert hashlib.sha256(data).hexdigest()=='eb8b70d6cefe766a492f6cb2ebfb36b14bc1b48e0692f28e2da06c9771367493'
     recorded=source.parents[4]/'8076e735-81bb-4542-afda-8db2fe54acef'/'source_hashes.json'
     # Exact retained correction bytes, bound to the hash actually used in 8076.
     assert any(Path(v['path']).name=='socket_inventory.py' and v['sha256']==hashlib.sha256(data).hexdigest() for v in json.loads(recorded.read_bytes()))
-    module=types.ModuleType('old_8076_fake_proc_only');module.__package__='tools.rover_xrce_trace'
+    module=types.ModuleType('old_8076_fake_proc_only');module.__package__='ros2_gazebo.rover_xrce_trace'
     exec(compile(data,str(source),'exec'),module.__dict__)
     return module
 
@@ -682,7 +682,7 @@ def test_8076_topology_fixture_is_bound_to_retained_events_not_only_counts():
     fixture=json.loads((Path(__file__).parent/'fixtures/rover_socket_8076_topology.json').read_bytes())
     source=project/fixture['source_socket_journal'];raw=source.read_bytes()
     assert hashlib.sha256(raw).hexdigest()==fixture['source_socket_sha256']
-    trial=project/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/8076e735-81bb-4542-afda-8db2fe54acef'
+    trial=project/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/8076e735-81bb-4542-afda-8db2fe54acef'
     assert hashlib.sha256((trial/'manifest.json').read_bytes()).hexdigest()==fixture['source_manifest_sha256']
     row=s.unpack_inventory(json.loads(raw.splitlines()[0]));topology={}
     for event in row['reads'][13:592]:
@@ -770,7 +770,7 @@ def test_current_series_budget_rejects_overflow_from_file(tmp_path,tree,overflow
 
 def test_reviewed_contract_single_source_and_validation():
     from dataclasses import replace
-    from tools.rover_xrce_trace.budget import SOCKET
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET
     assert (s.MAX_READS,s.MAX_BYTES,SocketRecorder.MAX_ROW,SocketRecorder.LIMIT)==(2048,262144,262144,64)
     assert SOCKET.journal_bytes==16*1024*1024
     for changes in ({'reads':True},{'row_bytes':0},{'observations':65},
@@ -781,7 +781,7 @@ def test_reviewed_contract_single_source_and_validation():
 
 
 def test_monitor_enforces_aggregate_before_append(tmp_path):
-    from tools.rover_xrce_trace.budget import SOCKET
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET
     value={'lifecycle_id':'trial','manifest':{'engine_id':'e','container_id':'c','image_id':'i'}}
     calls=[]
     def runner(args,**kw):
@@ -804,10 +804,10 @@ def test_monitor_enforces_aggregate_before_append(tmp_path):
 
 
 def test_bounded_reader_rejects_large_sparse_file_before_read(tmp_path,monkeypatch):
-    from tools.rover_xrce_trace.budget import SOCKET
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET
     path=tmp_path/'huge.jsonl'
     with path.open('wb') as f:f.truncate(SOCKET.journal_bytes+1)
-    from tools.rover_xrce_trace import budget
+    from ros2_gazebo.rover_xrce_trace import budget
     monkeypatch.setattr(budget.os,'fdopen',lambda *a,**kw:pytest.fail('oversized file opened before fstat rejection'))
     report=s.analyze_series(path,{'snapshots':1},writer(),'trial')
     assert report['errors'] and report['series_state']=='UNCERTAIN_OR_INCOMPLETE'
@@ -822,13 +822,13 @@ def test_path_reader_accepts_framed_roundtrip_and_rejects_truncation(tmp_path,tr
 
 
 def test_reader_rejects_oversized_row_even_below_journal_limit(tmp_path):
-    from tools.rover_xrce_trace.budget import SOCKET
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET
     path=tmp_path/'row.jsonl';path.write_bytes(b' ' * SOCKET.row_bytes+b'\n')
     assert s.analyze_series(path,{'snapshots':1},writer(),'trial')['errors']
 
 
 def test_framing_counts_utf8_and_newline_exactly():
-    from tools.rover_xrce_trace.budget import SOCKET, encode_row
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET, encode_row
     # JSON quotes are two bytes and newline one byte. Boundary MUST count all 3.
     data=encode_row('x'*(SOCKET.row_bytes-3))
     assert len(data)==SOCKET.row_bytes and data.endswith(b'\n')

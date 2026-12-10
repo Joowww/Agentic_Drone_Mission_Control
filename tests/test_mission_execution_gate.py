@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 import pytest
 
-import tools.mission_execution_gate as execution_gate
+import ros2_gazebo.mission_execution_gate as execution_gate
 from tests.active_simulation_fakes import install as install_bound
 
 

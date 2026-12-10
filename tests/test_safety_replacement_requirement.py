@@ -11,11 +11,11 @@ from unittest.mock import Mock
 
 from tests.active_simulation_fakes import bound
 from tests.test_virtual_preflight import EXAMPLE
-from tools import active_simulation as active
-from tools import mission_execution_gate as gate
-from tools import ros2_flight_control as ros
-from tools import simulation_mission_executor as executor
-from tools import simulation_status as status
+from ros2_gazebo import active_simulation as active
+from ros2_gazebo import mission_execution_gate as gate
+from ros2_gazebo import ros2_flight_control as ros
+from ros2_gazebo import simulation_mission_executor as executor
+from ros2_gazebo import simulation_status as status
 
 
 def test_no_arm_or_takeoff_reaches_a_replacement_after_validation(monkeypatch):

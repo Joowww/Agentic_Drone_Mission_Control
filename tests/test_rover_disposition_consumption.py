@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import historical_disposition as d,present_recovery as recovery
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d,present_recovery as recovery
 
 ROOT=Path(__file__).resolve().parents[1]
 APPLIED=ROOT/'evaluation/operations/rover_clock_execution_2026_10_31/58a4a593-4bbe-4ac1-a645-7ab593f381a8'
@@ -87,7 +87,7 @@ def test_clock_context_change_after_scope_checks_blocks(replay,monkeypatch):
 
 
 def test_actual_reader_change_is_rejected_without_recovery_or_reapplication(replay,monkeypatch):
-    records,current,audit,start=replay;hashes=recovery.reader_hashes();hashes['tools/rover_xrce_trace/historical_disposition.py']='f'*64
+    records,current,audit,start=replay;hashes=recovery.reader_hashes();hashes['gazebo/ros2_gazebo/rover_xrce_trace/historical_disposition.py']='f'*64
     monkeypatch.setattr(recovery,'reader_hashes',lambda:copy.deepcopy(hashes));current['resources']['reader_hashes']=copy.deepcopy(hashes)
     value=d.diagnostic_precheck(records,current,audit,now=start+2.6)
     assert value['status']=='BLOCKED' and not value['disposition_consumed']

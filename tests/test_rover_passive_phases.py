@@ -1,5 +1,5 @@
 from copy import deepcopy
-from tools.rover_passive_phases import PHASES, SCHEMA, receipt_sha256, verify
+from ros2_gazebo.rover_passive_phases import PHASES, SCHEMA, receipt_sha256, verify
 
 
 def journal():

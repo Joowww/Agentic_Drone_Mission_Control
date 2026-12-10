@@ -6,8 +6,8 @@ _spec=importlib.util.spec_from_file_location('socket_test_helpers',Path(__file__
 _helpers=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(_helpers)
 tree,process,put,stat,FixtureClock,writer=(_helpers.tree,_helpers.process,_helpers.put,_helpers.stat,_helpers.FixtureClock,_helpers.writer)
 
-p=Path(__file__).parents[1]/'simulation/ros2_gazebo/demo_20261124/diagnostic_helpers/socket_inventory.py'
-spec=importlib.util.spec_from_file_location('tools.rover_xrce_trace.demo_socket_processes_test',p)
+p=Path(__file__).parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124/diagnostic_helpers/socket_inventory.py'
+spec=importlib.util.spec_from_file_location('ros2_gazebo.rover_xrce_trace.demo_socket_processes_test',p)
 s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
 
 def collect(tree,reader=None):
@@ -63,7 +63,7 @@ def test_foreign_namespace_owner_stays_ambiguous(tree):
 
 
 def test_new_diagnostics_round_trip_through_original_offline_decoder(tree):
-    from tools.rover_xrce_trace import socket_inventory as original
+    from ros2_gazebo.rover_xrce_trace import socket_inventory as original
     zombie(tree[0]);result=collect(tree)
     wire=s.pack_inventory(result);decoded=original._unpack_inventory(wire)
     assert decoded['process_observations'] and len(decoded['terminal_non_owners'])==2

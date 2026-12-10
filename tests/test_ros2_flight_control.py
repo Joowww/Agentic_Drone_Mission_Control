@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-import tools.ros2_flight_control as flight
+import ros2_gazebo.ros2_flight_control as flight
 
 
 STATUS_OUTPUT = """
@@ -25,7 +25,7 @@ pose:
 
 @pytest.fixture
 def authority():
-    from tools.vehicle_execution_lock import reserve, execution_scope
+    from ros2_gazebo.vehicle_execution_lock import reserve, execution_scope
     reserve("ros-test", "test")
     with execution_scope("ros-test"):
         yield

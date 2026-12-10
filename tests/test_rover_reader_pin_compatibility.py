@@ -2,12 +2,12 @@ import ast
 import hashlib
 from pathlib import Path
 
-from tools.rover_xrce_trace import historical_disposition as disposition
-from tools.rover_xrce_trace import present_resources
+from ros2_gazebo.rover_xrce_trace import historical_disposition as disposition
+from ros2_gazebo.rover_xrce_trace import present_resources
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT / 'tools/rover_xrce_trace/reader_compat/present_resources_v1.py'
-CURRENT = ROOT / 'tools/rover_xrce_trace/present_resources.py'
+LEGACY = ROOT / 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/present_resources_v1.py'
+CURRENT = ROOT / 'gazebo/ros2_gazebo/rover_xrce_trace/present_resources.py'
 
 
 def assignments(path):

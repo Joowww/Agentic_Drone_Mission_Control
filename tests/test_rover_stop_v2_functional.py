@@ -10,13 +10,13 @@ import sys
 from types import ModuleType, SimpleNamespace
 
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as processes
+from ros2_gazebo.sim.scripts import sim_processes as processes
 from tests import test_rover_session_process_revision as base
 from tests.test_rover_session_process_revision import shell, world, INIT_TICKS, OWNER, OTHER, row
 from tests.test_rover_passive_start_revision import staged
 from tests.test_rover_passive_stop_sources import STOP_DOCKER, no_effects
 from tests.test_rover_consumer_successor import setup, apply, report, snapshot
-from tools.rover_xrce_trace import historical_disposition as d
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d
 
 
 @pytest.mark.parametrize('descriptor',['','invalid',json.dumps({'nested':['á',1]})])
@@ -63,7 +63,7 @@ def test_invalid_probe_never_delivers_stop(response_shell,value):
 @pytest.mark.parametrize('change',['extra','tail','source'])
 def test_runner_validates_the_complete_captured_ast(staged,change):
     _,directory=staged;data=processes.verify_passive_sources(directory)
-    probe=processes.readonly_probe_source('verify_passive_stop',source=data[processes.PASSIVE_START_SOURCES[0]].decode(),profiles=data['tools/simulation_profiles.py'].decode())
+    probe=processes.readonly_probe_source('verify_passive_stop',source=data[processes.PASSIVE_START_SOURCES[0]].decode(),profiles=data['gazebo/ros2_gazebo/simulation_profiles.py'].decode())
     if change=='extra':probe+='\nprint("unexpected")\n'
     elif change=='tail':probe=probe.replace('print(json.dumps(m.verify_passive_stop()))','print(json.dumps(m.shutdown()))')
     else:
@@ -86,7 +86,7 @@ def test_real_captured_runner_closes_only_its_session(staged,world,monkeypatch,f
         shutdown=m.shutdown;clock=[0.0]
         def send(pid,sig):sent.append((pid,sig));table.pop(10,None);table.pop(11,None)
         m.shutdown=lambda:shutdown(scan=lambda:dict(table),read=table.get,send=send,monotonic=lambda:clock[0],sleep=lambda delay:clock.__setitem__(0,clock[0]+delay))
-        with pytest.raises(ImportError):m.__dict__['__builtins__']['__import__']('tools.rover_xrce_trace',fromlist=['selection'])
+        with pytest.raises(ImportError):m.__dict__['__builtins__']['__import__']('ros2_gazebo.rover_xrce_trace',fromlist=['selection'])
         body=ast.Module(body=tree.body[-5:],type_ignores=[])
         if foreign:
             with pytest.raises(ValueError):exec(compile(body,'<captured-close>','exec'),namespace)
@@ -119,7 +119,7 @@ def test_preserved_v1_chain_remains_readable_and_upgrades_to_v2(setup,tmp_path,m
     assert new.query()['consumer_successor']==old
     # Replay the original V1 -> V2 source revision exactly. Today's private
     # deployment revision is tested independently; no historical assertion changes.
-    from tools.rover_xrce_trace import present_recovery as recovery
+    from ros2_gazebo.rover_xrce_trace import present_recovery as recovery
     legacy=copy.deepcopy(recovery.reader_hashes())
     for name,pair in d.PROCESS_READER_V2_REVISIONS.items():legacy[name]=pair['to_sha256']
     current['resources']['reader_hashes']=copy.deepcopy(legacy)

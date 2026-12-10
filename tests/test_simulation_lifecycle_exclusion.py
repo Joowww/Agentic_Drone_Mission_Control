@@ -7,9 +7,9 @@ from uuid import uuid4
 
 import pytest
 
-from tools import simulation_lifecycle as lifecycle
-from tools import simulation_control as control
-from tools import vehicle_execution_lock as locks
+from ros2_gazebo import simulation_lifecycle as lifecycle
+from ros2_gazebo import simulation_control as control
+from ros2_gazebo import vehicle_execution_lock as locks
 
 
 @pytest.mark.parametrize('action',['start','stop','restart'])

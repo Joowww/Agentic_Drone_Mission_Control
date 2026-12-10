@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from multiagent import integrated_mission as im, offline_execution as oe
+from mission_control.multiagent import integrated_mission as im, offline_execution as oe
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +25,7 @@ def test_three_agents_complete_a_mission_and_return_evidence(planned, monkeypatc
     # A tripwire on the operational endpoints proves that completion does not call them.
     import socket
     import subprocess
-    from tools import ros2_flight_control as flight, rover_ground_executor as ground
+    from ros2_gazebo import ros2_flight_control as flight, rover_ground_executor as ground
     def forbidden(*args, **kwargs):
         raise AssertionError("operational endpoint reached")
     monkeypatch.setattr(subprocess, "Popen", forbidden)
@@ -166,7 +166,7 @@ def test_cli_without_fixture_approval_returns_pending(tmp_path):
 
 @pytest.mark.parametrize("mutation", [None, "identity", "unfinished", "physical", "duplicate", "reported_error"])
 def test_supervisor_receives_results_and_refuses_incoherent_completion(planned, mutation):
-    from multiagent.orchestrator import MissionOrchestrator
+    from mission_control.multiagent.orchestrator import MissionOrchestrator
     execution = session(planned)
     report = execution.run(approval=execution.approval_scope())
     tid = next(iter(report["results"]))

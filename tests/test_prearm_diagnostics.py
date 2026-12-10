@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import prearm_diagnostics as diag
-from tools import simulation_status as status
-from tools.simulation_profiles import TWO_DRONES_ROVER
+from ros2_gazebo import prearm_diagnostics as diag
+from ros2_gazebo import simulation_status as status
+from ros2_gazebo.simulation_profiles import TWO_DRONES_ROVER
 
 
 def response(success=True, message='Vehicle is Armable'):

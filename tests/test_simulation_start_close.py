@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from tools import simulation_lifecycle as lc
-from tools import vehicle_execution_lock as locks
+from ros2_gazebo import simulation_lifecycle as lc
+from ros2_gazebo import vehicle_execution_lock as locks
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
@@ -263,6 +263,6 @@ def test_plain_stop_still_refuses_the_retained_barrier(world):
 
 def test_sealed_historical_records_are_not_read_as_close_candidates():
     # The new path only looks below the (patched) project LOCK_ROOT; evidence stays out of reach.
-    source = (ROOT/'tools/simulation_lifecycle.py').read_text()
+    source = (ROOT/'gazebo/ros2_gazebo/simulation_lifecycle.py').read_text()
     assert 'evaluation/' not in source.split('START_CLOSE_KIND', 1)[1].split('def run_lifecycle', 1)[0]
-    assert 'simulation/ros2_gazebo/results' not in source.split('START_CLOSE_KIND', 1)[1].split('def run_lifecycle', 1)[0]
+    assert 'gazebo/ros2_gazebo/sim/results' not in source.split('START_CLOSE_KIND', 1)[1].split('def run_lifecycle', 1)[0]

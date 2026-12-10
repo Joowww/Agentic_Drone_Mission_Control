@@ -48,7 +48,7 @@ public:
  bool finished() const noexcept {return done_;}
  void close(){}
 };
-inline unsigned parameter_domain(unsigned domain){return domain;}   // real rule: tools/rover_identity_probe/parameter_contract.hpp
+inline unsigned parameter_domain(unsigned domain){return domain;}   // real rule: gazebo/ros2_gazebo/rover_identity_probe/parameter_contract.hpp
 }
 '''
 EXTRA_STUB = r'''
@@ -99,13 +99,13 @@ namespace transport {struct Node {template<class A,class B>bool Request(const ch
 
 def build(root, *, source_root, session_stub=SESSION_STUB):
     root=Path(root);source_root=Path(source_root);snapshot=root/'snapshot';snapshot.mkdir(parents=True)
-    files=['tools/rover_identity_probe/observation_receiver.cpp','tools/rover_identity_probe/phase_selection.hpp',
-           'tools/rover_identity_probe/receiver_terminal.hpp','tools/rover_identity_probe/status_diagnostic.hpp','tools/rover_passive_rclcpp/observer.hpp',
-           'tools/rover_passive_rclcpp/collector_core.hpp']
+    files=['gazebo/ros2_gazebo/rover_identity_probe/observation_receiver.cpp','gazebo/ros2_gazebo/rover_identity_probe/phase_selection.hpp',
+           'gazebo/ros2_gazebo/rover_identity_probe/receiver_terminal.hpp','gazebo/ros2_gazebo/rover_identity_probe/status_diagnostic.hpp','gazebo/ros2_gazebo/rover_passive_rclcpp/observer.hpp',
+           'gazebo/ros2_gazebo/rover_passive_rclcpp/collector_core.hpp']
     for name in files:
         p=snapshot/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source_root/name,p)
     for name,data in [('session_context.hpp',session_stub),('parameter_rpc.hpp',RPC_STUB)]:
-        (snapshot/'tools/rover_identity_probe'/name).write_text(data)
+        (snapshot/'gazebo/ros2_gazebo/rover_identity_probe'/name).write_text(data)
     stub=STUB.replace('bool armed=false;', 'bool armed=false; bool flying=false,external_control=false; int mode=0; std::vector<unsigned char> failsafe;')
     stub=stub.replace('struct Node {','struct NodeOptions;\nstruct Node {\n Node(const char*, const NodeOptions&) {}\n struct Base {struct Context{unsigned get_domain_id()const{return 0;}};std::shared_ptr<Context> get_context(){return std::make_shared<Context>();}};\n std::shared_ptr<Base>get_node_base_interface(){return std::make_shared<Base>();}\n std::map<std::string,std::vector<std::string>> get_service_names_and_types(){return {};}')
     stub='#include <fstream>\n#include <map>\n#include <atomic>\n#include <chrono>\n#include <thread>\n#include <cstdlib>\n#include <poll.h>\n#include <unistd.h>\n'+stub+EXTRA_STUB

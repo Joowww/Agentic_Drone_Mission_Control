@@ -1,0 +1,55 @@
+# Offline proposal. No executable authorization consumer for this container yet.
+name: tfg-rover-demo-20261124
+services:
+  rover:
+    image: tfg-rover-demo-harmonic-deps@sha256:01826bb6390fa763a03b6cc0e16230f8252dc1fa1f16a1e62109b929d27b2e32
+    pull_policy: never
+    container_name: tfg-rover-demo-20261124
+    hostname: tfg-rover-demo-20261124
+    # Idle only. Gazebo START must go through the protected consumer after adaptation.
+    entrypoint: ["/bin/sleep"]
+    command: ["infinity"]
+    init: true
+    restart: "no"
+    privileged: false
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    shm_size: 256m
+    pids_limit: 256
+    working_dir: /evidence/runtime
+    environment:
+      ROS_DOMAIN_ID: "87"
+      ROS_LOCALHOST_ONLY: "1"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      GZ_PARTITION: tfg-rover-demo-20261124
+      GZ_IP: 127.0.0.1
+      GZ_SIM_RESOURCE_PATH: /root/ardu_ws/src/ardupilot_sitl_models/models:/root/ardu_ws/src/ardupilot_gazebo/models
+      HOME: /demo/home
+      ROS_LOG_DIR: /evidence/ros
+      MPLCONFIGDIR: /demo/home/matplotlib
+    networks: [demo]
+    # No published host ports, host networking, device mappings or Docker socket.
+    volumes:
+      - type: bind
+        source: /home/joelm/TFG/ardupilot_ros2_ws
+        target: /root/ardu_ws
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /home/joelm/TFG/Agentic_Drone_Mission_Control/gazebo/ros2_gazebo/sim/demo_20261124
+        target: /demo/config
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /home/joelm/TFG/rover_demo_evidence/20261124
+        target: /evidence
+        bind: {create_host_path: false}
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m
+      - /tmp/tfg_diagnostic_agents:rw,exec,nosuid,nodev,size=64m,mode=0700
+      - /demo/home:rw,nosuid,nodev,size=256m
+networks:
+  demo:
+    name: tfg-rover-demo-20261124
+    internal: true

@@ -1,5 +1,5 @@
-from tools.jetracer_dry_run_adapter import JetRacerDryRunAdapter
-from tools.rover_vehicle_contract import NavigationPlan, ExecutionAuthorization, SteeringModel
+from ros2_gazebo.jetracer_dry_run_adapter import JetRacerDryRunAdapter
+from ros2_gazebo.rover_vehicle_contract import NavigationPlan, ExecutionAuthorization, SteeringModel
 
 
 def test_jetracer_adapter_declares_car_like_steering_without_inventing_sensors():
