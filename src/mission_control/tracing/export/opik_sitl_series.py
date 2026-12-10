@@ -65,15 +65,24 @@ def repetition(row: dict, *, missions: Path, runs: Path, approvals: Path) -> dic
             "run_ref": _short((run_dir / "observability" / "trace.jsonl").read_bytes())}
 
 
-def _adopt(plan: opik.OpikPlan, sub: opik.OpikPlan, *, trace_id: str, parent: str) -> None:
-    """Move a sub-plan's spans into the repetition trace; its own top-level spans hang from ``parent``."""
+def _adopt(plan: opik.OpikPlan, sub: opik.OpikPlan, *, trace_id: str, parent: str, base: str) -> None:
+    """Move a sub-plan's spans into the repetition trace; its own top-level spans hang from ``parent``.
+
+    Each span gets a new id derived from this series' destination and a ``span|`` scope (the sub-plan's
+    own scopes are not span scopes), and parent links are remapped to the new ids."""
+    key = plan.destination["key"]
+    trace_ids = {t["id"] for t in sub.traces}
+    new_ids = {}
     for span in sub.spans:
-        span = dict(span, trace_id=trace_id)
-        span.setdefault("parent_span_id", parent)
+        scope = f"{base}|{sub.id_scopes[span['id']]}"
+        start = datetime.fromisoformat(span["start_time"].replace("Z", "+00:00"))
+        new_ids[span["id"]] = opik.deterministic_uuid7(key, scope, start)
+        plan.id_scopes[new_ids[span["id"]]] = scope
+    for span in sub.spans:
+        old_parent = span.get("parent_span_id")
+        span = dict(span, id=new_ids[span["id"]], trace_id=trace_id,
+                    parent_span_id=new_ids.get(old_parent, parent) if old_parent not in trace_ids else parent)
         plan.spans.append(span)
-    for key, scope in sub.id_scopes.items():
-        if key not in {t["id"] for t in sub.traces}:
-            plan.id_scopes[key] = scope
 
 
 def build_plan(reps: list[dict], *, series: str, project: str = DEFAULT_PROJECT,
@@ -141,13 +150,13 @@ def build_plan(reps: list[dict], *, series: str, project: str = DEFAULT_PROJECT,
              metadata={"tfg_latency_s": call["latency_s"], "tfg_attempts": rep["model"]["attempts"]})
         g_plan = span(f"{base}|planning", "2. Planificació i validació", p_start, p_end, trace_id=tid,
                       output={"status": rep["model"]["status"], "plans": rep["model"]["plans"]})
-        _adopt(plan, planning, trace_id=tid, parent=g_plan)
+        _adopt(plan, planning, trace_id=tid, parent=g_plan, base=f"{base}|planning")
         span(f"{base}|approvals", "3. Aprovacions de l'operador", approved[0], approved[-1], trace_id=tid,
              output={v: {"plan_sha256": a["plan_sha256"][:16], "approved_at": a["approved_at_utc"],
                          "source": a["source"], "statement": a["statement"]} for v, a in rep["approvals"].items()})
         g_exec = span(f"{base}|execution", "4. Execució a ArduPilot SITL", e_start, e_end, trace_id=tid,
                       output={"result": verify["global"], "vehicles": rep["vehicles"]})
-        _adopt(plan, execution, trace_id=tid, parent=g_exec)
+        _adopt(plan, execution, trace_id=tid, parent=g_exec, base=f"{base}|execution")
         span(f"{base}|verify", "5. Reverificació independent", e_end, e_end, trace_id=tid,
              output={"verified": verify["verified"], "checks": f"{checks_ok}/{len(verify['checks'])}",
                      "failed_checks": output["failed_checks"]})

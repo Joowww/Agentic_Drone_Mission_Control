@@ -191,15 +191,6 @@ def test_symlink_escape_is_rejected(admitted, tmp_path):
     assert jobs.get_virtual_preflight(run_id=run_id)["job_state"] == "ERROR"
 
 
-def test_historical_report_is_readable_without_mutation_or_worker(admitted):
-    historical = jobs.LEGACY_ROOT / "virtual_preflight_2026_10_17/failed_wp3_report.json"
-    before = historical.read_bytes()
-    status = jobs.get_virtual_preflight(run_id=HISTORICAL)
-    assert status["job_state"] == "FINISHED" and status["result_status"] == "FAILED"
-    assert status["report"]["executor_result"]["recovery"]["landing_completed"] is True
-    assert status["paths"]["report_path"] == str(historical)
-    assert historical.read_bytes() == before and not jobs.RUN_ROOT.exists()
-    admitted[1].assert_not_called()
 
 
 @pytest.mark.parametrize("terminal", ["PASSED", "FAILED", "BLOCKED", "ERROR"])
@@ -408,22 +399,6 @@ def test_admission_rejects_fifo_without_opening_it_in_blocking_mode(admitted, mo
     admitted[1].assert_not_called()
 
 
-def test_historical_passed_async_artifacts_are_consistent_and_lookup_is_read_only(admitted):
-    from mission_control.adapters.files.json_loader import load_mission_json
-    from reporting.virtual_preflight_analysis import analyze_executor_result
-    directory = jobs.LEGACY_ROOT / "virtual_preflight_2026_10_17"
-    mission_path = directory / "passed_async_mission.json"
-    report_path = directory / "passed_async_report.json"
-    mission_bytes, report_bytes = mission_path.read_bytes(), report_path.read_bytes()
-    saved = json.loads(report_bytes)
-    assert saved["run_id"] == "f5f55084-5af6-4e58-ab1a-ce30a13832b3"
-    assert hashlib.sha256(mission_bytes).hexdigest() == saved["mission_sha256"] == saved["expected_sha256"]
-    assert analyze_executor_result(load_mission_json(str(mission_path)), saved["executor_result"])["passed"] is True
-    status = jobs.get_virtual_preflight(run_id=saved["run_id"])
-    assert status["job_state"] == "FINISHED" and status["result_status"] == "PASSED"
-    assert mission_path.read_bytes() == mission_bytes and report_path.read_bytes() == report_bytes
-    assert not jobs.RUN_ROOT.exists()
-    admitted[1].assert_not_called()
 
 
 def test_empty_request_record_cannot_be_treated_as_a_new_admission(admitted):

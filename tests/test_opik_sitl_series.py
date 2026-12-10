@@ -107,3 +107,12 @@ def test_send_refuses_another_project_than_the_plan(tmp_path):
     with pytest.raises(bridge.ExportError, match="destination"):
         bridge.send_import(plan, authorized=True, record_path=tmp_path / "r.jsonl", root=tmp_path / "led",
                            max_traces=1, environ={})
+
+
+def test_the_plan_passes_the_check_the_sender_runs_before_connecting(tmp_path):
+    from mission_control.tracing.export import opik
+    plan = series.build_plan(load(tmp_path, write_repetition(tmp_path)), series="prova")
+    opik._check_payload_matches_destination(plan)  # adopted spans get span| scopes derived for this series
+    ids = {s["id"] for s in plan.spans} | {plan.traces[0]["id"]}
+    assert all(s.get("parent_span_id") in ids | {None} for s in plan.spans)
+    assert sum("parent_span_id" not in s for s in plan.spans) == 5  # only the five steps hang from the trace

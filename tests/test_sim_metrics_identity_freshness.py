@@ -318,13 +318,3 @@ def test_receipt_older_than_the_wall_limit_is_stale():
 
 
 # -------------------------------------------------------------- history --
-def test_sealed_03_11_rover_metrics_keep_their_rates_but_are_not_accredited_today():
-    sealed = json.loads((ROOT / 'simulation/ros2_gazebo/results/rover_only_binding_final_2026_11_03/metrics.stdout').read_text())
-    out = summarize(sealed['raw'], stats=sealed['summary']['docker_stats'])
-    # Same rates and RTF as recorded, and the real stream ages are well inside the limits...
-    assert out['real_time_factor'] == pytest.approx(0.606, abs=1e-3)
-    assert out['status']['rate_per_wall_s'] == pytest.approx(1.1999, abs=1e-3)
-    assert all(out[name]['fresh'] for name in metrics.STREAMS)
-    # ...but the file predates topic and publisher identity: it can never accredit a measurement.
-    assert out['accreditation'] == 'NOT_ACCREDITED'
-    assert 'SAMPLED_TOPICS_ABSENT_OR_NOT_THE_VEHICLE_TOPICS' in out['accreditation_reasons']

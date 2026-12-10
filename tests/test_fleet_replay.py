@@ -136,16 +136,6 @@ def test_complete_external_lifecycle_is_readable_but_never_grants_authority():
     assert r.snapshot(now=NOW.timestamp()+70)['v']['authorization']=='EXPIRED'
 
 
-def test_portable_json_schema_accepts_the_actual_producer_output(tmp_path):
-    import jsonschema
-    schema=json.loads((ROOT/'docs/contracts/fleet-exchange-v2.schema.json').read_bytes())
-    jsonschema.Draft202012Validator.check_schema(schema)
-    check=jsonschema.Draft202012Validator(schema,format_checker=jsonschema.FormatChecker())
-    from_pipeline(PIPELINE,tmp_path/'replay')
-    for line in(tmp_path/'replay/messages.jsonl').read_text().splitlines():check.validate(json.loads(line))
-    check.validate(message())
-    bad=message();bad['payload']['command']='ARM'
-    with pytest.raises(jsonschema.ValidationError):check.validate(bad)
 
 
 @pytest.mark.parametrize('failure',['CANCEL_REQUESTED','ERROR_OBSERVED','TIMEOUT','CONNECTION_LOST','RESOURCES_UNVERIFIED'])

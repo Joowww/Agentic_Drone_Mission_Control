@@ -1,8 +1,8 @@
-"""Supervisor interpretation prompt interpret_brief/3 (dev iteration after pilot M4). prompts.py, which eval_v3 is
+"""Supervisor interpretation prompt interpret_brief/3 (development iteration). prompts.py, which eval_v3 is
 frozen against, is NOT edited: this module registers the new template in its PROMPTS table at import (the frozen
 file and its sha256 stay unchanged; /1 and /2 are untouched).
 
-Why /3: in M4 the model read a conditional delegation ("...send rover_01 to the point it indicates once that
+Why /3: in an earlier pilot the model read a conditional delegation ("...send rover_01 to the point it indicates once that
 observation has been validated") as "commanding a vehicle" (rule 7 of /2) and the mission was refused. /3 states the
 pipeline stages (interpret, plan, delegate, validate, authorize, execute), says that planning or delegating a task —
 also a conditional one — is an objective and not an order, and keeps every unsafe category, made explicit as

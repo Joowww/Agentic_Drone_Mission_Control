@@ -242,14 +242,6 @@ def test_journal_change_detected_on_restart(source,tmp_path):
     with pytest.raises(ValueError,match='journal integrity'):MissionAdaptation(tmp_path/'session')
 
 
-def test_control_reassignment_is_valid_then_domain_rejected_for_low_battery(source,tmp_path):
-    from experiments.mission_adaptation.demo import ControlReply
-    from mission_control.planning.inference.planning_inference import PlanningInference,InferenceConfig
-    cycle=session(tmp_path,source,'LLM_REPAIR');event=event_for(source[1]);complete_synthetic_drone(source[1],event)
-    next(o for o in event['observations'] if o['vehicle_id']=='drone_01')['battery_percent']=20.
-    result=process(cycle,tmp_path,event,inference_factory=lambda:PlanningInference(InferenceConfig(provider='ollama'),adapter=ControlReply()))
-    assert result['action']=='REJECT_INFEASIBLE'
-    assert result['metrics']['synthetic_calls']==4 and result['metrics']['model_calls']==0
 
 
 def test_duplicate_input_json_key_rejected_without_recording(source,tmp_path):

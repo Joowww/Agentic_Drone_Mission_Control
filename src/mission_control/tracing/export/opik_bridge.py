@@ -44,7 +44,7 @@ IMPORTS = ROOT / "multiagent/benchmark/opik_imports" / f"{WORKSPACE}__{PROJECT}"
 KIND = "real_model_output_sealed_record"  # passes the existing export gate; never "captured" or "synthetic"
 KIND_DETERMINISTIC = "deterministic_baseline_sealed_record"
 # Opik Cloud rejects (HTTP 400 "Invalid UUID for id") an ingested UUIDv7 whose embedded time is more than its window
-# (default 24 h, comet-ml/opik config.yml uuidValidation) in the past or future. Learned from OP-1 (2026-11-06).
+# (default 24 h, comet-ml/opik config.yml uuidValidation) in the past or future.
 ID_WINDOW = timedelta(hours=24)
 ID_WINDOW_MARGIN = timedelta(hours=1)
 STAGES = {  # observability categories -> span names of the orchestrator graph
@@ -389,10 +389,10 @@ def manifest(plan, results_dir: Path, *, ledger: dict | None = None) -> dict:
 
 
 # ------------------------------------------------------------------------------------- ledger --
-def load_ledger(root: Path = IMPORTS) -> dict:
+def load_ledger(root: Path = IMPORTS, project: str = PROJECT) -> dict:
     path = Path(root) / "ledger.json"
     return json.loads(path.read_text()) if path.is_file() else {"schema": "tfg.multiagent.opik-ledger/1",
-                                                               "destination": f"{WORKSPACE}/{PROJECT}", "traces": {}}
+                                                               "destination": f"{WORKSPACE}/{project}", "traces": {}}
 
 
 def _save_ledger(ledger: dict, root: Path = IMPORTS) -> None:
@@ -431,7 +431,7 @@ def send_import(plan, *, authorized: bool, record_path: Path, transport=opik.url
     findings = egress_findings(plan)
     if findings:
         raise ExportError(f"egress check failed: {findings[:3]}")
-    ledger = load_ledger(root)
+    ledger = load_ledger(root, project)
     known = [t["id"] for t in plan.traces if t["id"] in ledger["traces"] and not (
         retry_verified_absent and ledger["traces"][t["id"]]["status"] == "VERIFIED_ABSENT")]
     if known:

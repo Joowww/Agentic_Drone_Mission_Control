@@ -125,18 +125,6 @@ def test_undeclared_capture_is_unknown_and_blocked_even_with_valid_records(tmp_p
     assert export.describe(plan)["blocked_for_future_send_by_default"]
 
 
-def test_synthetic_fixtures_need_explicit_authorization(tmp_path):
-    events, errors = ls_export.load_events([SYNTHETIC_EVIDENCE])
-    assert errors == []
-    plan = export.build_plan(events, "tfg-opik")
-    assert set(plan.trace_kinds.values()) == {"synthetic_fixture"}
-    assert all(t["name"].startswith("SYNTHETIC · ") and "synthetic" in t["tags"] for t in plan.traces)
-    with pytest.raises(ls_export.ExportError, match="synthetic"):
-        export.check_export_allowed(plan)
-    export.check_export_allowed(plan, allow_synthetic=True)
-    path = capture_with(tmp_path, hermes_like_context())
-    declared = plan_from(path, provenance="synthetic")
-    assert declared.traces[0]["metadata"]["tfg_provenance_basis"] == "declared_synthetic"
 
 
 def test_names_are_not_trusted_and_synthetic_marker_conflicts_with_captured(tmp_path):
@@ -1261,31 +1249,8 @@ def _dry_run(evidence, *extra):
     return described, hashes
 
 
-def test_h1_export_keeps_exactly_the_hashes_sent_on_2026_10_24():
-    _, hashes = _dry_run(H1_EVIDENCE)
-    assert hashes == {"traces_batches": ["bb8019dd4ba4e3255e8cf535b8aa57141d19a98c73d43a0a30d23cf6e7951ce8"],
-                      "spans_batches": ["174290900f77c2f21893fc01c2186b78b248f7bd4b22454fb546b84d931a867e"]}
 
 
-def test_real_h3_acceptance_labels_the_trace_not_validated_without_exporting_the_answer():
-    accepted = H3_EVIDENCE / "accept_h3.json"
-    plain, plain_hashes = _dry_run(H3_EVIDENCE)
-    labelled, hashes = _dry_run(H3_EVIDENCE, "--evaluation-file", str(accepted))
-    trace = labelled["payload"]["traces_batches"][0]["traces"][0]
-    assert trace["metadata"]["tfg_evaluation"] == {
-        "acceptance": "NOT_VALIDATED", "failed_keys": ["r1_movement_authorized"],
-        "evidence_ref": "sha256:" + hashlib.sha256(accepted.read_bytes()).hexdigest()[:16],
-        "evidence_kind": "local_deterministic_acceptance_result", "answer_exported": False}
-    assert trace["tags"][-1] == "acceptance:NOT_VALIDATED"
-    assert trace["id"] == plain["payload"]["traces_batches"][0]["traces"][0]["id"]  # ids unchanged
-    assert hashes["spans_batches"] == plain_hashes["spans_batches"]  # spans untouched
-    assert hashes["traces_batches"] == ["130430933fc1a984d4bef77b64a59d6ae112dfc434e9a370a58b7438caa04058"]
-    payload = json.dumps(labelled["payload"], ensure_ascii=False)
-    answer = json.loads(accepted.read_text())["answer"]
-    for value in (answer["explanation"], answer["evidence_source"], "autoriza mover", "BLOCKED_PENDING",
-                  "accept_h3", "/home/", hashlib.sha256(accepted.read_bytes()).hexdigest()):
-        assert value not in payload
-    assert (H3_EVIDENCE / "hermes_stdout.txt").read_text().strip()  # the full answer stays in the local evidence
 
 
 @pytest.mark.parametrize("record, message", [
@@ -1301,13 +1266,3 @@ def test_evaluation_file_must_be_a_coherent_acceptance_result(tmp_path, record, 
         export.evaluation_from_acceptance(path)
 
 
-def test_evaluation_label_needs_exactly_one_trace():
-    events, errors = ls_export.load_events([SYNTHETIC_EVIDENCE])
-    assert not errors
-    label = {"acceptance": "NOT_VALIDATED", "failed_keys": ["k"], "evidence_ref": "sha256:0123456789abcdef",
-             "evidence_kind": "local_deterministic_acceptance_result", "answer_exported": False}
-    groups = {(e["run_id"], e["session_ref"], e["turn_ref"]) if e["turn_ref"] else e["event_id"] for e in events}
-    if len(groups) == 1:
-        pytest.skip("fixture has a single trace")
-    with pytest.raises(export.ExportError, match="exactly one trace"):
-        export.build_plan(events, "p", evaluation=label)

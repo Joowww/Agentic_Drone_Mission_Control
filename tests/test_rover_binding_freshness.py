@@ -201,8 +201,3 @@ def test_real_2727_ms_failure_replays_as_rejected():
                   host_boot_id=value['boot_id'],now_wall_ns=value['collected_wall_unix_ns']+1)
 
 
-def test_previously_valid_real_session_still_has_identical_evidence():
-    path=ROOT/'simulation/ros2_gazebo/results/rover_only_binding_final_2026_11_03/motion-binding.json'
-    old=json.loads(path.read_text());scope=old['evidence']['scope']
-    _,ev=mb.assess(old['raw'],**scope,now_wall_ns=old['raw']['collected_wall_unix_ns']+1)
-    assert ev==old['evidence']

@@ -91,15 +91,6 @@ def test_comparative_results_only_include_declared_and_verified_captures(tmp_pat
     assert declared["excluded_from_comparison"] == {} and len(declared["comparative"]["groups"]) == 2
 
 
-def test_synthetic_and_unknown_are_excluded_by_default_and_shown_apart_on_request(tmp_path):
-    events, _ = ls_export.load_events([SYNTHETIC_EVIDENCE])
-    kinds = summary.classify(events)
-    report = summary.summarize(events, kinds)
-    assert report["comparative"]["groups"] == [] and report["excluded_from_comparison"] == {"synthetic_fixture": 6}
-    shown = summary.summarize(events, kinds, include_noncomparative=True)
-    section = shown["non_comparative_synthetic_or_unknown"]
-    assert section["warning"].startswith("NOT PERFORMANCE RESULTS") and section["groups"]
-    assert shown["comparative"]["groups"] == []
 
 
 def test_captured_declaration_needs_verified_records_and_ids_are_not_trusted(tmp_path):

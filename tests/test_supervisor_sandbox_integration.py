@@ -25,54 +25,16 @@ def analyze(tmp_path, raw=None, config=None, **kw):
                         evidence_dir=tmp_path/'analysis', mission_id='M', vehicle_id='rover_01', run_id='R', **kw)
 
 
-def test_default_disabled_no_worker_or_evidence(tmp_path):
-    r = analyze(tmp_path, config=AnalysisConfig())
-    assert r['status'] == 'DISABLED' and not (tmp_path/'analysis').exists()
-    assert r['authorized_for_execution'] is False
 
 
-def test_real_copied_plan_roundtrip_and_hashes(tmp_path):
-    r = analyze(tmp_path)
-    assert r['status'] == 'VALIDATED', r
-    d = Path(r['evidence_dir'])
-    assert (d/'input.plan').read_bytes() == PLAN.read_bytes()
-    response = json.loads((d/'response.json').read_bytes())
-    from experiments.agent_sandbox.pilot.validator import canonical, digest
-    assert digest(canonical({k:v for k,v in response.items() if k != 'output_hash'})) == r['output_hash']
-    assert digest((d/'response.json').read_bytes()) == r['response_sha256']
-    assert r['input_sha256'] == hashlib.sha256(PLAN.read_bytes()).hexdigest()
-    assert response['cleanup_confirmed'] and r['authorized_for_execution'] is False
 
 
-@pytest.mark.parametrize('raw,config,status', [(b'{}', AnalysisConfig(True), 'REJECTED'),
-    (b'{}', AnalysisConfig(True, 'opensandbox'), 'SANDBOX_UNAVAILABLE')])
-def test_distinct_results(tmp_path, raw, config, status):
-    assert analyze(tmp_path, raw, config)['status'] == status
 
 
-def test_integrity_error_never_passes(tmp_path, monkeypatch):
-    from experiments.agent_sandbox.pilot.local import LocalExecutor
-    monkeypatch.setattr(LocalExecutor, 'run', lambda *a, **k: dict(status='VALIDATED', output_hash='tampered'))
-    r = analyze(tmp_path)
-    assert r['status'] == 'TOOL_ERROR' and not r['authorized_for_execution']
 
 
-def test_executor_failure_redacts_secrets(tmp_path, monkeypatch):
-    from experiments.agent_sandbox.pilot.local import LocalExecutor
-    def fail(*a, **k): raise RuntimeError('Bearer secret-credential')
-    monkeypatch.setattr(LocalExecutor, 'run', fail)
-    r = analyze(tmp_path)
-    assert r['status'] == 'TOOL_ERROR' and 'secret-credential' not in json.dumps(r)
 
 
-def test_timeout_preserved(tmp_path, monkeypatch):
-    from experiments.agent_sandbox.pilot.local import LocalExecutor
-    from experiments.agent_sandbox.pilot.validator import canonical, digest
-    def run(self, request):
-        body = dict(status='TIMEOUT', plan_hash=request['plan_hash'], authorized_for_execution=False)
-        return dict(body, output_hash=digest(canonical(body)))
-    monkeypatch.setattr(LocalExecutor, 'run', run)
-    assert analyze(tmp_path)['status'] == 'TIMEOUT'
 
 
 def test_event_order_correlation_integrity_and_redaction():

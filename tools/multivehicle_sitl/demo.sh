@@ -12,7 +12,7 @@ OPERATOR=${2:-joelm}
 export OUT=${OUT:-$HOME/tfg-multivehicle-demo-runs}
 PY=${PY:-/home/joelm/TFG/Agentic_Drone_Mission_Control/.venv/bin/python}
 mkdir -p "$OUT"
-# REAL_SITL accepts the operator's approval record (tfg.multiagent.plan-approval/1, source OPERATOR_CLI, decision D7-4a)
+# REAL_SITL accepts the operator's approval record (tfg.multiagent.plan-approval/1, source OPERATOR_CLI)
 # bound to this manifest, vehicle, .plan and mission hashes, ONE execution ID and a validity window. The records live
 # in a WORKING COPY of the mission (never in the versioned evidence). Without the three records nothing is started.
 EXECUTION_ID=${EXECUTION_ID:?set EXECUTION_ID=EXE-<12 hex>, chosen before approving}

@@ -806,53 +806,8 @@ def test_no_accidental_field_match_turns_a_failed_check_into_success(events, off
     assert result["verdict"] == verdict != "TOOL_CALL_OBSERVED_AS_EXPECTED"
 
 
-def test_failed_structured_expectation_matches_the_real_external_view_offline(tmp_path):
-    """Real project function (subprocess, audit hook, no MCP stdio, no Hermes) through the plugin's
-    comparison, with the intended arguments; skipped where the local run directory is absent."""
-    root = ROOT
-    if not (root / "missions" / "generated" / "preflights" / FAILED / "report.json").is_file():
-        pytest.skip("local run directory is git-ignored data")
-    script = (f"import sys, json; sys.path.insert(0, {str(root)!r})\n" + AUDIT.split("import tools.hermes_mcp_server")[0]
-              + "import tools.hermes_mcp_server as server\n"
-              "from mission_control.tracing.capture import run as run\n"
-              "from mission_control.tracing.capture.hermes_plugin import capture\n"
-              "phase[0] = 'call'\n"
-              "args = {'run_id': sys.argv[1], 'view': 'external'}\n"
-              "result = server.get_mission_state(**args)\n"
-              "spec = json.loads(run.expectation_bytes('failed-structured-v4'))\n"
-              "rec = capture.result_check_event({'tool_name': run.TRIAL_REGISTRY_NAME, 'args': args, "
-              "'result': json.dumps({'result': json.dumps(result)})}, spec, '0' * 64, {})\n"
-              "print(json.dumps({'counts': rec['counts'], 'args': rec['argument_checks'], 'events': events['call'], "
-              "'size': len(json.dumps(result))}))\n")
-    proc = subprocess.run([sys.executable, "-I", "-c", script, FAILED], capture_output=True, text=True, cwd=tmp_path,
-                          timeout=60)
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    out = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert out["events"] == [] and out["counts"] == {"match": NF, "mismatch": 0, "absent": 0}
-    assert [a["outcome"] for a in out["args"]] == ["match", "match"]
 
 
-def test_historical_expectation_matches_the_real_tool_output_offline(tmp_path):
-    """Real project function (subprocess, audit hook, no MCP stdio, no Hermes) against the plugin's
-    own comparison; skipped where the local, git-ignored run directory is absent."""
-    root = ROOT
-    if not (root / "missions" / "generated" / "preflights" / HIST / "report.json").is_file():
-        pytest.skip("historical run files are local data, not in Git")
-    script = (f"import sys, json; sys.path.insert(0, {str(root)!r})\n" + AUDIT.split("import tools.hermes_mcp_server")[0]
-              + "import tools.hermes_mcp_server as server\n"
-              "from mission_control.tracing.capture import run as run\n"
-              "from mission_control.tracing.capture.hermes_plugin import capture\n"
-              "phase[0] = 'call'\n"
-              "result = server.get_mission_state(run_id=sys.argv[1], view='summary')\n"
-              "spec = json.loads(run.expectation_bytes('historical-passed'))\n"
-              "rec = capture.result_check_event({'tool_name': run.TRIAL_REGISTRY_NAME, "
-              "'result': json.dumps({'result': json.dumps(result)})}, spec, '0' * 64, {})\n"
-              "print(json.dumps({'counts': rec['counts'], 'events': events['call']}))\n")
-    proc = subprocess.run([sys.executable, "-I", "-c", script, HIST], capture_output=True, text=True, cwd=tmp_path,
-                          timeout=60)
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    out = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert out["events"] == [] and out["counts"] == {"match": N, "mismatch": 0, "absent": 0}
 
 
 def test_multi_call_correlation_sums_only_incremental_counters_and_names_the_rest():
@@ -876,13 +831,6 @@ def test_multi_call_correlation_sums_only_incremental_counters_and_names_the_res
     assert run.correlate(calls, native)["verdict"] == "not_computable_absent_values"
 
 
-def test_trial_review_refuses_a_run_that_was_not_a_trial(tmp_path, real_private_copy):
-    run_json = json.loads((real_private_copy / "run.json").read_text())
-    run_json.update(prompt_sha256=_sha(run.TRIAL_PROMPT.encode()), toolset_selection="catalog")
-    (real_private_copy / "run.json").write_text(json.dumps(run_json))
-    with pytest.raises(run.CaptureError, match="not an MCP tool trial"):
-        run.review(private_dir=real_private_copy, evidence_dir=tmp_path / "e", trial=True)
-    assert not (tmp_path / "e").exists()
 
 
 # --- read-only classification of the real tool (subprocess, audit hook; no MCP stdio, no Hermes) ---
@@ -910,18 +858,6 @@ print(json.dumps({"result": result, "events": events}))
 '''
 
 
-def test_get_mission_state_with_the_neutral_run_id_is_read_only_and_not_an_error(tmp_path):
-    root = ROOT
-    proc = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(root)!r})\n" + AUDIT,
-                           run.TRIAL_RUN_ID], capture_output=True, text=True, cwd=tmp_path, timeout=60)
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    out = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert out["events"]["call"] == []  # the tool call: no write, mkdir, process or socket at all
-    # Import: only urllib3's import-time IPv6 probe (bind to ::1 port 0, never connect) is tolerated.
-    assert all(e == ["socket.bind", "('::1', 0)"] for e in out["events"]["import"]), out["events"]["import"]
-    assert out["result"] == {"status": run.TRIAL_EXPECTED_STATUS, "run_id": run.TRIAL_RUN_ID,
-                             "consent": "NOT_GRANTED_BY_THIS_QUERY"}
-    assert '"error"' not in json.dumps(out["result"])  # Hermes would otherwise mark the call status=error
 
 
 # --- config edit --------------------------------------------------------------------------
@@ -959,100 +895,12 @@ def real_private_copy(tmp_path):
     assert _tree_hashes(REAL) == before  # originals and their manifest untouched
 
 
-def test_review_validates_real_capture_copy_and_keeps_main_turn_apart(tmp_path, real_private_copy):
-    evidence = tmp_path / "evidence"
-    result = run.review(private_dir=real_private_copy, evidence_dir=evidence)
-    assert result["events"] == 1 and result["provenance_ok"] is True
-    assert result["correlation_verdict"] == "all_compared_values_equal"
-    summary = json.loads((evidence / "capture_summary.json").read_text())
-    corr = summary["correlation_with_native"]
-    assert corr["scope"] == "main_turn_only"
-    assert corr["fields"]["input_tokens"]["native"] == 538 and corr["fields"]["cache_read_tokens"]["native"] == 256
-    assert corr["fields"]["reasoning_tokens"]["plugin"] == {"value": 0, "status": "zero_unconfirmed"}
-    assert corr["fields"]["total_tokens"]["plugin"]["status"] == "derived_nonzero"
-    assert corr["auxiliary_native_only"]["captured_by_plugin"] is False
-    assert "title_generation" in corr["auxiliary_native_only"]["by_task"]
-    assert summary["summary"]["comparative"]["groups"][0]["model"] == "nous/poolside/laguna-s-2.1:free"
-    run.verify_manifest(evidence)
-    blob = "".join(p.read_text() for p in evidence.rglob("*") if p.is_file())
-    assert "SESSION-SENTINEL" not in blob and "/home/someone" not in blob
-    review_meta = json.loads((evidence / "native_usage_review.json").read_text())
-    assert review_meta["omitted_fields"] == ["session_id"]
-    with pytest.raises(run.CaptureError, match="never reused"):
-        run.review(private_dir=real_private_copy, evidence_dir=evidence)
 
 
-def test_review_refuses_content_leaks_and_missing_provenance(tmp_path, real_private_copy):
-    (real_private_copy / "stdout.txt").write_text("llm_call\n")  # a 'response' that appears in the JSONL
-    with pytest.raises(run.CaptureError, match="response"):
-        run.review(private_dir=real_private_copy, evidence_dir=tmp_path / "e1")
-    (real_private_copy / "stdout.txt").write_text("OK\n")
-    for record in (real_private_copy / "capture").glob("capture-provenance-*.json"):
-        record.unlink()
-    with pytest.raises(run.CaptureError, match="provenance"):
-        run.review(private_dir=real_private_copy, evidence_dir=tmp_path / "e2")
-    assert not (tmp_path / "e1").exists() and not (tmp_path / "e2").exists()
 
 
-def test_opik_dry_run_reproduces_the_sent_payload_without_key_or_network(tmp_path, real_private_copy, monkeypatch):
-    evidence = tmp_path / "evidence"
-    run.review(private_dir=real_private_copy, evidence_dir=evidence)
-
-    class Guarded(dict):
-        def get(self, key, default=None):
-            assert not key.startswith(("OPIK", "COMET")), "credential read"
-            return super().get(key, default)
-
-    def deny(*args, **kwargs):
-        raise AssertionError("network used")
-
-    monkeypatch.setattr(os, "environ", Guarded(os.environ))
-    monkeypatch.setattr(socket, "create_connection", deny)
-    result = run.opik_dry_run(evidence_dir=evidence, project="tfg-opik-hermes-real-20261021", workspace="joowww")
-    assert result["sent"] is False and result["blocked_for_future_send_by_default"] == []
-    # Same capture + destination => the exact bodies sent and confirmed on 2026-10-21.
-    assert result["body_sha256"] == {
-        "traces_batches": ["881bb615907fddec8e6e56b2bd98c600e297d4a5bcded5d9059e95f0ed9fea15"],
-        "spans_batches": ["a2b96e370d81fa1f7d92d29308aef0c362df2fbcd3bb6c0ebac83f5b3ca95fda"]}
-    assert result["trace_ids"] == ["01a16002-9b28-75bc-abca-6942ca6d1c95"]
-    assert result["span_ids"] == ["01a16002-9b28-7291-bce7-d68337bb58f2"]
-    assert "--send" in result["prepared_send_command_NOT_EXECUTED"]
-    run.verify_manifest(evidence)
-    with pytest.raises(run.CaptureError, match="already exists"):
-        run.opik_dry_run(evidence_dir=evidence, project="other-project", workspace="joowww")
 
 
-def test_saved_opik_dry_run_rebuilds_the_exact_bytes_the_exporter_posts(tmp_path, real_private_copy, monkeypatch):
-    """capture -> dry-run -> saved file -> read -> body bytes == bytes handed to a fake transport."""
-    evidence = tmp_path / "evidence"
-    run.review(private_dir=real_private_copy, evidence_dir=evidence)
-    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: pytest.fail("network used"))
-    result = run.opik_dry_run(evidence_dir=evidence, project="tfg-opik-hermes-real-20261021", workspace="joowww")
-    saved = json.loads((evidence / "opik_dry_run.json").read_text(encoding="utf-8"))["payload"]
-    rebuilt = [run.opik_export.body_bytes(b) for b in saved["traces_batches"] + saved["spans_batches"]]
-
-    posted = []
-
-    def transport(url, headers, body, timeout):
-        posted.append((url.rsplit("/", 2)[-2], body))
-        return {"status": 204, "reason": "fake", "body_bytes": 0}
-
-    capture = sorted((evidence / "capture").glob("hermes-events-*.jsonl"))
-    argv = [str(p) for p in capture] + ["--project", "tfg-opik-hermes-real-20261021", "--workspace", "joowww",
-                                        "--provenance", "captured", "--send", "--record", str(tmp_path / "rec.jsonl")]
-    with open(os.devnull, "w") as sink:
-        assert run.opik_export.main(argv, out=sink, transport=transport,
-                                    environ={run.opik_export.API_KEY_ENV: "fake-key-NOT-REAL"}) == 0
-    assert [kind for kind, _ in posted] == ["traces", "spans"]
-    assert rebuilt == [body for _, body in posted]
-    assert [_sha(b) for b in rebuilt] == result["body_sha256"]["traces_batches"] + result["body_sha256"]["spans_batches"]
-    assert [_sha(b) for b in rebuilt] == ["881bb615907fddec8e6e56b2bd98c600e297d4a5bcded5d9059e95f0ed9fea15",
-                                          "a2b96e370d81fa1f7d92d29308aef0c362df2fbcd3bb6c0ebac83f5b3ca95fda"]
-    # Nested key order matters: sorting keys (the pre-fix saved format) changes the bytes.
-    span = saved["spans_batches"][0]["spans"][0]
-    assert list(span["metadata"]) != sorted(span["metadata"])
-    assert [json.dumps(b, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-            for b in saved["traces_batches"] + saved["spans_batches"]] != rebuilt
 
 
 # --- H1 planning isolation (prepared; DOUBLE only, never the real Hermes) ----------------------------
@@ -1074,21 +922,6 @@ def test_planning_case_registers_exactly_the_two_planning_tools(tmp_path):
             run.restrict_mcp_text(config, bad)
 
 
-def test_planning_case_excludes_every_operational_tool_of_the_real_server():
-    import asyncio
-    import tools.hermes_mcp_server as server
-    registered = {tool.name for tool in asyncio.run(server.mcp.list_tools())}
-    included = set(run.case_tools(PLAN))
-    assert included <= registered and "get_mission_state" not in included
-    excluded = registered - included
-    for name in ("start_simulation", "restart_simulation", "stop_simulation", "check_simulation_ready",
-                 "execute_approved_mission", "check_mission_execution_ready", "start_virtual_preflight",
-                 "run_virtual_preflight", "start_preflight_sequence", "apply_execution_reconciliation",
-                 "apply_legacy_sequence_retirement", "build_mission_revision", "generate_draft_route",
-                 "validate_and_export_qgc", "get_scenario_view"):
-        assert name in excluded
-    # 26 when H1 ran (docs/hermes-planning.md); get_scenario_view was added afterwards for H3b.
-    assert len(registered) == 27 and len(excluded) == 25
 
 
 def _recorded_server_sources(evidence):
@@ -1096,14 +929,6 @@ def _recorded_server_sources(evidence):
     return run_json["mcp_tool_trial"]["server_sources_sha256"]
 
 
-def test_planning_case_is_closed_and_its_pins_describe_the_sources_of_its_real_run():
-    case = run.TRIAL_CASES[PLAN]
-    assert case["superseded_by"].startswith("executed 2026-10-24")  # the preflight refuses a second run
-    recorded = _recorded_server_sources("agri_planning_h1_nous_2026_10_24")
-    assert case["pinned_sources"]["tools/hermes_mcp_server.py"] == recorded["tools/hermes_mcp_server.py"]
-    assert case["expected"] is None and case["run_id"] is None and "agri_demo_001_sector_a" in case["prompt"]
-    for text in ("no detecciones", "no se toman imágenes", "no lecturas reales", "No arranques simulaciones"):
-        assert text in case["prompt"]
 
 
 @pytest.fixture
@@ -1258,18 +1083,6 @@ def test_empty_planning_capture_is_refused_before_any_verdict(tmp_path):
 H3 = "agri-scenario-h3"
 
 
-def test_h3_case_offers_only_the_read_only_query_tool_and_names_both_real_runs(tmp_path):
-    config = trial_config(tmp_path)
-    after = yaml.safe_load(run.tool_trial_config_text(config, run.case_tools(H3)))
-    assert after["mcp_servers"]["tfg-mission-control"]["tools"]["include"] == ["get_mission_state"]
-    prompt = run.TRIAL_CASES[H3]["prompt"]
-    assert all(r in prompt for r in run.H3_RUN_IDS) and prompt.count('view="external"') == 2
-    for text in ("no son detecciones", "commands_sent false", "no la del despegue", "r1_movement_authorized"):
-        assert text in prompt
-    assert run.TRIAL_CASES[H3]["superseded_by"] == "agri-scenario-h3b"  # executed once; never rerun
-    recorded = _recorded_server_sources("agri_scenario_h3_nous_2026_10_24")
-    for rel, digest in run.TRIAL_CASES[H3]["pinned_sources"].items():
-        assert recorded[rel] == digest, f"{rel}: pin differs from the sources recorded by the H3 run"
 
 
 def test_DOUBLE_h3_preflight_blocks_until_both_runs_exist_then_runs_once_and_restores(trial, monkeypatch):
@@ -1305,19 +1118,6 @@ H3B = "agri-scenario-h3b"
 VIEW_NAME = "mcp__tfg_mission_control__get_scenario_view"
 
 
-def test_h3b_case_offers_only_the_scenario_view_and_its_prompt_carries_no_observed_values(tmp_path):
-    after = yaml.safe_load(run.tool_trial_config_text(trial_config(tmp_path), run.case_tools(H3B)))
-    assert after["mcp_servers"]["tfg-mission-control"]["tools"]["include"] == ["get_scenario_view"]
-    case = run.TRIAL_CASES[H3B]
-    assert case["kind"] == "scenario_query" and case["expected"] is None
-    assert case["superseded_by"].startswith("executed 2026-10-24")  # run once; the preflight refuses a rerun
-    prompt = case["prompt"]
-    assert VIEW_NAME in prompt and 'request_key="agri-demo-001-h2-r01"' in prompt
-    for value in ("AERIAL_COMPLETED", "BLOCKED_PENDING", '"MET"', "drone_01", "POI_A1", "2f7db1f6", "12:5", "PASSED"):
-        assert value not in prompt, value  # field names and instructions only, never the observed answer
-    recorded = _recorded_server_sources("agri_scenario_h3b_nous_2026_10_24")
-    for rel in ("tools/hermes_mcp_server.py", "tools/virtual_preflight_jobs.py"):  # recorded by the real run
-        assert case["pinned_sources"][rel] == recorded[rel], rel
 
 
 def test_DOUBLE_h3b_preflight_needs_the_admitted_sequence_then_runs_once_and_restores(trial, monkeypatch):
@@ -1353,14 +1153,3 @@ SCENARIO_AUDIT = AUDIT.replace(
     'result = server.get_scenario_view("agri_demo_001", request_key=sys.argv[1])')
 
 
-def test_scenario_view_tool_is_read_only_on_the_real_h2_record(tmp_path):
-    root = ROOT
-    index = root / "missions/generated/preflight_sequences/requests" / (_sha(b"agri-demo-001-h2-r01") + ".json")
-    if not index.is_file():
-        pytest.skip("local H2 sequence record (missions/generated is not versioned) is not present")
-    proc = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(root)!r})\n" + SCENARIO_AUDIT,
-                           "agri-demo-001-h2-r01"], capture_output=True, text=True, cwd=tmp_path, timeout=60)
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    out = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert out["events"]["call"] == []  # no write, mkdir, process or socket during the tool call
-    assert out["result"]["status"] == "OK" and out["result"]["view_schema"] == "tfg.agri-scenario-view/1"

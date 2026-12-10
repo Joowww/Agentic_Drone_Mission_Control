@@ -171,7 +171,7 @@ def check_approval(approval: dict | None, *, mission_id, vehicle_id, plan_sha256
     now=now or datetime.now(timezone.utc)
     from mission_control.authorization import approval as security
     if APPROVAL_MODE_BY_BACKEND[backend] == "OPERATIONAL":
-        # OPERATIONAL (decision D7-4a): the operator's plan-approval/1 record (OPERATOR_CLI, written by
+        # OPERATIONAL: the operator's plan-approval/1 record (OPERATOR_CLI, written by
         # `mission-control supervisor approve`) bound to this manifest, vehicle, .plan and executor mission hashes,
         # this execution ID and a validity window. It is NOT authenticated: any process of the operator's user could
         # write one; no agent or MCP tool can. A signed tfg.operator-authorization/1 envelope is still verified when

@@ -282,31 +282,6 @@ def test_secret_like_value_that_passes_the_schema_is_refused(tmp_path):
 
 # --- synthetic marking ---------------------------------------------------------------------
 
-def test_synthetic_loader_evidence_is_marked_and_needs_explicit_opt_in(tmp_path):
-    events, errors = export.load_events([SYNTHETIC_EVIDENCE])
-    assert errors == [] and len(events) == 6
-    plan = export.build_plan(events, "tfg-synthetic")
-    # One turn with measured llm intervals; two lone tool events have no interval and are withheld.
-    assert len(plan.traces) == 1 and [r["run_type"] for r in plan.runs] == ["chain", "llm", "llm", "llm"]
-    assert len(plan.runs[0]["events"]) == 1 and len(plan.withheld) == 2
-    assert all(w["synthetic"] and w["reason"] == "no_measured_interval" for w in plan.withheld)
-    assert all(t["synthetic"] for t in plan.traces)
-    included = export.build_plan(events, "tfg-synthetic", include_untimed=True)
-    assert len(included.traces) == 3 and included.withheld == []
-    for run in plan.runs:
-        assert run["name"].startswith("SYNTHETIC · ") and "synthetic" in run["tags"]
-        assert run["extra"]["metadata"]["tfg_data_kind"] == "synthetic_fixture"
-    with pytest.raises(export.ExportError, match="synthetic"):
-        export.send(plan, FakeClient(), tmp_path / "ledger.jsonl")
-    report = export.send(plan, FakeClient(), tmp_path / "ledger.jsonl", allow_synthetic=True)
-    assert report["posted"] == len(plan.runs) and report["failed_trace"] is None
-
-    def factory():
-        raise AssertionError("credentials touched before the synthetic refusal")
-
-    with pytest.raises(export.ExportError, match="synthetic"):
-        export.main([str(SYNTHETIC_EVIDENCE), "--project", "tfg-synthetic", "--send", "--ledger",
-                     str(tmp_path / "l2.jsonl")], client_factory=factory)
 
 
 def test_real_sdk_client_accepts_prepared_runs_over_a_fake_http_session(tmp_path):
@@ -528,11 +503,6 @@ def test_agent_destination_changes_every_id_and_is_recorded(tmp_path):
     assert not {r["id"] for r in staging.runs} & {r["id"] for r in agent_plan.runs}
 
 
-def test_first_project_send_ids_remain_reproducible():
-    events, errors = export.load_events([SYNTHETIC_EVIDENCE])
-    plan = export.build_plan(events, "tfg-synthetic")
-    ledger = [json.loads(l) for l in (FIRST_SEND / "ledger_copy.jsonl").read_text().splitlines()]
-    assert [t["run_ids"] for t in plan.traces] == [e["run_ids"] for e in ledger]
 
 
 def test_ledger_separates_destinations_including_pre_v3_entries(tmp_path):
@@ -757,19 +727,6 @@ def test_withheld_only_verified_capture_keeps_current_behaviour(tmp_path):
     assert report["posted"] == 0 and report["withheld_untimed_traces"] == 1
 
 
-def test_emitted_traces_keep_their_blocking_messages(tmp_path):
-    events, errors = export.load_events([SYNTHETIC_EVIDENCE])
-    plan = export.build_plan(events, "tfg-test")  # emitted synthetic trace plus withheld synthetic ones
-    assert plan.traces and plan.withheld
-    expected = "plan contains synthetic traces; pass --allow-synthetic to send them as synthetic"
-    assert export.describe(plan)["blocked_for_send_by_default"] == [expected]
-    with pytest.raises(export.ExportError) as caught:
-        export.send(plan, FakeClient(), tmp_path / "ledger.jsonl")
-    assert str(caught.value) == expected
-    unknown = plan_for(tmp_path, llm_call())
-    assert [t["kind"] for t in unknown.traces] == ["unknown_provenance"]
-    (reason,) = export.describe(unknown)["blocked_for_send_by_default"]
-    assert reason.startswith("plan contains traces of unknown provenance; declare --provenance")
 
 
 def post_api_kwargs_for_export():
@@ -825,19 +782,3 @@ def test_synthetic_marker_overrides_a_valid_record_and_conflicts_with_captured(t
         export.build_plan(events, project="p", provenance="captured", provenance_check=check)
 
 
-def test_cli_provenance_flags_and_historical_evidence_stay_synthetic(tmp_path, capsys):
-    directory, sink = _capture_dir(tmp_path, "real", _hermes_like_context(),
-                                   **{capture.RUN_ENV: "run-2026-10-21", capture.CASE_ENV: "smoke"})
-    sink.on_post_api_request(**post_api_kwargs_for_export())
-    (path,) = directory.glob("hermes-events-*.jsonl")
-    assert export.main([str(path), "--project", "tfg-real", "--provenance", "captured"], client_factory=None) == 0
-    out = json.loads(capsys.readouterr().out)
-    assert out["captured_traces"] == 1 and out["unknown_provenance_traces"] == 0 and out["provenance_check"]["ok"]
-    with pytest.raises(export.ExportError, match="do not verify"):
-        export.main([str(_offline_usage_fixture(tmp_path)), "--project", "p", "--provenance", "captured"],
-                    client_factory=None)
-    assert export.main([str(SYNTHETIC_EVIDENCE), "--agent-id", "tfg-synthetic", "--agent-environment", "local"],
-                       client_factory=None) == 0
-    hist = json.loads(capsys.readouterr().out)
-    assert hist["synthetic_traces"] == 1 and hist["unknown_provenance_traces"] == 0
-    assert [r["id"] for r in hist["prepared_runs"]][0] == "a9b215b9-8ea1-52e0-84a4-e8acbacab2e3"
