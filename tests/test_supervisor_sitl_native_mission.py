@@ -205,7 +205,7 @@ def test_a_finished_run_replaces_the_partial_record(mission, tmp_path):
 
 
 def test_recovery_after_a_supervisor_crash_never_fabricates_a_completion(mission, tmp_path):
-    from multiagent.supervisor import sitl_recover
+    from mission_control.execution import sitl_recover
 
     class Dies(mv.DeterministicSimAdapter):
         def execute(self, vid, binding, plan_bytes, router):
@@ -239,7 +239,7 @@ def test_recovery_after_a_supervisor_crash_never_fabricates_a_completion(mission
 
 
 def test_recovery_refuses_a_run_that_ended_normally(mission, tmp_path):
-    from multiagent.supervisor import sitl_recover
+    from mission_control.execution import sitl_recover
     ex = mv.new_execution_id()
     r = mv.run_mission(mission, mv.DeterministicSimAdapter(), approvals(mission, ex), execution_id=ex,
                        out_root=tmp_path, rover_profile="SITL_NATIVE")

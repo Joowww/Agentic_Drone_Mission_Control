@@ -97,7 +97,7 @@ def test_original_timeout_cause_is_preserved(mission, monkeypatch):
 
 
 def test_initial_failure_is_persisted_by_real_workflow_with_analysis(mission, monkeypatch, tmp_path):
-    import graph.virtual_preflight_graph as graph
+    import tools.preflight_graph.virtual_preflight_graph as graph
     from tools.virtual_preflight import run_preflight_in_directory
     from uuid import uuid4
     install_bound(monkeypatch, graph, lambda: {'ready': True})

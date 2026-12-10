@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from multiagent import integrated_mission as im, offline_execution as oe
+from mission_control.multiagent import integrated_mission as im, offline_execution as oe
 
 
 @pytest.fixture(scope="module")
@@ -166,7 +166,7 @@ def test_cli_without_fixture_approval_returns_pending(tmp_path):
 
 @pytest.mark.parametrize("mutation", [None, "identity", "unfinished", "physical", "duplicate", "reported_error"])
 def test_supervisor_receives_results_and_refuses_incoherent_completion(planned, mutation):
-    from multiagent.orchestrator import MissionOrchestrator
+    from mission_control.multiagent.orchestrator import MissionOrchestrator
     execution = session(planned)
     report = execution.run(approval=execution.approval_scope())
     tid = next(iter(report["results"]))

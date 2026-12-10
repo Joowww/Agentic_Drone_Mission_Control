@@ -77,7 +77,7 @@ def test_import_loads_no_operational_module_in_a_fresh_interpreter():
                          check=True, env={**os.environ, "PYTHONPATH": str(ROOT)})
     loaded = set(json.loads(out.stdout))
     assert not loaded & set(OPERATIONAL_MODULES)
-    assert not any(m.startswith("tools.rover_") or m.startswith("multiagent") for m in loaded)
+    assert not any(m.startswith("tools.rover_") or m.startswith("mission_control.multiagent") for m in loaded)
 
 
 def test_source_imports_only_the_planning_backend():

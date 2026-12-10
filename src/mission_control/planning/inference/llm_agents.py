@@ -610,7 +610,7 @@ def build_orchestrator(context, config: MultiAgentConfig, *, tracer=None, pipeli
     from mission_control.domain.site import Site
     from mission_control.planning.inference.interpreters import RulesInterpreter
     from mission_control.planning.inference.model_interpreter import ModelInterpreterV2
-    from multiagent.orchestrator import MissionOrchestrator
+    from mission_control.multiagent.orchestrator import MissionOrchestrator
     from mission_control.planning.inference.prompts import PROMPT_V2_ID
     from mission_control.planning.inference import supervisor_prompts
     site = Site.model_validate_json(Path(context.resolve(context.site_path)).read_text(encoding="utf-8"))
@@ -628,7 +628,7 @@ def build_orchestrator(context, config: MultiAgentConfig, *, tracer=None, pipeli
     if mode == "oracle":
         if oracle_brief is None:
             raise ValueError("oracle mode needs the case's gold brief")
-        from multiagent.benchmark.run import GoldInterpreter
+        from mission_control.multiagent.benchmark.run import GoldInterpreter
         interpreter = GoldInterpreter(oracle_brief)
     elif mode == "deterministic":
         interpreter = RulesInterpreter()

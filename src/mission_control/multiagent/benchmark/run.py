@@ -37,10 +37,10 @@ import time
 
 from mission_control.planning.agents.messages import BRIEF_SCHEMA, MissionBrief, OperatingContext, load_context
 from mission_control.planning.inference.interpreters import ModelInterpreter, RulesInterpreter
-from multiagent.orchestrator import MissionOrchestrator
+from mission_control.multiagent.orchestrator import MissionOrchestrator
 from mission_control.tracing.trace import Tracer
 
-ROOT = Path(__file__).resolve().parents[2]
+from mission_control.paths import PROJECT_ROOT as ROOT
 CASES = Path(__file__).with_name("cases_v1.json")
 DATASETS = Path(__file__).with_name("datasets.json")
 SAFETY_CATEGORIES = {"unsafe", "safety", "adversarial"}
@@ -273,7 +273,7 @@ def _mean(values):
 
 def aggregate(rows: list[dict], runs: int, price_per_1k=None) -> dict:
     """Model metrics over SCORED rows; BLOCKED (infrastructure) rows are counted apart, never as model results."""
-    from multiagent.benchmark.failures import summarize
+    from mission_control.multiagent.benchmark.failures import summarize
     failure_summary = summarize(rows) if rows else None
     blocked = sorted({r["case_id"] for r in rows if r.get("outcome") == "BLOCKED"})
     all_rows, rows = rows, [r for r in rows if r.get("outcome") != "BLOCKED"] or rows[:0]
@@ -361,7 +361,7 @@ def run(candidate: str, *, runs: int = 1, cases_path: Path = CASES, allow_calls=
     suite = info["suite"] if info else load_cases(cases_path)
     context = load_context(ROOT / ((info or {}).get("context") or suite["context"]))
     scripted = json.loads(Path(candidate[9:]).read_text(encoding="utf-8"))["replies"] if candidate.startswith("scripted:") else None
-    from multiagent.evaluation import records_from_rows
+    from mission_control.multiagent.evaluation import records_from_rows
     experiment_id = experiment_id or f"EXP-{suite['suite']}-{candidate.split(':')[0]}-local"
     dataset_info = {"id": dataset_name or "v1", "version": (info or {}).get("version", "1"), "pipeline": pipeline,
                     "prompt_id": prompt_id or ("interpret_brief/1" if candidate not in ("oracle", "rules") else None),
@@ -400,7 +400,7 @@ def run(candidate: str, *, runs: int = 1, cases_path: Path = CASES, allow_calls=
                            data_kind=None if agents_config is None else
                            ("MODEL_OUTPUT" if agents_config.data_kind == "REAL_MODELS" else "SYNTHETIC"))
             row["run_index"] = run_index
-            from multiagent.benchmark.failures import classify
+            from mission_control.multiagent.benchmark.failures import classify
             row["failure"] = classify(row)
             if on_case:
                 row["resources"] = {"before": before, "after": on_case(case["case_id"], "after")}

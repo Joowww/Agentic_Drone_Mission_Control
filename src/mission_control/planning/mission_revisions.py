@@ -13,7 +13,7 @@ from mission_control.persistence.artifact_store import (
     read_object, request_path, safe_mission_id, save_request, sha256, structured_diff, utc_now,
 )
 from mission_control.planning.mission_service import DIRECTION_BEARINGS
-from planning.verified_preflight import verified_source
+from tools.preflight_graph.verified_preflight import verified_source
 from mission_control.safety.mission_validation import validate_mission_file
 
 REVISION_ROOT = PROJECT_ROOT / "missions/generated/revisions"

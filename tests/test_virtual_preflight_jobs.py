@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 
-import graph.virtual_preflight_graph as graph
+import tools.preflight_graph.virtual_preflight_graph as graph
 import tools.vehicle_execution_lock as vehicle
 import tools.virtual_preflight as workflow
 import tools.virtual_preflight_jobs as jobs

@@ -2,7 +2,7 @@
 from pathlib import Path
 from uuid import uuid4
 
-from graph.virtual_preflight_graph import utc_now, virtual_preflight_graph
+from tools.preflight_graph.virtual_preflight_graph import utc_now, virtual_preflight_graph
 from tools.vehicle_execution_lock import synchronous_preflight_closure
 
 PREFLIGHT_ROOT = Path(__file__).resolve().parents[1] / "missions/generated/preflights"

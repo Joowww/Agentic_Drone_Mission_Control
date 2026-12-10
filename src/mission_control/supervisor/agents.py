@@ -16,7 +16,7 @@ import copy
 
 from mission_control.planning.agents.messages import AerialObjective
 from mission_control.planning.agents.drone import plan_aerial
-from multiagent.integrated_mission import pinned_allocator
+from mission_control.multiagent.integrated_mission import pinned_allocator
 from mission_control.planning.agents.rover_route import plan_rover_route
 from mission_control.supervisor.agent_exchange import SpecialistMemory, digest
 

@@ -131,7 +131,7 @@ def test_15_an_unknown_executor_report_is_unknown_and_never_completed():
     c.handle(ev("AUTHORIZATION", 4, **signed(4)))
     c.handle(ev("EXECUTOR_FEEDBACK", 5, feedback_type="UNRECOGNISED:COMPLETED_MAYBE"))
     assert c.mission_state == "UNKNOWN"
-    assert "COMPLETED" not in str(set(__import__("multiagent.mission_coordinator", fromlist=["x"]).MISSION_TRANSITIONS))
+    assert "COMPLETED" not in str(set(__import__("mission_control.multiagent.mission_coordinator", fromlist=["x"]).MISSION_TRANSITIONS))
     assert c.summary()["commands_sent"] == 0 and c.summary()["executing"] == []
 
 

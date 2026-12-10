@@ -1,6 +1,6 @@
 """Rebuild the record of a multi-vehicle run whose supervisor died (run.partial.json without run.json).
 
-    python -m multiagent.supervisor.sitl_recover <run_dir> [--telemetry <dir>] [--observer <vehicle>=<dir> ...]
+    python -m mission_control.execution.sitl_recover <run_dir> [--telemetry <dir>] [--observer <vehicle>=<dir> ...]
 
 Writes <run_dir>/run.recovered.json. Never writes run.json and never fabricates an outcome:
   * a vehicle the coordinator had already closed keeps its recorded result;

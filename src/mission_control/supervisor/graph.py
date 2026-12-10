@@ -12,7 +12,7 @@ It reuses, rather than duplicates: the brief/rules interpreter and unsafe-phrase
 the Drone Agent and its deconfliction (mission_control.planning.agents.drone), the strict ArduCopter exporter and verifier
 (mission_control.adapters.qgc.plan_export), the Hermes mission validation + SITL binding (mission_control.planning.mission_adapter), the H2
 request boundary (mission_control.execution.drone_request), the rover request bridge (mission_control.execution.rover_request),
-the tracer and the Opik dry run (mission_control.tracing.trace). The Mission Orchestrator graph (multiagent.orchestrator) stays
+the tracer and the Opik dry run (mission_control.tracing.trace). The Mission Orchestrator graph (mission_control.multiagent.orchestrator) stays
 the single-target planner for the earlier prototypes; this graph is the multi-vehicle supervisor over the same agents.
 
 The supervisor never authorizes and never commands: approvals are separate human records (approval.py), and the
@@ -36,7 +36,7 @@ from mission_control.domain.site import Site
 from mission_control.planning.scenario_instance import mission_bytes
 
 from mission_control.planning.agents.messages import load_context
-from multiagent.orchestrator import _swarm_summary
+from mission_control.multiagent.orchestrator import _swarm_summary
 from mission_control.authorization import approval as appr
 from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl

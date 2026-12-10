@@ -1,8 +1,8 @@
 """First integrated multi-agent mission, OFFLINE: supervisor -> drone/swarm agent -> observation -> rover agent ->
 dependencies and validators -> one proposal PENDING AUTHORIZATION. No ROS, Gazebo, hardware or command.
 
-    python -m multiagent.integrated_mission --simulated --out <new dir>
-    python -m multiagent.integrated_mission --simulated --complete-offline --approve-fixture --out <new dir>
+    python -m mission_control.multiagent.integrated_mission --simulated --out <new dir>
+    python -m mission_control.multiagent.integrated_mission --simulated --complete-offline --approve-fixture --out <new dir>
 
 The optional completion uses executor test doubles and returns the results to the
 existing supervisor. It never grants operational authorization or contacts a vehicle.
@@ -37,7 +37,7 @@ from mission_control.planning.agents.messages import BRIEF_SCHEMA_V2, load_conte
 from mission_control.planning.inference.llm_agents import MultiAgentConfig, build_orchestrator
 from mission_control.tracing.trace import Tracer, opik_dry_run
 
-ROOT = Path(__file__).resolve().parents[1]
+from mission_control.paths import PROJECT_ROOT as ROOT
 CONTEXT = ROOT / "multiagent/fixtures/orchard_two_drones_v2.context.json"
 CAMERAS = {"drone_01": ["cam_down_fixture"], "drone_02": ["cam_down_fixture"]}  # fixture declaration
 SIMULATED = MultiAgentConfig.model_validate({
@@ -164,7 +164,7 @@ def plan_phase_b(config: MultiAgentConfig, bundle: dict, gate: dict, *, allow_mo
                       {"observation_id": gate["observation_id"], "data_kind": gate["data_kind"],
                        "target": gate["target"], "failed": gate["reasons"]})
     proposal = orch.run(bundle["text"])
-    from multiagent.execution_handoff import handoffs
+    from mission_control.multiagent.execution_handoff import handoffs
     return {"brief": updated, "proposal": proposal, "tracer": tracer, "handoff_dry_run": handoffs(proposal, bundle["site"])}
 
 
@@ -199,7 +199,7 @@ def run(config: MultiAgentConfig = SIMULATED, *, text: str = simulated_llm.INTEG
     if not pending:
         result.update(status="NO_GROUND_OBJECTIVE_AWAITING", final=proposal_a)
         return result
-    from multiagent.mission_coordinator import Coordinator
+    from mission_control.multiagent.mission_coordinator import Coordinator
     coordinator = Coordinator(proposal=proposal_a, conditional_tasks=phase_a["conditional_ground_tasks"], site=site,
                               context=context, fleet=fleet, cameras=CAMERAS, policy=policy)
     for event in (events if events is not None else fixture_timeline(observation, now)):
@@ -256,12 +256,12 @@ def main(argv=None) -> int:
     result = run()
     if a.complete_offline:
         from uuid import uuid4
-        from multiagent.offline_execution import OfflineExecution
+        from mission_control.multiagent.offline_execution import OfflineExecution
         context = load_context(CONTEXT)
         site, fleet = _site_fleet(context)
         execution = OfflineExecution(result["final"], context=context, site=site, fleet=fleet, attempt_id=a.attempt_id or f"offline-{uuid4()}")
         report = execution.run(approval=execution.approval_scope() if a.approve_fixture else None)
-        from multiagent.orchestrator import MissionOrchestrator
+        from mission_control.multiagent.orchestrator import MissionOrchestrator
         result["offline_execution"] = report
         result["supervisor_result"] = MissionOrchestrator.consolidate_offline_execution(result["final"], report)
         result["planning_status"] = result["status"]

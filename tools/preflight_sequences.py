@@ -92,7 +92,7 @@ def load(sequence_id):
 
 def verified_child(child):
     # Reuse full report/snapshot/analysis verification, not a PASSED label alone.
-    from planning.verified_preflight import verified_source
+    from tools.preflight_graph.verified_preflight import verified_source
     from tools.vehicle_execution_lock import safe_preflight_exit
     verified = verified_source(child["run_id"])
     report = verified["report"]

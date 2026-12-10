@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from multiagent import integrated_mission as im
+from mission_control.multiagent import integrated_mission as im
 from mission_control.planning.agents import perception as pc
 from mission_control.planning.agents.messages import load_context
 

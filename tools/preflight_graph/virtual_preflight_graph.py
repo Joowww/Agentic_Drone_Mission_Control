@@ -15,10 +15,10 @@ from pathlib import Path
 
 from langgraph.graph import END, START, StateGraph
 
-from graph.virtual_preflight_state import VirtualPreflightState
+from tools.preflight_graph.virtual_preflight_state import VirtualPreflightState
 from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.planning.mission_artifacts import artifact_for_input
-from reporting.virtual_preflight_analysis import analyze_executor_result
+from tools.preflight_graph.virtual_preflight_analysis import analyze_executor_result
 from mission_control.safety.mission_validation import validate_mission_file
 from tools.simulation_mission_executor import (
     _execution_compatibility_errors,

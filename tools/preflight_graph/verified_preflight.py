@@ -3,7 +3,7 @@ import json
 
 from mission_control.domain.mission import MissionDefinition
 from mission_control.persistence.artifact_store import identifier, sha256
-from reporting.virtual_preflight_analysis import analyze_executor_result
+from tools.preflight_graph.virtual_preflight_analysis import analyze_executor_result
 from mission_control.safety.mission_validation import validate_mission
 from tools.virtual_preflight_jobs import TERMINAL, locate_preflight_report
 from mission_control.domain.vehicle_binding import recorded_report_selection, resolve_mission_vehicle
