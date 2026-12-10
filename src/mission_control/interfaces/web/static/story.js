@@ -3,7 +3,9 @@ const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "—").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const short = (h, n = 12) => (h ? esc(String(h).slice(0, n)) + "…" : "—");
 const hm = (u) => (u ? esc(String(u).slice(11, 23)) : "—");
-const COLORS = {drone_01: "#0f9d58", drone_02: "#d97706", rover_01: "#7c3aed"};
+const BASE_COLORS = {drone_01: "#0f9d58", drone_02: "#d97706", rover_01: "#7c3aed"};
+const SPARE_COLORS = ["#2563eb", "#db2777", "#0891b2", "#65a30d", "#dc2626", "#9333ea", "#ca8a04", "#475569"];
+const COLORS = new Proxy(BASE_COLORS, {get: (t, v) => t[v] || SPARE_COLORS[(parseInt(String(v).replace(/\D/g, "") || "0", 10)) % SPARE_COLORS.length]});
 let current = null, timer = null;
 
 async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }

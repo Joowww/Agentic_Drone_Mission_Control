@@ -35,20 +35,14 @@ from mission_control.tracing.trace import Tracer, opik_dry_run, redact
 
 from mission_control.execution import dispatch as pd
 from mission_control.authorization import plan_hold
+from mission_control.execution.sitl_fleet import sitl_fleet, mission_fleet
 
 SCHEMA = "tfg.multiagent.multi-vehicle-run/1"
 TAKEOFF, WAYPOINT, LAND, RTL, SPEED = 22, 16, 21, 20, 178
 
-# Baseline 2 x ArduCopter + 1 x ArduRover (tfg_demo_2drones.launch.py: instance i -> sysid i+1, tcp 5760 + 10 i;
-# tfg_rover_only.launch.py keeps the rover at instance 2, sysid 3).
-BASELINE_FLEET = {
-    "drone_01": {"vehicle_class": "ArduCopter", "sysid": 1, "instance": 0, "namespace": "drone1", "endpoint": "tcp:5760"},
-    "drone_02": {"vehicle_class": "ArduCopter", "sysid": 2, "instance": 1, "namespace": "drone2", "endpoint": "tcp:5770"},
-    "rover_01": {"vehicle_class": "ArduRover", "sysid": 3, "instance": 2, "namespace": "rover1", "endpoint": "tcp:5780"},
-}
-
-
-_EXPECTED_FLEET={vid:tuple(sorted(b.items()))for vid,b in BASELINE_FLEET.items()}
+# Fleet identities follow ONE rule for any number of vehicles (mission_control.execution.sitl_fleet): drones first,
+# instance i -> sysid i+1, tcp 5760 + 10 i. The 2+1 baseline below is that rule applied to drone_01, drone_02, rover_01.
+BASELINE_FLEET = sitl_fleet(("drone_01", "drone_02", "rover_01"))
 # Backends the coordinator admits. A real autopilot backend is admitted only when the adapter itself proves that it
 # runs in a loopback-only network namespace (accreditation()); a REAL_SITL label alone is refused.
 ACCREDITED_BACKENDS = {"SIMULATED_ADAPTER": "DETERMINISTIC_ADAPTER_NO_SITL",
@@ -344,17 +338,21 @@ _USED_EXECUTIONS: set = set()
 
 
 def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: str, out_root: Path | None = None,
-                fleet: dict = BASELINE_FLEET, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None,
+                fleet: dict | None = None, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None,
                 parallel_drones: bool = False, rover_profile: str = "ACCREDITED_GAZEBO") -> dict:
     mission_dir = Path(mission_dir)
     accreditation = _accredit(adapter)
     kind = adapter.data_kind
     if not re.fullmatch(r'EXE-[A-Za-z0-9_-]{1,100}',execution_id):raise RunRefused('EXECUTION_ID_FORMAT')
     timeouts=dict(DEFAULT_TIMEOUTS_S[kind])|dict(timeouts or {})
-    fleet=copy.deepcopy(fleet)
+    fleet=copy.deepcopy(fleet) if fleet is not None else mission_fleet(mission_dir)
     if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=TIMEOUT_CAPS_S[kind][k] for k,v in timeouts.items()):raise RunRefused('INVALID_TIMEOUTS')
+    try:
+        expected = sitl_fleet(fleet)
+    except ValueError:
+        raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED') from None
     for vid,binding in fleet.items():
-        if vid not in _EXPECTED_FLEET or tuple(sorted(binding.items()))!=_EXPECTED_FLEET[vid]:raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED')
+        if tuple(sorted(binding.items()))!=tuple(sorted(expected[vid].items())):raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED')
     if out_root:
         claims=Path(out_root)/'.execution-claims';claims.mkdir(parents=True,exist_ok=True)
         try:

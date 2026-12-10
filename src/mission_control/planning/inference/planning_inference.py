@@ -17,14 +17,17 @@ from mission_control.planning.inference import providers
 from mission_control.domain import plans
 
 
+MAX_SWARM_DRONES = 63   # a sanity bound (SITL port range), not a fleet size: the fleet decides how many fly
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, allow_inf_nan=False)
 
 
 class IntentReading(Strict):
-    drones_requested: int | None = Field(None, ge=0, le=6)
+    drones_requested: int | None = Field(None, ge=0, le=MAX_SWARM_DRONES)
     rovers_requested: int | None = Field(None, ge=0, le=1)
-    aerial_sectors: int | None = Field(None, ge=1, le=6)
+    aerial_sectors: int | None = Field(None, ge=1, le=MAX_SWARM_DRONES)
     ground_point_count: int | None = Field(None, ge=0, le=7)
     return_to_start: bool | None = None
 

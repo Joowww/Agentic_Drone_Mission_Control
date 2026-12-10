@@ -31,7 +31,7 @@ from mission_control.tracing.export.opik_model_calls import mission_record, _sho
 IMPORT_KIND = "SITL_REPETITION_RECORD"
 KIND = "real_sitl_run_record"
 DEFAULT_PROJECT = "TFG-Repeticions-SITL"
-VEHICLES = ("drone_01", "drone_02", "rover_01")
+VEHICLES = ("drone_01", "drone_02", "rover_01")   # fallback when the mission manifest is not at hand
 
 
 def _records(path: Path) -> list[dict]:
@@ -54,7 +54,9 @@ def repetition(row: dict, *, missions: Path, runs: Path, approvals: Path) -> dic
     run_name = f"{mid}__{exe}"
     run_dir = runs / run_name
     verify = json.loads((runs / f"{run_name}.verify.json").read_text())
-    approval_files = {v: approvals / run_name / "approvals" / f"{v}.approval.json" for v in VEHICLES}
+    vehicles = [v["vehicle_id"] for v in json.loads((mission_dir / "manifest.json").read_text())["vehicles"]] \
+        if (mission_dir / "manifest.json").is_file() else list(VEHICLES)
+    approval_files = {v: approvals / run_name / "approvals" / f"{v}.approval.json" for v in vehicles}
     return {"rep": row["rep"], "mission_id": mid, "execution_id": exe, "mission_dir": mission_dir,
             "run_dir": run_dir, "run_name": run_name, "verify": verify,
             "vehicles": {v: x.get("status") for v, x in json.loads((run_dir / "run.json").read_text())["vehicles"].items()},

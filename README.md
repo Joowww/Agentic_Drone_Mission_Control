@@ -1,10 +1,10 @@
 # Agentic Drone Mission Control
 
-Sistema de control de misiones para una flota heterogénea (dos ArduCopter y un ArduRover) en un escenario de
+Sistema de control de misiones para un enjambre heterogéneo (N ArduCopter y un ArduRover) en un escenario de
 agricultura de precisión. Trabajo de Fin de Grado.
 
 **Reparto de responsabilidades:**
-- una arquitectura jerárquica de agentes (Supervisor, DroneAgent ×2 y RoverAgent), con apoyo opcional de un modelo
+- una arquitectura jerárquica de agentes (Supervisor, un DroneAgent por dron y RoverAgent), con apoyo opcional de un modelo
   de lenguaje (Qwen), **propone** los planes;
 - validadores deterministas los **validan**;
 - un operador identificado los **autoriza**;
@@ -17,6 +17,10 @@ El proyecto evoluciona del repositorio anterior `Langchain_Agent_Basics` (`05_la
 La misión conjunta de los agentes (dos ArduCopter y un ArduRover) está demostrada en ArduPilot SITL, con la
 aprobación del operador por línea de órdenes y la reverificación independiente de cada ejecución. El rover también
 se puede simular con ROS 2 y Gazebo. No hay ningún vuelo físico hecho con este sistema.
+
+El número de drones no está fijado: el planificador y SITL aceptan N drones (cada uno con su identidad SITL:
+instancia i → SYSID i+1, TCP 5760+10·i, drones primero). SafeFlight, la estación de tierra, muestra como máximo seis;
+`plan-check` y la exportación a SafeFlight lo comprueban. Las ejecuciones demostradas en SITL son de 2 drones + rover.
 
 ## Inicio rápido (solo lectura)
 
@@ -35,6 +39,12 @@ Planificar una misión de forma determinista, sin vehículos ni modelo:
   --out /tmp/tfg-plan --text "Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el rover visita tres puntos terrestres a 0,5 m/s como máximo, con tramos de 6 m como máximo, sin volver al origen."
 ```
 
+Un escenario sintético con N drones, con puntos que cambian con la semilla:
+
+```bash
+.venv/bin/python -m mission_control swarm --drones 6 --seed 3 --out /tmp/swarm6
+```
+
 La misma planificación puede partir de ficheros `.plan` de QGroundControl, uno por vehículo:
 `--qgc-plan multiagent/fixtures/supervisor/qgc_input/drone_01.plan …`.
 
@@ -44,7 +54,7 @@ SITL, reverificación y visor) es `tools/demo_integrada.sh`.
 ## Órdenes
 
 `mission-control --help` lista las órdenes: `supervisor`, `agents-sitl`, `sitl-run`, `verify`, `observe`, `replay`,
-`safeflight`, `console`, `viewer`, `plan-check` y `dronelab`.
+`safeflight`, `console`, `viewer`, `plan-check`, `swarm` y `dronelab`.
 
 ## Estructura
 

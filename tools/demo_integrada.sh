@@ -31,7 +31,7 @@ for v in m["vehicles"]:
     print(f"   {v['vehicle_id']}: validación {v.get('validation')} · plan {v['plan']['sha256'][:12]}…")
 EOF
   echo "== 3. ¿Valdrían estos .plan para un enjambre real en el DroneLab? (informativo: en SITL el home es CMAC)"
-  "$PY" -m mission_control plan-check "$dir/plans/drone_1.plan" "$dir/plans/drone_2.plan" --cage 33x72x15 || true
+  "$PY" -m mission_control plan-check "$dir"/plans/drone_*.plan --cage 33x72x15 || true
   echo
   echo "Siguiente paso (operador): elige un identificador y lanza el vuelo; demo.sh imprime las 3 aprobaciones:"
   echo "  export EXECUTION_ID=EXE-$(python3 -c 'import secrets;print(secrets.token_hex(6))')"

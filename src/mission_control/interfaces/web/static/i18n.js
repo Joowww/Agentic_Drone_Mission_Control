@@ -119,6 +119,7 @@ window.I18N = {
   'Fichas de vuelo': ['Fitxes de vol', 'Flight strips'],
   'cifra de cada paso: altura alcanzada o distancia al punto (m)': ['xifra de cada pas: alçada assolida o distància al punt (m)', 'figure on each step: height reached or distance to the point (m)'],
   'sin telemetría de ejecución: se muestra el plan': ['sense telemetria d’execució: es mostra el pla', 'no execution telemetry: the plan is shown'],
+  'Dron': ['Dron', 'Drone'],
   'Dron 1': ['Dron 1', 'Drone 1'],
   'Dron 2': ['Dron 2', 'Drone 2'],
   'multirrotor': ['multirotor', 'multirotor'],

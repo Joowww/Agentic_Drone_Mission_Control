@@ -19,6 +19,7 @@ from pathlib import Path
 import sys
 
 from mission_control.execution import coordinator as mv
+from mission_control.execution.sitl_fleet import mission_fleet
 from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
 
 
@@ -78,7 +79,7 @@ def main(argv=None) -> int:
                                                                       for vid, step in faults.items()})
     out = mv.run_mission(mission, adapter, approvals, execution_id=execution_id, out_root=Path(args.out) / "runs",
                          parallel_drones=args.parallel_drones, rover_profile=args.rover_profile)
-    out["isolation"] = {"network_interfaces": interfaces, "endpoints": {k: v["endpoint"] for k, v in mv.BASELINE_FLEET.items()}}
+    out["isolation"] = {"network_interfaces": interfaces, "endpoints": {k: v["endpoint"] for k, v in mission_fleet(mission).items()}}
     out["approved_vehicles"] = sorted(approvals)
     out["fault_injection"] = {vid: {"kind": "GCS_HEARTBEAT_SILENCE", "from_step": step} for vid, step in faults.items()}
     Path(out["run_dir"], "run.json").write_text(json.dumps(out, indent=2, default=str) + "\n")

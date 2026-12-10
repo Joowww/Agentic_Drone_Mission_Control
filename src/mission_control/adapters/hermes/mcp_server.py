@@ -121,7 +121,7 @@ def supervisor_registry() -> dict:
             "notice": "availability is declared, not a live readiness check; capability statuses come from "
                       "sealed evidence (DEMONSTRATED_SITL) or are not demonstrated. execution_status describes only "
                       "a standalone executor for that single vehicle: it does NOT mean the vehicle cannot be used. "
-                      "Every vehicle with availability AVAILABLE can be planned and assigned tasks; the joint mission "
+                      "Every vehicle with availability AVAILABLE_DECLARED can be planned and assigned tasks; the joint mission "
                       "is executed by the coordinator only after the operator approves it."}
 
 

@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from mission_control.authorization import operator_auth as oa
-from mission_control.execution.coordinator import BASELINE_FLEET
+from mission_control.execution.sitl_fleet import mission_fleet
 
 ROOT = PROJECT_ROOT
 CONSEQUENCES = {
@@ -80,7 +80,7 @@ def build_review(mission_dir: Path, *, action: str, execution_id: str, plan_vers
     lines += ["", "## Vehículos y planes afectados", "",
               "| Vehículo | Clase | SYSID | Tarea | Plan | SHA-256 del plan | Validación |", "|---|---|---|---|---|---|---|"]
     for v in vehicles:
-        b = BASELINE_FLEET.get(v["vehicle_id"], {})
+        b = mission_fleet(mission_dir).get(v["vehicle_id"], {})
         lines.append(f"| {v['vehicle_id']} | {v['vehicle_class']} | {b.get('sysid', '?')} | {v['task_id']} | {v['plan']['path']} | "
                      f"`{v['plan']['sha256']}` | {v.get('validation')} |")
         mission = json.loads((mission_dir / v["plan"]["path"]).read_bytes())["mission"]

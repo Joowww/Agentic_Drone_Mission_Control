@@ -48,6 +48,25 @@ DECISION_CLASSES = ("REAL_LLM_INFERENCE", "HEURISTIC", "DETERMINISTIC_VALIDATION
                     "SYNTHETIC_MODEL_FIXTURE", "MODEL_INFERENCE_ERROR")
 ROLES = {"SupervisorAgent": "supervisor", "DroneAgent_drone_01": "drone", "DroneAgent_drone_02": "drone",
          "RoverAgent_rover_01": "rover"}
+
+
+def role_of(agent: str) -> str:
+    """supervisor / drone / rover for any number of specialists (DroneAgent_drone_NN, RoverAgent_rover_NN)."""
+    if agent == "SupervisorAgent":
+        return "supervisor"
+    if agent.startswith("DroneAgent_"):
+        return "drone"
+    if agent.startswith("RoverAgent_"):
+        return "rover"
+    return "validator"
+
+
+def agents_of(messages) -> dict[str, str]:
+    """The agents that took part, supervisor first, then drones and rovers in id order."""
+    names = {m["sender"] for m in messages} | {m.get("recipient") for m in messages}
+    found = sorted((n for n in names if n and role_of(n) != "validator"),
+                   key=lambda n: ({"supervisor": 0, "drone": 1, "rover": 2}[role_of(n)], n))
+    return {n: role_of(n) for n in found} or dict(ROLES)
 COPTER_MODES = {0: "STABILIZE", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND"}
 ROVER_MODES = {0: "MANUAL", 4: "HOLD", 10: "AUTO", 11: "RTL", 15: "GUIDED", 16: "INITIALISING"}
 
@@ -161,7 +180,7 @@ def flight_story(flight: Path = FLIGHT, review: Path = REVIEW) -> dict:
                                       and (vid is None or d.get("vehicle_id") == vid)), None)
 
     # ---- agents and their logged messages (no reconstruction)
-    timeline = [{"utc": m["timestamp"], "lane": ROLES.get(m["sender"], "validator"), "source": "agents/messages.jsonl",
+    timeline = [{"utc": m["timestamp"], "lane": role_of(m["sender"]), "source": "agents/messages.jsonl",
                  "kind": m["type"], "from": m["sender"], "to": m["recipient"], "task_id": m["task_id"],
                  "vehicle_id": m.get("vehicle_id"), "plan_sha256": m.get("plan_sha256"),
                  "message_id": m["message_id"], "in_reply_to": m.get("in_reply_to"),
@@ -270,7 +289,7 @@ def flight_story(flight: Path = FLIGHT, review: Path = REVIEW) -> dict:
          "source": "validation/preparation.json (single evaluation instant)"},
         {"phase": "operator approvals", "start": min(approvals_t), "end": max(approvals_t), "source": "approvals/*.approval.json"},
         {"phase": "admission (run start -> first EXECUTE)", "start": at("RUN_START"), "end": at("EXECUTE"), "source": "run.json"},
-        {"phase": "drones in flight (EXECUTE -> last drone RESULT)", "start": at("EXECUTE", "drone_01"), "end": max(drone_results), "source": "run.json"},
+        {"phase": "drones in flight (EXECUTE -> last drone RESULT)", "start": min(at("EXECUTE", v) for v in vehicles if not v.startswith("rover")), "end": max(drone_results), "source": "run.json"},
         {"phase": "rover (EXECUTE -> RESULT)", "start": at("EXECUTE", "rover_01"), "end": at("RESULT", "rover_01"), "source": "run.json"},
         {"phase": "execution total (RUN_START -> RUN_END)", "start": at("RUN_START"), "end": at("RUN_END"), "source": "run.json"},
     ]
@@ -300,8 +319,8 @@ def flight_story(flight: Path = FLIGHT, review: Path = REVIEW) -> dict:
         "agents": [{"name": n, "role": r, "messages_sent": sum(m["sender"] == n for m in messages),
                     "messages_received": sum(m["recipient"] == n for m in messages),
                     "decision_kind": sorted({m.get("decision_kind") for m in messages if m["sender"] == n})}
-                   for n, r in ROLES.items()],
-        "dependencies": manifest["dependencies"], "coordinator_rule": "rover released only after BOTH drones COMPLETED",
+                   for n, r in agents_of(messages).items()],
+        "dependencies": manifest["dependencies"], "coordinator_rule": "rover released only after the drones it depends on COMPLETED",
         "vehicles": vehicles, "trajectories": trajectories, "timeline": timeline, "metrics": metrics,
         "verification": {"sitl_verify": {"verified": verify["verified"], "global": verify["global"],
                                          "checks": len(verify["checks"]), "failed": [c["check"] for c in verify["checks"] if not c["ok"]]},
@@ -383,7 +402,8 @@ def generative_story(case_dir: Path, *, sid: str, origin: str) -> dict:
                                                                "decision": decision["payload"].get("decision")},
                          "consumed_as_intent": bool(selected and selected.get("call_id") == call.get("call_id")),
                          "call_id": call.get("call_id"), "duration_s": call.get("duration_s"), "usage": call.get("usage")})
-    agents = ["SupervisorAgent", "DroneAgent_drone_01", "DroneAgent_drone_02", "RoverAgent_rover_01"]
+    agents = list(agents_of(messages)) if messages else ["SupervisorAgent", "DroneAgent_drone_01", "DroneAgent_drone_02",
+                                                            "RoverAgent_rover_01"]
     per_agent = {a: sum(1 for c in calls_raw if c.get("role") == a and c.get("data_kind") == "MODEL_OUTPUT") for a in agents}
     call_rows = [{"call_id": c["call_id"], "role": c.get("role"), "vehicle_id": c.get("vehicle_id"), "task_id": c.get("task_id"),
                   "revision": c.get("revision"), "status": c.get("status"), "data_kind": c.get("data_kind"),
