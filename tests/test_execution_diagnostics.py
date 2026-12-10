@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import simulation_mission_executor as executor
-from tools import ros2_flight_control as ros
-from tools import execution_diagnostics as diagnostics
+from ros2_gazebo import simulation_mission_executor as executor
+from ros2_gazebo import ros2_flight_control as ros
+from ros2_gazebo import execution_diagnostics as diagnostics
 from tests.test_virtual_preflight import EXAMPLE
 
 
@@ -97,8 +97,8 @@ def test_original_timeout_cause_is_preserved(mission, monkeypatch):
 
 
 def test_initial_failure_is_persisted_by_real_workflow_with_analysis(mission, monkeypatch, tmp_path):
-    import tools.preflight_graph.virtual_preflight_graph as graph
-    from tools.virtual_preflight import run_preflight_in_directory
+    import ros2_gazebo.preflight_graph.virtual_preflight_graph as graph
+    from ros2_gazebo.virtual_preflight import run_preflight_in_directory
     from uuid import uuid4
     install_bound(monkeypatch, graph, lambda: {'ready': True})
     monkeypatch.setattr(executor, 'get_vehicle_global_origin', Mock(side_effect=ros.FlightControlError('read-only failure')))

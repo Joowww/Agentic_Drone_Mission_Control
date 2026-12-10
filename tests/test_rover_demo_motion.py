@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools import rover_demo_inputs as di
-from tools import rover_guid_timeout as gt
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_demo_inputs as di
+from ros2_gazebo import rover_guid_timeout as gt
+from ros2_gazebo.rover_control import RoverControlError
 
 BOOT = '8a38e130-4e32-47ca-957a-c44aac8b007a'
 ENV = {'persistent_identity': {'container_id': 'c'}, 'container_boot_id': BOOT}
@@ -16,8 +16,8 @@ SID = '22992775-acf4-4801-9532-7a5bcfc2b446'
 
 
 def combined_scope():
-    from tools.rover_demo_control import CONTRACT as CONTROL
-    from tools import rover_demo_target as t
+    from ros2_gazebo.rover_demo_control import CONTRACT as CONTROL
+    from ros2_gazebo import rover_demo_target as t
     return {'schema': 'tfg.rover-demo-lifecycle/1', 'action': 'start', 'target': t.NAME, 'operator_id': 'joelm',
             'owner_id': SID, 'host_boot_id': BOOT, 'diagnostic_sha256': 'd', 'control_contract': CONTROL,
             'parameter_contract': dict(gt.CONTRACT)}
@@ -207,8 +207,8 @@ def test_fd_coverage_detects_a_missing_listing():
 # ------------------------------------------------ motion_trial orchestration (fakes at the boundaries)
 
 def _trial(monkeypatch, tmp_path, held_env, *, sockets_ok=True, values=(3.0, 2.0, 2.0, 3.0)):
-    from tools import rover_demo_target as t
-    import tools.reconciliation_environment as re_
+    from ros2_gazebo import rover_demo_target as t
+    import ros2_gazebo.reconciliation_environment as re_
     scope, make, kw, store = held_env
     transport = make(list(values))
     evidence = tmp_path / 'ev'; (evidence / 'runtime').mkdir(parents=True)
@@ -257,13 +257,13 @@ def test_motion_never_starts_without_socket_provenance_and_guid_is_restored(monk
 
 
 def test_prepare_refuses_combined_without_diagnostic():
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     with pytest.raises(Exception):
         t.prepare('start', control_trial=True, parameter_trial=True, diagnostic=False)
 
 
 def test_all_seven_combined_grants_have_distinct_fingerprints():
-    from tools.rover_demo_control import declarations as control
+    from ros2_gazebo.rover_demo_control import declarations as control
     scope = combined_scope()
     values = [*control(scope).values(), *gt.declarations(scope).values()]
     hashes = [v.rsplit(' ', 1)[1] for v in values]
@@ -272,8 +272,8 @@ def test_all_seven_combined_grants_have_distinct_fingerprints():
 
 def test_execute_runs_the_combined_trial_and_closes(monkeypatch, tmp_path):
     """Regression 25/11 09:25: the combined scope fell into 'Passive START cannot be promoted to movement'."""
-    from tools import rover_demo_target as t
-    from tools.rover_demo_control import declarations as control
+    from ros2_gazebo import rover_demo_target as t
+    from ros2_gazebo.rover_demo_control import declarations as control
     from contextlib import nullcontext
     import hashlib
     lock = tmp_path / 'locks'; lock.mkdir(); (tmp_path / 'simulation_lifecycle').mkdir()
@@ -303,7 +303,7 @@ def test_execute_runs_the_combined_trial_and_closes(monkeypatch, tmp_path):
     monkeypatch.setattr(t, 'passive_payload', lambda o, diagnostic=False, **kw: 'true')
     monkeypatch.setattr(t, 'policies', lambda: None)
     monkeypatch.setattr(t.subprocess, 'Popen', lambda *a, **k: SimpleNamespace(wait=lambda timeout=None: 0))
-    import tools.rover_control as rcmod
+    import ros2_gazebo.rover_control as rcmod
     monkeypatch.setattr(rcmod, 'synchronous_deadline', lambda s: nullcontext())
     seen = {}
 
@@ -321,7 +321,7 @@ def test_execute_runs_the_combined_trial_and_closes(monkeypatch, tmp_path):
 
 def test_demo_worker_spawn_gets_profile_and_writable_log_dir(monkeypatch):
     """Regression 25/11 09:28: the control worker was spawned without ROS_LOG_DIR/profile -> hello mismatch."""
-    from tools import rover_pipe_session as ps, rover_demo_control as demo
+    from ros2_gazebo import rover_pipe_session as ps, rover_demo_control as demo
     calls = []
     monkeypatch.setattr(demo, 'active_authority', lambda: True)
     monkeypatch.setattr(demo, 'motion_allowed', lambda: True)
@@ -353,7 +353,7 @@ def _g(n_status, n_odom, s='S' * 48, o='O' * 48):
 
 
 def test_worker_waits_for_a_settled_graph_before_hello():
-    from tools import rover_pipe_worker as w
+    from ros2_gazebo import rover_pipe_worker as w
     core = _Graph([_g(0, 0), _g(1, 0), _g(1, 1), _g(1, 1)])
     t = {'now': 0.0}
     backend = SimpleNamespace(spin=lambda s: t.update(now=t['now'] + s))
@@ -363,7 +363,7 @@ def test_worker_waits_for_a_settled_graph_before_hello():
 
 
 def test_worker_never_selects_among_several_publishers_and_respects_deadline():
-    from tools import rover_pipe_worker as w
+    from ros2_gazebo import rover_pipe_worker as w
     core = _Graph([_g(2, 1)])
     t = {'now': 0.0}
     backend = SimpleNamespace(spin=lambda s: t.update(now=t['now'] + s))
@@ -373,19 +373,19 @@ def test_worker_never_selects_among_several_publishers_and_respects_deadline():
 
 
 def test_host_hello_mismatch_names_the_failed_field():
-    from tools import rover_pipe_session as ps
+    from ros2_gazebo import rover_pipe_session as ps
     sent = []
     ack = {'protocol': ps.PROTOCOL, 'op': 'hello', 'ok': True, 'session_id': 'sid', 'mode': 'OPERATIONAL',
            'boot_id': BOOT, 'graph': {'status': None, 'odometry': 'O' * 48, 'status_publishers': 0,
                                       'odometry_publishers': 1}}
     transport = SimpleNamespace(send=sent.append, receive=lambda timeout: ack, close=lambda: None)
-    import tools.rover_pipe_session as mod
+    import ros2_gazebo.rover_pipe_session as mod
     from unittest import mock
     with mock.patch.object(mod, 'require_current', lambda *a, **k: SimpleNamespace(odometry_publisher_gid='O' * 48)):
         with pytest.raises(RoverControlError) as err:
             ps.PipeRos2Session(transport, lifecycle_id='sid', environment_execution={}, host_boot_id=BOOT,
                                binding_evidence={'status_publisher_gid': 'S' * 48, 'odometry_publisher_gid': 'O' * 48},
-                               limits=ps.worker_limits(__import__('tools.rover_demo_control', fromlist=['x']).LIMITS,
+                               limits=ps.worker_limits(__import__('ros2_gazebo.rover_demo_control', fromlist=['x']).LIMITS,
                                                        watchdog_s=3., max_session_s=120.),
                                mode='OPERATIONAL', authority=lambda: None, fence=lambda e: None,
                                motion_allowed=lambda: True)
@@ -395,14 +395,14 @@ def test_host_hello_mismatch_names_the_failed_field():
 def test_demo_core_uses_two_fresh_observations_for_the_first_preparation_pair():
     """Regression 25/11 a646a571: the reused anchor sample was stale (>1.5 s) when validated."""
     import inspect
-    from tools import rover_demo_control as demo, rover_control as rc
+    from ros2_gazebo import rover_demo_control as demo, rover_control as rc
     assert 'core.fresh_initial_pair=True' in inspect.getsource(demo._consume)
     assert "getattr(self,'fresh_initial_pair',False)" in inspect.getsource(rc.RoverControlCore.prepare_guided_armed)
 
 
 def test_operational_hello_waits_for_services_ready_and_settled():
     """Regression 25/11 639e0df3: GUIDED written before request-writer matching never reached the agent."""
-    from tools import rover_pipe_worker as w
+    from ros2_gazebo import rover_pipe_worker as w
     core = _Graph([_g(1, 1)]); core.mode = 'OPERATIONAL'
     t = {'now': 0.0}
     ready_at = 1.0
@@ -413,7 +413,7 @@ def test_operational_hello_waits_for_services_ready_and_settled():
 
 
 def test_operational_hello_gives_up_bounded_when_services_never_ready():
-    from tools import rover_pipe_worker as w
+    from ros2_gazebo import rover_pipe_worker as w
     core = _Graph([_g(1, 1)]); core.mode = 'OPERATIONAL'
     t = {'now': 0.0}
     backend = SimpleNamespace(spin=lambda s: t.update(now=t['now'] + s), service_ready=lambda name: False)
@@ -423,7 +423,7 @@ def test_operational_hello_gives_up_bounded_when_services_never_ready():
 
 def test_active_authority_reuses_a_full_validation_for_at_most_one_second(monkeypatch):
     """Regression 25/11 7a389c28: three docker-inspect validations per command starved the 2 s call budget."""
-    from tools import rover_demo_control as demo
+    from ros2_gazebo import rover_demo_control as demo
     calls = []
     monkeypatch.setattr(demo, 'validate_live', lambda s, i: calls.append(1))
     now = {'t': 100.0}
@@ -439,7 +439,7 @@ def test_active_authority_reuses_a_full_validation_for_at_most_one_second(monkey
 
 
 def test_failed_validation_is_never_cached(monkeypatch):
-    from tools import rover_demo_control as demo
+    from ros2_gazebo import rover_demo_control as demo
     def boom(s, i):
         raise RoverControlError('identity changed')
     monkeypatch.setattr(demo, 'validate_live', boom)
@@ -465,15 +465,15 @@ def _obs(**over):
                                             (_obs(vehicle_type=2, armed=True, flying=True), True),
                                             (_obs(armed=True, flying=False), False)])
 def test_rover_flying_means_armed_not_airborne(obs, unexpected):
-    from tools.rover_control import unexpected_flying
+    from ros2_gazebo.rover_control import unexpected_flying
     assert unexpected_flying(obs) is unexpected
 
 
 def test_control_report_is_persisted_even_if_guid_restoration_fails(monkeypatch, tmp_path, held_env):
     """2df9d3b1 lost its control report when RestorationUnverified was raised."""
     scope, make, kw, store = held_env
-    from tools import rover_demo_target as t
-    import tools.reconciliation_environment as re_
+    from ros2_gazebo import rover_demo_target as t
+    import ros2_gazebo.reconciliation_environment as re_
     make([3.0, 2.0, 2.0], fail={'restore3'})
     evidence = tmp_path / 'ev'; (evidence / 'runtime').mkdir(parents=True)
     (evidence / 'runtime' / SID).symlink_to(REC)
@@ -499,7 +499,7 @@ def test_control_report_is_persisted_even_if_guid_restoration_fails(monkeypatch,
 # ------------------------------------------------ incident close + restore-only START (25/11 2df9d3b1)
 
 def _incident(monkeypatch, tmp_path, *, owed=True, running=False):
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     from contextlib import nullcontext
     owner = '2df9d3b1-5fbc-4b9a-ac5c-4c9bb59a5f95'
     lock = tmp_path / 'locks'; lock.mkdir()
@@ -547,7 +547,7 @@ def test_incident_close_refuses_a_running_container(monkeypatch, tmp_path):
 
 
 def test_only_restore_only_start_can_be_prepared_while_owed(monkeypatch, tmp_path):
-    from tools import rover_demo_target as t
+    from ros2_gazebo import rover_demo_target as t
     owed = tmp_path / 'owed.json'; owed.write_text('{}')
     monkeypatch.setattr(t, 'OWED', owed)
     for kw in ({'control_trial': True, 'parameter_trial': True}, {'diagnostic': True, 'parameter_trial': True}, {},

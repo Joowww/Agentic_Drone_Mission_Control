@@ -6,9 +6,9 @@ import signal
 from uuid import uuid4
 
 import pytest
-from tools import simulation_lifecycle as lifecycle, vehicle_execution_lock as locks
-from tools.rover_xrce_trace import selection
-from simulation.ros2_gazebo.scripts import sim_processes as cleanup
+from ros2_gazebo import simulation_lifecycle as lifecycle, vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import selection
+from ros2_gazebo.sim.scripts import sim_processes as cleanup
 from tests.test_rover_model_selection import model
 from tests.test_simulation_lifecycle import FakeProcesses, proc, launch, files
 

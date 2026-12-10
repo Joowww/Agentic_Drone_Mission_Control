@@ -79,7 +79,7 @@ struct Node {
 } // namespace rclcpp
 '''
 HARNESS = r'''
-#include "tools/rover_passive_rclcpp/observer.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/observer.hpp"
 #include <cassert>
 int main(int argc, char **argv) {
   assert(argc==2);

@@ -7,13 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools import simulation_lifecycle as life
+from ros2_gazebo import simulation_lifecycle as life
 from tests.test_rover_session_process_revision import OWNER, EXECUTION
 
 
 @pytest.mark.parametrize('action',['start','stop'])
 def test_actual_backend_context_imports_host_helper(tmp_path,monkeypatch,action):
-    from tools import reconciliation_environment
+    from ros2_gazebo import reconciliation_environment
     life.locks.LOCK_ROOT.mkdir(parents=True)
     lease={'profile':'rover_only','owner_id':OWNER,'passive_session_id':OWNER,
            'environment_execution':EXECUTION}
@@ -27,7 +27,7 @@ def test_actual_backend_context_imports_host_helper(tmp_path,monkeypatch,action)
         calls.append(argv)
         assert argv==['bash',str(life.SCRIPTS/f'{action}_sim_backend.sh')]
         assert kwargs['cwd']==life.locks.PROJECT_ROOT
-        assert kwargs['env']['PYTHONPATH']==str(life.locks.PROJECT_ROOT)
+        assert kwargs['env']['PYTHONPATH']==':'.join(str(life.locks.PROJECT_ROOT/p) for p in ('.','src','gazebo'))
         # Execute the same file/interpreter/cwd/env as the first host staging
         # command, with --help so no staging, Docker, START or STOP can occur.
         result=actual_run([str(life.locks.PROJECT_ROOT/'.venv/bin/python'),
@@ -52,9 +52,10 @@ def test_nonpassive_backend_preserves_import_environment(tmp_path,monkeypatch):
     assert captured==['original-nonpassive-value']
 
 
-def test_original_import_failure_is_reproduced_without_project_path():
+def test_installed_package_imports_without_project_path():
+    # ros2_gazebo is an installed package now; the old missing-module failure no longer applies.
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'}
     result=subprocess.run([str(life.locks.PROJECT_ROOT/'.venv/bin/python'),
         str(life.SCRIPTS/'sim_processes.py'),'--help'],cwd=life.locks.PROJECT_ROOT,
         env=env,capture_output=True,text=True,timeout=10)
-    assert result.returncode!=0 and "No module named 'tools'" in result.stderr
+    assert result.returncode==0 and 'usage' in result.stdout

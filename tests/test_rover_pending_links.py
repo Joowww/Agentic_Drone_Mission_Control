@@ -3,8 +3,8 @@ import copy
 import json
 from pathlib import Path
 import pytest
-from tools import rover_passive_validation as v
-from tools.rover_xrce_trace import socket_inventory as s
+from ros2_gazebo import rover_passive_validation as v
+from ros2_gazebo.rover_xrce_trace import socket_inventory as s
 from tests.test_rover_identity_trial_analysis import TRIAL,closure
 from tests.test_rover_socket_inventory import tree,process,put,udp,HEADER,FixtureClock
 
@@ -109,7 +109,7 @@ def test_fdm_receiver_is_separate_from_xrce_and_requires_complete_current_owners
 
 
 def test_fdm_analysis_uses_same_journal_row_as_status_peer_not_a_name(tree,tmp_path):
-    from tools.rover_xrce_trace.budget import encode_row
+    from ros2_gazebo.rover_xrce_trace.budget import encode_row
     from tests.test_rover_socket_inventory import writer
     row,send,model,owner=fdm_fixture(tree);data=encode_row(s.pack_inventory(row));path=tmp_path/'sockets.jsonl';path.write_bytes(data)
     summary={'snapshots':1,'journal_bytes_written':len(data)}
@@ -136,7 +136,7 @@ def test_real_journal_does_not_gain_fdm_owners_retroactively():
 
 
 def test_real_peer_conversion_is_derived_and_has_no_retained_kernel_match():
-    from tools.rover_xrce_trace.analyze import analyze,UDP_PORT_SOURCE_SHA256
+    from ros2_gazebo.rover_xrce_trace.analyze import analyze,UDP_PORT_SOURCE_SHA256
     writer=next(w for w in analyze((TRIAL/'container-capture/trace.log').read_text().splitlines())['correlations'] if w['topic']=='rt/ap/v3/status')
     before=copy.deepcopy(writer)
     row=s.unpack_inventory(json.loads((TRIAL/'container-capture/sockets.jsonl').read_text().splitlines()[0]))
@@ -164,7 +164,7 @@ def test_visible_prefix_match_without_eof_does_not_prove_unique_owner(tree):
 def test_both_xrce_and_fdm_targets_survive_fragmented_table_to_eof(tree,tmp_path,monkeypatch):
     from tests.test_rover_socket_inventory import writer
     from tests.test_rover_proc_read_completion import split_table_reads
-    from tools.rover_xrce_trace.budget import encode_row
+    from ros2_gazebo.rover_xrce_trace.budget import encode_row
     _,send,model,owner=fdm_fixture(tree);root,context=tree
     send['destination_port']=60575
     context['peers'].append({'family':'IPv4','address':'127.0.0.1','port':60575})
@@ -181,8 +181,8 @@ def test_both_xrce_and_fdm_targets_survive_fragmented_table_to_eof(tree,tmp_path
 
 
 def test_rpc_pair_is_explicit_and_cannot_mix_old_native_with_new_wrapper():
-    from tools.rover_xrce_trace import selection
-    value=json.loads(Path('tools/rover_xrce_trace/diagnostic-agent.rpc.json').read_bytes())
+    from ros2_gazebo.rover_xrce_trace import selection
+    value=json.loads(Path('gazebo/ros2_gazebo/rover_xrce_trace/diagnostic-agent.rpc.json').read_bytes())
     assert selection.check_manifest(value)==value
     value['library_sha256']=selection.IDENTITY_ARTIFACTS[1]
     with pytest.raises(ValueError,match='incompatible'):selection.check_manifest(value)
@@ -201,7 +201,7 @@ tfg_identity_trace::Context c{1,2,3,129,5,"replier"};
 tfg_identity_trace::bindings()[nullptr]={c,"rq","rr","reader","writer"};
 tfg_identity_trace::rpc_metadata(nullptr,before,related,written,"rpc_reply",true);}
 ''')
-    include=Path(__file__).resolve().parents[1]/'tools/rover_xrce_trace'
+    include=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/rover_xrce_trace'
     subprocess.run(['g++','-std=c++17','-pthread','-I',str(include),str(source),'-o',str(binary)],capture_output=True,check=True)
     import os
     env={**os.environ,'TFG_XRCE_TRACE':'1'}

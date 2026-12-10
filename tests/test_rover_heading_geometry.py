@@ -13,7 +13,7 @@ import subprocess
 
 import pytest
 
-from tools import rover_control as rc
+from ros2_gazebo import rover_control as rc
 from tests.test_rover_navigation import GOAL,LIMITS
 from tests.test_rover_source_contracts import ap_dds_contract_binary
 from tests.test_rover_transport_preparation import fake_ros
@@ -21,7 +21,7 @@ from tests.test_rover_ground_executor import setup
 
 
 ROOT=Path(__file__).resolve().parents[1]
-HISTORY=ROOT/'simulation/ros2_gazebo/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728'
+HISTORY=ROOT/'gazebo/ros2_gazebo/sim/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728'
 JOURNAL='container-copies/tmp/tfg_rover_xrce_capture/4ac58516-8fad-457e-918e-253483a2d728/journal.jsonl'
 
 
@@ -85,7 +85,7 @@ def test_real_sample_geometry_passes_but_unknown_frame_and_control_remain_blocke
     d=rc.GoalController(goal,LIMITS).step(x,y,yaw,0.)
     assert d['forward_mps']>0 and abs(d['yaw_rate_rad_s'])<1e-10
     assert core.adapter is None and not core.diagnostics  # no command was emitted
-    from tools.rover_ground_executor import OPERATIONAL_ROVER_ENABLED
+    from ros2_gazebo.rover_ground_executor import OPERATIONAL_ROVER_ENABLED
     assert OPERATIONAL_ROVER_ENABLED is False
 
 
@@ -172,7 +172,7 @@ def test_target_transform_invalid_geometry_never_accepted(point,translation,angl
 
 
 def test_prepared_native_probe_reports_exact_guard_session(fake_ros,monkeypatch):
-    from tools import rover_ros2_adapter as ros
+    from ros2_gazebo import rover_ros2_adapter as ros
     # Public ROS API doubles only. This is NOT an accredited live guard.
     monkeypatch.setattr(ros.RoverEnvironmentGuard,'require_motion_source',lambda self:None)
     expected={'lifecycle_id':'fixture-session'}
@@ -196,7 +196,7 @@ def test_prepared_native_probe_reports_exact_guard_session(fake_ros,monkeypatch)
 
 
 def test_public_physical_start_remains_blocked_before_factory_or_readiness(tmp_path,monkeypatch):
-    from tools import rover_ground_executor as ground
+    from ros2_gazebo import rover_ground_executor as ground
     from unittest.mock import Mock
     assert ground.OPERATIONAL_ROVER_ENABLED is False
     monkeypatch.setattr(ground,'RUN_ROOT',tmp_path/'never-created')
@@ -209,7 +209,7 @@ def test_public_physical_start_remains_blocked_before_factory_or_readiness(tmp_p
 
 def test_tilted_observations_cross_protected_worker_and_scoped_closure(setup,monkeypatch):
     from tests import test_rover_navigation as nav
-    from tools import rover_ground_executor as ground
+    from ros2_gazebo import rover_ground_executor as ground
     roll,pitch=.2,.25
     class TiltedClock(nav.Clock):
         def sleep(self,dt):

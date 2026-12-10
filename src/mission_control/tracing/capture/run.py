@@ -262,7 +262,7 @@ TRIAL_CASES["failed-structured-v3"] = {
     "expected_answer": None, "answer": FAILED_ANSWER_V3, "answer_contract": "v3", "run_must_exist": True,
     "files": FAILED_FILES, "recorded_status": "FAILED", "job_required": False, "expected": FAILED_V2_EXPECTED,
     "arguments": (("run_id", FAILED_RUN_ID), ("view", "external")),
-    "pinned_sources": {"tools/mission_external_view.py": EXTERNAL_VIEW_SHA256},
+    "pinned_sources": {"gazebo/ros2_gazebo/mission_external_view.py": EXTERNAL_VIEW_SHA256},
     # Executed 2026-10-23 08:53 (TOOL_NOT_REQUESTED: answered without calling the tool). Kept to re-review.
     "superseded_by": "failed-structured-v4",
 }
@@ -376,8 +376,8 @@ TRIAL_CASES["agri-scenario-h3"] = {
     "kind": "scenario_query", "case_id": "mcp-agri-scenario-h3", "prompt": AGRI_H3_PROMPT, "run_id": None,
     "run_ids": H3_RUN_IDS, "run_check": "all_exist", "run_must_exist": True, "expected_answer": None,
     "answer": None, "expected": None,
-    "pinned_sources": {"tools/mission_external_view.py": EXTERNAL_VIEW_SHA256,
-                       "tools/mission_state.py": "e66dd901f37572bf0f174928398da919ea1d55d4290330c993e1d5551028d2be",
+    "pinned_sources": {"gazebo/ros2_gazebo/mission_external_view.py": EXTERNAL_VIEW_SHA256,
+                       "gazebo/ros2_gazebo/mission_state.py": "e66dd901f37572bf0f174928398da919ea1d55d4290330c993e1d5551028d2be",
                        "tools/hermes_mcp_server.py": "24068e725d9f104b5325ec166b081a4ba4e4c1bb849cf2913095d73b045a0491"},
 }
 
@@ -431,8 +431,8 @@ TRIAL_CASES["agri-scenario-h3b"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "1cf136c9da94a96367500d88182d6cf438cafaf6a5210d697756117b886e035e",
         "reporting/agri_scenario_summary.py": "eb9c5783b62f8adff85f50d2540bd460d094db8c9a117ed4f12c94668def4e32",
-        "tools/preflight_sequences.py": "80aae52ed0e220d7d43222bb2151517e8ca7055cd321be90b0cb805fab33389b",
-        "tools/virtual_preflight_jobs.py": "64ec1039eacd53d654ab1311e3b2003f7fb530dabfbfe205b646ad164485fd17",
+        "gazebo/ros2_gazebo/preflight_sequences.py": "80aae52ed0e220d7d43222bb2151517e8ca7055cd321be90b0cb805fab33389b",
+        "gazebo/ros2_gazebo/virtual_preflight_jobs.py": "64ec1039eacd53d654ab1311e3b2003f7fb530dabfbfe205b646ad164485fd17",
     },
 }
 
@@ -451,8 +451,8 @@ TRIAL_CASES["agri-scenario-pilot-real"] = {
     "pinned_sources": {
         "tools/hermes_mcp_server.py": "1cf136c9da94a96367500d88182d6cf438cafaf6a5210d697756117b886e035e",
         "reporting/agri_scenario_summary.py": "24f01c77ed38aba1b53e87e0c2a5f8a26521f5606f2f1c102fe7d64f23ecd624",
-        "tools/preflight_sequences.py": "80aae52ed0e220d7d43222bb2151517e8ca7055cd321be90b0cb805fab33389b",
-        "tools/virtual_preflight_jobs.py": "64ec1039eacd53d654ab1311e3b2003f7fb530dabfbfe205b646ad164485fd17",
+        "gazebo/ros2_gazebo/preflight_sequences.py": "80aae52ed0e220d7d43222bb2151517e8ca7055cd321be90b0cb805fab33389b",
+        "gazebo/ros2_gazebo/virtual_preflight_jobs.py": "64ec1039eacd53d654ab1311e3b2003f7fb530dabfbfe205b646ad164485fd17",
     },
 }
 # Executed on 2026-10-24 (pilot-real-r01..r10, evaluation/observability/agri_scenario_pilot_nous_2026_10_24);
@@ -556,7 +556,7 @@ def register_query_case(run_id: str) -> str:
     TRIAL_CASES[key] = {
         "run_id": run_id, "case_id": QUERY_CASE_ID, "prompt": query_prompt(run_id), "expected_answer": None,
         "answer": None, "answer_contract": "v3", "run_must_exist": True, "run_check": "exists",
-        "expected": None, "pinned_sources": {"tools/mission_external_view.py": EXTERNAL_VIEW_SHA256},
+        "expected": None, "pinned_sources": {"gazebo/ros2_gazebo/mission_external_view.py": EXTERNAL_VIEW_SHA256},
     }
     return key
 
@@ -596,8 +596,8 @@ TRIAL_SERVER_ARGS = ["-m", "tools.hermes_mcp_server"]
 # Recorded in every trial run.json: the server code the trial will run. mission_external_view.py was
 # added on 2026-10-23 (earlier run.json files do not list it; they are not amended). A case may also
 # record the hashes of some of them when it was prepared ("pinned_sources"): the preflight reports a change.
-TRIAL_SERVER_SOURCES = ("tools/hermes_mcp_server.py", "tools/mission_state.py", "tools/virtual_preflight_jobs.py",
-                        "tools/mission_response_views.py", "tools/mission_external_view.py")
+TRIAL_SERVER_SOURCES = ("tools/hermes_mcp_server.py", "gazebo/ros2_gazebo/mission_state.py", "gazebo/ros2_gazebo/virtual_preflight_jobs.py",
+                        "gazebo/ros2_gazebo/mission_response_views.py", "gazebo/ros2_gazebo/mission_external_view.py")
 _MCP_LINE = re.compile(rb"^mcp_servers:[ \t]*(#.*)?$")
 _MCP_KEY = re.compile(rb"^mcp_servers[ \t]*:")
 _SERVER_LINE = re.compile(rb"^  " + re.escape(MCP_SERVER.encode()) + rb":[ \t]*(#.*)?$")
@@ -842,7 +842,7 @@ def _trial_run_id_unused(repo: Path = REPO_ROOT, run_id: str = TRIAL_RUN_ID):
     """The neutral run_id must not name any run the tool could find (job dir or legacy report)."""
     if (repo / "missions" / "generated" / "preflights" / run_id).exists():
         return False
-    reports = (repo / "simulation" / "ros2_gazebo" / "results").glob("virtual_preflight_*/*_report.json")
+    reports = (repo / "gazebo" / "ros2_gazebo" / "sim" / "results").glob("virtual_preflight_*/*_report.json")
     return not any(run_id.encode() in p.read_bytes() for p in reports)
 
 

@@ -9,11 +9,11 @@ from uuid import uuid4
 
 import pytest
 
-from tools.rover_environment_identity import assess_identity, digest, RoverEnvironmentGuard
-from tools.rover_identity_worker import PassiveObserver
-from tools.rover_ros2_adapter import NativeRos2Session
-from tools.rover_control import RoverControlError
-from simulation.ros2_gazebo.scripts import sim_processes as supervisor
+from ros2_gazebo.rover_environment_identity import assess_identity, digest, RoverEnvironmentGuard
+from ros2_gazebo.rover_identity_worker import PassiveObserver
+from ros2_gazebo.rover_ros2_adapter import NativeRos2Session
+from ros2_gazebo.rover_control import RoverControlError
+from ros2_gazebo.sim.scripts import sim_processes as supervisor
 
 
 def evidence():
@@ -181,9 +181,9 @@ def test_supervisor_cleanup_includes_passive_worker_but_not_an_unowned_pid():
 
 
 def test_lifecycle_backend_transmits_persisted_environment_reference(tmp_path, monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
-    from tools import reconciliation_environment as environment
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
+    from ros2_gazebo import reconciliation_environment as environment
     monkeypatch.setattr(locks, 'LOCK_ROOT', tmp_path/'locks')
     locks.LOCK_ROOT.mkdir()
     owner = str(uuid4())
@@ -206,9 +206,9 @@ def test_lifecycle_backend_transmits_persisted_environment_reference(tmp_path, m
 
 
 def test_missing_environment_blocks_backend_before_spawn(tmp_path, monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
-    from tools import reconciliation_environment as environment
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
+    from ros2_gazebo import reconciliation_environment as environment
     monkeypatch.setattr(locks, 'LOCK_ROOT', tmp_path/'locks')
     locks.LOCK_ROOT.mkdir()
     locks.atomic_json(locks.LOCK_ROOT/'lifecycle.json', {'profile': 'two_drones_rover'})
@@ -221,7 +221,7 @@ def test_missing_environment_blocks_backend_before_spawn(tmp_path, monkeypatch):
 
 
 def test_failed_identity_query_does_not_release_existing_rover_guard(tmp_path, monkeypatch):
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import vehicle_execution_lock as locks
     monkeypatch.setattr(locks, 'LOCK_ROOT', tmp_path/'locks')
     locks.reserve(str(uuid4()), 'synthetic-test', 'v3')
     path = locks.LOCK_ROOT/'v3.json'
@@ -247,7 +247,7 @@ def test_combined_sample_and_heartbeat_ages_are_not_reset_by_a_recent_receipt():
 def test_passive_main_uses_only_subscriptions_and_exits_blocked(tmp_path, monkeypatch):
     import sys
     from types import ModuleType
-    import tools.rover_identity_worker as worker
+    import ros2_gazebo.rover_identity_worker as worker
     root = tmp_path/'passive'
     root.mkdir()
     expected, _ = evidence()

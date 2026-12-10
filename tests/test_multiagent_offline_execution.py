@@ -25,7 +25,7 @@ def test_three_agents_complete_a_mission_and_return_evidence(planned, monkeypatc
     # A tripwire on the operational endpoints proves that completion does not call them.
     import socket
     import subprocess
-    from tools import ros2_flight_control as flight, rover_ground_executor as ground
+    from ros2_gazebo import ros2_flight_control as flight, rover_ground_executor as ground
     def forbidden(*args, **kwargs):
         raise AssertionError("operational endpoint reached")
     monkeypatch.setattr(subprocess, "Popen", forbidden)

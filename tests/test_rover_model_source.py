@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import subprocess
 import pytest
-from tools import rover_passive_validation as v
-from tools.rover_xrce_trace import monitor as m,prepare_model as prep
+from ros2_gazebo import rover_passive_validation as v
+from ros2_gazebo.rover_xrce_trace import monitor as m,prepare_model as prep
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -109,7 +109,7 @@ return 0;}
 ''')
     flags=subprocess.check_output(['pkg-config','--cflags','gz-sim8','tinyxml2'],text=True).split()
     libraries=subprocess.check_output(['pkg-config','--libs','gz-sim8','tinyxml2'],text=True).split()
-    subprocess.run(['g++','-std=c++17','-pthread',*flags,'-I',str(ROOT/'tools/rover_xrce_trace/model_probe'),'-I',str(ROOT/'tools/rover_xrce_trace'),str(source),'-o',str(binary),*libraries,'-ltinyxml2','-lcrypto'],check=True,capture_output=True)
+    subprocess.run(['g++','-std=c++17','-pthread',*flags,'-I',str(ROOT/'gazebo/ros2_gazebo/rover_xrce_trace/model_probe'),'-I',str(ROOT/'gazebo/ros2_gazebo/rover_xrce_trace'),str(source),'-o',str(binary),*libraries,'-ltinyxml2','-lcrypto'],check=True,capture_output=True)
     env={k:x for k,x in os.environ.items() if k!='TFG_MODEL_TRACE'}
     assert subprocess.run([str(binary)],env=env,check=True,capture_output=True).stderr==b''
     env['TFG_MODEL_TRACE']='1';r=subprocess.run([str(binary)],env=env,check=True,capture_output=True)
@@ -118,7 +118,7 @@ return 0;}
 
 
 def test_real_partial_trial_monitor_blocks_reader():
-    history=ROOT/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
+    history=ROOT/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/5379b30c-ac91-4cc8-808b-a7c28bb41801'
     record=json.loads((history/'container-capture/monitor.json').read_bytes())
     assert record['phase']=='INCOMPLETE' and record['capture_complete'] is False
     assert record['identity_bridge']['verified_overlay_library'] is True
@@ -145,6 +145,6 @@ assert(opened==1&&closed==1);assert(accepted==(scenario==0));}
 ''')
     flags=subprocess.check_output(['pkg-config','--cflags','gz-sim8','tinyxml2'],text=True).split()
     libs=subprocess.check_output(['pkg-config','--libs','gz-sim8','tinyxml2'],text=True).split()
-    subprocess.run(['g++','-std=c++17','-pthread',*flags,'-I',str(ROOT/'tools/rover_xrce_trace/model_probe'),'-I',str(ROOT/'tools/rover_xrce_trace'),str(source),'-o',str(binary),*libs,'-lcrypto',
+    subprocess.run(['g++','-std=c++17','-pthread',*flags,'-I',str(ROOT/'gazebo/ros2_gazebo/rover_xrce_trace/model_probe'),'-I',str(ROOT/'gazebo/ros2_gazebo/rover_xrce_trace'),str(source),'-o',str(binary),*libs,'-lcrypto',
                     '-Wl,--wrap=open','-Wl,--wrap=read','-Wl,--wrap=fstat','-Wl,--wrap=close'],check=True,capture_output=True)
     for scenario in range(6):subprocess.run([str(binary),str(scenario)],check=True,capture_output=True)

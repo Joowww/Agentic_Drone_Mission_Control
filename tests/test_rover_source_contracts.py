@@ -9,8 +9,8 @@ import subprocess
 
 import pytest
 
-from tools.rover_control import GoalController, RoverControlCore
-from tools.rover_identity_inventory import verify_bridge_observations
+from ros2_gazebo.rover_control import GoalController, RoverControlCore
+from ros2_gazebo.rover_identity_inventory import verify_bridge_observations
 from tests.test_rover_navigation import GOAL,LIMITS
 
 
@@ -130,7 +130,7 @@ def test_goal_commands_against_actual_ap_dds_frame_conversion(ap_dds_contract_bi
 
 @pytest.mark.parametrize('yaw',[.4,math.pi/2,-math.pi/2,math.pi])
 def test_observation_yaw_is_ccw_enu_and_goal_transform_is_not_inferred(yaw):
-    from tools.rover_control import RoverControlError
+    from ros2_gazebo.rover_control import RoverControlError
     from tests.test_rover_control import Clock,observation
     clock=Clock();core=RoverControlCore(LIMITS,clock=clock)
     obs=observation(clock,1,position_m=(2.,-4.,0.),orientation_xyzw=(0.,0.,math.sin(yaw/2),math.cos(yaw/2)),
@@ -143,9 +143,9 @@ def test_observation_yaw_is_ccw_enu_and_goal_transform_is_not_inferred(yaw):
 
 def test_real_retained_3d_quaternion_keeps_frame_gate_before_heading_projection():
     import json
-    from tools.rover_control import RoverControlError,projected_ground_heading
+    from ros2_gazebo.rover_control import RoverControlError,projected_ground_heading
     from tests.test_rover_control import Clock,observation
-    p=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728/analysis-input-journal-copy.jsonl'
+    p=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728/analysis-input-journal-copy.jsonl'
     sample=next(v for v in map(json.loads,p.read_text().splitlines()) if v.get('topic')=='/rover1/odometry')
     # Actual received quaternion; all accreditation fields below are TEST fixtures.
     pose=sample['odometry_fields']['pose'];q=pose['orientation'];clock=Clock()

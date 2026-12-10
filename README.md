@@ -61,8 +61,9 @@ SITL, reverificación y visor) es `tools/demo_integrada.sh`.
 | Ruta | Contenido |
 |---|---|
 | `src/mission_control/` | el sistema, por capas: dominio, seguridad, planificación (agentes e inferencia), trazas, autorización, ejecución, observación, supervisor, adaptadores (QGroundControl, SafeFlight, Hermes), escenarios e interfaces |
-| `tools/` | backend ROS 2 y Gazebo (ciclo de vida del simulador, cerrojos, prevuelo virtual en `tools/preflight_graph/`, rover y trazas XRCE), scripts SITL multivehículo y demo integrada. Se queda fuera de `src` porque la comprobación previa del simulador fija el hash de varios de estos ficheros por su ruta |
-| `simulation/`, `deploy/` | Gazebo y ROS 2, imágenes y composición |
+| `gazebo/ros2_gazebo/` | paquete Python `ros2_gazebo`: backend ROS 2 y Gazebo (ciclo de vida del simulador, cerrojos, prevuelo virtual en `preflight_graph/`, rover y trazas XRCE). En `sim/` están el mundo, los lanzadores, los scripts y los resultados de Gazebo. Ver `gazebo/README.md` |
+| `tools/` | scripts SITL nativos multivehículo (`multivehicle_sitl/`, `safeflight_sitl/`) y la demo integrada |
+| `deploy/` | imágenes y composición de contenedores |
 | `multiagent/fixtures/` | escenarios, flotas y emplazamientos de prueba de los agentes (solo datos) |
 | `missions/` | ejemplos de misión, flotas y plantillas de emplazamiento (DroneLab) |
 | `evaluation/multivehicle_sitl_runs/` | ejecuciones SITL selladas que muestra el visor; no se modifican |

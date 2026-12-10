@@ -19,11 +19,11 @@ from unittest.mock import Mock
 import pytest
 
 import mission_control.domain.vehicle_binding as selection
-from tools import simulation_profiles as profiles
-from tools.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES
+from ros2_gazebo import simulation_profiles as profiles
+from ros2_gazebo.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES
 
 ROOT = Path(__file__).resolve().parents[1]
-SIM = ROOT / "simulation" / "ros2_gazebo"
+SIM = ROOT / "gazebo" / "ros2_gazebo" / "sim"
 SIM_PROCESSES = SIM / "scripts" / "sim_processes.py"
 START_BACKEND = SIM / "scripts" / "start_sim_backend.sh"
 CHECK_SIM = SIM / "scripts" / "check_sim.sh"
@@ -135,26 +135,26 @@ def _run_shell(tmp_path, source, *, start=False, gui=True, catalog_source=None, 
     """
     import tempfile
     root = Path(tempfile.mkdtemp(dir=tmp_path))
-    scripts = root/'simulation/ros2_gazebo/scripts'
+    scripts = root/'gazebo/ros2_gazebo/sim/scripts'
     scripts.mkdir(parents=True)
     chosen = PROFILES.get(settings.get('TFG_SIM_PROFILE'), TWO_DRONES)
-    launch = root/'simulation/ros2_gazebo/launch'/chosen.launch_file
+    launch = root/'gazebo/ros2_gazebo/sim/launch'/chosen.launch_file
     launch.parent.mkdir(); launch.write_text('offline placeholder, never executed')
     script = scripts/('start_sim_backend.sh' if start else 'check_sim.sh')
     source = source.replace('/tmp/tfg_simulation_control.lock', str(root/'lifecycle.lock'))
     script.write_text(source)
-    tools = root/'tools'; tools.mkdir()
+    tools = root/'gazebo/ros2_gazebo'; tools.mkdir(parents=True, exist_ok=True)
     (tools/'__init__.py').touch()
-    (tools/'prearm_diagnostics.py').write_bytes((ROOT/'tools/prearm_diagnostics.py').read_bytes())
+    (tools/'prearm_diagnostics.py').write_bytes((ROOT/'gazebo/ros2_gazebo/prearm_diagnostics.py').read_bytes())
     (tools/'simulation_profiles.py').write_text(
-        catalog_source if catalog_source is not None else (ROOT/'tools/simulation_profiles.py').read_text())
+        catalog_source if catalog_source is not None else (ROOT/'gazebo/ros2_gazebo/simulation_profiles.py').read_text())
     bin_dir = root/'bin'; bin_dir.mkdir()
     docker = bin_dir/'docker'
     docker.write_text(f'#!{sys.executable}\n' + _FAKE_DOCKER); docker.chmod(0o755)
     for name in ('sleep', 'flock'):
         p = bin_dir/name; p.write_text('#!/bin/sh\nexit 0\n'); p.chmod(0o755)
     verifier = root/'.venv/bin/python'; verifier.parent.mkdir(parents=True)
-    verifier.write_text('#!/bin/sh\nif [ "$*" = "-m tools.simulation_lifecycle verify" ]; then exit 0; fi\nexec '+shlex.quote(sys.executable)+' "$@"\n')
+    verifier.write_text('#!/bin/sh\nif [ "$*" = "-m ros2_gazebo.simulation_lifecycle verify" ]; then exit 0; fi\nexec '+shlex.quote(sys.executable)+' "$@"\n')
     verifier.chmod(0o755)
     log = root/'calls.jsonl'
     result_dir = root/'lifecycle-result'
@@ -179,11 +179,11 @@ def _assert_backend(source, tmp_path):
         package = TWO_DRONES.launch_package
         container = 'tfg-ardupilot-gazebo:'
         expected = [
-            [str(root/'simulation/ros2_gazebo/scripts/sim_processes.py'), container+'/tmp/tfg_sim_processes.py'],
-            [str(root/'tools/simulation_profiles.py'), container+'/tmp/tfg_simulation_profiles.py'],
-            [str(root/'simulation/ros2_gazebo/launch'/TWO_DRONES.launch_file),
+            [str(root/'gazebo/ros2_gazebo/sim/scripts/sim_processes.py'), container+'/tmp/tfg_sim_processes.py'],
+            [str(root/'gazebo/ros2_gazebo/simulation_profiles.py'), container+'/tmp/tfg_simulation_profiles.py'],
+            [str(root/'gazebo/ros2_gazebo/sim/launch'/TWO_DRONES.launch_file),
              container+f'/root/ardu_ws/src/ardupilot_gz/{package}/launch/{TWO_DRONES.launch_file}'],
-            [str(root/'simulation/ros2_gazebo/launch'/TWO_DRONES.launch_file),
+            [str(root/'gazebo/ros2_gazebo/sim/launch'/TWO_DRONES.launch_file),
              container+f'/root/ardu_ws/install/{package}/share/{package}/launch/{TWO_DRONES.launch_file}'],
         ]
         assert sorted(copies) == sorted(expected)
@@ -467,8 +467,8 @@ def test_equivalent_formatting_and_argument_order_are_accepted(tmp_path):
 
 @pytest.mark.parametrize('name', ['rover', 'three_vehicles', '../two_drones', 'two_drones;echo bad', '', None])
 def test_unknown_profile_blocks_python_entries_before_operations(tmp_path, monkeypatch, name):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import simulation_status as status
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import simulation_status as status
     backend = Mock(side_effect=AssertionError('no backend for unknown profile'))
     mutex = Mock(side_effect=AssertionError('no mutex files for unknown profile'))
     run = Mock(side_effect=AssertionError('no readiness process for unknown profile'))
@@ -492,7 +492,7 @@ def test_unknown_profile_in_shell_has_no_docker_calls(tmp_path, start, name):
 
 
 def test_supervisor_rejects_unknown_before_process_inspection_or_log_write(tmp_path, monkeypatch):
-    import simulation.ros2_gazebo.scripts.sim_processes as supervisor
+    import ros2_gazebo.sim.scripts.sim_processes as supervisor
     scan = Mock(side_effect=AssertionError('unknown profile must not inspect/start'))
     monkeypatch.setattr(supervisor, 'snapshot', scan)
     monkeypatch.setattr(supervisor, 'LOG_FILE', tmp_path/'not-created.log')
@@ -507,7 +507,7 @@ def test_standalone_container_helper_receives_profile_without_project_imports(tm
     # rejection is executed: never calls the helper's process/control paths.
     import os
     (tmp_path/'tfg_sim_processes.py').write_bytes(SIM_PROCESSES.read_bytes())
-    (tmp_path/'tfg_simulation_profiles.py').write_bytes((ROOT/'tools/simulation_profiles.py').read_bytes())
+    (tmp_path/'tfg_simulation_profiles.py').write_bytes((ROOT/'gazebo/ros2_gazebo/simulation_profiles.py').read_bytes())
     launcher = "import runpy,sys; sys.dont_write_bytecode=True; sys.path.insert(0,sys.argv[1]); sys.argv=[sys.argv[2],'start','--profile','rover']; runpy.run_path(sys.argv[0],run_name='__main__')"
     result = subprocess.run([sys.executable, '-I', '-S', '-c', launcher, str(tmp_path),
                              str(tmp_path/'tfg_sim_processes.py')], cwd=tmp_path,
@@ -520,7 +520,7 @@ def test_standalone_container_helper_receives_profile_without_project_imports(tm
 
 def test_supervisor_uses_selected_arguments_instead_of_old_literals(tmp_path, monkeypatch):
     from dataclasses import replace
-    import simulation.ros2_gazebo.scripts.sim_processes as supervisor
+    import ros2_gazebo.sim.scripts.sim_processes as supervisor
     selected = replace(TWO_DRONES, fixed_launch_arguments=('rviz:=false', 'offline_sentinel:=yes'))
     lookup = Mock(return_value=selected)
     popen = Mock(return_value=SimpleNamespace(pid=123))
@@ -539,7 +539,7 @@ def test_supervisor_uses_selected_arguments_instead_of_old_literals(tmp_path, mo
 
 
 def test_backend_consumes_ports_from_copied_catalog(tmp_path):
-    catalog = (ROOT/'tools/simulation_profiles.py').read_text()
+    catalog = (ROOT/'gazebo/ros2_gazebo/simulation_profiles.py').read_text()
     assert '(5760, 5770)' in catalog
     result, _, root = _run_shell(tmp_path, START_BACKEND.read_text(), start=True,
                                 catalog_source=catalog.replace('(5760, 5770)', '(5800, 5810)'))
@@ -560,7 +560,7 @@ def test_backend_consumes_ports_from_copied_catalog(tmp_path):
 
 
 def test_readiness_consumes_catalog_count_topics_services_and_world(tmp_path):
-    catalog = (ROOT/'tools/simulation_profiles.py').read_text()
+    catalog = (ROOT/'gazebo/ros2_gazebo/simulation_profiles.py').read_text()
     changed = catalog.replace('("arducopter", 2)', '("arducopter", 3)').replace(
         'world="runway"', 'world="offline_world"').replace(
         '"drone_01", "v1"', '"drone_01", "v9"')
@@ -576,8 +576,8 @@ def test_readiness_consumes_catalog_count_topics_services_and_world(tmp_path):
 
 
 def test_lifecycle_default_records_profile_and_transmits_it_to_backend(tmp_path, monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
     monkeypatch.setenv('TFG_SIM_PROFILE', 'rover')  # must not override explicit/validated default
     captured = []
     def run(args, **kwargs):
@@ -598,8 +598,8 @@ def test_lifecycle_default_records_profile_and_transmits_it_to_backend(tmp_path,
 
 
 def test_readiness_has_no_default_profile_and_passes_the_explicit_one(monkeypatch):
-    from tools import simulation_status as status
-    from tools import active_simulation
+    from ros2_gazebo import simulation_status as status
+    from ros2_gazebo import active_simulation
     run = Mock(return_value=SimpleNamespace(returncode=0,stdout='offline ready',stderr=''))
     monkeypatch.setattr(status.subprocess, 'run', run)
     # J4: without a profile it is the readiness of the bound START, never an implicit two_drones.
@@ -615,8 +615,8 @@ def test_readiness_has_no_default_profile_and_passes_the_explicit_one(monkeypatc
 
 
 def test_backend_profile_must_match_protected_lease(monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
     locks.LOCK_ROOT.mkdir(parents=True)
     locks.atomic_json(locks.LOCK_ROOT/'lifecycle.json', {'profile':'different','process':{}})
     monkeypatch.setenv('TFG_LIFECYCLE_PROCESS','{}')
@@ -626,7 +626,7 @@ def test_backend_profile_must_match_protected_lease(monkeypatch):
 
 
 def test_lifecycle_cli_unknown_profile_does_not_create_locks(monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
+    from ros2_gazebo import simulation_lifecycle as lifecycle
     enter = Mock(side_effect=AssertionError('unknown profile entered lifecycle exclusion'))
     monkeypatch.setattr(lifecycle.locks, 'file_mutex', enter)
     monkeypatch.setattr(sys, 'argv', ['lifecycle', 'start', '--headless', '--profile', 'rover'])
@@ -674,7 +674,7 @@ def test_rover_backend_selects_copies_ports_and_all_topics(tmp_path, gui):
     ({'OFFLINE_BAD_SERVICE':'/ap/v3/prearm_check'},False),
 ])
 def test_rover_readiness_effective_checks_and_structured_per_vehicle(tmp_path,settings,passes):
-    from tools.simulation_status import _vehicle_checks
+    from ros2_gazebo.simulation_status import _vehicle_checks
     opts={'TFG_SIM_PROFILE':'two_drones_rover','OFFLINE_TOPICS':'/ap/v1/status\n/ap/v2/status\n/ap/v3/status',**settings}
     result,calls,_=_run_shell(tmp_path,CHECK_SIM.read_text(),**opts)
     assert (result.returncode==0) is passes, result.stdout+result.stderr
@@ -691,9 +691,9 @@ def test_rover_readiness_effective_checks_and_structured_per_vehicle(tmp_path,se
 
 
 def test_rover_profile_consumed_by_supervisor_and_protected_lifecycle(tmp_path,monkeypatch):
-    import simulation.ros2_gazebo.scripts.sim_processes as supervisor
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
+    import ros2_gazebo.sim.scripts.sim_processes as supervisor
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
     monkeypatch.setattr(supervisor,'snapshot',lambda:{})
     monkeypatch.setattr(supervisor,'remembered_identities',set)
     monkeypatch.setattr(supervisor,'LOG_FILE',tmp_path/'launch.log')
@@ -721,7 +721,7 @@ def test_rover_profile_consumed_by_supervisor_and_protected_lifecycle(tmp_path,m
 
 
 def test_rover_mission_is_blocked_before_any_executor_or_reservation(monkeypatch):
-    from tools import simulation_mission_executor as executor
+    from ros2_gazebo import simulation_mission_executor as executor
     mission=SimpleNamespace(vehicle=SimpleNamespace(vehicle_id='rover_01'))
     monkeypatch.setattr(executor,'load_mission_json',lambda path:mission)
     control=Mock(side_effect=AssertionError('No rover execution'))
@@ -732,7 +732,7 @@ def test_rover_mission_is_blocked_before_any_executor_or_reservation(monkeypatch
 
 
 def test_rover_timeout_retains_only_explicit_per_vehicle_observations(monkeypatch):
-    from tools import simulation_status as status
+    from ros2_gazebo import simulation_status as status
     run=Mock(side_effect=subprocess.TimeoutExpired('fake',180,output=
         b'TFG_READINESS_VEHICLE /ap/v1 status PASS\nTFG_READINESS_VEHICLE /ap/v2 status PASS\n[5/5] Pre-arm checks...\n'))
     monkeypatch.setattr(status.subprocess,'run',run)
@@ -745,8 +745,8 @@ def test_rover_timeout_retains_only_explicit_per_vehicle_observations(monkeypatc
 
 
 def test_rover_lifecycle_cannot_bypass_uncertain_drone_reservation(monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as lifecycle
+    from ros2_gazebo import vehicle_execution_lock as locks
     locks.reserve('uncertain-owner','fixture','v2')
     record=json.loads((locks.LOCK_ROOT/'v2.json').read_text())
     locks.atomic_json(locks.LOCK_ROOT/'v2.json',{**record,'state':'UNCONFIRMED'})

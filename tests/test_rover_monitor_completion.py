@@ -8,7 +8,7 @@ import subprocess
 import pytest
 
 from tests.test_rover_diagnostic_selection import artifacts,overlay
-from tools.rover_xrce_trace import monitor as m,selection as s,socket_inventory as sockets
+from ros2_gazebo.rover_xrce_trace import monitor as m,selection as s,socket_inventory as sockets
 
 
 @pytest.mark.parametrize('return_code',[0,1,-15])
@@ -58,7 +58,7 @@ def test_signal_is_forwarded_only_to_current_child_identity(artifacts,monkeypatc
 
 
 def test_startup_parent_poll_does_not_overwrite_actual_monitor_child_wait(tmp_path):
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
+    from ros2_gazebo.sim.scripts import sim_processes as sup
     (tmp_path/'capture').mkdir()
     original={'state':'PARENT_WAIT_STATUS_OBSERVED','pid':43,'start_ticks':90,'return_code':0}
     s.atomic_record(tmp_path/'capture/monitor_exit.json',original)
@@ -69,7 +69,7 @@ def test_startup_parent_poll_does_not_overwrite_actual_monitor_child_wait(tmp_pa
 
 
 def test_failed_retained_parent_is_not_a_monitor_child_exit(tmp_path):
-    from simulation.ros2_gazebo.scripts import sim_processes as sup
+    from ros2_gazebo.sim.scripts import sim_processes as sup
     (tmp_path/'capture').mkdir()
     sup.record_monitor_exit(NS(pid=42,args=['python3','monitor.py','--supervise',str(tmp_path)]),
         1,tmp_path,NS(pid=42,start_ticks=80))
@@ -89,7 +89,7 @@ def test_consumed_supervisor_cannot_restart_or_rewrite_receipts(artifacts,monkey
     spawn.assert_called_once()
 
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728'
 
 
 def historical_inputs():

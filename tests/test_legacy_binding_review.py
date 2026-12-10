@@ -6,8 +6,8 @@ import pytest
 
 from tests.test_execution_reconciliation import system, environment
 from tests.test_stopped_environment_reconciliation import legacy_reference, stopped, apply, confirmation
-from tools import execution_reconciliation as reconcile
-from tools import vehicle_execution_lock as locks
+from ros2_gazebo import execution_reconciliation as reconcile
+from ros2_gazebo import vehicle_execution_lock as locks
 
 
 def test_post_failure_hint_alone_cannot_authorize_administrative_closure(system,monkeypatch):

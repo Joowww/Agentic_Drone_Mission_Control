@@ -12,10 +12,10 @@ import subprocess
 import pytest
 
 from tests.test_rover_passive_rclcpp import STUB, ROOT
-from tools.rover_passive_journal import FIELDS_SCHEMA, PROPOSED_MAX_RECORD_BYTES, analyze_bytes
+from ros2_gazebo.rover_passive_journal import FIELDS_SCHEMA, PROPOSED_MAX_RECORD_BYTES, analyze_bytes
 
 HARNESS = r'''
-#include "tools/rover_passive_rclcpp/collector_core.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/collector_core.hpp"
 #include <cassert>
 #include <iostream>
 #include <limits>
@@ -195,7 +195,7 @@ def test_without_the_option_output_is_byte_identical_to_the_previous_collector(f
 
 def _pre_3_journals():
     """Captures recorded BEFORE schema /3 existed (any /3 capture is covered by its own test)."""
-    paths = sorted((ROOT / "simulation/ros2_gazebo/results").rglob("journal.jsonl"))
+    paths = sorted((ROOT / "gazebo/ros2_gazebo/sim/results").rglob("journal.jsonl"))
     selected=[]
     for path in paths:
         try:
@@ -223,7 +223,7 @@ def test_record_size_growth_is_measured(fields_binary):
 
 # --- Descriptive odometry summary over the /3 reader (SYNTHETIC serializer output; no real capture exists) --
 
-from tools.rover_passive_journal import odometry_summary  # noqa: E402
+from ros2_gazebo.rover_passive_journal import odometry_summary  # noqa: E402
 
 
 def test_summary_describes_retained_samples_per_source_with_clocks_apart(fields_binary):
@@ -263,9 +263,9 @@ def test_historical_captures_have_no_fields_and_are_always_selected():
 
 # --- Finished-capture entry (SYNTHETIC trial fixtures + one REAL historical /2 capture) ---------------------
 
-from tools.rover_passive_journal import analyze_capture  # noqa: E402
+from ros2_gazebo.rover_passive_journal import analyze_capture  # noqa: E402
 
-EB113 = "simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/eb113b19-4923-4983-bed4-2e99db1aa512"
+EB113 = "gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/eb113b19-4923-4983-bed4-2e99db1aa512"
 EB113_CAPTURE = "container_after/container_copies/tmp/tfg_rover_xrce_capture/eb113b19-4923-4983-bed4-2e99db1aa512"
 
 
@@ -372,7 +372,7 @@ def test_real_historical_capture_is_analyzed_without_pose_metrics():
     assert group["covered_header_span_ns"] == 360_000_000 and group["covered_receipt_span_ns"] > 22 * 10**9
 
 
-REAL_3 = "simulation/ros2_gazebo/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728"
+REAL_3 = "gazebo/ros2_gazebo/sim/results/rover_worker_lifecycle_2026_10_25/4ac58516-8fad-457e-918e-253483a2d728"
 REAL_3_CAPTURE = "container-copies/tmp/tfg_rover_xrce_capture/4ac58516-8fad-457e-918e-253483a2d728"
 
 
@@ -411,7 +411,7 @@ def test_real_closed_3_capture_metrics_are_observations_only():
 
 
 def test_real_3_markdown_report_is_deterministic_and_keeps_evidences_apart():
-    from tools.rover_passive_journal import render_capture_markdown
+    from ros2_gazebo.rover_passive_journal import render_capture_markdown
     result = analyze_capture(ROOT / REAL_3, REAL_3_CAPTURE)
     text = render_capture_markdown(result)
     assert text == render_capture_markdown(analyze_capture(ROOT / REAL_3, REAL_3_CAPTURE))

@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-path=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/demo_20261124/measure.py'
+path=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/demo_20261124/measure.py'
 spec=importlib.util.spec_from_file_location('demo_metrics',path)
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 

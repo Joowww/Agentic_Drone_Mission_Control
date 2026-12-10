@@ -1,5 +1,5 @@
 """Drone missions (hermes_mission_adapter) -> an execution REQUEST for the historical H2 two-drone path, prepared by
-the boundary tools/multiagent_drone_sequence.py in a SEPARATE process (this package never imports executor or
+the boundary gazebo/ros2_gazebo/multiagent_drone_sequence.py in a SEPARATE process (this package never imports executor or
 vehicle-control code). Nothing is submitted: the result names the call an operator would make.
 
 States: PENDING_AUTHORIZATION (no operator statement), READY_TO_REQUEST_EXECUTION (statement present and the H2
@@ -31,7 +31,7 @@ def request_execution(adapted: dict, *, mission_dir: Path, request_key: str, mod
                              "start_delay_s": by[v]["start_delay_s"]} for v, b in files.items()]}
     from mission_control.paths import pythonpath
     env = {**os.environ, "PYTHONPATH": pythonpath(ROOT)}
-    p = subprocess.run([sys.executable, "-B", "-m", "tools.multiagent_drone_sequence"], input=json.dumps(request),
+    p = subprocess.run([sys.executable, "-B", "-m", "ros2_gazebo.multiagent_drone_sequence"], input=json.dumps(request),
                        capture_output=True, text=True, cwd=ROOT, env=env, timeout=timeout_s)
     if p.returncode != 0:
         return {"schema": "tfg.multiagent.drone-execution-request/1", "status": "REJECTED", "submitted": False,

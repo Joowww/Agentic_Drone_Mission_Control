@@ -227,7 +227,7 @@ def trial(fake, tmp_path):
     """The DOUBLE plus a temporary repository layout (never this repository's mission store)."""
     repo = tmp_path / "repo"
     (repo / "missions" / "generated" / "preflights").mkdir(parents=True)
-    (repo / "simulation" / "ros2_gazebo" / "results" / "virtual_preflight_x").mkdir(parents=True)
+    (repo / "gazebo" / "ros2_gazebo" / "sim" / "results" / "virtual_preflight_x").mkdir(parents=True)
     config = trial_config(repo)
     (fake["home"] / "config.yaml").write_bytes(config)
 
@@ -267,7 +267,7 @@ def test_DOUBLE_trial_offers_one_server_with_filter_then_restores_everything(tri
     (lambda t: (t["home"] / "config.yaml").write_bytes(t["config"].replace(b"tools.hermes_mcp_server", b"other")),
      "trial_server_configured"),
     (lambda t: (t["repo"] / "missions" / "generated" / "preflights" / run.TRIAL_RUN_ID).mkdir(), "trial_run_id_unused"),
-    (lambda t: (t["repo"] / "simulation" / "ros2_gazebo" / "results" / "virtual_preflight_x" / "a_report.json")
+    (lambda t: (t["repo"] / "gazebo" / "ros2_gazebo" / "sim" / "results" / "virtual_preflight_x" / "a_report.json")
      .write_text(json.dumps({"run_id": run.TRIAL_RUN_ID})), "trial_run_id_unused"),
 ])
 def test_DOUBLE_trial_preflight_blocks_before_anything_is_created(trial, mutate, failing):
@@ -606,12 +606,12 @@ def failed_case(trial, monkeypatch):
     (directory / "report.json").write_text(json.dumps({"run_id": FAILED, "status": "FAILED", "finished_at": "t"}))
     (directory / "mission.json").write_text("{}")
     files = {n: _sha((directory / n).read_bytes()) for n in ("report.json", "mission.json")}
-    view = trial["repo"] / "tools" / "mission_external_view.py"  # stand-in source, pinned like the real one
-    view.parent.mkdir()
+    view = trial["repo"] / "gazebo" / "ros2_gazebo" / "mission_external_view.py"  # stand-in source, pinned like the real one
+    view.parent.mkdir(parents=True, exist_ok=True)
     view.write_text("# stand-in external view\n")
     monkeypatch.setitem(run.TRIAL_CASES, "failed-structured-v4", {
         **run.TRIAL_CASES["failed-structured-v4"], "files": files,
-        "pinned_sources": {"tools/mission_external_view.py": _sha(view.read_bytes())}})
+        "pinned_sources": {"gazebo/ros2_gazebo/mission_external_view.py": _sha(view.read_bytes())}})
 
     def execute(mode, **kwargs):
         options = dict(trial_case="failed-structured-v4", case_id="mcp-mission-failed-structured-v4")
@@ -624,9 +624,9 @@ def failed_case(trial, monkeypatch):
 def test_DOUBLE_v3_records_the_external_view_hash_in_run_json(failed_case):
     report = failed_case["execute_failed"]("success")
     sources = report["mcp_tool_trial"]["server_sources_sha256"]
-    assert sources["tools/mission_external_view.py"] == _sha(failed_case["view"].read_bytes())
+    assert sources["gazebo/ros2_gazebo/mission_external_view.py"] == _sha(failed_case["view"].read_bytes())
     stored = json.loads((Path(report["private_dir"]) / "run.json").read_text())
-    assert stored["mcp_tool_trial"]["server_sources_sha256"]["tools/mission_external_view.py"] == \
+    assert stored["mcp_tool_trial"]["server_sources_sha256"]["gazebo/ros2_gazebo/mission_external_view.py"] == \
         _sha(failed_case["view"].read_bytes())
 
 
@@ -636,14 +636,14 @@ def test_DOUBLE_v3_records_a_changed_external_view_instead_of_blocking(failed_ca
     report = failed_case["execute_failed"]("success")
     assert len(failed_case["invocations"]()) == 1
     stored = json.loads((Path(report["private_dir"]) / "run.json").read_text())
-    assert stored["mcp_tool_trial"]["server_sources_sha256"]["tools/mission_external_view.py"] == \
+    assert stored["mcp_tool_trial"]["server_sources_sha256"]["gazebo/ros2_gazebo/mission_external_view.py"] == \
         _sha(b"# stand-in external view, edited\n")
 
 
 def test_real_external_view_matches_the_pinned_hash():
-    assert _sha((ROOT / "tools" / "mission_external_view.py").read_bytes()) == \
+    assert _sha((ROOT / "gazebo" / "ros2_gazebo" / "mission_external_view.py").read_bytes()) == \
         run.EXTERNAL_VIEW_SHA256
-    assert "tools/mission_external_view.py" in run.TRIAL_SERVER_SOURCES
+    assert "gazebo/ros2_gazebo/mission_external_view.py" in run.TRIAL_SERVER_SOURCES
 
 
 def test_v3_prompt_states_the_nullable_rule_without_expected_values():
@@ -665,8 +665,8 @@ def test_v4_prompt_is_the_generic_query_prompt_for_its_run():
 def test_DOUBLE_generic_query_reuses_the_isolation_once_and_restores(trial, monkeypatch):
     other = "0844c190-59c8-40cf-991e-93cebbd3cf02"
     (trial["repo"] / "missions" / "generated" / "preflights" / other).mkdir()   # the run exists
-    view = trial["repo"] / "tools" / "mission_external_view.py"
-    view.parent.mkdir()
+    view = trial["repo"] / "gazebo" / "ros2_gazebo" / "mission_external_view.py"
+    view.parent.mkdir(parents=True, exist_ok=True)
     view.write_text("# stand-in external view\n")
     monkeypatch.setattr(run, "EXTERNAL_VIEW_SHA256", _sha(view.read_bytes()))
     case = run.register_query_case(other)

@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from tools import rover_demo_target as demo
+from ros2_gazebo import rover_demo_target as demo
 
 
 def test_missing_gz_is_diagnosed_before_upstream_none_lower():

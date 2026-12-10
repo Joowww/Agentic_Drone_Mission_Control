@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
-from tools.rover_xrce_trace import socket_inventory as s
+from ros2_gazebo.rover_xrce_trace import socket_inventory as s
 
-ARCHIVE=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_050_authorized_capture_2026_10_30/e7fc9f9b-76d9-42a5-8276-e852a17451ad'
+ARCHIVE=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_050_authorized_capture_2026_10_30/e7fc9f9b-76d9-42a5-8276-e852a17451ad'
 OWNER='5be209d5-7856-4e9e-bc6f-70d19f0c2c4e'
 
 

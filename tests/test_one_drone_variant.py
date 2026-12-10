@@ -7,10 +7,10 @@ import sys
 
 import pytest
 
-from tools.simulation_profiles import PROFILES, TWO_DRONES, TWO_DRONES_NO_CAMERA, get_profile
+from ros2_gazebo.simulation_profiles import PROFILES, TWO_DRONES, TWO_DRONES_NO_CAMERA, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCH = ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
+LAUNCH = ROOT / "gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py"
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +66,7 @@ def test_no_other_profile_changes_the_drone_count():
 
 def test_one_drone_profile_cli_fields():
     def field(name):
-        return subprocess.run([sys.executable, "-m", "tools.simulation_profiles", "--profile",
+        return subprocess.run([sys.executable, "-m", "ros2_gazebo.simulation_profiles", "--profile",
                                "one_drone_no_camera", name], cwd=ROOT, capture_output=True, text=True,
                               check=True).stdout
     assert field("launch-file") == "tfg_demo_2drones.launch.py\n"

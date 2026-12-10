@@ -12,11 +12,11 @@ from uuid import uuid4
 
 import pytest
 
-import tools.preflight_graph.virtual_preflight_graph as graph
-import tools.vehicle_execution_lock as vehicle
-import tools.virtual_preflight as workflow
-import tools.virtual_preflight_jobs as jobs
-import tools.virtual_preflight_worker as worker
+import ros2_gazebo.preflight_graph.virtual_preflight_graph as graph
+import ros2_gazebo.vehicle_execution_lock as vehicle
+import ros2_gazebo.virtual_preflight as workflow
+import ros2_gazebo.virtual_preflight_jobs as jobs
+import ros2_gazebo.virtual_preflight_worker as worker
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "missions/examples/simulation_navigation_3waypoint.json"
 HISTORICAL = "d4519cab-ebd1-4359-b547-44be38294a6a"
@@ -74,7 +74,7 @@ def test_start_returns_without_running_workflow_and_detaches_stdio(admitted, mon
     assert Path(result["paths"]["job_path"]).exists()
     invoked.assert_not_called()
     call = admitted[1].call_args
-    assert call.args[0][:3] == [jobs.sys.executable, "-m", "tools.virtual_preflight_worker"]
+    assert call.args[0][:3] == [jobs.sys.executable, "-m", "ros2_gazebo.virtual_preflight_worker"]
     assert call.kwargs["stdin"] == jobs.subprocess.DEVNULL
     assert call.kwargs["stderr"] == jobs.subprocess.STDOUT
     assert call.kwargs["start_new_session"] and call.kwargs["close_fds"]
@@ -266,7 +266,7 @@ def test_failed_recovery_keeps_restriction_even_with_final_report(admitted, monk
 
 
 def test_sync_executor_cannot_bypass_async_reservation(admitted, monkeypatch):
-    import tools.simulation_mission_executor as executor
+    import ros2_gazebo.simulation_mission_executor as executor
     result = begin(admitted)
     gate = Mock(side_effect=AssertionError("must not reach gate or commands"))
     monkeypatch.setattr(executor, "check_mission_execution_ready", gate)
@@ -277,7 +277,7 @@ def test_sync_executor_cannot_bypass_async_reservation(admitted, monkeypatch):
 
 
 def test_sync_preflight_cannot_bypass_async_reservation(admitted, monkeypatch):
-    import tools.simulation_mission_executor as executor
+    import ros2_gazebo.simulation_mission_executor as executor
     begin(admitted)
     monkeypatch.setattr(workflow, "PREFLIGHT_ROOT", jobs.RUN_ROOT)
     install_bound(monkeypatch, graph, lambda: {"ready": True})
@@ -352,7 +352,7 @@ def test_worker_run_id_alone_cannot_launch_a_persisted_admission(admitted):
 
 
 def test_worker_scope_reaches_existing_internal_gate_through_langgraph(admitted, monkeypatch):
-    import tools.simulation_mission_executor as executor
+    import ros2_gazebo.simulation_mission_executor as executor
     result = begin(admitted)
     gate = Mock(return_value={"execution_authorized": False,
                               "mission_id": json.loads(admitted[0].read_bytes())["mission_id"]})

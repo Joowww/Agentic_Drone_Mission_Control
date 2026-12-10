@@ -12,9 +12,9 @@ import time
 
 import pytest
 
-from tools import rover_pipe_session as ps, rover_pipe_worker as w
-from tools.rover_control import RoverControlError
-from tools.vehicle_execution_lock import VehicleBusy
+from ros2_gazebo import rover_pipe_session as ps, rover_pipe_worker as w
+from ros2_gazebo.rover_control import RoverControlError
+from ros2_gazebo.vehicle_execution_lock import VehicleBusy
 from tests.test_rover_pipe_worker import (LIMITS_HELLO, MODE_GUIDED, MODE_HOLD, ODOM_GID, STATUS_GID, FakeBackend,
                                           FakeClock, Loopback, evidence, hello, req, velocity)
 from tests.test_rover_pipe_budget import call, events, spawn  # noqa: F401  (spawn is a fixture)
@@ -94,7 +94,7 @@ def test_operational_session_opens_only_under_the_current_authority():
 
 
 def test_trial_worker_limits_come_from_the_accredited_request_and_never_loosen_it():
-    from tools import rover_first_navigation as nav
+    from ros2_gazebo import rover_first_navigation as nav
     limits = ps.worker_limits(nav.LIMITS, watchdog_s=nav.WORKER_WATCHDOG_S, max_session_s=nav.WORKER_MAX_SESSION_S)
     assert limits == {'max_linear_mps': 0.3, 'max_angular_rad_s': 0.5, 'watchdog_s': 3.0, 'telemetry_max_age_s': 1.0,
                       'max_session_s': 120.0, 'stopped_linear_mps': 0.03, 'stopped_angular_rad_s': 0.03}
@@ -334,13 +334,13 @@ def test_disarm_observed_after_the_stop(setup, monkeypatch):
     from tests.test_rover_first_navigation import run
     report, rover, holder, admitted = run(setup, monkeypatch)
     assert report['finalization']['status'] == 'DISARMED_STATIONARY_OBSERVED' and rover.armed is False
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import vehicle_execution_lock as locks
     assert locks.restriction('v3') is None  # released only after the observed disarm
 
 
 def test_disarm_without_an_answer_stays_unconfirmed_and_keeps_the_reservation(setup, monkeypatch):
     from tests.test_rover_first_navigation import run
-    from tools import vehicle_execution_lock as locks
+    from ros2_gazebo import vehicle_execution_lock as locks
 
     def configure(rover, loop):
         original = rover.call_arm

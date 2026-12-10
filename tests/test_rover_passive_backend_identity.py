@@ -3,13 +3,13 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from tools import simulation_lifecycle as life
+from ros2_gazebo import simulation_lifecycle as life
 from tests.test_rover_session_process_revision import OWNER, BOOT, EXECUTION
 
 
 @pytest.mark.parametrize('action', ['start', 'stop'])
 def test_backend_transports_exact_lease_execution_and_strips_inherited_modes(tmp_path, monkeypatch, action):
-    from tools import reconciliation_environment as environment
+    from ros2_gazebo import reconciliation_environment as environment
     life.locks.LOCK_ROOT.mkdir(parents=True)
     lease = {'profile': 'rover_only', 'owner_id': OWNER, 'environment_execution': EXECUTION}
     lease.update({'passive_session_id': OWNER} if action == 'start' else {'closing_passive_session': {'session_id': OWNER}})

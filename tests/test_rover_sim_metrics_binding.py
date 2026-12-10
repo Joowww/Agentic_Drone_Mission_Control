@@ -11,10 +11,10 @@ import types
 
 import pytest
 
-from tools import rover_first_navigation as nav
-from tools import rover_sim_metrics as metrics_tool
-from tools.reconciliation_environment import ActiveExecutionReadError
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_first_navigation as nav
+from ros2_gazebo import rover_sim_metrics as metrics_tool
+from ros2_gazebo.reconciliation_environment import ActiveExecutionReadError
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_sitl_preparation import EXECUTION, LIFECYCLE
 
 BOOT = EXECUTION['container_boot_id']

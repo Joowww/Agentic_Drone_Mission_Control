@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import pytest
-from tools.rover_xrce_trace import selection as s, monitor as m
+from ros2_gazebo.rover_xrce_trace import selection as s, monitor as m
 from tests.test_rover_diagnostic_selection import OWNER
 
 
@@ -77,6 +77,6 @@ for(auto topic:{"gps1","gps2","gps3","geo1","geo2","geo3"})for(int n=0;n<2;++n)a
 for(int n=0;n<4;++n)assert(q.retain_at("world",4,100+n*500000000LL));
 assert(q.samples==20);assert(!q.retain_at("new",1,1));q.open=false;assert(!q.retain_at("world",4,2000000100));}
 ''')
-    include=Path(__file__).resolve().parents[1]/'tools/rover_identity_probe'
+    include=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/rover_identity_probe'
     subprocess.run(['g++','-std=c++17','-I',str(include),str(source),'-o',str(binary)],check=True,capture_output=True)
     subprocess.run([str(binary)],check=True,capture_output=True)

@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 import json
 import pytest
-from tools import rover_ground_executor as g, vehicle_execution_lock as locks
+from ros2_gazebo import rover_ground_executor as g, vehicle_execution_lock as locks
 from tests.test_rover_navigation import execute, GOAL
 from tests.test_rover_ground_executor import setup
 
@@ -120,7 +120,7 @@ def test_old_job_cannot_borrow_disarm_from_generic_execution_authority(setup):
     path,request,auth,session,factory=setup
     a=g.admit_ground_trial(path,'old-bounded',request,auth)
     adapter=factory(lambda event:None)
-    from tools.rover_ros2_adapter import DISARM
+    from ros2_gazebo.rover_ros2_adapter import DISARM
     with locks.execution_scope(a['run_id'],'v3'):
         adapter.probe(timeout_s=1.)
         with pytest.raises(ValueError,match='FINALIZING'):
@@ -169,7 +169,7 @@ def test_missing_finalization_capability_blocks_before_first_control(setup):
 def test_native_disarm_timeout_preserves_exact_service_and_no_retry(setup,monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock
-    from tools import rover_ros2_adapter as ros
+    from ros2_gazebo import rover_ros2_adapter as ros
     path,request,auth,_,_=setup
     admitted=g.admit_ground_trial(path,'transport-contract-only',request,auth)
     native=ros.NativeRos2Session.__new__(ros.NativeRos2Session)

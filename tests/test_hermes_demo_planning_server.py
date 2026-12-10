@@ -15,10 +15,10 @@ import mission_control.adapters.hermes.mission_planning as planning
 
 ROOT = Path(__file__).resolve().parents[1]
 OPERATIONAL_MODULES = (
-    "tools.simulation_control", "tools.simulation_lifecycle", "tools.simulation_mission_executor",
-    "tools.simulation_status", "tools.virtual_preflight", "tools.virtual_preflight_jobs",
-    "tools.preflight_sequences", "tools.execution_reconciliation", "tools.legacy_administrative_retirement",
-    "tools.mission_execution_gate", "tools.mission_state", "mission_control.planning.mission_revisions",
+    "ros2_gazebo.simulation_control", "ros2_gazebo.simulation_lifecycle", "ros2_gazebo.simulation_mission_executor",
+    "ros2_gazebo.simulation_status", "ros2_gazebo.virtual_preflight", "ros2_gazebo.virtual_preflight_jobs",
+    "ros2_gazebo.preflight_sequences", "ros2_gazebo.execution_reconciliation", "ros2_gazebo.legacy_administrative_retirement",
+    "ros2_gazebo.mission_execution_gate", "ros2_gazebo.mission_state", "mission_control.planning.mission_revisions",
     "mission_control.scenarios.agri.summary", "tools.hermes_mcp_server",
 )
 OPERATIONAL_TOOLS = {

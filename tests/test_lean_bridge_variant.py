@@ -15,10 +15,10 @@ import tempfile
 import pytest
 import yaml
 
-from tools.simulation_profiles import PROFILES, TWO_DRONES, get_profile
+from ros2_gazebo.simulation_profiles import PROFILES, TWO_DRONES, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCH = ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
+LAUNCH = ROOT / "gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py"
 FIXTURES = ROOT / "tests/fixtures/iris_no_camera"
 BRIDGE = FIXTURES / "iris_bridge.yaml"
 BRIDGE_SHA256 = "8308bbc3c4e1b7f0ee5718f5fe873076077ef5a555e5b32e5bfdd70ec6ea4066"
@@ -158,7 +158,7 @@ def test_no_other_profile_selects_a_bridge_variant():
 def test_lean_profile_cli_fields_match_two_drones():
     for field in ("launch-package", "launch-file", "ports-json", "status-topics", "prearm-services",
                   "process-check", "world"):
-        out = {name: subprocess.run([sys.executable, "-m", "tools.simulation_profiles", "--profile", name, field],
+        out = {name: subprocess.run([sys.executable, "-m", "ros2_gazebo.simulation_profiles", "--profile", name, field],
                                     cwd=ROOT, capture_output=True, text=True, check=True).stdout
                for name in ("two_drones", "two_drones_nocam_lean_bridge")}
         assert out["two_drones"] == out["two_drones_nocam_lean_bridge"], field

@@ -11,7 +11,7 @@ import pytest
 
 from mission_control.tracing.capture import run
 from mission_control.tracing.capture import query_cases as cases
-from tools.mission_external_view import external_mission_state
+from ros2_gazebo.mission_external_view import external_mission_state
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / "missions" / "generated" / "preflights"
@@ -47,7 +47,7 @@ def test_local_records_match_the_catalog_and_the_external_view(name):
     report = json.loads((directory / "report.json").read_text())
     assert cases.CATEGORIES[(report["status"], report["stage"])] == case["category"]
     expected = cases.expected_answer_from_report(report)
-    from tools.mission_state import get_mission_state
+    from ros2_gazebo.mission_state import get_mission_state
     view = get_mission_state(run_id=case["run_id"], view="external")
     # The contract applied to the tool's view equals the answer derived from the raw report.
     assert cases.answer_from_external_view(view) == expected
@@ -272,7 +272,7 @@ def test_contract_never_reads_acceptance_criteria():
 
 
 def test_default_views_are_unchanged_and_external_is_explicit():
-    from tools.mission_state import get_mission_state
+    from ros2_gazebo.mission_state import get_mission_state
     bad = get_mission_state(run_id=run.TRIAL_RUN_ID, view="compact")
     assert bad["error_code"] == "INVALID_ARGUMENTS" and "external" in bad["errors"][0]
     assert get_mission_state.__wrapped__.__kwdefaults__["view"] == "detail"  # Python default preserved

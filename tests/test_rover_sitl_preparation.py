@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint
-from tools import rover_motion_binding as mb, rover_sim_metrics as metrics, rover_sitl_trial_policy as policy
-from tools import rover_target_frame as frame
-from tools.rover_control import NavigationGoal, RoverControlError
-from tools.rover_ros2_adapter import ODOMETRY, STATUS
-from tools.rover_xrce_trace import historical_disposition as d
-from tools.simulation_profiles import PROFILES, ACTIVE_PROFILE, get_profile
+from ros2_gazebo import rover_motion_binding as mb, rover_sim_metrics as metrics, rover_sitl_trial_policy as policy
+from ros2_gazebo import rover_target_frame as frame
+from ros2_gazebo.rover_control import NavigationGoal, RoverControlError
+from ros2_gazebo.rover_ros2_adapter import ODOMETRY, STATUS
+from ros2_gazebo.rover_xrce_trace import historical_disposition as d
+from ros2_gazebo.simulation_profiles import PROFILES, ACTIVE_PROFILE, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOT = 'fd538729-f4ea-4193-a6a3-f5f000fdd14b'
@@ -57,7 +57,7 @@ def test_rover_only_profile_keeps_the_rover_identity_and_leaves_existing_profile
     assert rover.vehicles == (get_profile('two_drones_rover').vehicles[2],)
     assert rover.bindings == (('rover_01', 'v3'),) and rover.status_topics == ('/ap/v3/status',)
     assert rover.sitl_ports_awaited_before_start == (5780,) and rover.expected_process_counts == (('ardurover', 1),)
-    launch = (ROOT/'simulation/ros2_gazebo/launch'/rover.launch_file).read_text()
+    launch = (ROOT/'gazebo/ros2_gazebo/sim/launch'/rover.launch_file).read_text()
     assert 'INSTANCE = "2"' in launch and 'SYSID = "3"' in launch and 'ROBOT_NAME = "rover1"' in launch
     assert '"wildthumper", "model.sdf"' in launch and 'with_lidar' not in launch.split('"""', 2)[2]
     assert '"use_dds_agent": "False"' in launch and 'micro_ros_agent.launch.py' in launch

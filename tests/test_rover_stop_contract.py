@@ -8,9 +8,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import rover_ground_executor as ground, rover_pipe_session as pipe, rover_pipe_worker as w
-from tools import vehicle_execution_lock as locks
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_ground_executor as ground, rover_pipe_session as pipe, rover_pipe_worker as w
+from ros2_gazebo import vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import RoverControlError
 from tests.test_rover_first_navigation import evidence, trial
 from tests.test_rover_pipe_watchdog import ARM_ON, ARM_OFF, ex, worker
 from tests.test_rover_pipe_worker import MODE_GUIDED, MODE_HOLD, req, session, velocity

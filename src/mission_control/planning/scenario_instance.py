@@ -35,15 +35,15 @@ from mission_control.safety.site_validation import (
     validate_ground_route, validate_site,
 )
 from mission_control.safety.mission_validation import validate_mission
-from tools.simulation_mission_executor import _execution_compatibility_errors
+from ros2_gazebo.simulation_mission_executor import _execution_compatibility_errors
 from mission_control.domain.mission_mapper import _calculate_local_offset_metres, map_mission_route_to_simulation
-from tools.simulation_profiles import PROFILES
+from ros2_gazebo.simulation_profiles import PROFILES
 
 INSTANCE_SCHEMA = "tfg.scenario-instance/1"
 APPROVAL_SCHEMA = "tfg.instance-approval/1"
-H2_ROOT = PROJECT_ROOT / "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24"
+H2_ROOT = PROJECT_ROOT / "gazebo/ros2_gazebo/sim/results/agri_demo_h2_2026_10_24"
 H2_CHILDREN = {"drone_01": "child_1_2f7db1f6", "drone_02": "child_2_febf7c4f"}
-H2_SPAWNS = {  # simulation/ros2_gazebo/launch/tfg_demo.launch.py: Gazebo x, y, z, R, P, Y
+H2_SPAWNS = {  # gazebo/ros2_gazebo/sim/launch/tfg_demo.launch.py: Gazebo x, y, z, R, P, Y
     "drone_01": ["-2.0", "0.0", "0.195", "0", "0", "1.5708"], "drone_02": ["2.0", "0.0", "0.195", "0", "0", "1.5708"],
     "rover_01": ["0.0", "-3.0", "0.195", "0", "0", "1.5708"]}
 # agri_demo_001 order (H1/H2 and the R1 coordinator): (vehicle, after vehicle, condition, scenario point).
@@ -90,7 +90,7 @@ def coordination_checks(template: ScenarioTemplate, fleet: Fleet) -> dict:
         elif (domain == "ground") != (vehicle.category == "rover"):
             errors.append(f"{task_id}: {domain} task assigned to {vehicle.category} {vehicle.vehicle_id}")
         elif vehicle.sim_binding is not None and vehicle.sim_binding not in _sim_vehicle_ids():
-            errors.append(f"{task.vehicle_id}: sim_binding {vehicle.sim_binding} is not in tools.simulation_profiles")
+            errors.append(f"{task.vehicle_id}: sim_binding {vehicle.sim_binding} is not in ros2_gazebo.simulation_profiles")
     graph = {t: set() for t in tasks}
     for dep in template.dependencies:
         if dep.task_id not in tasks or dep.after not in tasks:

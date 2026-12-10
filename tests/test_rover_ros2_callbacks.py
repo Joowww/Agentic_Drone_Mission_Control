@@ -11,8 +11,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools.rover_ros2_adapter import NativeRos2Session, STATUS, ODOMETRY
-from tools.rover_control import RoverControlError
+from ros2_gazebo.rover_ros2_adapter import NativeRos2Session, STATUS, ODOMETRY
+from ros2_gazebo.rover_control import RoverControlError
 
 
 def test_installed_one_argument_dispatch_for_both_native_subscriptions(monkeypatch):

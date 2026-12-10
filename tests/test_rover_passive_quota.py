@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import pytest
 from tests.test_rover_passive_rclcpp import STUB, ROOT
-from tools.rover_passive_journal import analyze_bytes
+from ros2_gazebo.rover_passive_journal import analyze_bytes
 
 
 @pytest.fixture(scope='module')
@@ -17,7 +17,7 @@ def quota_binary(tmp_path_factory):
     for name in ('ardupilot_msgs/msg/status.hpp','nav_msgs/msg/odometry.hpp','rclcpp/rclcpp.hpp','rclcpp/message_info.hpp','rmw/types.h'):
         p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('#include "contract.hpp"\n')
     source=r'''
-#include "tools/rover_passive_rclcpp/collector_core.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/collector_core.hpp"
 #include <cassert>
 #include <iostream>
 using namespace tfg::rover_passive;

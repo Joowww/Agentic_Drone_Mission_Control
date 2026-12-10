@@ -5,7 +5,7 @@ import socket
 from types import SimpleNamespace
 
 import pytest
-from tools.rover_xrce_trace import historical_disposition as h
+from ros2_gazebo.rover_xrce_trace import historical_disposition as h
 
 
 @pytest.fixture

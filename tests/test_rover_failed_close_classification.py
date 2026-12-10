@@ -10,8 +10,8 @@ from pathlib import Path
 from uuid import uuid4
 import pytest
 
-from tools import simulation_lifecycle as lifecycle,vehicle_execution_lock as locks
-from tools.rover_xrce_trace import session_precheck as p,selection as s,historical_disposition as d
+from ros2_gazebo import simulation_lifecycle as lifecycle,vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import session_precheck as p,selection as s,historical_disposition as d
 from tests.test_failed_start_protected_close import failed,model
 from tests.test_rover_present_recovery import review_data,proc,tree
 

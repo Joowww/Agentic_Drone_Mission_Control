@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import pytest
-from simulation.ros2_gazebo.scripts import sim_processes as processes
+from ros2_gazebo.sim.scripts import sim_processes as processes
 from tests import test_rover_session_process_revision as base
 from tests.test_rover_session_process_revision import shell, world, EXECUTION, OWNER, BOOT, INIT_TICKS
 
@@ -86,7 +86,7 @@ def test_source_change_before_launch_is_rejected_without_effects(race_shell, mom
 @pytest.fixture
 def staged(tmp_path, monkeypatch, world):
     project=tmp_path/'project'
-    root=Path(processes.__file__).resolve().parents[3]
+    root=Path(processes.__file__).resolve().parents[4]
     for name in processes.PASSIVE_START_SOURCES:
         target=project/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((root/name).read_bytes())
     monkeypatch.setattr(processes,'__file__',str(project/processes.PASSIVE_START_SOURCES[0]))
@@ -116,13 +116,13 @@ def test_payload_uses_captured_bytes_and_restart_blocks_all_writes_and_launch(st
     previous={key:sys.modules.get(key) for key in ('tfg_simulation_profiles','tfg_readonly_processes')}
     namespace={}
     from types import SimpleNamespace
-    monkeypatch.setitem(sys.modules,'tools.simulation_profiles',SimpleNamespace(get_profile=lambda *_:pytest.fail('Ambient profiles must not be used')))
+    monkeypatch.setitem(sys.modules,'ros2_gazebo.simulation_profiles',SimpleNamespace(get_profile=lambda *_:pytest.fail('Ambient profiles must not be used')))
     try:
         exec(compile(prefix,'<frozen-modules>','exec'),namespace)
         module=namespace['m']
         assert module.get_profile is namespace['p'].get_profile
         assert namespace['source_code'].encode()==(directory/processes.PASSIVE_START_SOURCES[0]).read_bytes()
-        assert namespace['profile_code'].encode()==(directory/'tools/simulation_profiles.py').read_bytes()
+        assert namespace['profile_code'].encode()==(directory/'gazebo/ros2_gazebo/simulation_profiles.py').read_bytes()
         destination=tmp_path/'container';destination.mkdir()
         module.STATE=destination/'state';module.PID_FILE=destination/'pid'
         module.snapshot=lambda:{}

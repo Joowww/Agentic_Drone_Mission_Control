@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.rover_xrce_trace import session_precheck as p, historical_disposition as d
+from ros2_gazebo.rover_xrce_trace import session_precheck as p, historical_disposition as d
 from tests.test_rover_failed_operational_close import read, dump, ref, seal, synthetic_current
 from tests.test_rover_present_recovery import proc, tree, review_data
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_050_authorized_capture_2026_10_30/e7fc9f9b-76d9-42a5-8276-e852a17451ad'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_050_authorized_capture_2026_10_30/e7fc9f9b-76d9-42a5-8276-e852a17451ad'
 
 
 def test_original_incomplete_capture_preserves_independent_closure():

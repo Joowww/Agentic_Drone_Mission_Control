@@ -9,7 +9,7 @@ import sys
 import pytest
 
 ROOT=Path(__file__).resolve().parents[1]
-SCRIPT=ROOT/'simulation/ros2_gazebo/scripts/start_sim_backend.sh'
+SCRIPT=ROOT/'gazebo/ros2_gazebo/sim/scripts/start_sim_backend.sh'
 
 
 def startup_payload():

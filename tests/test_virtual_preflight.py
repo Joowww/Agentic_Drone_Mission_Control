@@ -9,10 +9,10 @@ from unittest.mock import Mock
 
 import pytest
 
-import tools.preflight_graph.virtual_preflight_graph as workflow
+import ros2_gazebo.preflight_graph.virtual_preflight_graph as workflow
 from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.domain.mission_mapper import map_mission_route_to_simulation
-import tools.virtual_preflight as preflight
+import ros2_gazebo.virtual_preflight as preflight
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "missions/examples/simulation_navigation_3waypoint.json"
 FULL_ROUTE = ["snapshot", "validate", "check_readiness", "compatibility", "execute", "analyze", "write_report"]

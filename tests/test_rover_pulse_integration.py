@@ -10,9 +10,9 @@ import json,os
 from types import SimpleNamespace as NS
 import pytest
 from mission_control.persistence.artifact_store import fingerprint
-from tools import rover_ground_executor as ground,rover_ros2_adapter as ros
-from tools import rover_observation_stream as stream,simulation_lifecycle as lifecycle,vehicle_execution_lock as locks
-from tools.rover_control import RoverControlCore,Reply,PulseSafety
+from ros2_gazebo import rover_ground_executor as ground,rover_ros2_adapter as ros
+from ros2_gazebo import rover_observation_stream as stream,simulation_lifecycle as lifecycle,vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import RoverControlCore,Reply,PulseSafety
 from tests.test_rover_pulse_guards import current_source,prepare_job,SESSION
 from tests.test_rover_ground_executor import setup
 from tests.test_rover_transport_preparation import fake_ros
@@ -124,13 +124,13 @@ def trial(setup,current_source,fake_ros,monkeypatch,*,fault=None,mode=15,armed=T
             if fault=='context':environment['container_boot_id']='DIFFERENT_SYNTHETIC_EXECUTION'
         return Reply(True,0)
     monkeypatch.setattr(ros.NativeRos2Session,'_exchange',exchange)  # ONLY transport I/O
-    factory=ros.physical_adapter_factory(guard.expected,read_current, __import__('tools.rover_ros2_adapter',fromlist=['MotionBinding']).MotionBinding(
+    factory=ros.physical_adapter_factory(guard.expected,read_current, __import__('ros2_gazebo.rover_ros2_adapter',fromlist=['MotionBinding']).MotionBinding(
         '1'*64,'2'*64,guard.expected['source_contract']['odometry_gid'],pose_reference_frame='odom',pose_reference_sha256='4'*64),
         call_timeout_s=1.,clock=clock,cancelled=frames.cancelled,clock_context=lambda:guard.expected['source_contract']['clock_context'],
         observation_source_factory=lambda journal:(setattr(source,'journal',journal) or source))
     # Symbolic frozen descriptor fixture, not an accepted real preparation.
     descriptor={'lifecycle_id':SESSION,'selection_sha256':'d'*64,'fixture':'EXPLICITLY_SYNTHETIC'}
-    from tools.rover_xrce_trace import selection
+    from ros2_gazebo.rover_xrce_trace import selection
     monkeypatch.setattr(selection,'check_frozen_descriptor',lambda d: d if d==descriptor else (_ for _ in ()).throw(ValueError('synthetic descriptor changed')))
     start_path=locks.LOCK_ROOT.parent/'simulation_lifecycle'/SESSION/'operation.json';start_path.parent.mkdir(parents=True)
     original_start={'owner_id':SESSION,'action':'start','state':'FINISHED','profile':'two_drones_rover','diagnostic_agent':descriptor,'environment_execution':guard.expected['execution']}

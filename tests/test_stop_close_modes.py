@@ -18,9 +18,9 @@ import uuid
 
 import pytest
 
-from simulation.ros2_gazebo.scripts import sim_processes as cleanup
-from tools import reconciliation_environment, simulation_lifecycle as life, vehicle_execution_lock as locks
-from tools.rover_xrce_trace import selection
+from ros2_gazebo.sim.scripts import sim_processes as cleanup
+from ros2_gazebo import reconciliation_environment, simulation_lifecycle as life, vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import selection
 from tests.test_simulation_lifecycle import FakeProcesses, launch
 
 MANIFEST = {"container_id": "c" * 64, "engine_id": "engine", "image_id": "sha256:" + "i" * 64}

@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint, sha256
-from tools import rover_first_navigation as nav, rover_ground_executor as ground, rover_pipe_session as ps
-from tools import rover_pipe_worker as w, rover_ros2_adapter as ros, rover_sitl_trial_policy as policy
-from tools import vehicle_execution_lock as locks
-from tools.rover_control import RoverControlError
-from tools.rover_motion_binding import assess
+from ros2_gazebo import rover_first_navigation as nav, rover_ground_executor as ground, rover_pipe_session as ps
+from ros2_gazebo import rover_pipe_worker as w, rover_ros2_adapter as ros, rover_sitl_trial_policy as policy
+from ros2_gazebo import vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import RoverControlError
+from ros2_gazebo.rover_motion_binding import assess
 from tests.test_rover_ground_executor import setup  # tmp LOCK_ROOT/RUN_ROOT; blocks real subprocess/Popen
 from tests.test_rover_pipe_worker import FakeBackend, Loopback
 from tests.test_rover_sitl_preparation import BOOT, EXECUTION, LIFECYCLE, NOW, Q, raw
@@ -39,13 +39,13 @@ CADENCE = {'lifecycle_id': LIFECYCLE, 'rtf': 0.6, 'status_hz_wall': 1.2, 'status
 
 # SYNTHETIC live read of the autopilot's independent stop layer. GUID_TIMEOUT 1.0 s is inside the window this
 # trial requires (nominal setpoint interval < GUID_TIMEOUT <= 1.2 s); the compiled default 3.0 s is NOT, and the
-# real value has never been read (tools/rover_autopilot_failsafe.py, docs/rover-first-navigation-sitl.md §8).
+# real value has never been read (gazebo/ros2_gazebo/rover_autopilot_failsafe.py, docs/rover-first-navigation-sitl.md §8).
 SYNTHETIC_AUTOPILOT_VALUES = {'GUID_TIMEOUT': 1.0, 'ATC_ACCEL_MAX': 1.0, 'ATC_DECEL_MAX': 0.0, 'FS_GCS_ENABLE': 0,
                               'FS_ACTION': 2, 'FS_CRASH_CHECK': 0}
 
 
 def autopilot_fact(**changes):
-    from tools.rover_autopilot_failsafe import autopilot_fact as make
+    from ros2_gazebo.rover_autopilot_failsafe import autopilot_fact as make
     return make({**SYNTHETIC_AUTOPILOT_VALUES, **changes}, lifecycle_id=LIFECYCLE, environment_execution=EXECUTION,
                 host_boot_id=BOOT)
 

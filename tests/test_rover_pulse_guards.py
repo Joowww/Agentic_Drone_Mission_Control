@@ -9,13 +9,13 @@ from pathlib import Path
 import hashlib,json,math
 import pytest
 
-from tools import rover_environment_identity as identity,rover_ground_executor as ground,vehicle_execution_lock as locks
-from tools.rover_control import PulseSafety,RoverLimits,RoverControlCore,Observation,Reply
-from tools.rover_ros2_adapter import Ros2RoverAdapter,MotionBinding,NativeRos2Session,MODE,DISARM
+from ros2_gazebo import rover_environment_identity as identity,rover_ground_executor as ground,vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import PulseSafety,RoverLimits,RoverControlCore,Observation,Reply
+from ros2_gazebo.rover_ros2_adapter import Ros2RoverAdapter,MotionBinding,NativeRos2Session,MODE,DISARM
 from mission_control.persistence.artifact_store import fingerprint,sha256
 from tests.test_rover_ground_executor import setup
 
-HISTORY=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_terminal_authorized_capture_2026_10_30/61282dad-fbbd-4256-bc8a-79739c182dba'
+HISTORY=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_terminal_authorized_capture_2026_10_30/61282dad-fbbd-4256-bc8a-79739c182dba'
 SESSION='22222222-2222-4222-8222-222222222222'
 
 
@@ -352,7 +352,7 @@ def test_publication_latency_counts_toward_nonzero_deadline():
 
 
 def test_actual_native_exchange_allows_only_same_current_stop_after_data_loss(setup,current_source,monkeypatch):
-    from tools import rover_ros2_adapter as ros
+    from ros2_gazebo import rover_ros2_adapter as ros
     admitted,_,_,_=prepare_job(setup,current_source)
     guard,current,_=current_source;guard.require_motion_source();current['source_evidence'].pop('observations')
     native=NativeRos2Session.__new__(NativeRos2Session);native.identity_guard=guard;native.cancelled=lambda:True
@@ -404,7 +404,7 @@ def test_durable_completion_failure_after_close_retains_reservation(setup,curren
 
 
 def test_immediate_timer_expiry_restores_deadline_owner(monkeypatch):
-    from tools import rover_control as control
+    from ros2_gazebo import rover_control as control
     calls=[];old_handler=object()
     monkeypatch.setattr(control.signal,'getitimer',lambda which:(0.,0.))
     monkeypatch.setattr(control.signal,'getsignal',lambda which:old_handler)
@@ -419,7 +419,7 @@ def test_immediate_timer_expiry_restores_deadline_owner(monkeypatch):
 
 @pytest.mark.parametrize('cleanup_returncode',[0,1])
 def test_resolved_pulse_then_existing_protected_infrastructure_close(setup,current_source,monkeypatch,cleanup_returncode):
-    from tools import simulation_lifecycle as lifecycle
+    from ros2_gazebo import simulation_lifecycle as lifecycle
     admitted,start,session,factory=prepare_job(setup,current_source)
     report=ground.start_ground_trial(admitted['run_id'],start,adapter_factory=factory,readiness=lambda **kw:{'ready':True})
     def backend(action,gui,fd,process,path):
@@ -437,7 +437,7 @@ def test_resolved_pulse_then_existing_protected_infrastructure_close(setup,curre
 
 
 def test_uncertain_ground_owner_does_not_bypass_lifecycle_restriction(setup,current_source,monkeypatch):
-    from tools import simulation_lifecycle as lifecycle
+    from ros2_gazebo import simulation_lifecycle as lifecycle
     admitted,start,session,factory=prepare_job(setup,current_source,failure='data')
     ground.start_ground_trial(admitted['run_id'],start,adapter_factory=factory,readiness=lambda **kw:{'ready':True})
     monkeypatch.setattr(lifecycle,'_backend',lambda *args:pytest.fail('must not bypass retained owner'))

@@ -3,9 +3,9 @@ import copy
 import json
 from pathlib import Path
 import pytest
-from tools import rover_passive_validation as v
+from ros2_gazebo import rover_passive_validation as v
 
-TRIAL=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
+TRIAL=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f'
 
 
 def closure():

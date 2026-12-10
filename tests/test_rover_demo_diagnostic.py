@@ -2,7 +2,7 @@
 import hashlib,json,subprocess
 import pytest
 from tests.test_rover_demo_target import case
-from tools import rover_demo_target as d
+from ros2_gazebo import rover_demo_target as d
 
 
 def config(case,tmp_path,monkeypatch):

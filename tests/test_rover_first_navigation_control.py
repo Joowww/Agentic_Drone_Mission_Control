@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from tools import rover_first_navigation as nav
-from tools import vehicle_execution_lock as locks
-from tools.rover_control import RoverControlError
-from tools.rover_sim_metrics import BINDING_SCHEMA
+from ros2_gazebo import rover_first_navigation as nav
+from ros2_gazebo import vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import RoverControlError
+from ros2_gazebo.rover_sim_metrics import BINDING_SCHEMA
 from tests.test_rover_ground_executor import setup  # noqa: F401  tmp LOCK_ROOT/RUN_ROOT
 from tests.test_rover_first_navigation import CADENCE, commands, run, trial
 from tests.test_rover_first_navigation_timing import CadencedRover, host_deadline, velocities
@@ -87,7 +87,7 @@ def test_trial_carries_the_derived_limits_into_request_and_worker():
 
 
 def historical_metrics():
-    text = (ROOT / 'simulation/ros2_gazebo/results/rover_only_binding_final_2026_11_03/metrics.stdout').read_text()
+    text = (ROOT / 'gazebo/ros2_gazebo/sim/results/rover_only_binding_final_2026_11_03/metrics.stdout').read_text()
     return json.loads(text)
 
 

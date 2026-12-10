@@ -18,8 +18,8 @@ import uuid
 
 import pytest
 
-from tools import simulation_lifecycle as life, vehicle_execution_lock as locks
-from tools.rover_xrce_trace import selection
+from ros2_gazebo import simulation_lifecycle as life, vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import selection
 from tests.test_stop_close_modes import DESCRIPTOR, EXECUTION, world  # noqa: F401  (world: recorded doubles)
 
 ROOT_USER = os.geteuid() == 0

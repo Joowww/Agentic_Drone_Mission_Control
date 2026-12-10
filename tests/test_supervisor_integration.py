@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "multiagent/fixtures/supervisor/agri_parcel_3v.scenario.json"
 TEXT_C = ("Inspecciona una parcela agrícola con dos drones y un rover. Divide la zona en dos sectores aéreos. "
           "El rover debe visitar tres puntos terrestres. Todos deben regresar a sus posiciones iniciales.")
-H2 = ROOT / "simulation/ros2_gazebo/results/agri_demo_h2_2026_10_24"
+H2 = ROOT / "gazebo/ros2_gazebo/sim/results/agri_demo_h2_2026_10_24"
 
 
 def scenario(tmp_path, **mods) -> Path:
@@ -413,8 +413,8 @@ def test_mcp_facade_exposes_planning_only(tmp_path, monkeypatch):
 
 
 def test_supervisor_package_never_imports_vehicle_control():
-    forbidden = ("rclpy", "tools.rover_", "tools.vehicle_execution_lock", "tools.ros2_flight_control",
-                 "tools.simulation_", "tools.mission_execution_gate", "tools.preflight_sequence")
+    forbidden = ("rclpy", "tools.rover_", "ros2_gazebo.vehicle_execution_lock", "ros2_gazebo.ros2_flight_control",
+                 "tools.simulation_", "ros2_gazebo.mission_execution_gate", "tools.preflight_sequence")
     from mission_control.paths import relocations
     moved = [ROOT / new for old, new in relocations().items() if old.startswith("multiagent/supervisor/") and new.endswith(".py")]
     for path in [*(ROOT / "multiagent/supervisor").glob("*.py"), *moved]:

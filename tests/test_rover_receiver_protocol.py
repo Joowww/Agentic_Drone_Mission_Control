@@ -6,7 +6,7 @@ is linked with explicit callback/session/RPC doubles in a frozen test build.
 from pathlib import Path
 import hashlib,json,os,select,subprocess,threading,time
 import pytest
-from tools import rover_observation_stream as stream
+from ros2_gazebo import rover_observation_stream as stream
 from tests.fixtures.rover_receiver_protocol_native import build
 
 SESSION='11111111-1111-4111-8111-111111111111'
@@ -158,8 +158,8 @@ def test_child_eof_rc0_does_not_manufacture_footer_or_success(native):
 @pytest.mark.parametrize('deliver',[True,False,'slow','loss'])
 def test_existing_capture_driver_preserves_full_credit_protocol_and_timeout(native,tmp_path,monkeypatch,deliver):
     from dataclasses import asdict
-    from tools.rover_control import RoverLimits
-    from tools.rover_xrce_trace import passive_trial as passive
+    from ros2_gazebo.rover_control import RoverLimits
+    from ros2_gazebo.rover_xrce_trace import passive_trial as passive
     p=Protocol(native,rpc_delay=700 if deliver=='slow' else 0);tmp_path.chmod(0o700);prefix=tmp_path/'prefix';prefix.mkdir()
     (prefix/'selection.json').write_text(json.dumps({'descriptor':{'lifecycle_id':SESSION}}))
     monkeypatch.setattr(passive,'admit_from_prefix',lambda p:{'measurement_allowed':True,'fixture':'SYNTHETIC_NO_ADMISSION'})

@@ -1,4 +1,4 @@
-"""A REAL worker process for pipe tests: tools.rover_pipe_worker.main() over a scripted backend, no ROS.
+"""A REAL worker process for pipe tests: ros2_gazebo.rover_pipe_worker.main() over a scripted backend, no ROS.
 
 Run as `python -m tests.rover_pipe_fake_worker '<json config>'`. Everything the backend does is
 appended to config['log'] (one JSON line per action, flushed) so a test can read what physically
@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-from tools import rover_pipe_worker as w
+from ros2_gazebo import rover_pipe_worker as w
 w.SERVICE_SETTLE_S = 0.0   # scripted backend: services are ready from the start; no DDS matching to settle
 
 

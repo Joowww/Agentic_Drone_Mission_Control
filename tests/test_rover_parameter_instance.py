@@ -1,7 +1,7 @@
 """Pure synthetic RPC evidence; never starts a server, participant or simulation."""
 from copy import deepcopy
 import pytest
-from tools import rover_passive_validation as validation
+from ros2_gazebo import rover_passive_validation as validation
 from tests.test_rover_pending_links import rpc_fixture
 
 
@@ -50,7 +50,7 @@ int main(){using namespace tfg_identity_probe;
  bad=v;bad[3].double_value=std::numeric_limits<double>::quiet_NaN();rejects([&]{parameter_values_json(bad,true);});
  std::cout<<good;
 }''')
-    include=Path(__file__).resolve().parents[1]/'tools/rover_identity_probe'
+    include=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/rover_identity_probe'
     subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror','-I',str(include),str(source),'-o',str(binary)],check=True,capture_output=True)
     values=json.loads(subprocess.check_output([str(binary)],text=True))
     assert set(values)=={'MAV_SYSID','DDS_USE_NS','GUID_TIMEOUT','ATC_ACCEL_MAX','ATC_DECEL_MAX','FS_GCS_ENABLE','FS_ACTION','FS_CRASH_CHECK'}

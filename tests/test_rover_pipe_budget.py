@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from tools import rover_pipe_session as ps, rover_pipe_worker as w, rover_ros2_adapter as ros
-from tools.rover_control import RoverControlCore, RoverControlError, RoverLimits, synchronous_deadline
+from ros2_gazebo import rover_pipe_session as ps, rover_pipe_worker as w, rover_ros2_adapter as ros
+from ros2_gazebo.rover_control import RoverControlCore, RoverControlError, RoverLimits, synchronous_deadline
 from tests.test_rover_pipe_worker import MODE_GUIDED, MODE_HOLD, ODOM_GID, STATUS_GID, evidence, velocity
 from tests.test_rover_sitl_preparation import BOOT, EXECUTION, LIFECYCLE
 

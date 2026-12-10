@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import simulation_status as status
+from ros2_gazebo import simulation_status as status
 
 
 def test_timeout_preserves_real_partial_output(tmp_path, monkeypatch):

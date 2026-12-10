@@ -6,9 +6,9 @@ test an explicit binding instead of weakening the graph or the gate.
 """
 from unittest.mock import Mock
 
-from tools.vehicle_execution_lock import flight_attempt_identity, flight_closure_observed
+from ros2_gazebo.vehicle_execution_lock import flight_attempt_identity, flight_closure_observed
 
-from tools.active_simulation import BOUND, SCHEMA, TargetNotCurrent, expected_simulation_binding, flight_target
+from ros2_gazebo.active_simulation import BOUND, SCHEMA, TargetNotCurrent, expected_simulation_binding, flight_target
 
 DEFAULT_OWNER = "00000000-0000-4000-8000-0000000000aa"
 TWO_DRONE_VEHICLES = (("drone_01", "v1", "drone1"), ("drone_02", "v2", "drone2"))
@@ -97,7 +97,7 @@ def install_executor(monkeypatch, module, executor, *, attributed):
 
 def accept_current(monkeypatch, binding=None):
     """Transport-level host check: only targets of this binding are 'still current' (no real lifecycle read)."""
-    from tools import active_simulation
+    from ros2_gazebo import active_simulation
     binding = binding or bound()
 
     def still_current(target, **_):

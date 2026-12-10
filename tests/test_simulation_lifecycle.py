@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import simulation.ros2_gazebo.scripts.sim_processes as lifecycle
+import ros2_gazebo.sim.scripts.sim_processes as lifecycle
 
 
 def proc(pid, parent=1, name="relay", *, tagged=False, ticks=None):
@@ -226,10 +226,10 @@ if sys.argv[-1] == 'stop':
     import sys
     project = tmp_path / "project"
     source = Path(__file__).resolve().parents[1]
-    relative_files = ["tools/__init__.py", "src/mission_control/__init__.py", "src/mission_control/domain/__init__.py",
-                      "src/mission_control/domain/vehicle_binding.py", "tools/vehicle_execution_lock.py",
-                      "tools/simulation_lifecycle.py", "tools/simulation_profiles.py", "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"]
-    relative_files += ["simulation/ros2_gazebo/scripts/"+name for name in
+    relative_files = ["gazebo/ros2_gazebo/__init__.py", "src/mission_control/__init__.py", "src/mission_control/domain/__init__.py",
+                      "src/mission_control/domain/vehicle_binding.py", "gazebo/ros2_gazebo/vehicle_execution_lock.py",
+                      "gazebo/ros2_gazebo/simulation_lifecycle.py", "gazebo/ros2_gazebo/simulation_profiles.py", "gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py"]
+    relative_files += ["gazebo/ros2_gazebo/sim/scripts/"+name for name in
                        ("start_sim.sh", "stop_sim.sh", "restart_sim.sh", "start_sim_backend.sh", "stop_sim_backend.sh", "sim_processes.py")]
     for relative in relative_files:
         target = project / relative
@@ -238,7 +238,7 @@ if sys.argv[-1] == 'stop':
         else: target.touch()
     python = project / ".venv/bin/python"
     python.parent.mkdir(parents=True); python.symlink_to(sys.executable)
-    path = project / "simulation/ros2_gazebo/scripts" / script
+    path = project / "gazebo/ros2_gazebo/sim/scripts" / script
     result = subprocess.run(["bash", str(path)], cwd=project, capture_output=True, text=True, timeout=10)
     assert result.returncode != 0
     calls = [json.loads(line) for line in log.read_text().splitlines()]

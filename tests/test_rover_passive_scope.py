@@ -8,7 +8,7 @@ import uuid
 
 import pytest
 
-from tools import rover_passive_scope as passive
+from ros2_gazebo import rover_passive_scope as passive
 
 NOW = datetime(2026, 11, 6, 20, 30, tzinfo=timezone.utc)
 ENV = {'persistent_identity': {'engine_id':'engine-1','container_id':'a'*64,'image_id':'sha256:'+'b'*64,
@@ -121,7 +121,7 @@ def test_expired_scope_and_lifecycle_owner_mismatch_block(tmp_path):
 
 
 def test_lifecycle_deadline_uses_host_monotonic_and_rejects_boot_change():
-    from tools.rover_passive_scope import PassiveScopeError, remaining_session_seconds
+    from ros2_gazebo.rover_passive_scope import PassiveScopeError, remaining_session_seconds
 
     state={'state':'STARTED','host_boot_id':'boot-a','started_host_monotonic_s':50.0,
            'deadline_host_monotonic_s':350.0}

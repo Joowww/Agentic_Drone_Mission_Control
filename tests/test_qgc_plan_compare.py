@@ -6,7 +6,7 @@ import pytest
 
 from mission_control.adapters.files.json_loader import load_mission_json
 from mission_control.adapters.qgc.plan_export import build_plan, plan_bytes
-from tools.qgc_plan_compare import compare_plans, main, write_comparison
+from ros2_gazebo.qgc_plan_compare import compare_plans, main, write_comparison
 
 
 @pytest.fixture(scope="module")

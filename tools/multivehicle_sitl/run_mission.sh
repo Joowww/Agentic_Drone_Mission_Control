@@ -14,6 +14,6 @@ MID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['mission_id
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' tfg-multivehicle-sitl)" == none ]] || { echo "SITL container must run with --network none" >&2; exit 3; }
 mkdir -p "$OUT"
 timeout --kill-after=10 "${LIMIT_S:-1200}" docker run --rm --name "${RUN_NAME:-tfg-multivehicle-coordinator}" --network container:tfg-multivehicle-sitl --cpus 2 --memory 2g \
-  -v "$ROOT:/work:ro" -v "$MISSION:/mission:ro" -v "$OUT:/out" -v "$DEPS:/deps:ro" -w /work -e PYTHONPATH=/work:/work/src:/deps \
+  -v "$ROOT:/work:ro" -v "$MISSION:/mission:ro" -v "$OUT:/out" -v "$DEPS:/deps:ro" -w /work -e PYTHONPATH=/work:/work/src:/work/gazebo:/deps \
   --entrypoint /opt/venv/bin/python "$IMAGE" -B -m mission_control.interfaces.cli.sitl_run --mission /mission --out /out \
   --operator "$OPERATOR" --approve "APPROVE SITL $MID" --vehicles "$VEHICLES" "$@"

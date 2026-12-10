@@ -8,7 +8,7 @@ import tarfile
 from uuid import uuid4
 
 import pytest
-from tools import recovery_environment as prep, simulation_lifecycle as life, vehicle_execution_lock as locks
+from ros2_gazebo import recovery_environment as prep, simulation_lifecycle as life, vehicle_execution_lock as locks
 
 
 class FakeDocker:

@@ -13,8 +13,8 @@ import pytest
 from tests.test_rover_passive_rclcpp import STUB, ROOT
 
 HARNESS = r'''
-#include "tools/rover_passive_rclcpp/collector_core.hpp"
-#include "tools/rover_passive_rclcpp/private_journal.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/collector_core.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/private_journal.hpp"
 #include <cassert>
 #include <iostream>
 #include <limits>
@@ -136,7 +136,7 @@ def compiled(tmp_path_factory):
     # Adapt the fake Node declaration to accept NodeOptions only for syntax check.
     stub=stub.replace('struct Node {','struct NodeOptions;\nstruct Node {\n  Node()=default;\n  Node(const char*, const NodeOptions&) {}')
     (root/'contract.hpp').write_text(stub+EXTRA)
-    built=subprocess.run([*flags,'-fsyntax-only',str(ROOT/'tools/rover_passive_rclcpp/collector.cpp')],
+    built=subprocess.run([*flags,'-fsyntax-only',str(ROOT/'gazebo/ros2_gazebo/rover_passive_rclcpp/collector.cpp')],
                          capture_output=True,text=True,timeout=30)
     assert built.returncode==0,built.stderr
     return root/'harness'
@@ -224,7 +224,7 @@ int test_close(int fd) {
 #define write test_write
 #define fsync test_fsync
 #define close test_close
-#include "tools/rover_passive_rclcpp/private_journal.hpp"
+#include "gazebo/ros2_gazebo/rover_passive_rclcpp/private_journal.hpp"
 #undef write
 #undef fsync
 #undef close

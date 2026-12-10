@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 import pytest
-from tools.rover_xrce_trace import present_resources as r, selection
-from simulation.ros2_gazebo.scripts import sim_processes as supervisor
-from tools import simulation_lifecycle as lifecycle, vehicle_execution_lock as locks
+from ros2_gazebo.rover_xrce_trace import present_resources as r, selection
+from ros2_gazebo.sim.scripts import sim_processes as supervisor
+from ros2_gazebo import simulation_lifecycle as lifecycle, vehicle_execution_lock as locks
 from tests.test_rover_present_recovery import proc, review_data
 from tests.test_rover_socket_inventory import tree, put, udp, FixtureClock, HEADER
 from tests.test_failed_start_protected_close import failed, model
@@ -87,7 +87,7 @@ def test_compact_encoding_corruption_cannot_be_accepted(acquired):
 
 
 def test_existing_present_consumer_accepts_lossless_encoding_without_new_authorization(review_data):
-    from tools.rover_xrce_trace import historical_disposition
+    from ros2_gazebo.rover_xrce_trace import historical_disposition
     records,current,now=review_data
     current['resources']=r.pack(current['resources'])
     value=historical_disposition.dry_run(records,current,now=now)
@@ -160,13 +160,13 @@ def test_acquisition_rejection_reaches_existing_owner_fenced_close(failed,monkey
 def test_real_backend_preserves_exact_acquisition_channels_with_fake_commands(tmp_path,rc):
     """Run real shell only against fake Python/Docker/flock; no real SDK access."""
     source=Path(__file__).resolve().parents[1]
-    script=tmp_path/'project/simulation/ros2_gazebo/scripts/start_sim_backend.sh';script.parent.mkdir(parents=True)
-    script.write_bytes((source/'simulation/ros2_gazebo/scripts/start_sim_backend.sh').read_bytes())
+    script=tmp_path/'project/gazebo/ros2_gazebo/sim/scripts/start_sim_backend.sh';script.parent.mkdir(parents=True)
+    script.write_bytes((source/'gazebo/ros2_gazebo/sim/scripts/start_sim_backend.sh').read_bytes())
     (script.parent.parent/'launch').mkdir();(script.parent.parent/'launch/tfg_demo.launch.py').write_text('synthetic')
     py=tmp_path/'project/.venv/bin/python';py.parent.mkdir(parents=True)
     py.write_text('''#!/usr/bin/env python3
 import sys
-if 'tools.simulation_profiles' in sys.argv:
+if 'ros2_gazebo.simulation_profiles' in sys.argv:
  print({'launch-package':'ardupilot_gz_bringup','launch-file':'tfg_demo.launch.py','ports-json':'[5760,5770,5780]','status-topics':'/ap/v1/status\\n/ap/v2/status\\n/ap/v3/status'}[sys.argv[-1]])
 ''');py.chmod(0o755)
     fake=tmp_path/'bin';fake.mkdir();docker=fake/'docker'
@@ -193,7 +193,7 @@ if any('ros2 topic list' in a for a in args):print('/ap/v1/status\\n/ap/v2/statu
 
 @pytest.mark.parametrize('bad',[None,'owner','descriptor','action','missing_receipt'])
 def test_single_attempt_driver_routes_rejection_to_owner_fenced_stop(failed,monkeypatch,tmp_path,bad):
-    from tools.rover_xrce_trace import passive_trial
+    from ros2_gazebo.rover_xrce_trace import passive_trial
     owner,old,target=failed
     # Actual LocalPorts.stop + actual run_lifecycle; only start and backend are fake.
     port=passive_trial.LocalPorts.__new__(passive_trial.LocalPorts)

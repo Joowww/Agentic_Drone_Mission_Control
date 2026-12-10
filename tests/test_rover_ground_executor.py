@@ -9,12 +9,12 @@ from unittest.mock import Mock
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint, sha256
-from tools import vehicle_execution_lock as locks
-from tools import rover_ground_executor as ground
-from tools import simulation_lifecycle as lifecycle
-from tools import execution_reconciliation as reconciliation
-from tools.rover_control import Reply, RoverControlError, RoverLimits, RoverControlCore, RoverMode
-from tools.rover_ros2_adapter import Ros2RoverAdapter, MotionBinding, MODE, VELOCITY
+from ros2_gazebo import vehicle_execution_lock as locks
+from ros2_gazebo import rover_ground_executor as ground
+from ros2_gazebo import simulation_lifecycle as lifecycle
+from ros2_gazebo import execution_reconciliation as reconciliation
+from ros2_gazebo.rover_control import Reply, RoverControlError, RoverLimits, RoverControlCore, RoverMode
+from ros2_gazebo.rover_ros2_adapter import Ros2RoverAdapter, MotionBinding, MODE, VELOCITY
 from tests.test_rover_control import Clock,synthetic_safety
 from tests.test_virtual_preflight import EXAMPLE
 
@@ -300,7 +300,7 @@ def test_global_exclusion_between_rover_drone_and_lifecycle(setup, monkeypatch):
     # This test isolates lock behavior with a transport double. Real rover
     # synchronous deadlines require main-thread workers, tested separately.
     from contextlib import nullcontext
-    monkeypatch.setattr('tools.rover_control.synchronous_deadline',lambda timeout:nullcontext())
+    monkeypatch.setattr('ros2_gazebo.rover_control.synchronous_deadline',lambda timeout:nullcontext())
     monkeypatch.setattr(ground,'synchronous_deadline',lambda timeout:nullcontext())
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(run, setup, admitted)
@@ -397,7 +397,7 @@ def test_failed_intent_persistence_does_not_send_or_release(setup, monkeypatch):
 
 def test_native_observer_timeout_preserves_actual_partial_sample(setup, monkeypatch):
     from types import SimpleNamespace
-    import tools.rover_ros2_adapter as ros
+    import ros2_gazebo.rover_ros2_adapter as ros
     clock = setup[-2].clock
     native = ros.NativeRos2Session.__new__(ros.NativeRos2Session)  # never imports/starts ROS
     native._require_identity = lambda **kw: None  # isolated transport test; not identity accreditation
@@ -418,7 +418,7 @@ def test_native_observer_timeout_preserves_actual_partial_sample(setup, monkeypa
 
 def test_native_observer_rejects_rewind_and_keeps_separate_receipts(setup, monkeypatch):
     from types import SimpleNamespace
-    import tools.rover_ros2_adapter as ros
+    import ros2_gazebo.rover_ros2_adapter as ros
     clock = setup[-2].clock
     native = ros.NativeRos2Session.__new__(ros.NativeRos2Session)
     native._require_identity = lambda **kw: None  # isolated transport test; not identity accreditation
@@ -439,7 +439,7 @@ def test_native_observer_rejects_rewind_and_keeps_separate_receipts(setup, monke
 
 def test_native_service_timeout_has_no_confirmation_or_resend(setup, monkeypatch):
     from types import SimpleNamespace
-    import tools.rover_ros2_adapter as ros
+    import ros2_gazebo.rover_ros2_adapter as ros
     native = ros.NativeRos2Session.__new__(ros.NativeRos2Session)
     native._require_identity = lambda **kw: None  # isolated transport test; not identity accreditation
     native.node = object()
@@ -463,7 +463,7 @@ def test_native_service_timeout_has_no_confirmation_or_resend(setup, monkeypatch
 
 def test_native_topic_publish_is_transport_only(setup):
     from types import SimpleNamespace
-    import tools.rover_ros2_adapter as ros
+    import ros2_gazebo.rover_ros2_adapter as ros
     native = ros.NativeRos2Session.__new__(ros.NativeRos2Session)
     native._require_identity = lambda **kw: None  # isolated transport test; not identity accreditation
     native.velocity_type = lambda: SimpleNamespace(header=SimpleNamespace(stamp=None, frame_id=''),

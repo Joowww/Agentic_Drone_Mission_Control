@@ -7,8 +7,8 @@ import uuid
 
 import pytest
 
-from tools import simulation_lifecycle as life
-from tools import rover_passive_scope as passive
+from ros2_gazebo import simulation_lifecycle as life
+from ros2_gazebo import rover_passive_scope as passive
 
 ENV={'persistent_identity':{'engine_id':'engine-1','container_id':'a'*64,'image_id':'sha256:'+'b'*64,
      'name':'/tfg-ardupilot-gazebo','created_at':'2026-10-02T07:28:34Z'},

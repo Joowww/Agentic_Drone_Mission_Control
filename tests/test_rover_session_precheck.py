@@ -3,10 +3,10 @@ import copy
 import json
 from pathlib import Path
 import pytest
-from tools.rover_xrce_trace.session_precheck import classify_last_session, POINTER
+from ros2_gazebo.rover_xrce_trace.session_precheck import classify_last_session, POINTER
 
 ROOT=Path(__file__).resolve().parents[1]
-TRIAL=ROOT/'simulation/ros2_gazebo/results/rover_xrce_trial_2026_10_24/eb113b19-4923-4983-bed4-2e99db1aa512'
+TRIAL=ROOT/'gazebo/ros2_gazebo/sim/results/rover_xrce_trial_2026_10_24/eb113b19-4923-4983-bed4-2e99db1aa512'
 OWNER='18a9a8f0-17a3-488e-8083-da38bbe4c00a'
 
 
@@ -129,7 +129,7 @@ def test_timeout_proof_rejects_tampered_originals(timeout_records,tmp_path,chang
 
 
 def test_complete_historical_precheck_needs_no_disposition_and_no_consent(records):
-    from tools.rover_xrce_trace.historical_disposition import diagnostic_precheck
+    from ros2_gazebo.rover_xrce_trace.historical_disposition import diagnostic_precheck
     current=dict(observed_monotonic=10,complete=True,restriction=None,guards={},
                  other_sessions=[],host_processes=[],host_boot_id='fixture-host')
     result=diagnostic_precheck(records,current,{},now=10)
@@ -144,7 +144,7 @@ def test_complete_historical_precheck_needs_no_disposition_and_no_consent(record
 def reactivated_records():
     """Actual 8076 closure + actual read-only reactivation evidence; never edited."""
     trial=TRIAL.parent/'8076e735-81bb-4542-afda-8db2fe54acef'
-    control=ROOT/'simulation/ros2_gazebo/results/gui_control_two_drones_2026_10_25/94081694-c064-4167-ae34-9e92fc6290eb'
+    control=ROOT/'gazebo/ros2_gazebo/sim/results/gui_control_two_drones_2026_10_25/94081694-c064-4167-ae34-9e92fc6290eb'
     def read(base,name):return json.loads((base/name).read_bytes())
     start=read(trial,'runtime_copies/start/operation.json');pointer=start['diagnostic_agent']
     owner=pointer['lifecycle_id'];prefix='after_stop/container_copies'+pointer['prefix']+'/'
@@ -186,7 +186,7 @@ def test_reactivation_never_hides_unknown_or_active_context(reactivated_records,
     elif bad=='ambiguous':r['inventory']['ambiguous']=[{'pid':7}]
     elif bad=='process':r['inventory']['owned']=[{'pid':8}]
     else:r['monitor']['agent']['boot_id']='contradicts-old-monitor'
-    from tools.rover_xrce_trace.historical_disposition import diagnostic_precheck
+    from ros2_gazebo.rover_xrce_trace.historical_disposition import diagnostic_precheck
     result=diagnostic_precheck(r,dict(complete=True,observed_monotonic=10,restriction=None,guards={},
         other_sessions=[],host_processes=[],host_boot_id='current-host'),
         {'owner_id':'51790d37-9fce-489b-9a24-688d3790fff7','status':'DISPOSED_DIAGNOSTICALLY_INCOMPLETE'},now=10)
@@ -194,7 +194,7 @@ def test_reactivation_never_hides_unknown_or_active_context(reactivated_records,
 
 
 def test_e238_complete_history_never_consumes_51790_disposition(reactivated_records):
-    from tools.rover_xrce_trace.historical_disposition import diagnostic_precheck,REVIEWED_SCOPE
+    from ros2_gazebo.rover_xrce_trace.historical_disposition import diagnostic_precheck,REVIEWED_SCOPE
     current=dict(complete=True,observed_monotonic=10,restriction=None,guards={},
         other_sessions=[],host_processes=[],host_boot_id='current-host')
     audit={'owner_id':'51790d37-9fce-489b-9a24-688d3790fff7',
@@ -209,8 +209,8 @@ def test_e238_complete_history_never_consumes_51790_disposition(reactivated_reco
 
 @pytest.mark.parametrize('change',[None,'restart_between_reads','boot_between_reads','query_failed'])
 def test_real_reader_consumer_brackets_current_execution(reactivated_records,tmp_path,monkeypatch,change):
-    from tools.rover_xrce_trace import historical_disposition as d
-    from tools import vehicle_execution_lock as locks,reconciliation_environment as env
+    from ros2_gazebo.rover_xrce_trace import historical_disposition as d
+    from ros2_gazebo import vehicle_execution_lock as locks,reconciliation_environment as env
     from types import SimpleNamespace
     import subprocess
     r=reactivated_records;owner=r['target']['descriptor']['lifecycle_id'];closing=r['target']['closed_by']
@@ -245,8 +245,8 @@ def test_real_reader_consumer_brackets_current_execution(reactivated_records,tmp
 
 @pytest.mark.parametrize('change',[None,'before_lease','during_backend','boot_during_backend'])
 def test_lifecycle_pins_new_execution_and_blocks_active_changes(reactivated_records,tmp_path,monkeypatch,change):
-    from tools import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
-    from tools.rover_xrce_trace import historical_disposition as d
+    from ros2_gazebo import simulation_lifecycle as life,vehicle_execution_lock as locks,reconciliation_environment as env
+    from ros2_gazebo.rover_xrce_trace import historical_disposition as d
     r=reactivated_records
     locks.LOCK_ROOT.parent.mkdir(parents=True,exist_ok=True)
     (locks.LOCK_ROOT.parent/'diagnostic_agent_session.json').write_text(json.dumps(r['target']))
@@ -290,7 +290,7 @@ def test_lifecycle_pins_new_execution_and_blocks_active_changes(reactivated_reco
 
 
 def test_current_execution_reader_failure_is_blocked_not_absence(monkeypatch):
-    from tools import simulation_lifecycle as life,reconciliation_environment as env,vehicle_execution_lock as locks
+    from ros2_gazebo import simulation_lifecycle as life,reconciliation_environment as env,vehicle_execution_lock as locks
     def fail():raise TimeoutError('fixture metadata unavailable')
     monkeypatch.setattr(env,'inspect_active_execution',fail)
     with pytest.raises(locks.VehicleBusy):life.assert_environment_execution({})
@@ -298,7 +298,7 @@ def test_current_execution_reader_failure_is_blocked_not_absence(monkeypatch):
 
 @pytest.mark.parametrize('case',['stable','restart','boot_query_failed','metadata_unknown'])
 def test_active_execution_public_reader_uses_bounded_real_contract(reactivated_records,monkeypatch,case):
-    from tools import reconciliation_environment as env
+    from ros2_gazebo import reconciliation_environment as env
     from types import SimpleNamespace
     import subprocess
     before=copy.deepcopy(reactivated_records['environment']);after=copy.deepcopy(before)

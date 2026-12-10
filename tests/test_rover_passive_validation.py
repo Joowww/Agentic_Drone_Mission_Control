@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 import pytest
-from tools import rover_passive_validation as v
-from tools.rover_xrce_trace import selection as s,monitor as m
+from ros2_gazebo import rover_passive_validation as v
+from ros2_gazebo.rover_xrce_trace import selection as s,monitor as m
 from tests.test_rover_diagnostic_selection import artifacts
 
 
@@ -134,14 +134,14 @@ def test_bridge_native_gid_and_process_are_separate_from_graph(artifacts):
 
 
 def test_native_probe_has_no_control_or_default_execution_route():
-    root=Path(__file__).resolve().parents[1];source=(root/'tools/rover_identity_probe/probe.cpp').read_text();source=''.join(source.split())
+    root=Path(__file__).resolve().parents[1];source=(root/'gazebo/ros2_gazebo/rover_identity_probe/probe.cpp').read_text();source=''.join(source.split())
     assert 'create_publisher' not in source and 'Params=rcl_interfaces::srv::GetParameters' in source
     assert 'take_response(response,info)' in source and 'MutuallyExclusive,false' in source
     assert 'probe_session_id' in source and 'queries.clear()' in source
     assert 'std::chrono::seconds(120)' in source and '512*1024' in source
     assert '"/ap/v3/status",1' in source and '"/rover1/odometry",3' in source
-    assert 'count.find("/ap/v3/status")==count.end()' in ''.join((root/'tools/rover_identity_probe/retention.hpp').read_text().split())
-    assert not any('rover_identity_probe' in p.read_text() for p in (root/'simulation/ros2_gazebo/launch').glob('*.py'))
+    assert 'count.find("/ap/v3/status")==count.end()' in ''.join((root/'gazebo/ros2_gazebo/rover_identity_probe/retention.hpp').read_text().split())
+    assert not any('rover_identity_probe' in p.read_text() for p in (root/'gazebo/ros2_gazebo/sim/launch').glob('*.py'))
 
 
 def test_native_identity_default_off_context_and_recreation(tmp_path):
@@ -150,7 +150,7 @@ def test_native_identity_default_off_context_and_recreation(tmp_path):
 int main(){tfg_identity_trace::Scope a(1,5,129,9,"replier");a.commit(true);
 {tfg_identity_trace::Scope b(2,5,129,9,"replier");b.commit(true);}a.commit(false);}
 ''')
-    subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror','-pthread','-I',str(root/'tools/rover_xrce_trace'),str(src),'-o',str(binary)],check=True,capture_output=True)
+    subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror','-pthread','-I',str(root/'gazebo/ros2_gazebo/rover_xrce_trace'),str(src),'-o',str(binary)],check=True,capture_output=True)
     env={k:x for k,x in os.environ.items() if k!='TFG_XRCE_TRACE'}
     assert subprocess.run([str(binary)],capture_output=True,env=env,check=True).stderr==b''
     env['TFG_XRCE_TRACE']='1';out=subprocess.run([str(binary)],capture_output=True,env=env,check=True).stderr
@@ -158,7 +158,7 @@ int main(){tfg_identity_trace::Scope a(1,5,129,9,"replier");a.commit(true);
 
 
 def test_combined_budget_includes_reader_trace_and_close(monkeypatch):
-    from tools.rover_xrce_trace.budget import SOCKET
+    from ros2_gazebo.rover_xrce_trace.budget import SOCKET
     record={'socket_inventory':dict(journal_bytes_written=256*1024,snapshots=1)}
     monkeypatch.setattr(v,'capture_window',lambda *a,**kw:dict(capture_budget_s=140,close_budget_s=60))
     r=v.session_window(record,now=10,boot_id='fixture')
@@ -200,7 +200,7 @@ for(auto name:{"gps1","gps2","gps3","geo1","geo2","geo3"})for(int j=0;j<2;++j)as
 assert(q.samples==20);assert(!q.retain("unexpected",1));q.open=false;assert(!q.retain("closed",1));
 }
 ''')
-    subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-I',str(root/'tools/rover_identity_probe'),str(src),'-o',str(exe)],check=True,capture_output=True)
+    subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-I',str(root/'gazebo/ros2_gazebo/rover_identity_probe'),str(src),'-o',str(exe)],check=True,capture_output=True)
     subprocess.run([str(exe)],check=True,capture_output=True)
 
 

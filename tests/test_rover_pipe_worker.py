@@ -14,10 +14,10 @@ import threading
 import pytest
 
 from mission_control.persistence.artifact_store import fingerprint, sha256
-from tools import rover_ground_executor as ground, rover_pipe_worker as w, rover_sitl_trial_policy as policy
-from tools import rover_pipe_session as ps, rover_ros2_adapter as ros, vehicle_execution_lock as locks
-from tools.rover_control import Reply, RoverControlCore, RoverControlError, RoverLimits
-from tools.rover_target_frame import goal_from_start_offset, start_pose, verify_goal
+from ros2_gazebo import rover_ground_executor as ground, rover_pipe_worker as w, rover_sitl_trial_policy as policy
+from ros2_gazebo import rover_pipe_session as ps, rover_ros2_adapter as ros, vehicle_execution_lock as locks
+from ros2_gazebo.rover_control import Reply, RoverControlCore, RoverControlError, RoverLimits
+from ros2_gazebo.rover_target_frame import goal_from_start_offset, start_pose, verify_goal
 from tests.test_rover_ground_executor import setup  # temporary project, TEST-only operational policy
 from tests.test_rover_navigation import BIND, GOAL, LIMITS, SESSION, Clock, Session
 from tests.test_rover_sitl_preparation import BOOT, EXECUTION, LIFECYCLE, NOW, raw
@@ -310,7 +310,7 @@ class Loopback:
 
 
 def evidence():
-    from tools import rover_motion_binding as mb
+    from ros2_gazebo import rover_motion_binding as mb
     return mb.assess(raw(), lifecycle_id=LIFECYCLE, environment_execution=EXECUTION, host_boot_id=BOOT,
                      now_wall_ns=NOW + 10**9)
 

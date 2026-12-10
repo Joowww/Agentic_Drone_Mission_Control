@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from tools.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES, UnknownSimulationProfile, get_profile
+from ros2_gazebo.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES, UnknownSimulationProfile, get_profile
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCH = ROOT / "simulation/ros2_gazebo/launch/tfg_demo_2drones.launch.py"
+LAUNCH = ROOT / "gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py"
 FIXTURES = ROOT / "tests/fixtures/iris_no_camera"
 TREE = ast.parse(LAUNCH.read_text())
 
@@ -253,7 +253,7 @@ def test_unknown_camera_less_profile_names_are_rejected(name):
 def test_profile_cli_emits_the_same_fields_except_nothing_else(tmp_path):
     for field in ("launch-package", "launch-file", "ports-json", "status-topics", "prearm-services",
                   "process-check", "world"):
-        out = {name: subprocess.run([sys.executable, "-m", "tools.simulation_profiles", "--profile", name, field],
+        out = {name: subprocess.run([sys.executable, "-m", "ros2_gazebo.simulation_profiles", "--profile", name, field],
                                     cwd=ROOT, capture_output=True, text=True, check=True).stdout
                for name in ("two_drones", "two_drones_no_camera")}
         assert out["two_drones"] == out["two_drones_no_camera"], field

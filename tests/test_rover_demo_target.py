@@ -4,8 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from tools import rover_demo_target as d,simulation_lifecycle as life,recovery_environment as prep
-from tools import rover_sitl_trial_policy as trial
+from ros2_gazebo import rover_demo_target as d,simulation_lifecycle as life,recovery_environment as prep
+from ros2_gazebo import rover_sitl_trial_policy as trial
 
 
 @pytest.fixture
@@ -97,7 +97,7 @@ def test_passive_start_does_not_accept_movement_or_mixed_scope(case):
 
 
 def test_production_policies_remain_closed():
-    from tools import rover_ground_executor as ground
+    from ros2_gazebo import rover_ground_executor as ground
     assert (life.PASSIVE_SCOPE_POLICY_ENABLED,trial.SITL_TRIAL_POLICY_ENABLED,
             ground.OPERATIONAL_ROVER_ENABLED)==(False,False,False)
 

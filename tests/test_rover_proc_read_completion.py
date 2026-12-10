@@ -3,9 +3,9 @@ import json
 import os
 from pathlib import Path
 import pytest
-from tools.rover_xrce_trace import socket_inventory as s
+from ros2_gazebo.rover_xrce_trace import socket_inventory as s
 from tests.test_rover_socket_inventory import tree,HEADER,udp,put,writer,FixtureClock
-from tools.rover_xrce_trace.budget import encode_row,journal_rows
+from ros2_gazebo.rover_xrce_trace.budget import encode_row,journal_rows
 
 
 def split_table_reads(monkeypatch,root,boundary=None):
@@ -26,7 +26,7 @@ def test_capture_file_reader_association_requires_reading_beyond_first_page(tree
     if background=='observed_endpoint_prefix':
         # The 30 retained endpoints are real. Inodes, row order and an extra
         # tail socket are SYNTHETIC: the real omitted tail cannot be recovered.
-        history=Path(__file__).resolve().parents[1]/'simulation/ros2_gazebo/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/container-capture/sockets.jsonl'
+        history=Path(__file__).resolve().parents[1]/'gazebo/ros2_gazebo/sim/results/rover_identity_trial_2026_10_26/1cb9d86a-659b-4aa8-b7b1-214d2202210f/container-capture/sockets.jsonl'
         row=s.unpack_inventory(json.loads(history.read_text().splitlines()[0]))
         endpoints=row['table_scope_before']['unmatched_local_endpoints']
         assert len(endpoints)==30

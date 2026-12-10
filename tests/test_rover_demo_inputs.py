@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools import rover_demo_inputs as di
-from tools.rover_control import RoverControlError
+from ros2_gazebo import rover_demo_inputs as di
+from ros2_gazebo.rover_control import RoverControlError
 
 RUNTIME = Path('/home/joelm/TFG/rover_demo_evidence/20261124/runtime/22992775-acf4-4801-9532-7a5bcfc2b446')
 BOOT = '8a38e130-4e32-47ca-957a-c44aac8b007a'
@@ -102,16 +102,16 @@ def test_wait_ready_returns_writer_after_ready(tmp_path):
 
 
 def test_parameter_inputs_refuse_a_control_scope():
-    from tools.rover_guid_timeout import CONTRACT
-    from tools.rover_demo_control import CONTRACT as CONTROL
+    from ros2_gazebo.rover_guid_timeout import CONTRACT
+    from ros2_gazebo.rover_demo_control import CONTRACT as CONTROL
     with pytest.raises(RoverControlError):
         di.parameter_inputs({'parameter_contract': CONTRACT, 'control_contract': CONTROL}, {})
 
 
 def test_read_execution_uses_parameter_fence_for_parameter_scope(monkeypatch):
-    from tools import rover_demo_control as demo
-    from tools import rover_guid_timeout as gt
-    from tools.rover_guid_timeout import CONTRACT
+    from ros2_gazebo import rover_demo_control as demo
+    from ros2_gazebo import rover_guid_timeout as gt
+    from ros2_gazebo.rover_guid_timeout import CONTRACT
     scope = {'parameter_contract': CONTRACT, 'owner_id': 'sid'}
     identity = {'container_boot_id': BOOT}
     monkeypatch.setattr(demo.target.life.locks, 'infrastructure_restriction',
@@ -119,13 +119,13 @@ def test_read_execution_uses_parameter_fence_for_parameter_scope(monkeypatch):
     seen = []
     monkeypatch.setattr(gt, 'fence', lambda s, i: seen.append((s, i)))
     monkeypatch.setattr(demo, 'validate_live', lambda *a: pytest.fail('control fence used for parameter scope'))
-    import tools.reconciliation_environment as re_
+    import ros2_gazebo.reconciliation_environment as re_
     monkeypatch.setattr(re_, 'active_execution_identity', lambda v, b: {'ok': b})
     assert demo.read_execution('sid') == {'ok': BOOT} and seen == [(scope, identity)]
 
 
 def test_read_execution_keeps_control_fence_for_control_scope(monkeypatch):
-    from tools import rover_demo_control as demo
+    from ros2_gazebo import rover_demo_control as demo
     scope = {'control_contract': demo.CONTRACT, 'owner_id': 'sid'}
     monkeypatch.setattr(demo.target.life.locks, 'infrastructure_restriction',
                         lambda: {'owner_id': 'sid', 'scope': scope, 'runtime_identity': {'container_boot_id': BOOT}})
@@ -135,8 +135,8 @@ def test_read_execution_keeps_control_fence_for_control_scope(monkeypatch):
 
 
 def test_run_lifecycle_forwards_trial_inputs_to_demo_execute(monkeypatch):
-    from tools import simulation_lifecycle as life
-    from tools import rover_demo_target as demo
+    from ros2_gazebo import simulation_lifecycle as life
+    from ros2_gazebo import rover_demo_target as demo
     seen = {}
     monkeypatch.setattr(demo, 'execute', lambda a, s, d, **kw: seen.update(action=a, **kw) or {'status': 'X'})
     trial = {'declarations': {}, 'prepare_inputs': lambda *a: {}}
@@ -149,16 +149,16 @@ def test_run_lifecycle_forwards_trial_inputs_to_demo_execute(monkeypatch):
 
 
 def test_bound_sources_include_the_new_input_provider():
-    from tools import rover_demo_target as demo
+    from ros2_gazebo import rover_demo_target as demo
     src = Path(demo.__file__).read_text()
-    assert "'tools/rover_demo_inputs.py'" in src and "'tools/rover_demo_session.py'" in src
+    assert "'gazebo/ros2_gazebo/rover_demo_inputs.py'" in src and "'gazebo/ros2_gazebo/rover_demo_session.py'" in src
 
 
 # ---------------------------------------------------------------- UNCONFIRMED close (25/11 incident)
 
 def _unconfirmed(monkeypatch, tmp_path, *, running=False, alive=False, started='T1', control=False, result=None):
-    from tools import rover_demo_target as t
-    from tools.rover_guid_timeout import CONTRACT
+    from ros2_gazebo import rover_demo_target as t
+    from ros2_gazebo.rover_guid_timeout import CONTRACT
     owner = '45127bdf-2e63-4a13-b2e4-b03ae2587e2a'
     lock = tmp_path / 'locks'; lock.mkdir()
     root = tmp_path / 'simulation_lifecycle' / owner; root.mkdir(parents=True)
@@ -224,8 +224,8 @@ def test_profile_env_includes_writable_ros_log_dir():
 def test_failed_read_only_preparation_closes_cleanly_without_writes(monkeypatch, tmp_path):
     """25/11 incident: prepare_inputs raised before any write and left the lease UNCONFIRMED. Now the verified STOP
     path runs, parameter-result says NOT_STARTED and the lease is released only after STOP is confirmed."""
-    from tools import rover_demo_target as t
-    from tools.rover_guid_timeout import CONTRACT, declarations
+    from ros2_gazebo import rover_demo_target as t
+    from ros2_gazebo.rover_guid_timeout import CONTRACT, declarations
     from contextlib import nullcontext
     lock = tmp_path / 'locks'; lock.mkdir()
     monkeypatch.setattr(t.life.locks, 'LOCK_ROOT', lock)
@@ -254,7 +254,7 @@ def test_failed_read_only_preparation_closes_cleanly_without_writes(monkeypatch,
     monkeypatch.setattr(t, 'passive_payload', lambda o, diagnostic=False, **kw: 'true')
     monkeypatch.setattr(t, 'policies', lambda: None)
     monkeypatch.setattr(t.subprocess, 'Popen', lambda *a, **k: SimpleNamespace(wait=lambda timeout=None: 0))
-    import tools.rover_control as rcmod
+    import ros2_gazebo.rover_control as rcmod
     monkeypatch.setattr(rcmod, 'synchronous_deadline', lambda s: nullcontext())
 
     def failing(scope_, observed):
@@ -282,9 +282,9 @@ def test_parameter_inputs_flow_with_recorded_launch_and_measured_timing(monkeypa
     """Real launch.log of 45127bdf (writer) + measured VIABLE timing; collectors replaced only at the docker
     boundary. Checks every docker exec carries the profile + ROS_LOG_DIR and that verify_limits uses the real
     rover_autopilot_failsafe.assess on the correlated readback."""
-    from tools import rover_demo_target as t, rover_first_navigation as nav, rover_guid_timeout as gt
-    from tools.rover_guid_timeout import CONTRACT
-    import tools.reconciliation_environment as re_
+    from ros2_gazebo import rover_demo_target as t, rover_first_navigation as nav, rover_guid_timeout as gt
+    from ros2_gazebo.rover_guid_timeout import CONTRACT
+    import ros2_gazebo.reconciliation_environment as re_
     sid = '45127bdf-2e63-4a13-b2e4-b03ae2587e2a'
     evidence = tmp_path / 'evidence'
     (evidence / 'runtime').mkdir(parents=True)
@@ -296,7 +296,7 @@ def test_parameter_inputs_flow_with_recorded_launch_and_measured_timing(monkeypa
     env = {'persistent_identity': {'container_id': 'c'}, 'container_boot_id': BOOT}
     monkeypatch.setattr(re_, 'active_execution_identity', lambda v, b: env)
     timing = json.loads(MEASURED.read_text())['measured_timing']['timing']
-    from tools.rover_demo_control import LIMITS
+    from ros2_gazebo.rover_demo_control import LIMITS
     timing = {**timing, 'limits': LIMITS}
     monkeypatch.setattr(nav, 'cadence_from_metrics', lambda m, **k: {'lifecycle_id': sid, 'rtf': 0.66})
     monkeypatch.setattr(nav, 'control_timing', lambda c, **k: timing)
@@ -342,7 +342,7 @@ def _tmp_directory(path):
 
 def test_every_collector_exec_gets_profile_and_log_dir(monkeypatch):
     """motion binding, metrics and live facts all go through demo_run; record their argv offline."""
-    from tools import rover_motion_binding as mb
+    from ros2_gazebo import rover_motion_binding as mb
     calls = []
     monkeypatch.setattr(di.subprocess, 'run', lambda args, **kw: calls.append(args) or SimpleNamespace(
         returncode=1, stdout='', stderr='offline'))

@@ -1,5 +1,5 @@
 """Bridge proposal between the Rover Agent's validated ground task and the rover's rover executor contract
-(tools/rover_vehicle_contract.py, commit 218697f40 on the rover's branch: NavigationPlan, ExecutionAuthorization,
+(gazebo/ros2_gazebo/rover_vehicle_contract.py, commit 218697f40 on the rover's branch: NavigationPlan, ExecutionAuthorization,
 ExecutionFeedback, RoverVehicleExecutor.observe/execute/stop). The rover's code is NOT imported or modified: the same
 field names are produced and checked as plain dicts, so the hand-off can be wired later without changing either side.
 
@@ -143,7 +143,7 @@ def validate_request(req: dict) -> list[str]:
 
 
 class DryRunRoverExecutor:
-    """Behaves like the rover's JetRacerDryRunAdapter (tools/jetracer_dry_run_adapter.py @218697f40), as dicts: no driver,
+    """Behaves like the rover's JetRacerDryRunAdapter (gazebo/ros2_gazebo/jetracer_dry_run_adapter.py @218697f40), as dicts: no driver,
     no position source, execute() always refused, stop() without physical output. Physical effect is always False."""
     physical_effect = False
 

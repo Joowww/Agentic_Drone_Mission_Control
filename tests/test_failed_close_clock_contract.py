@@ -4,7 +4,7 @@ import hashlib
 import json
 from tests.test_failed_start_protected_close import failed,model
 from tests.test_rover_failed_close_classification import closed_failed,dump,seal
-from tools.rover_xrce_trace import session_precheck
+from ros2_gazebo.rover_xrce_trace import session_precheck
 
 
 def test_backwards_close_observation_time_is_refused_with_diagnostic(closed_failed):

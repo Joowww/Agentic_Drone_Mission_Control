@@ -2,7 +2,7 @@
 import copy
 import json
 import pytest
-from tools.rover_passive_journal import analyze_bytes, main, TOPICS
+from ros2_gazebo.rover_passive_journal import analyze_bytes, main, TOPICS
 
 BLOCKED = dict(status="BLOCKED", source_association_verified=False, movement_authorized=False)
 

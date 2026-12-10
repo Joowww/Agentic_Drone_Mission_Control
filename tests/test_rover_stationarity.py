@@ -1,7 +1,7 @@
 import copy
 import pytest
 
-from tools.rover_stationarity import StationarityThresholds, analyze
+from ros2_gazebo.rover_stationarity import StationarityThresholds, analyze
 
 LIFE='life-1'; BOOT='boot-1'; SGID='a'*48; OGID='b'*48
 TH=StationarityThresholds(minimum_observations=6, minimum_duration_s=4, maximum_gap_s=2)
@@ -143,7 +143,7 @@ def test_full_procedure_default_thresholds_accept_only_100_valid_stationary_rows
 
 
 def test_report_wrapper_requires_expected_owner_identity_and_worker_close():
-    from tools.rover_passive_report import analyze_capture
+    from ros2_gazebo.rover_passive_report import analyze_capture
     assert analyze_capture({},lifecycle_id="",host_boot_id="h",status_gid="s",odometry_gid="o",
                            worker_closed=True)["reasons"]==["EXPECTED_SESSION_IDENTITY_MISSING"]
     # Empty capture remains fail closed even with identity labels.

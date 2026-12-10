@@ -10,9 +10,9 @@ from uuid import uuid4
 import pytest
 
 from tests.test_execution_reconciliation import system, environment
-from tools import execution_reconciliation as reconcile
-from tools import vehicle_execution_lock as locks
-from tools import simulation_lifecycle as lifecycle
+from ros2_gazebo import execution_reconciliation as reconcile
+from ros2_gazebo import vehicle_execution_lock as locks
+from ros2_gazebo import simulation_lifecycle as lifecycle
 
 
 def legacy_reference(system):

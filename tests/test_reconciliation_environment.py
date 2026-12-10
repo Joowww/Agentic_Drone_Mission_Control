@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import reconciliation_environment as probe
+from ros2_gazebo import reconciliation_environment as probe
 from tests.test_execution_reconciliation import environment
 
 

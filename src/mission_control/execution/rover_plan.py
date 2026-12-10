@@ -1,8 +1,8 @@
 """Supervisor-side connection to the future ground executor of ``tfg.rover.plan-mission-execution/1``.
 
 Complements ``rover_contract`` (build_request / check_request). Nothing here starts, arms, uploads or moves
-anything, and nothing here imports the rover controller: the controller (tools/rover_demo_control.py,
-tools/rover_ground_executor.py, owned by the rover-controller work) stays the only operational path.
+anything, and nothing here imports the rover controller: the controller (gazebo/ros2_gazebo/rover_demo_control.py,
+gazebo/ros2_gazebo/rover_ground_executor.py, owned by the rover-controller work) stays the only operational path.
 
 What this module adds:
 
@@ -33,12 +33,12 @@ from mission_control.execution import requests as ex
 from mission_control.execution import results as rs
 from mission_control.execution import rover_contract as rc
 
-# The controller's first-trial envelope, as declared in tools/rover_demo_control.py (LIMITS / CONTRACT) of the
+# The controller's first-trial envelope, as declared in gazebo/ros2_gazebo/rover_demo_control.py (LIMITS / CONTRACT) of the
 # rover-controller work, sha256 fe88dea3ba59ff3c53434b37cb1c8ded10339e77c0b06637fbe7e2210185e439 (the hash bound in
 # its START scope of 2026-11-25; re-pinned 25/11 after a read_execution-only change, LIMITS/CONTRACT unchanged). Pinned, not imported: the supervisor must not load the controller.
 # Since 2.0 the hash only records which version was reviewed: the test compares these values with LIMITS/CONTRACT (D7).
 CONTROLLER_ENVELOPE = {
-    "source": "tools/rover_demo_control.py",
+    "source": "gazebo/ros2_gazebo/rover_demo_control.py",
     "source_sha256": "fe88dea3ba59ff3c53434b37cb1c8ded10339e77c0b06637fbe7e2210185e439",
     "max_forward_mps": 0.10, "distance_m": 1.0, "longitudinal_tolerance_m": 0.15, "lateral_abort_m": 0.15,
     "absolute_abort_m": 1.50, "stopped_linear_mps": 0.02, "stopped_dwell_s": 3.0,
@@ -49,9 +49,9 @@ NAV_WAYPOINT = 16
 EARTH_RADIUS_M = 6371008.8
 FIRST_METRE_KIND = "GUIDED_SINGLE_GOAL_FIRST_METRE"
 FIRST_METRE_STATUSES = ("CONTROL_COMPLETE_PENDING_PROTECTED_CLOSE", "FAILED", "UNCONFIRMED",
-                        # tools.rover_demo_target.execute rewrites the control status after the protected close:
+                        # ros2_gazebo.rover_demo_target.execute rewrites the control status after the protected close:
                         "SUCCESS", "NOT_STARTED", "NOT_STARTED_GUID_RESTORED")
-# Combined motion START (tools.rover_demo_inputs.motion_trial, 25/11/2026): the report must also prove that
+# Combined motion START (ros2_gazebo.rover_demo_inputs.motion_trial, 25/11/2026): the report must also prove that
 # GUID_TIMEOUT was restored and that the same-session socket admission attributed XRCE and FDM to one ardurover.
 COMBINED_REQUIRED = {"guid_timeout_restored": True,
                      "socket_admission.status": "SAME_PROCESS_XRCE_AND_FDM_CANDIDATE"}
@@ -339,7 +339,7 @@ ROUTE_KIND = "PLAN_ROUTE_GUIDED_SEQUENCE"
 
 def read_route_execution(report: dict, *, request_json: dict, result_json: dict, plan_bytes: bytes | None = None,
                          envelope: dict = CONTROLLER_ENVELOPE) -> dict:
-    """Controller report of a .plan route (tools.rover_demo_control._consume_route) -> plan-mission evidence.
+    """Controller report of a .plan route (ros2_gazebo.rover_demo_control._consume_route) -> plan-mission evidence.
 
     Re-derives every leg from its samples. PLAN_MISSION_COMPLETED only if: the plan hash bound in the START scope is
     the executed one, every waypoint arrived in order within tolerance, every leg stayed in its corridor and under

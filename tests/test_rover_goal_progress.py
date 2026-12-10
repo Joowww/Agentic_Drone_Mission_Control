@@ -2,7 +2,7 @@
 from dataclasses import asdict,replace
 import math
 import pytest
-from tools.rover_control import GoalController, NavigationGoal, RoverControlError
+from ros2_gazebo.rover_control import GoalController, NavigationGoal, RoverControlError
 from tests.test_rover_navigation import LIMITS
 from tests.test_rover_ground_executor import setup  # temporary project, TEST-ONLY policy
 
@@ -100,7 +100,7 @@ def test_dwell_does_not_pause_global_deadline():
 def test_slow_recovery_crosses_worker_adapter_and_authorized_closure(setup,monkeypatch):
     """Real protected workflow; only observations/kinematics are synthetic."""
     from tests import test_rover_navigation as nav
-    from tools import rover_ground_executor as ground, vehicle_execution_lock as locks
+    from ros2_gazebo import rover_ground_executor as ground, vehicle_execution_lock as locks
 
     class SlowRecovery(nav.Session):
         def observe(self,**kw):
