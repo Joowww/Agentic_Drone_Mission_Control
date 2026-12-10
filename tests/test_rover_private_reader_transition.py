@@ -14,5 +14,5 @@ def test_private_transition_requires_both_exact_archived_v2_readers():
     root=Path(d.__file__).resolve().parents[3]
     for name,row in proof['reader_revisions'].items():
         assert row['from_sha256']==before[name] and row['to_sha256']==after[name]
-        assert hashlib.sha256((root/row['archive']).read_bytes()).hexdigest()==before[name]
+        assert hashlib.sha256((root/d.pin_path(row['archive'])).read_bytes()).hexdigest()==before[name]
         assert hashlib.sha256((root/d.pin_path(name)).read_bytes()).hexdigest()==after[name]

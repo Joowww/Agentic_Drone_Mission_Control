@@ -398,7 +398,7 @@ class LocalPorts:
         self.command('start',['.venv/bin/python','-m','ros2_gazebo.simulation_lifecycle','start','--headless','--profile','two_drones_rover','--diagnostic-agent-manifest',str(self.manifest)],200)
         return json.loads((self.root/'start.stdout').read_bytes())
     def admit(self,owner):
-        code="import sys,json;sys.path.insert(0,'/workspace/tfg');from ros2_gazebo.rover_xrce_trace.passive_trial import admit_from_prefix;print(json.dumps(admit_from_prefix(sys.argv[1])))"
+        code="import sys,json;sys.path[:0]=['/workspace/tfg/gazebo','/workspace/tfg/src'];from ros2_gazebo.rover_xrce_trace.passive_trial import admit_from_prefix;print(json.dumps(admit_from_prefix(sys.argv[1])))"
         rc=self.command('admission',['docker','exec',self.selected['container_id'],'python3','-B','-c',code,'/tmp/tfg_diagnostic_agents/'+owner],15)
         if rc:return {'measurement_allowed':False,'reason':'Fresh essential supervision/resource check failed'}
         return json.loads((self.root/'admission.stdout').read_bytes())
@@ -414,7 +414,7 @@ class LocalPorts:
         if self.reader_selection.get('schema')=='tfg.rover-transport-reader/1':
             stationary=self.reader_selection.get('retention_selection',{}).get('limits')
             status_window='status_window' in self.reader_selection
-            code="import sys,json;sys.path.insert(0,'/workspace/tfg');from ros2_gazebo.rover_xrce_trace.passive_trial import capture_transport_from_prefix;print(json.dumps(capture_transport_from_prefix(*sys.argv[1:],stationary_limits="+repr(stationary)+",status_availability="+repr(status_window)+")))"
+            code="import sys,json;sys.path[:0]=['/workspace/tfg/gazebo','/workspace/tfg/src'];from ros2_gazebo.rover_xrce_trace.passive_trial import capture_transport_from_prefix;print(json.dumps(capture_transport_from_prefix(*sys.argv[1:],stationary_limits="+repr(stationary)+",status_availability="+repr(status_window)+")))"
             script='source /opt/ros/humble/setup.bash; source /root/ardu_ws/install/setup.bash; exec python3 -B -c "$1" "$2" "$3" "$4" "$5"'
             rc=self.command('reader',['docker','exec','-e','TFG_SIM_PROJECT=Agentic_Drone_Mission_Control',cid,'bash','-c',script,'--',code,'/tmp/tfg_diagnostic_agents/'+owner,path,p['sha256'],directory],140)
             return {'executed':True,'return_code':rc,'status':'RECEIVER_DRIVER_RETURN_OBSERVED',

@@ -28,9 +28,9 @@ RESOURCE_READER_CURRENT_SHA256='5263992ccfb486f9dbfcc95d9c74c9f9575a1963d4ff2295
 RESOURCE_READER_INTRODUCER='d53f508ea312c4cd63d916a31890299ae35a4090'
 RESOURCE_READER_REASON='Classify TCP states explicitly; retain TIME_WAIT as unavailable cooldown'
 PROCESS_READER_SUCCESSOR_PROTOCOL = 'ROVER_PROCESS_READERS_SUCCESSOR_V2'
-PROCESS_READER_V1_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': '1eefbb427ddd7afd0345f4130c60d1837e29498836681120de7925beb19e9a92', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
-PROCESS_READER_V2_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
-PROCESS_READER_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'a1003cb7dd944a738769830d4360d110eeb7bff14666146799ab6b32bf12f427', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': 'e39abc647798e784b95b2f22cde3894abfa5e393bff5281d51c568678c9af44e', 'archive': 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+PROCESS_READER_V1_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': '1eefbb427ddd7afd0345f4130c60d1837e29498836681120de7925beb19e9a92', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+PROCESS_READER_V2_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'd4316a861b1b460c71527e9ccb3e8a897fcaac80f568046afa86215545c0f92d', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': '660e27bfcaa0d6f44874f59ba115b86db580814f5513d3a934356130057257e4', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
+PROCESS_READER_REVISIONS = {'simulation/ros2_gazebo/scripts/sim_processes.py': {'from_sha256': '291e9a675e9a41b09e08a1163f27cd2ee59770c11c38434c4214af20c06d144a', 'to_sha256': 'cd06f0208e9d5dfab74863b0934598a74d7766bfc69e2be6a4fcd1a2d2e3e6e2', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/sim_processes.py'}, 'simulation/ros2_gazebo/scripts/start_sim_backend.sh': {'from_sha256': 'a02843cb0bd280b230bb04919253701dab536bd0c91ec31028aef2141f7c2dc7', 'to_sha256': 'e39abc647798e784b95b2f22cde3894abfa5e393bff5281d51c568678c9af44e', 'archive': 'tools/rover_xrce_trace/reader_compat/process_readers_v1/start_sim_backend.sh'}}
 # A host reboot necessarily changes these execution facts and nothing else.
 # Persistent container identity, history, proof, effects and flags stay exact.
 BOOT_SUCCESSOR_PROTOCOL='HOST_BOOT_RECOVERY_SUCCESSOR_V1'
@@ -227,6 +227,13 @@ def _verified_relocation_transition():
     return table
 
 
+def _restore_pre_move_hashes(value,mapping):
+    """Replace relocated reader hashes by the pre-move hashes a historical link recorded."""
+    if isinstance(value,dict):return {k:_restore_pre_move_hashes(v,mapping) for k,v in value.items()}
+    if isinstance(value,list):return [_restore_pre_move_hashes(v,mapping) for v in value]
+    return mapping.get(value,value) if isinstance(value,str) else value
+
+
 def _verified_process_reader_transition(root=None, *, before=None, after=None):
     """Exact ORIGINAL->V1, ORIGINAL->V2 and R1->V2 links; no generic pin waiver."""
     root = Path(root) if root is not None else Path(__file__).resolve().parents[3]
@@ -240,10 +247,10 @@ def _verified_process_reader_transition(root=None, *, before=None, after=None):
     after = current if after is None else {name: after.get(name) for name in original}
     # Verify preserved originals AND the adopted R1 bytes independently of live V2.
     for name, row in PROCESS_READER_V1_REVISIONS.items():
-        archive = 'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_r1/' + Path(name).name
+        archive = 'tools/rover_xrce_trace/reader_compat/process_readers_r1/' + Path(name).name
         try:
-            valid = (hashlib.sha256((root/row['archive']).read_bytes()).hexdigest() == row['from_sha256']
-                     and hashlib.sha256((root/archive).read_bytes()).hexdigest() == row['to_sha256'])
+            valid = (hashlib.sha256((root/pin_path(row['archive'])).read_bytes()).hexdigest() == row['from_sha256']
+                     and hashlib.sha256((root/pin_path(archive)).read_bytes()).hexdigest() == row['to_sha256'])
         except OSError as exc:
             raise ValueError('Process-reader transition sources unavailable') from exc
         if not valid:
@@ -254,13 +261,13 @@ def _verified_process_reader_transition(root=None, *, before=None, after=None):
         reason = 'Bind passive START/STOP to owner, exact container execution and process generations; no automatic passive cleanup'
     elif after == v2 and before in (original,r1):
         for name,sha in v2.items():
-            archive=root/'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v2'/Path(name).name
+            archive=root/pin_path('tools/rover_xrce_trace/reader_compat/process_readers_v2/'+Path(name).name)
             if hashlib.sha256(archive.read_bytes()).hexdigest()!=sha:
                 raise ValueError('Archived V2 process-reader bytes are not the reviewed pair')
         revisions=deepcopy(PROCESS_READER_V2_REVISIONS)
         if before==r1:
             revisions={helper:{'from_sha256':r1[helper],'to_sha256':v2[helper],
-                'archive':'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_r1/sim_processes.py'}}
+                'archive':'tools/rover_xrce_trace/reader_compat/process_readers_r1/sim_processes.py'}}
         protocol=PROCESS_READER_SUCCESSOR_PROTOCOL
         reason='Pure diagnostic classification, captured passive imports and validated STOP contract/AST'
     elif after == current and before in (original, r1, v2):
@@ -271,10 +278,10 @@ def _verified_process_reader_transition(root=None, *, before=None, after=None):
         if before in (r1,v2):
             archive_dir='process_readers_r1' if before==r1 else 'process_readers_v2'
             revisions={name:{'from_sha256':before[name],'to_sha256':current[name],
-                'archive':'gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/'+archive_dir+'/'+Path(name).name}
+                'archive':'tools/rover_xrce_trace/reader_compat/'+archive_dir+'/'+Path(name).name}
                 for name in current if before[name]!=current[name]}
             for row in revisions.values():
-                if hashlib.sha256((root/row['archive']).read_bytes()).hexdigest()!=row['from_sha256']:
+                if hashlib.sha256((root/pin_path(row['archive'])).read_bytes()).hexdigest()!=row['from_sha256']:
                     raise ValueError('Process-reader predecessor bytes are not the reviewed pair')
         protocol = PROCESS_READER_SUCCESSOR_PROTOCOL
         reason = 'Private session deployment of captured helpers and launch; unchanged ownership and STOP wire contract'
@@ -332,18 +339,24 @@ def _successor_link(parent, candidate):
     if set(base)!=set(old):
         raise ValueError('Successor changes scope beyond the permitted reader pin')
     changed={k for k,v in old.items() if base[k]!=v}
-    before=old['reader_hashes'];after=base['reader_hashes'];recorded=before
-    relocation=None
-    if isinstance(before,dict):
-        table=_verified_relocation_transition()
-        moved=sorted(k for k,row in table['readers'].items() if before.get(k)==row['from_sha256'])
+    before=old['reader_hashes'];after=base['reader_hashes'];recorded=before;recorded_after=after
+    relocation=None;relocated_after={}
+    if isinstance(before,dict) and isinstance(after,dict):
+        # A recorded pre-move hash is read as its relocated equivalent on both sides,
+        # then the unchanged reviewed-transition rules apply to the result.
+        rows=_verified_relocation_transition()
+        def relocated(hashes):
+            return {k:(rows['readers'][k]['to_sha256'] if k in rows['readers'] and v==rows['readers'][k]['from_sha256'] else v)
+                    for k,v in hashes.items()}
+        moved=sorted(k for k,row in rows['readers'].items()
+                     if before.get(k)==row['from_sha256'] and after.get(k)==row['to_sha256'])
         if moved:
-            # Read the recorded pre-move hash as its relocated equivalent, then apply
-            # the unchanged reviewed-transition rules to the result.
-            relocation={'protocol':table['protocol'],'reason':table['reason'],
-                        'reader_revisions':{k:table['readers'][k] for k in moved}}
-            before={**before,**{k:table['readers'][k]['to_sha256'] for k in moved}}
-            old={**old,'reader_hashes':before}
+            relocation={'protocol':rows['protocol'],'reason':rows['reason'],
+                        'reader_revisions':{k:rows['readers'][k] for k in moved}}
+        relocated_after={row['to_sha256']:row['from_sha256'] for k,row in rows['readers'].items()
+                         if after.get(k)==row['from_sha256']}
+        before=relocated(before);after=relocated(after)
+        old={**old,'reader_hashes':before};base={**base,'reader_hashes':after}
     pins={k for k,v in before.items() if after.get(k)!=v} if isinstance(after,dict) else None
     permitted_pins=set(REVISABLE_PINS)
     timing_transition=None
@@ -375,7 +388,7 @@ def _successor_link(parent, candidate):
           'predecessor_scope_sha256':audit['scope_sha256'],
           'predecessor_authorization':audit['authorization'],
           'audit_file_hashes':hashes,'pin':SUCCESSOR_PIN,
-          'before_sha256':recorded[SUCCESSOR_PIN],'after_sha256':after[SUCCESSOR_PIN]}
+          'before_sha256':recorded[SUCCESSOR_PIN],'after_sha256':recorded_after[SUCCESSOR_PIN]}
     if resource_transition:
         link['reader_transition']=resource_transition
     if process_transition:
@@ -383,7 +396,7 @@ def _successor_link(parent, candidate):
     if timing_transition:link['freshness_transition']=timing_transition
     if relocation:link['relocation_transition']=relocation
     if pins-{SUCCESSOR_PIN}:
-        link['reader_revision']={k:{'before_sha256':recorded[k],'after_sha256':after[k]} for k in sorted(pins)}
+        link['reader_revision']={k:{'before_sha256':recorded[k],'after_sha256':recorded_after[k]} for k in sorted(pins)}
     if 'host_boot_id' not in changed:
         permitted_changes={'reader_hashes'}|({'freshness_basis'} if timing_transition else set())
         if not changed<=permitted_changes or not pins and not timing_transition and not relocation:
@@ -408,6 +421,11 @@ def _successor_link(parent, candidate):
             'from_host_boot_id':old['host_boot_id'],'to_host_boot_id':boot,
             'from_container_started_at':old_env['container_started_at'],
             'to_container_started_at':env['container_started_at']}
+    if relocated_after:
+        # A link recorded before the move names the readers by their pre-move hashes.
+        relocation_entry=link.pop('relocation_transition',None)
+        link=_restore_pre_move_hashes(link,relocated_after)
+        if relocation_entry is not None:link['relocation_transition']=relocation_entry
     if 'consumer_revision' in candidate and candidate['consumer_revision']!=link:
         raise ValueError('Successor predecessor link changed')
     return link
@@ -832,7 +850,7 @@ before=query_context() if v.get('present') else None
 init_before=int(Path('/proc/1/stat').read_text().rpartition(')')[2].split()[19]) if v.get('final_acquisition') else None
 result=m.readonly_inventory(v['files'])
 if v.get('present'):
-    sys.path.insert(0,'/workspace/tfg')
+    sys.path[:0]=['/workspace/tfg/gazebo','/workspace/tfg/src']
     from ros2_gazebo.rover_xrce_trace import present_resources as r,present_recovery as recovery
     from pathlib import Path
     if recovery.reader_hashes()!=v['reader_hashes']:raise ValueError('Recovery reader changed before query')

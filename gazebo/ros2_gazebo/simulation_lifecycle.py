@@ -1460,9 +1460,9 @@ def _prelaunch_snapshot(owner):
         if current!=expected:
             # The classified failure ran the preserved V2 sources, not today's
             # private-deployment revision. Bind both revisions without rewriting either.
-            archive='gazebo/ros2_gazebo/rover_xrce_trace/reader_compat/process_readers_v2/'+Path(name).name
+            archive='tools/rover_xrce_trace/reader_compat/process_readers_v2/'+Path(name).name
             if (name not in PRELAUNCH_IMPORT_READERS or expected!=PRELAUNCH_IMPORT_READERS[name]
-                    or hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/archive)).hexdigest()!=expected):
+                    or hashlib.sha256(_prelaunch_bytes(locks.PROJECT_ROOT/pin_path(archive))).hexdigest()!=expected):
                 raise locks.VehicleBusy('Original launch inputs changed without exact archived revision')
             sources[archive]=expected
     for name in ('gazebo/ros2_gazebo/simulation_lifecycle.py','gazebo/ros2_gazebo/recovery_environment.py','gazebo/ros2_gazebo/vehicle_execution_lock.py',

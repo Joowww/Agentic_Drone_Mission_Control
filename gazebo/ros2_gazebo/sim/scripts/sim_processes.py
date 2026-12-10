@@ -799,7 +799,7 @@ def verify_start_log():
 def verify_acquisition():
     """At readiness, require actual fixed endpoints owned by this launch tree."""
     import sys
-    sys.path.insert(0,'/workspace/tfg')
+    sys.path[:0]=['/workspace/tfg/gazebo','/workspace/tfg/src']
     from ros2_gazebo.rover_xrce_trace import present_resources as resources
     result={'success':False,'scope':'FIXED_ENDPOINTS_ACQUIRED_BY_CURRENT_PROJECT_TREE',
             'observed_at_utc':datetime.now(timezone.utc).isoformat(),
