@@ -5,6 +5,9 @@
 #
 #   tools/demo_integrada.sh plan                      # steps 1-3: plan with the LLM and check the plans (no vehicles)
 #   EXECUTION_ID=EXE-<12 hex> tools/demo_integrada.sh fly <mission_dir>   # steps 4-6 (needs the 3 approvals)
+#   EXECUTION_ID=EXE-<12 hex> tools/demo_integrada.sh fly <mission_dir> --opik
+#       same, then sends this run to Opik (one trace + scores; credential in ~/.opik.config or OPIK_API_KEY).
+#       Without --opik nothing leaves the computer.
 #
 # The LLM only interprets the request (intent). Plans, validation and approvals stay deterministic and human.
 # Nothing flies without the operator's three approval records for this EXECUTION_ID (demo.sh refuses, exit 4).
@@ -42,6 +45,11 @@ fly)
   : "${EXECUTION_ID:?export EXECUTION_ID=EXE-<12 hex> first}"
   echo "== 4-6. Aprobaciones del operador, vuelo SITL y re-verificación ($EXECUTION_ID)"
   bash "$ROOT/tools/multivehicle_sitl/demo.sh" "$dir" "${OPERATOR:-joelm}"
+  if [[ "${3:-}" == "--opik" ]]; then
+    echo "== Opik: una traza de esta ejecución con sus puntuaciones (el operador ha pedido --opik)"
+    PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m mission_control.tracing.export.opik_run \
+      send "$dir" "$EXECUTION_ID" --i-authorize-send || echo "   Opik: no enviado o incierto (ver arriba); el vuelo no cambia"
+  fi
   echo "== 7. Visor: $PY -m mission_control viewer --port 8765  ->  http://127.0.0.1:8765"
   ;;
 *) sed -n 2,11p "$0"; exit 2 ;;

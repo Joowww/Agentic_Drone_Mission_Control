@@ -50,6 +50,10 @@ La misma planificación puede partir de ficheros `.plan` de QGroundControl, uno 
 
 La demo integrada completa (planificación con el modelo, comprobación de los `.plan`, aprobaciones del operador,
 SITL, reverificación y visor) es `tools/demo_integrada.sh`.
+Con `fly <mission_dir> --opik` la ejecución se envía además a Opik (proyecto `TFG-Execucions-SITL`) como una
+traza con puntuaciones: verificación, comprobaciones superadas, margen mínimo de llegada y de velocidad y latencia
+del modelo. Sin `--opik` no sale nada del ordenador; `python -m mission_control.tracing.export.opik_run dry-run
+<mission> <EXE-…>` muestra lo que se enviaría.
 
 ## Órdenes
 

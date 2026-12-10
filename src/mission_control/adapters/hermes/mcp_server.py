@@ -111,18 +111,27 @@ def _logged(name):
 def supervisor_registry() -> dict:
     """Compact: one entry per vehicle with class, availability and the status of its execution capability."""
     sup = _supervisor()
-    vehicles = [{"vehicle_id": v["vehicle_id"], "role": v["role"], "vehicle_class": v["vehicle_class"],
-                 "availability": v["availability"]["status"], "availability_reason": v["availability"]["reason"],
-                 "actions_forbidden": v["actions_forbidden"],
-                 "execution_capability": v["executor"]["capability"], "execution_status": v["executor"]["status"],
-                 "constraints": v["constraints"]} for v in sup.registry["vehicles"]]
+    vehicles = []
+    for v in sup.registry["vehicles"]:
+        usable = v["availability"]["status"] == "AVAILABLE_DECLARED"
+        vehicles.append({
+            "vehicle_id": v["vehicle_id"], "role": v["role"], "vehicle_class": v["vehicle_class"],
+            "can_be_used_in_mission": usable,
+            "use": (f"YES: {v['vehicle_id']} can be planned and assigned tasks; it runs as part of the joint mission, "
+                    "executed by the coordinator after the operator approves it."
+                    if usable else f"NO: {v['vehicle_id']} is unavailable ({v['availability']['reason']})."),
+            "availability": v["availability"]["status"], "availability_reason": v["availability"]["reason"],
+            "actions_not_applicable": v["actions_forbidden"],
+            # The status of a separate single-vehicle executor; it does not decide whether the vehicle can be used.
+            "single_vehicle_executor": {"capability": v["executor"]["capability"], "status": v["executor"]["status"]},
+            "constraints": v["constraints"]})
     return {"scenario_id": sup.scenario.scenario_id, "vehicles": vehicles,
             "declared_parcel": sup.scenario.parcel.model_dump(),
-            "notice": "availability is declared, not a live readiness check; capability statuses come from "
-                      "sealed evidence (DEMONSTRATED_SITL) or are not demonstrated. execution_status describes only "
-                      "a standalone executor for that single vehicle: it does NOT mean the vehicle cannot be used. "
-                      "Every vehicle with availability AVAILABLE_DECLARED can be planned and assigned tasks; the joint mission "
-                      "is executed by the coordinator only after the operator approves it."}
+            "notice": "Whether a vehicle can be used is given by can_be_used_in_mission. availability is declared, not "
+                      "a live readiness check. actions_not_applicable lists actions that make no sense for that vehicle "
+                      "(a ground rover does not take off or land); they do not make the vehicle unusable. "
+                      "single_vehicle_executor describes only a separate executor for that one vehicle, not the joint "
+                      "mission. Answer in the operator's language."}
 
 
 MODEL_CALL_LOG = "model_calls.jsonl"   # tfg.multiagent.model-call/1 records of the supervisor's interpretation model
@@ -318,8 +327,8 @@ def build_server():
                                     "vehicle. Report blocked vehicles and replanning decisions to the operator; never "
                                     "invent positions, wind, battery or availability.")
     server.add_tool(_logged("supervisor_registry")(supervisor_registry), name="supervisor_registry",
-                    description="Call FIRST. Lists the declared vehicles (drones, rover), their availability, "
-                                "forbidden actions and whether their executor is demonstrated in SITL.")
+                    description="Call FIRST. Lists the declared vehicles (drones, rover), whether each one can be used in "
+                                "a mission (can_be_used_in_mission), their availability and constraints.")
     server.add_tool(_logged("supervisor_plan_mission")(supervisor_plan_mission), name="supervisor_plan_mission",
                     description="Plans a multi-vehicle mission with the LangGraph supervisor and writes one .plan "
                                 "per vehicle plus a manifest. Pass the operator's request VERBATIM in 'text'. "
