@@ -25,8 +25,9 @@ if [[ ! -d "$WORK" ]]; then   # approvals of OTHER executions do not travel: the
     python3 -c "import json,sys;sys.exit(0 if (json.load(open(sys.argv[1])).get('session') or {}).get('session_id')==sys.argv[2] else 1)" "$f" "$EXECUTION_ID" || rm -f "$f"
   done
 fi
+VEHICLES=$(python3 -c "import json,sys;print(' '.join(v['vehicle_id'] for v in json.load(open(sys.argv[1]))['vehicles']))" "$WORK/manifest.json")
 missing=0
-for v in drone_01 drone_02 rover_01; do
+for v in $VEHICLES; do
   f="$WORK/approvals/$v.approval.json"
   if [[ -f "$f" ]] && python3 -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r.get('schema')=='tfg.multiagent.plan-approval/1' and r.get('source')=='OPERATOR_CLI' and (r.get('session') or {}).get('session_id')==sys.argv[2] else 1)" "$f" "$EXECUTION_ID"; then continue; fi
   missing=1
@@ -39,7 +40,7 @@ bash "$ROOT/tools/multivehicle_sitl/start_sitl.sh" "$MISSION"
 trap 'docker stop tfg-multivehicle-sitl >/dev/null 2>&1 || true' EXIT
 sleep 30                                   # autopilot boot; admission then waits for GPS, home and EKF itself
 status=0
-bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" drone_01,drone_02,rover_01 --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
+bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" "${VEHICLES// /,}" --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
 new=$(comm -13 <(echo "$before") <(ls "$OUT/runs" | sort) | grep '__EXE-' | head -1)
 echo "run: $OUT/runs/$new"
 PYTHONPATH="$ROOT:$ROOT/src" "$PY" -m mission_control.execution.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?

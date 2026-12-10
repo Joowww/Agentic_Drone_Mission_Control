@@ -189,10 +189,15 @@ def check_cage(plans, cage: tuple[float, float, float], cfg) -> list[dict]:
                    "PASS" if top <= cage[2] - m else "FAIL", f"altura máxima planificada {top} m")]
 
 
+MAX_SAFEFLIGHT_DRONES = 6   # the ground station shows at most six drones; planning and SITL have no such limit
+
+
 def check_swarm(plans, cfg) -> list[dict]:
     out = []
     if len(plans) < 2:
         return [_check("enjambre", "comprobaciones de enjambre", "NOT_CHECKABLE", "hace falta más de un plan")]
+    out.append(_check("enjambre", f"como máximo {MAX_SAFEFLIGHT_DRONES} drones (límite de SafeFlight)",
+                      "PASS" if len(plans) <= MAX_SAFEFLIGHT_DRONES else "FAIL", f"{len(plans)} planes de dron"))
     origin = plans[0]["home"]
     for a, b in itertools.combinations(plans, 2):
         pair = f"{a['name']} ↔ {b['name']}"

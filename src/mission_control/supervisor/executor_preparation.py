@@ -39,7 +39,10 @@ from mission_control.planning.agents.rover_route import plan_rover_route
 
 ROOT = PROJECT_ROOT
 SCHEMA = 'tfg.agent-executor-preparation/1'
-FLEET = {
+from mission_control.domain.vehicle_binding import resolve_vehicle
+from mission_control.execution.sitl_fleet import sitl_fleet
+
+FLEET = {   # the 2+1 baseline; a mission's own bindings come from sitl_fleet(manifest vehicles)
     'drone_01': dict(vehicle_class='ArduCopter', sysid=1, instance=0, namespace='drone1', endpoint='tcp:5760'),
     'drone_02': dict(vehicle_class='ArduCopter', sysid=2, instance=1, namespace='drone2', endpoint='tcp:5770'),
     'rover_01': dict(vehicle_class='ArduRover', sysid=3, instance=2, namespace='rover1', endpoint='tcp:5780'),
@@ -118,14 +121,21 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     manifest = _json(raw, 'mission/manifest.json')
     require(manifest['mission_id'] == proposal['mission_id'] == exchange.mission_id, 'MISSION_BINDING')
     entries = manifest['vehicles']
-    require(len(entries) == 3 and {v['vehicle_id'] for v in entries} == set(FLEET), 'FLEET_2_PLUS_1_REQUIRED')
-    require(len({v['task_id'] for v in entries}) == 3, 'DUPLICATE_TASK')
+    ids = [v['vehicle_id'] for v in entries]
+    try:
+        bindings = sitl_fleet(ids)
+    except ValueError:
+        bindings = {}
+    require(bindings and len(set(ids)) == len(ids) and ids.count('rover_01') == 1 and 'rover_01' in bindings
+            and sum(b['vehicle_class'] == 'ArduCopter' for b in bindings.values()) >= 1
+            and set(bindings) == set(ids) and all(i == 'rover_01' or i.startswith('drone_') for i in ids),
+            'FLEET_DRONES_PLUS_ROVER_REQUIRED')
+    require(len({v['task_id'] for v in entries}) == len(entries), 'DUPLICATE_TASK')
     paths = set()
     for v in entries:
         role = 'rover' if v['vehicle_id'] == 'rover_01' else 'drone'
-        require(v['vehicle_class'] == FLEET[v['vehicle_id']]['vehicle_class'] and v['role'] == role, 'VEHICLE_CLASS_BINDING')
-        expected_binding = None if role == 'rover' else dict(vehicle_id=v['vehicle_id'],
-            simulated_vehicle='v1' if v['vehicle_id'] == 'drone_01' else 'v2')
+        require(v['vehicle_class'] == bindings[v['vehicle_id']]['vehicle_class'] and v['role'] == role, 'VEHICLE_CLASS_BINDING')
+        expected_binding = None if role == 'rover' else resolve_vehicle(v['vehicle_id']).as_dict()
         require(v.get('sitl_binding') == expected_binding, 'MANIFEST_SITL_BINDING')
         for key in ('plan', 'mission_json'):
             if key not in v:
@@ -179,8 +189,8 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
     require(sc.scenario_id == manifest['scenario_id'] == proposal['scenario_id'], 'SCENARIO_BINDING')
     reg = registry.build_registry(context, fleet, _json(raw, 'inputs/capabilities.json'),
         overrides={k: v.model_dump() for k, v in sc.availability_overrides.items()})
-    require(all(registry.vehicle(reg, v)['availability']['status'] == 'AVAILABLE_DECLARED' for v in FLEET), 'VEHICLE_UNAVAILABLE')
-    for vid in FLEET:
+    require(all(registry.vehicle(reg, v)['availability']['status'] == 'AVAILABLE_DECLARED' for v in bindings), 'VEHICLE_UNAVAILABLE')
+    for vid in bindings:
         fv = fleet.vehicle(vid)
         require(fv.sim_binding == vid, 'FLEET_SIM_BINDING')
     expected_air = intent['aerial_points'] if intent['aerial_scope'] == 'POINTS' else sc.parcel.aerial_survey_points
@@ -256,7 +266,7 @@ def _revalidate(bundle, raw, mission, exchange, execution_id):
             agent_task_id=message['task_id'], executor_task_id=v['task_id'], revision=message['revision'],
             agent_proposal_message_id=proposed['message_id'], validation_message_id=message['message_id'],
             plan_sha256=sha, mission_json_sha256=(v.get('mission_json') or {}).get('sha256'),
-            dependencies=[d for d in manifest['dependencies'] if d['task_id'] == v['task_id']], binding=FLEET[vid],
+            dependencies=[d for d in manifest['dependencies'] if d['task_id'] == v['task_id']], binding=bindings[vid],
             plan=v['plan'], mission_json=v.get('mission_json'),
             target_executor=dict(module='mission_control.execution.backends.mavlink_sitl.MavlinkSitlAdapter',
                 consumes='EXACT_QGC_PLAN_BYTES', dispatch_profile='SITL_NATIVE', connection='NOT_OPENED'))
@@ -310,7 +320,7 @@ def prepare(source, out, *, execution_id, fixture_approvals=None, now=None):
             require(source_report.get('status') in {'PLANNED','PLANNED_PENDING_AUTHORIZATION'}, 'SOURCE_PLANNING_NOT_ACCEPTED')
             manifest, translations, checks = _revalidate(bundle, raw, out / 'mission', exchange, execution_id)
             now = now or datetime.now(timezone.utc)
-            require(set(fixture_approvals or {}) <= set(FLEET), 'APPROVAL_UNKNOWN_VEHICLE')
+            require(set(fixture_approvals or {}) <= {v['vehicle_id'] for v in manifest['vehicles']}, 'APPROVAL_UNKNOWN_VEHICLE')
             for v in manifest['vehicles']:
                 vid = v['vehicle_id']
                 received = (fixture_approvals or {}).get(vid)

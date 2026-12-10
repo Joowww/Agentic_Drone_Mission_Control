@@ -22,7 +22,6 @@ from mission_control.tracing.export import opik_bridge as bridge
 
 IMPORT_KIND = "MODEL_CALL_RECORD"
 KIND = "real_model_output_record"   # passes the export gate; never "synthetic" or "captured"
-PLANS = ("drone_1.plan", "drone_2.plan", "rover.plan")
 
 
 def _short(data: bytes) -> str:
@@ -38,7 +37,7 @@ def mission_record(mission_dir: Path) -> dict:
     prov = request.get("intent_provenance") or {}
     calls = [r for r in prov.get("records") or [] if r.get("data_kind") == "MODEL_OUTPUT" and r.get("status") == "OK"]
     glob = json.loads((mission_dir / "results/global_result.json").read_text())
-    plans = {p: _short((mission_dir / "plans" / p).read_bytes()) for p in PLANS if (mission_dir / "plans" / p).is_file()}
+    plans = {p.name: _short(p.read_bytes()) for p in sorted((mission_dir / "plans").glob("*.plan"))}
     return {"mission_id": mission_dir.name, "text": request.get("text"), "intent_status": prov.get("status"),
             "attempts": len(prov.get("records") or []), "call": calls[-1] if calls else None,
             "model_intent": request.get("model_intent"), "status": glob.get("global_status") or glob.get("status"),

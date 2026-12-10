@@ -30,6 +30,7 @@ import re
 import sys
 
 from mission_control.domain import plans as pl
+from mission_control.execution.sitl_fleet import sitl_fleet
 
 VIEW_SCHEMA = "safeflight.supervisor-view/2"
 SCHEMA = "tfg.safeflight-mission/1"
@@ -38,6 +39,7 @@ AUTHORIZATION = ("NONE", "NOT_EVALUATED", "UNSIGNED_RECORD", "NOT_VERIFIED", "VE
                  "ACCEPTED_BY_RECORDED_RUN", "NOT_ACCEPTED_BY_RECORDED_RUN")
 HOLD = ("NONE", "REQUESTED", "RELEASED", "ACTIVE", "INVALID", "NOT_EVALUATED")
 RUN_FAILED = ("FAILED", "REFUSED", "BLOCKED_DEPENDENCY", "CANCELLED")
+MAX_SAFEFLIGHT_DRONES = 6                     # SafeFlight shows at most six drones; the planner itself has no limit
 DEFAULT_ALIASES = {"rover_01": "rover"}       # the consumer's explicit alias (tfg.safeflight-projection/1)
 MISSION_ID = re.compile(r"SUP-\d{8}T\d{6}Z-[0-9a-f]{10}")
 EXECUTION_ID = re.compile(r"EXE-[0-9a-f]{12}")
@@ -170,6 +172,13 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
     records = _load_approvals(approvals)
     accepted = {e["vehicle_id"] for e in events if e["kind"] == "APPROVAL_ACCEPTED"}
     vehicles, view_vehicles, seen = [], [], set()
+    drones = [v for v in manifest["vehicles"] if v.get("role") == "drone" or v["vehicle_id"].startswith("drone_")]
+    if len(drones) > MAX_SAFEFLIGHT_DRONES:
+        raise ExportRefused(f"SAFEFLIGHT_DRONE_LIMIT: {len(drones)} drones, SafeFlight shows at most {MAX_SAFEFLIGHT_DRONES}")
+    try:
+        fleet = sitl_fleet(v["vehicle_id"] for v in manifest["vehicles"])
+    except ValueError:
+        fleet = {}
     for entry in manifest["vehicles"]:
         vid = entry["vehicle_id"]
         external = aliases.get(vid, vid)
@@ -177,7 +186,7 @@ def export(mission_dir, *, execution_id: str | None = None, approvals=None, runs
             raise ExportRefused("IDENTITY_ALIAS_COLLISION")
         seen.add(external)
         rec = (run or {}).get("vehicles", {}).get(vid)
-        binding = (rec or {}).get("binding") or mv.BASELINE_FLEET.get(vid)
+        binding = (rec or {}).get("binding") or fleet.get(vid)
         if binding is None:
             raise ExportRefused(f"VEHICLE_WITHOUT_FLEET_BINDING: {vid}")
         plan = {"id": f"{mission_id}/{entry['plan']['path']}", "sha256": entry["plan"]["sha256"],

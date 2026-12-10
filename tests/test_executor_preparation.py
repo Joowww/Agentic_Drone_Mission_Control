@@ -200,7 +200,7 @@ def reseal_manifest(source, manifest):
 
 @pytest.mark.parametrize('fault,expected', [
     ('plan-bytes', 'PLAN_OR_MISSION_HASH'), ('mission-bytes', 'PLAN_OR_MISSION_HASH'),
-    ('vehicle-class', 'VEHICLE_CLASS_BINDING'), ('duplicate-vehicle', 'FLEET_2_PLUS_1_REQUIRED'),
+    ('vehicle-class', 'VEHICLE_CLASS_BINDING'), ('duplicate-vehicle', 'FLEET_DRONES_PLUS_ROVER_REQUIRED'),
     ('task', 'EXECUTOR_TASK_BINDING'), ('dependencies', 'DEPENDENCY_BINDING'),
     ('manifest-digest', 'MANIFEST_INTEGRITY'), ('traversal', 'MANIFEST_FILE_BINDING'),
     ('agent-digest', 'AGENT_JOURNAL_INTEGRITY'), ('agent-run', 'AGENT_JOURNAL_INTEGRITY'),

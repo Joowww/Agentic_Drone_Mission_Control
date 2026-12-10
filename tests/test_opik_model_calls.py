@@ -9,7 +9,7 @@ def mission(tmp_path, name, *, provider="eetac", model="eetac-llm", latency=0.8,
     d = tmp_path / name
     (d / "plans").mkdir(parents=True)
     (d / "results").mkdir()
-    for p in omc.PLANS:
+    for p in ("drone_1.plan", "drone_2.plan", "rover.plan"):
         (d / "plans" / p).write_text(json.dumps({"fileType": "Plan", "p": p}))
     rec = {"schema": "tfg.multiagent.model-call/1", "provider": provider, "model": model, "response_model": model,
            "status": "OK" if ok else "ERROR", "data_kind": "MODEL_OUTPUT" if ok else None, "latency_s": latency,

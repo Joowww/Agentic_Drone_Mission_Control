@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Run a supervisor mission on the isolated SITL started by start_sitl.sh. The coordinator runs in a separate
 # container that SHARES the SITL container's network namespace (--network container:...), i.e. loopback only:
-# it can reach the three autopilots and nothing else.
+# it can reach the mission's autopilots and nothing else.
 #   tools/multivehicle_sitl/run_mission.sh <mission_dir> <operator> [vehicles] [--parallel-drones]
 set -euo pipefail
-MISSION=$(cd "${1:?mission dir}" && pwd); OPERATOR=${2:?operator}; VEHICLES=${3:-drone_01,drone_02,rover_01}; shift 3 || true
+MISSION=$(cd "${1:?mission dir}" && pwd); OPERATOR=${2:?operator}; VEHICLES=${3:-}; shift 3 || true
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$ROOT/evaluation/multivehicle_sitl_runs}
 DEPS=${DEPS:-/home/joelm/TFG/multivehicle_deps}          # pymavlink copied from the SITL image (local, read-only)
 IMAGE=${RUNNER_IMAGE:-tfg/app:2026.10.30}                 # Python 3.12 + pydantic, as the project venv
 MID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['mission_id'])" "$MISSION/manifest.json")   # the manifest, not the folder name
+[[ -n "$VEHICLES" ]] || VEHICLES=$(python3 -c "import json,sys;print(','.join(v['vehicle_id'] for v in json.load(open(sys.argv[1]))['vehicles']))" "$MISSION/manifest.json")
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' tfg-multivehicle-sitl)" == none ]] || { echo "SITL container must run with --network none" >&2; exit 3; }
 mkdir -p "$OUT"
 timeout --kill-after=10 "${LIMIT_S:-1200}" docker run --rm --name "${RUN_NAME:-tfg-multivehicle-coordinator}" --network container:tfg-multivehicle-sitl --cpus 2 --memory 2g \

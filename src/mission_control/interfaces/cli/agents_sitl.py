@@ -34,6 +34,7 @@ from pathlib import Path
 import shutil
 
 from mission_control.execution import coordinator as mv
+from mission_control.execution.sitl_fleet import mission_fleet
 from mission_control.execution import dispatch as pd
 from mission_control.authorization import admission
 from mission_control.supervisor.executor_preparation import prepare
@@ -110,12 +111,13 @@ def executor_contract(mission: Path) -> dict:
     man = _load(mission / "manifest.json")
     dispatch = pd.dispatch_mission(mission, rover_profile="SITL_NATIVE")
     by = {v["vehicle_id"]: v for v in dispatch["vehicles"]}
+    fleet = mission_fleet(mission)
     vehicles = {}
     for v in man["vehicles"]:
         vid = v["vehicle_id"]
         raw = (mission / v["plan"]["path"]).read_bytes()
         route = mv.plan_route(raw)
-        binding = mv.BASELINE_FLEET.get(vid)
+        binding = fleet.get(vid)
         vehicles[vid] = {"vehicle_class": v["vehicle_class"], "task_id": v["task_id"],
                          "sysid": binding and binding["sysid"], "endpoint": binding and binding["endpoint"],
                          "fleet_identity_matches": bool(binding) and binding["vehicle_class"] == v["vehicle_class"],
@@ -312,7 +314,7 @@ def _prepare_real_sitl(out, report, mission, contract):
                f"--operator <OPERATOR> --session {execution_id} --mode OPERATIONAL --valid-minutes 30 "
                f"--session-minutes 60 --statement \"APPROVE SITL {man['mission_id']} {v['vehicle_id']}\""
                for v in man["vehicles"]]
-    admission_now = {vid: admission.check(None, vehicle_id=vid, binding=mv.BASELINE_FLEET[vid],
+    admission_now = {vid: admission.check(None, vehicle_id=vid, binding=mission_fleet(work)[vid],
                                           execution_id=execution_id, now_monotonic=0.0) for vid in contract["vehicles"]}
     report.stage("operational_preparation", execution_id=execution_id, mission_copy=str(work.relative_to(out)),
                  approvals_required="approval.OPERATIONAL records (OPERATOR_CLI) bound to this execution ID",

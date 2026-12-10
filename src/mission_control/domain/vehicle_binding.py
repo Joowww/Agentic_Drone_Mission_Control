@@ -1,4 +1,8 @@
-"""Explicit logical-to-SITL binding. No file writes, ROS calls or flight consent."""
+"""Explicit logical-to-SITL binding. No file writes, ROS calls or flight consent.
+
+drone_NN -> simulated vehicle vN, for any number of drones. The Gazebo world only spawns v1 and v2, so an explicitly
+requested Gazebo interface is still checked against those two (validate_interface)."""
+import re
 from dataclasses import dataclass
 
 
@@ -25,9 +29,10 @@ def validate_interface(vehicle):
 
 
 def resolve_vehicle(vehicle_id, requested_vehicle=None):
-    selection = next((item for item in _BINDINGS if item.vehicle_id == vehicle_id), None)
-    if selection is None:
-        raise VehicleSelectionError(f"Unknown logical vehicle_id: {vehicle_id!r}; expected drone_01 or drone_02")
+    m = re.fullmatch(r"drone_(\d{2,})", str(vehicle_id))
+    if m is None or int(m.group(1)) < 1:
+        raise VehicleSelectionError(f"Unknown logical vehicle_id: {vehicle_id!r}; expected drone_NN")
+    selection = SimulatedVehicle(vehicle_id, f"v{int(m.group(1))}")
     if requested_vehicle is not None and validate_interface(requested_vehicle) != selection.simulated_vehicle:
         raise VehicleSelectionError(
             f"Vehicle mismatch: {vehicle_id} maps to {selection.simulated_vehicle}, requested {requested_vehicle}"

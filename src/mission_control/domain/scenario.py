@@ -28,8 +28,11 @@ ROOT = PROJECT_ROOT
 SCENARIO_SCHEMA = "tfg.multiagent.supervisor-scenario/1"
 INTENT_SCHEMA = "tfg.multiagent.supervisor-intent/1"
 
-NUMBER_WORDS = {"un": 1, "una": 1, "uno": 1, "one": 1, "a": 1, "an": 1, "single": 1, "dos": 2, "two": 2, "both": 2,
-                "ambos": 2, "tres": 3, "three": 3, "cuatro": 4, "four": 4, "cinco": 5, "five": 5}
+NUMBER_WORDS = {"un": 1, "una": 1, "uno": 1, "one": 1, "a": 1, "an": 1, "single": 1, "dos": 2, "dues": 2, "two": 2,
+                "both": 2, "ambos": 2, "tres": 3, "three": 3, "cuatro": 4, "quatre": 4, "four": 4, "cinco": 5, "cinc": 5,
+                "five": 5, "seis": 6, "sis": 6, "six": 6, "siete": 7, "seven": 7, "ocho": 8, "vuit": 8,
+                "eight": 8, "nueve": 9, "nine": 9, "diez": 10, "deu": 10, "ten": 10, "once": 11, "onze": 11,
+                "eleven": 11, "doce": 12, "dotze": 12, "twelve": 12}
 _N = r"(\d+|" + "|".join(sorted(NUMBER_WORDS, key=len, reverse=True)) + r")"
 
 
@@ -135,7 +138,8 @@ def parse_intent(text: str) -> Intent:
     if rovers is None and any(n.startswith("rover_") for n in named):
         rovers = len({n for n in named if n.startswith("rover_")})
     sectors = _first_count(r"sector(?:es|s)?\b", lowered)
-    ground_count = _first_count(r"(?:puntos? terrestres?|ground points?|waypoints? terrestres?|puntos? (?:de|en) tierra)",
+    ground_count = _first_count(r"(?:puntos? terrestres?|punts? terrestres?|ground points?|waypoints? terrestres?"
+                                r"|puntos? (?:de|en) tierra|punts? (?:de|a) terra)",
                                 lowered)
     # explicit points per SENTENCE: a sentence naming the rover gives ground points (all of them, in order), any
     # other sentence gives aerial points. Coordinates are never accepted here: only declared point ids.
@@ -147,11 +151,14 @@ def parse_intent(text: str) -> Intent:
     parcel = bool(re.search(r"\b(?:parcela|parcel|field|campo|zona|area|área)\b", lowered))
     scope = "POINTS" if explicit_aerial else ("PARCEL" if parcel and (drones or sectors) else None)
     ret = True if re.search(r"regres\w*|vuelv\w*|retorn\w*|return\w*|come back|back to (?:their|its) (?:start|initial)"
-                            r"|posici[oó]n(?:es)? inicial(?:es)?", lowered) else None
-    if re.search(r"(?:no|sin|without|do not|don't)\s+(?:\w+\s+){0,2}(?:regres|volver|return)", lowered):
+                            r"|posici[oó]n(?:es)? inicial(?:es)?|\btorn(?:ar|i|in|en)\b|posici(?:ó|ons) inicials?",
+                            lowered) else None
+    if re.search(r"(?:no|sin|sense|without|do not|don't)\s+(?:\w+\s+){0,2}(?:regres|volver|return|tornar|torni|tornin)",
+                 lowered):
         ret = False
     speed = re.search(r"(\d+(?:[.,]\d+)?)\s*m/s\b", lowered)
-    leg = re.search(r"(?:tramos?|legs?)\s+(?:de\s+|of\s+)?(?:como\s+m[aá]ximo\s+|hasta\s+|at\s+most\s+|m[aá]x(?:imo)?\.?\s+)?"
+    leg = re.search(r"(?:tramos?|trams?|legs?)\s+(?:de\s+|of\s+)?(?:como\s+m[aá]ximo\s+|com\s+a\s+m[aà]xim\s+|hasta\s+|fins\s+a\s+"
+                    r"|at\s+most\s+|m[aàá]x(?:imo|im)?\.?\s+)?"
                     r"(\d+(?:[.,]\d+)?)\s*m\b", lowered)
     return Intent(source="DETERMINISTIC", drones_requested=drones, rovers_requested=rovers, named_vehicles=named,
                   aerial_scope=scope, aerial_points=explicit_aerial, aerial_sectors=sectors,

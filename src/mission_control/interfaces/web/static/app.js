@@ -6,7 +6,12 @@ const num = (x, n = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleStri
 const VCOLOR = {drone_01: '#0f9d58', drone_02: '#d97706', rover_01: '#7c3aed'};
 const SPARE = ['#2563eb', '#db2777', '#0891b2', '#65a30d'];
 const color = (vid, i = 0) => VCOLOR[vid] || SPARE[i % SPARE.length];
-const VNAME = (vid) => ({drone_01: T('Dron 1'), drone_02: T('Dron 2'), rover_01: T('Rover')}[vid] || vid);
+const VNAME = (vid) => {
+  const m = /^(drone|rover)_(\d+)$/.exec(vid || '');
+  if (!m) return vid;
+  if (m[1] === 'rover') return m[2] === '01' ? T('Rover') : `${T('Rover')} ${Number(m[2])}`;
+  return `${T('Dron')} ${Number(m[2])}`;
+};
 const VCLASS = {ArduCopter: 'multirrotor', ArduRover: 'vehículo terrestre'};
 
 // What each record is. A run on real ArduPilot autopilots is never shown like a replay, a simulation or a validation.
