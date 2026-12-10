@@ -204,11 +204,9 @@ def test_default_path_still_includes_iris_launch_with_the_same_arguments():
     assert "if gimbal is None:" in body
     assert "gimbal = write_no_camera_gimbal(pkg_ardupilot_gazebo)" in body
     assert "if variant == 'iris_no_camera':" in body
-    # Identity of the two drones: names, instance/sysid formula, one DDS agent.
-    robots = next(n for n in ast.walk(TREE) if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "robots")
-    names = [ast.literal_eval(d.values[0]) for d in robots.value.elts]
-    assert names == ["drone1", "drone2"]
-    assert "sysid = i + 1" in body and "instance = i" in body
+    # Identity: fleet order (drone1, drone2 by default), sysid = instance + 1, one DDS agent.
+    assert "for robot in fleet(drone_count, rover_count):" in body
+    assert "instance = robot['instance']" in body and "sysid = robot['sysid']" in body
     assert "if instance > 0:" in body and "'use_dds_agent': 'False'" in body
 
 

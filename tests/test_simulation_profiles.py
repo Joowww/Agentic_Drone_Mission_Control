@@ -20,7 +20,7 @@ import pytest
 
 import mission_control.domain.vehicle_binding as selection
 from ros2_gazebo import simulation_profiles as profiles
-from ros2_gazebo.simulation_profiles import ACTIVE_PROFILE, PROFILES, TWO_DRONES
+from ros2_gazebo.simulation_profiles import fleet_profile, ACTIVE_PROFILE, PROFILES, TWO_DRONES
 
 ROOT = Path(__file__).resolve().parents[1]
 SIM = ROOT / "gazebo" / "ros2_gazebo" / "sim"
@@ -247,11 +247,15 @@ def _assert_readiness(source, tmp_path):
 def _assert_launch(source, profile=TWO_DRONES):
     # Only the two-drone launch offers the optional camera-less Iris variant.
     has_variant = profile is TWO_DRONES
-    runs = ((False, None, None, None), (True, None, None, None)) + (
-        ((False, 'iris_no_camera', None, None), (False, 'iris_no_camera', 'reduced', None),
-         (False, 'iris_no_camera', None, '1')) if has_variant else ())
-    for gui, variant, bridge, count in runs:
-        vehicles = profile.vehicles[:int(count)] if count else profile.vehicles
+    runs = ((False, None, None, None, None), (True, None, None, None, None)) + (
+        ((False, 'iris_no_camera', None, None, None), (False, 'iris_no_camera', 'reduced', None, None),
+         (False, 'iris_no_camera', None, '1', None), (False, 'iris_no_camera', None, '2', '1'),
+         (False, 'iris_no_camera', None, '5', '3')) if has_variant else ())
+    for gui, variant, bridge, count, rovers in runs:
+        if rovers is not None:
+            vehicles = fleet_profile(int(count), int(rovers)).vehicles
+        else:
+            vehicles = profile.vehicles[:int(count)] if count else profile.vehicles
         def include(location, **kwargs):
             return dict(kind='include', location=location,
                         arguments=dict(kwargs.get('launch_arguments', ())),
@@ -275,10 +279,13 @@ def _assert_launch(source, profile=TWO_DRONES):
                 or isinstance(n, ast.Assign) and any(getattr(t, 'id', None) in {
                     'VEHICLE_PATHS', 'IRIS_VARIANT_ARGUMENT', 'DEFAULT_IRIS_VARIANT', 'IRIS_VARIANTS',
                     'BRIDGE_VARIANT_ARGUMENT', 'DEFAULT_BRIDGE_VARIANT', 'BRIDGE_VARIANTS',
-                    'DRONE_COUNT_ARGUMENT', 'DEFAULT_DRONE_COUNT', 'DRONE_COUNTS'}
+                    'DRONE_COUNT_ARGUMENT', 'DEFAULT_DRONE_COUNT', 'DRONE_COUNTS', 'MAX_FLEET',
+                    'ROVER_COUNT_ARGUMENT', 'DEFAULT_ROVER_COUNT', 'ROVER_COUNTS', 'DRONE_SPACING_M',
+                    'ROVER_ROW_Y'}
                     for t in n.targets)
                 or isinstance(n, ast.FunctionDef) and n.name in {'select_iris_variant', 'select_bridge_variant',
-                                                                      'select_drone_count'}]
+                                                                      'select_drone_count', 'select_rover_count',
+                                                                      'fleet'}]
         exec(compile(ast.Module(body=data, type_ignores=[]), '<offline-launch-data>', 'exec'), namespace)
         written, bridges = [], []
         namespace['write_no_camera_gimbal'] = lambda pkg: written.append(pkg) or ('file://source', 'file://variant')
@@ -286,12 +293,18 @@ def _assert_launch(source, profile=TWO_DRONES):
         namespace['no_camera_robot_launch'] = lambda arguments, pkg_gazebo, pkg_bringup, gimbal, bridge_file=None: dict(
             kind='include', location=['no_camera:'+pkg_bringup], arguments=dict(arguments), enabled=True,
             gimbal=gimbal, pkg_gazebo=pkg_gazebo, bridge_file=bridge_file)
+        namespace['rover_launch'] = lambda robot, pkg_bringup: dict(
+            kind='include', location=['rover:'+pkg_bringup], enabled=True,
+            arguments={'robot_name': robot['name'], 'namespace': robot['name'], 'world_name': 'runway',
+                       'instance': str(robot['instance']), 'sysid': str(robot['sysid'])})
         factory = _function(source, 'generate_launch_description', namespace)
         configurations = {} if variant is None else {'iris_variant': variant}
         if bridge is not None:
             configurations['bridge_variant'] = bridge
         if count is not None:
             configurations['drone_count'] = count
+        if rovers is not None:
+            configurations['rover_count'] = rovers
         actions = factory()[0](SimpleNamespace(launch_configurations=configurations))
         includes = [a for a in actions if a.get('kind') == 'include']
         gz = [a for a in includes if 'gz_args' in a['arguments']]
@@ -309,6 +322,9 @@ def _assert_launch(source, profile=TWO_DRONES):
         assert [(a['arguments']['instance'], a['arguments']['sysid']) for a in robots] == [(str(i), str(i+1)) for i in range(len(vehicles))]
         assert len(robots) == len(vehicles)
         for action, vehicle in zip(robots, vehicles):
+            if vehicle.launch_model == 'WILD_THUMPER' and profile is TWO_DRONES:
+                assert action['location'] == [f'rover:/catalog/{profile.launch_package}']
+                continue
             model = getattr(namespace['Vehicle'], vehicle.launch_model)
             child = namespace['VEHICLE_PATHS'][model]['launch']
             if variant is None:
@@ -407,8 +423,8 @@ def test_backend_mutations_are_rejected(tmp_path, old, new):
 @pytest.mark.parametrize('old,new', [
     ('"runway.sdf"', '"other.sdf"'),
     ('condition=IfCondition(LaunchConfiguration("gui"))', 'condition=True'),
-    ('"world_name": "runway"', '"world_name": "other"'),
-    ('"name": "drone2"', '"name": "rover1"'),
+    ('                    "world_name": "runway"', '                    "world_name": "other"'),
+    ('{"name": f"drone{k + 1}"', '{"name": f"rover{k + 1}"'),
     ('"model": Vehicle.IRIS,', '"model": Vehicle.IRIS_LIDAR,'),
 ])
 def test_launch_mutations_are_rejected(tmp_path, old, new):

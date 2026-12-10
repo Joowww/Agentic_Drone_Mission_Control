@@ -19,7 +19,7 @@ def ns():
     keep = [n for n in tree.body
             if isinstance(n, ast.FunctionDef) and n.name == "select_drone_count"
             or isinstance(n, ast.Assign) and any(getattr(t, "id", None) in {
-                "DRONE_COUNT_ARGUMENT", "DEFAULT_DRONE_COUNT", "DRONE_COUNTS"} for t in n.targets)]
+                "DRONE_COUNT_ARGUMENT", "DEFAULT_DRONE_COUNT", "DRONE_COUNTS", "MAX_FLEET"} for t in n.targets)]
     namespace = {}
     exec(compile(ast.Module(keep, []), str(LAUNCH), "exec"), namespace)
     return namespace
@@ -28,16 +28,17 @@ def ns():
 def test_drone_count_defaults_to_both_drones(ns):
     select = ns["select_drone_count"]
     assert select({}) == 2 and select({"drone_count": "2"}) == 2 and select({"drone_count": "1"}) == 1
-    for bad in ("", "0", "3", "one", "01", " 1"):
+    assert select({"drone_count": "3"}) == 3 and select({"drone_count": "63"}) == 63
+    for bad in ("", "0", "64", "one", "01", " 1"):
         with pytest.raises(ValueError, match="Unknown drone_count"):
             select({"drone_count": bad})
 
 
-def test_drone_count_only_truncates_the_robot_list():
+def test_robot_identity_comes_from_the_fleet_order():
     body = ast.unparse(next(n for n in ast.walk(ast.parse(LAUNCH.read_text()))
                             if isinstance(n, ast.FunctionDef) and n.name == "generate_launch_actions"))
-    assert "for i, robot in enumerate(robots[:drone_count]):" in body
-    assert "sysid = i + 1" in body and "instance = i" in body and "if instance > 0:" in body
+    assert "for robot in fleet(drone_count, rover_count):" in body
+    assert "instance = robot['instance']" in body and "if instance > 0:" in body
 
 
 def test_one_drone_profile_is_two_drones_no_camera_with_drone1_only():

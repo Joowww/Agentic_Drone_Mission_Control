@@ -13,9 +13,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-"""Launch multiple vehicles in Gazebo and Rviz."""
+"""Launch N drones and M rovers in Gazebo (and optionally Rviz)."""
 from enum import Enum
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -97,20 +98,105 @@ REDUCED_BRIDGE_KEEPS = ("clock", "odometry", "gz/tf", "gz/tf_static", "air_press
 BRIDGE_ENTRY_KEYS = ("ros_topic_name", "gz_topic_name", "ros_type_name", "gz_type_name", "direction")
 
 
-# Optional number of drones, for cost-per-vehicle measurements. The default
-# keeps both drones. "1" keeps only drone1 (instance 0, sysid 1, the single DDS
-# agent): drone2 is not spawned and no second SITL is started.
+# Fleet size. Same identity rule as the native SITL fleet: drones first, then
+# rovers; instance i has sysid i + 1 (/ap/v<i+1>) and SITL port 5760 + 10 i.
+# Defaults keep the original two drones and no rover. Drone 0 starts the single
+# DDS agent (UDP 2019); every other vehicle sends DDS to it.
+MAX_FLEET = 63  # SITL ports 5760..6380
 DRONE_COUNT_ARGUMENT = "drone_count"
 DEFAULT_DRONE_COUNT = "2"
-DRONE_COUNTS = ("1", DEFAULT_DRONE_COUNT)
+DRONE_COUNTS = tuple(str(n) for n in range(1, MAX_FLEET + 1))
+ROVER_COUNT_ARGUMENT = "rover_count"
+DEFAULT_ROVER_COUNT = "0"
+ROVER_COUNTS = tuple(str(n) for n in range(0, MAX_FLEET))
+DRONE_SPACING_M = 4.0  # drones on y=0 from x=-2: drone1 -2, drone2 2, drone3 6, ...
+ROVER_ROW_Y = "-3.0"   # rovers on y=-3 from x=0: rover1 at (0, -3) as before
+DDS_AGENT_PORT = "2019"  # must equal DDS_UDP_PORT in the dds_udp.parm loaded by every vehicle
+ROVER_DDS_PARAMS = ("rover.parm", "rover-skid.parm", "dds_udp.parm", "dds_use_ns.parm")
 
 
 def select_drone_count(launch_configurations):
-    """Return how many of the declared robots to launch (prefix of the list)."""
+    """Return how many drones to launch (1..MAX_FLEET)."""
     count = launch_configurations.get(DRONE_COUNT_ARGUMENT, DEFAULT_DRONE_COUNT)
     if count not in DRONE_COUNTS:
-        raise ValueError(f"Unknown {DRONE_COUNT_ARGUMENT} {count!r}; expected one of {DRONE_COUNTS}")
+        raise ValueError(f"Unknown {DRONE_COUNT_ARGUMENT} {count!r}; expected 1..{MAX_FLEET}")
     return int(count)
+
+
+def select_rover_count(launch_configurations, drone_count):
+    """Return how many rovers to launch; drones + rovers never exceed MAX_FLEET."""
+    count = launch_configurations.get(ROVER_COUNT_ARGUMENT, DEFAULT_ROVER_COUNT)
+    if count not in ROVER_COUNTS or drone_count + int(count) > MAX_FLEET:
+        raise ValueError(f"Unknown {ROVER_COUNT_ARGUMENT} {count!r} for {drone_count} drones; "
+                         f"drones + rovers must be at most {MAX_FLEET}")
+    return int(count)
+
+
+def fleet(drone_count, rover_count):
+    """Robots in launch order with their instance, sysid and spawn pose."""
+    robots = []
+    for k in range(drone_count):
+        x = f"{-2.0 + DRONE_SPACING_M * k:.1f}"
+        robots.append({"name": f"drone{k + 1}", "model": Vehicle.IRIS,
+                       "position": [x, "0.0", "0.195", "0", "0", "1.5708"]})
+    for k in range(rover_count):
+        x = f"{DRONE_SPACING_M * k:.1f}"
+        robots.append({"name": f"rover{k + 1}", "model": Vehicle.WILD_THUMPER,
+                       "position": [x, ROVER_ROW_Y, "0.195", "0", "0", "1.5708"]})
+    for instance, robot in enumerate(robots):
+        robot["instance"], robot["sysid"] = instance, instance + 1
+    return robots
+
+
+def dds_udp_port(parm_text):
+    """DDS_UDP_PORT declared in an ArduPilot .parm text; None when absent or ambiguous."""
+    values = [line.split()[1] for line in parm_text.splitlines()
+              if len(line.split()) >= 2 and line.split()[0] == "DDS_UDP_PORT"]
+    return values[0] if len(values) == 1 else None
+
+
+def require_matching_dds_port(parm_texts):
+    """Fail the launch at once instead of waiting for a rover interface that never appears."""
+    declared = [port for port in (dds_udp_port(text) for text in parm_texts) if port is not None]
+    if declared != [DDS_AGENT_PORT]:
+        raise RuntimeError(f"Rover DDS mismatch: agent UDP {DDS_AGENT_PORT}, "
+                           f"rover DDS_UDP_PORT {declared or 'absent'}")
+
+
+def rover_launch(robot, pkg_project_bringup):
+    """Lidar-free wild thumper through robot.launch.py, as in tfg_rover_only.launch.py."""
+    pkg_models = get_package_share_directory("ardupilot_sitl_models")
+    pkg_ardupilot_sitl = get_package_share_directory("ardupilot_sitl")
+    sdf = Path(os.path.join(pkg_models, "models", "wildthumper", "model.sdf")).read_text()
+    sdf = sdf.replace("model://wildthumper", "package://ardupilot_sitl_models/models/wildthumper")
+    with tempfile.NamedTemporaryFile("w", delete=False, prefix="tfg_rover_", suffix=".sdf") as handle:
+        handle.write(sdf)
+    params = Path(pkg_ardupilot_sitl) / "config" / "default_params"
+    require_matching_dds_port([(params / name).read_text() for name in ROVER_DDS_PARAMS])
+    x, y, z, roll, pitch, yaw = robot["position"]
+    return IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            str(Path(pkg_project_bringup) / "launch" / "robots" / "robot.launch.py")
+        ),
+        launch_arguments={
+            "namespace": robot["name"],
+            "use_gz_tf": "true",
+            "sdf_file": handle.name,
+            "bridge_config_file": str(Path(pkg_project_bringup) / "config" / "wildthumper_bridge.yaml"),
+            "command": "ardurover",
+            "robot_name": robot["name"],
+            "world_name": "runway",
+            "model": "json",
+            "defaults": ",".join(str(params / name) for name in ROVER_DDS_PARAMS),
+            "synthetic_clock": "True",
+            "sim_address": "127.0.0.1",
+            "x": x, "y": y, "z": z, "R": roll, "P": pitch, "Y": yaw,
+            "instance": str(robot["instance"]),
+            "sysid": str(robot["sysid"]),
+            "use_instance_dir": "True",
+            "use_dds_agent": "False",
+        }.items(),
+    )
 
 
 def select_bridge_variant(launch_configurations, iris_variant):
@@ -269,23 +355,11 @@ def generate_launch_description():
     pkg_project_gazebo = get_package_share_directory("ardupilot_gz_gazebo")
     pkg_ros_gz_sim = get_package_share_directory("ros_gz_sim")
 
-    robots = [
-        {
-            "name": "drone1",
-            "model": Vehicle.IRIS,
-            "position": ["-2.0", "0.0", "0.195", "0", "0", "1.5708"],
-        },
-        {
-            "name": "drone2",
-            "model": Vehicle.IRIS,
-            "position": ["2.0", "0.0", "0.195", "0", "0", "1.5708"],
-        },
-    ]
-
     def generate_launch_actions(context: LaunchContext, *args, **kwargs):
         variant = select_iris_variant(context.launch_configurations)
         bridge_variant = select_bridge_variant(context.launch_configurations, variant)
         drone_count = select_drone_count(context.launch_configurations)
+        rover_count = select_rover_count(context.launch_configurations, drone_count)
         gimbal = None
         reduced_bridge = None
         if variant == "iris_no_camera":
@@ -311,7 +385,13 @@ def generate_launch_description():
                 DRONE_COUNT_ARGUMENT,
                 default_value=DEFAULT_DRONE_COUNT,
                 choices=list(DRONE_COUNTS),
-                description="Number of drones (1 keeps only drone1/v1).",
+                description="Number of drones (drone1..droneN, /ap/v1..vN).",
+            ),
+            DeclareLaunchArgument(
+                ROVER_COUNT_ARGUMENT,
+                default_value=DEFAULT_ROVER_COUNT,
+                choices=list(ROVER_COUNTS),
+                description="Number of lidar-free rovers after the drones (rover1..roverM).",
             ),
             DeclareLaunchArgument(
                 "namespace",
@@ -344,14 +424,18 @@ def generate_launch_description():
             ),
         ]
 
-        for i, robot in enumerate(robots[:drone_count]):
-            instance = i
-            sysid = i + 1
+        for robot in fleet(drone_count, rover_count):
+            instance = robot["instance"]
+            sysid = robot["sysid"]
 
             namespace = robot["name"]
             name = robot["name"]
             model = robot["model"]
             position = robot["position"]
+
+            if model is Vehicle.WILD_THUMPER:
+                launch_actions.append(rover_launch(robot, pkg_project_bringup))
+                continue
 
             drone_lds = PythonLaunchDescriptionSource(
                 [

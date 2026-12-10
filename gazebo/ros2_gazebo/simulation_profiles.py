@@ -6,6 +6,7 @@ Robot topology/world construction still lives in the ROS launch and is checked
 for drift offline. Infrastructure selection never grants movement authority.
 """
 from dataclasses import dataclass
+import re
 
 
 @dataclass(frozen=True)
@@ -158,10 +159,48 @@ class UnknownSimulationProfile(ValueError):
     pass
 
 
+# Fleets of N drones and M rovers, without cameras and with lidar-free rovers:
+# "fleet_<N>d_<M>r". Same identity rule as the native SITL fleet: drones first,
+# then rovers; instance i -> sysid i + 1, /ap/v<i+1>, SITL port 5760 + 10 i.
+MAX_FLEET = 63
+FLEET_NAME = re.compile(r"fleet_([1-9][0-9]?)d_(0|[1-9][0-9]?)r")
+
+
+def fleet_profile(drones: int, rovers: int) -> SimulationProfile:
+    if not (1 <= drones and 0 <= rovers and drones + rovers <= MAX_FLEET):
+        raise UnknownSimulationProfile(
+            f"Fleet needs 1 or more drones and at most {MAX_FLEET} vehicles, got {drones} + {rovers}")
+    vehicles = tuple(
+        ProfileVehicle(f"drone_{k:02d}", f"v{k}", f"drone{k}", "IRIS", "arducopter")
+        for k in range(1, drones + 1)
+    ) + tuple(
+        ProfileVehicle(f"rover_{k:02d}", f"v{drones + k}", f"rover{k}", "WILD_THUMPER", "ardurover", False)
+        for k in range(1, rovers + 1)
+    )
+    return SimulationProfile(
+        name=f"fleet_{drones}d_{rovers}r",
+        launch_package=TWO_DRONES.launch_package,
+        launch_file=TWO_DRONES.launch_file,
+        fixed_launch_arguments=(*TWO_DRONES_NO_CAMERA.fixed_launch_arguments,
+                                f"drone_count:={drones}", f"rover_count:={rovers}"),
+        world=TWO_DRONES.world,
+        vehicles=vehicles,
+        sitl_ports_awaited_before_start=tuple(5760 + 10 * i for i in range(len(vehicles))),
+        expected_process_counts=(("arducopter", drones),) + ((("ardurover", rovers),) if rovers else ()),
+        unverified_offline=(*TWO_DRONES_NO_CAMERA.unverified_offline,
+            "fleet: drone/rover spawn, interfaces and ports beyond the first vehicles are only "
+            "observable at runtime; rovers use the lidar-free wildthumper model"),
+    )
+
+
 def get_profile(name: str = "two_drones") -> SimulationProfile:
-    if not isinstance(name, str) or name not in PROFILES:
-        raise UnknownSimulationProfile(f"Unknown simulation profile: {name!r}; expected {', '.join(PROFILES)}")
-    return PROFILES[name]
+    if isinstance(name, str) and name in PROFILES:
+        return PROFILES[name]
+    match = FLEET_NAME.fullmatch(name) if isinstance(name, str) else None
+    if match:
+        return fleet_profile(int(match.group(1)), int(match.group(2)))
+    raise UnknownSimulationProfile(
+        f"Unknown simulation profile: {name!r}; expected {', '.join(PROFILES)} or fleet_<N>d_<M>r")
 
 
 def main():

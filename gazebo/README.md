@@ -9,11 +9,26 @@ Los vuelos SITL de la memoria usan el SITL nativo de `tools/multivehicle_sitl/`,
 | Ruta | Contenido |
 |---|---|
 | `ros2_gazebo/simulation_lifecycle.py` | arranque, parada y comprobación previa del simulador (`python -m ros2_gazebo.simulation_lifecycle`) |
-| `ros2_gazebo/simulation_profiles.py` | perfiles (`two_drones`, `two_drones_rover`, `rover_only`, `one_drone_no_camera`, …) |
+| `ros2_gazebo/simulation_profiles.py` | perfiles: `fleet_<N>d_<M>r` (N drones y M rovers) y los perfiles con nombre (`two_drones`, `rover_only`, …) |
 | `ros2_gazebo/vehicle_execution_lock.py` | cerrojos de ejecución por vehículo |
 | `ros2_gazebo/preflight_graph/` | prevuelo virtual |
 | `ros2_gazebo/rover_*`, `rover_xrce_trace/` | control del rover, trazas XRCE y su cadena de evidencias |
 | `ros2_gazebo/sim/` | mundo, lanzadores, scripts (`scripts/start_sim.sh`, `stop_sim.sh`, `check_sim.sh`), contenedor de la demo del rover y resultados |
+
+## Flotas de N drones y M rovers
+
+```bash
+.venv/bin/python -m ros2_gazebo.simulation_lifecycle start --headless --profile fleet_2d_1r
+.venv/bin/python -m ros2_gazebo.simulation_lifecycle stop
+```
+
+`fleet_<N>d_<M>r` lanza N drones sin cámara y M rovers sin lidar en el mundo `runway`
+(N ≥ 1, N + M ≤ 63). La identidad es la misma que en el SITL nativo: primero los drones,
+luego los rovers; la instancia i tiene SYSID i+1, interfaz `/ap/v<i+1>` y puerto 5760+10·i.
+Los drones se colocan en fila en y=0 desde x=-2 y los rovers en y=-3 desde x=0, cada 4 m.
+
+Con más vehículos la simulación va más lenta (2 drones + 1 rover ≈ 0,14 del tiempo real;
+4 + 2 ≈ 0,08 en este equipo) y las interfaces DDS tardan más en aparecer.
 
 ## Importación
 
