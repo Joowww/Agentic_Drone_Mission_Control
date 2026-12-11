@@ -698,7 +698,6 @@ def test_installed_hermes_offers_no_supported_forced_tool_call_on_this_route():
         assert "tool_choice" not in (agent / rel).read_text(encoding="utf-8"), rel  # never set, no CLI option
     custom = (agent / "hermes_cli" / "runtime_provider_custom.py").read_text(encoding="utf-8")
     assert "def _custom_provider_request_overrides" in custom  # the only runtime source of request_overrides
-    # agent/transports/codex.py is a module of Hermes Agent itself (its OpenAI Responses API transport): third-party name.
     assert 'kwargs["tool_choice"] = "auto"' in (agent / "agent" / "transports" / "codex.py").read_text(encoding="utf-8")
     for rel in ("agent/transports/chat_completions.py", "hermes_cli/runtime_provider_custom.py"):
         assert rel in run.TRIAL_SOURCES  # a change blocks the trial preflight until re-verified

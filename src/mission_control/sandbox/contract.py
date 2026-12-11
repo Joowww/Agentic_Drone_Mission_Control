@@ -1,6 +1,6 @@
 """Immutable byte input and bounded request envelope; no vehicle authorization."""
 import base64
-from experiments.agent_sandbox.pilot.validator import MAX_BYTES, OPERATION, digest
+from mission_control.sandbox.validator import MAX_BYTES, OPERATION, digest
 
 
 def request_for(raw: bytes, mission_id="evaluation", constraints=None, timeout_s=2):

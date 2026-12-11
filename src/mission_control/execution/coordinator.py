@@ -489,7 +489,7 @@ def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: st
                                    "plan_sha256": v["plan"]["sha256"]}
         if analysis_config is not None and analysis_config.enabled:
             from mission_control.safety.plan_analysis import analyze_plan, registry_constraints
-            from experiments.agent_sandbox.pilot.local import read_copy
+            from mission_control.sandbox.local import read_copy
             try:
                 rec['experimental_analysis'] = analyze_plan(
                     read_copy(mission_dir, v['plan']['path']), config=analysis_config,

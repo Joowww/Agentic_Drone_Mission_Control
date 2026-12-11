@@ -13,7 +13,7 @@ git clone --quiet --no-hardlinks --branch "$BRANCH" "$SRC" "$WORK/repo"        #
 git -C "$WORK/repo" show-ref --verify --quiet refs/heads/main || git -C "$WORK/repo" branch --quiet main origin/main  # as a default clone
 "${PYTHON:-python3.14}" -m venv "$WORK/repo/.venv"   # Python >= 3.14 (override with PYTHON=); project convention: tests and backend scripts use <repo>/.venv
 "$WORK/repo/.venv/bin/python" -m pip install --quiet --upgrade pip
-"$WORK/repo/.venv/bin/python" -m pip install --quiet -r "$WORK/repo/requirements-dev.txt" -c "$WORK/repo/constraints-verified.txt"
+"$WORK/repo/.venv/bin/python" -m pip install --quiet -r "$WORK/repo/requirements.txt"
 "$WORK/repo/.venv/bin/python" -m pip freeze > "$WORK/pip-freeze.txt"
 cd "$WORK/repo"
 # Tests that need the gitignored historical artifacts are skipped with their reason (tests/local_artifact_tests.txt).

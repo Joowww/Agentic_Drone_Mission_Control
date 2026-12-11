@@ -26,7 +26,7 @@ instancia i → SYSID i+1, TCP 5760+10·i, drones primero). SafeFlight, la estac
 
 ```bash
 python3.14 -m venv .venv     # Python 3.14 (p. ej. uv python install 3.14)
-.venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python -m pip install -e . --no-deps    # orden mission-control
 .venv/bin/mission-control viewer --port 8765          # http://127.0.0.1:8765/story.html
@@ -50,6 +50,10 @@ La misma planificación puede partir de ficheros `.plan` de QGroundControl, uno 
 
 La demo integrada completa (planificación con el modelo, comprobación de los `.plan`, aprobaciones del operador,
 SITL, reverificación y visor) es `tools/demo_integrada.sh`.
+Con `fly <mission_dir> --opik` la ejecución se envía además a Opik (proyecto `TFG-Execucions-SITL`) como una
+traza con puntuaciones: verificación, comprobaciones superadas, margen mínimo de llegada y de velocidad y latencia
+del modelo. Sin `--opik` no sale nada del ordenador; `python -m mission_control.tracing.export.opik_run dry-run
+<mission> <EXE-…>` muestra lo que se enviaría.
 
 ## Órdenes
 
