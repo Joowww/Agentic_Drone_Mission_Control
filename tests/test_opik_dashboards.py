@@ -1,6 +1,6 @@
 from mission_control.tracing.export import opik_dashboards as d
 
-IDS = {name: f"id-{name}" for name in (d.SERIES, d.BENCH, d.HERMES, d.RUNS)}
+IDS = {name: f"id-{name}" for name in (d.SERIES, d.BENCH, d.RUNS)}
 
 
 def test_every_dashboard_uses_the_web_app_format():
@@ -36,20 +36,20 @@ def test_benchmark_scores_come_from_the_trace_and_span_fields():
                                         "tfg_result": {"status": "PLANNED_PENDING_APPROVAL",
                                                        "plans": dict(d.REFERENCE_PLANS)}}},
               {"id": "t2", "metadata": {}}]
-    spans = [{"id": "s1", "type": "llm", "usage": {"completion_tokens": 100}, "duration": 2000.0},
+    spans = [{"id": "s1", "trace_id": "t1", "type": "llm", "usage": {"completion_tokens": 100}, "duration": 2000.0},
              {"id": "s2", "type": "general", "usage": {"completion_tokens": 100}, "duration": 2000.0},
              {"id": "s3", "type": "llm", "usage": {}, "duration": 2000.0}]
     trace_scores, span_scores = d.benchmark_scores(traces, spans)
     assert {(s["id"], s["name"], s["value"]) for s in trace_scores} == {
         ("t1", "planned", 1.0), ("t1", "same_plans_as_reference", 1.0), ("t1", "attempts", 2.0)}
     assert {(s["id"], s["name"], s["value"]) for s in span_scores} == {
-        ("s1", "tokens_per_second", 50.0), ("s1", "ms_per_output_token", 20.0)}
+        ("s1", "tokens_per_second", 50.0), ("s1", "ms_per_output_token", 20.0),
+        ("s1", "planned", 1.0), ("s1", "same_plans_as_reference", 1.0), ("s1", "attempts", 2.0)}
 
 
 def test_scores_plotted_are_scores_that_are_written():
     written = {"planned", "same_plans_as_reference", "attempts", "tokens_per_second", "ms_per_output_token",
-               "verified", "checks_passed", "arrival_margin_min_m", "speed_margin_min_mps", "model_latency_s",
-               "tool_call_correctness", "mission_validation_success", "error_recovery_success", "waypoint_accuracy"}
+               "verified", "checks_passed", "arrival_margin_min_m", "speed_margin_min_mps", "model_latency_s"}
     plotted = {n for _, _, sections in d.DASHBOARDS for _, ws in sections for w in ws
                for n in w["config"].get("feedbackScores", [])}
     assert plotted <= written

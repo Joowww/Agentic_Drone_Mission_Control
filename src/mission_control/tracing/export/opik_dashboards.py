@@ -8,7 +8,8 @@ Scores that Opik does not compute by itself are added to traces and spans that a
 - SITL series traces: verified, checks_passed, arrival and speed margins, model latency, read from the run files
   (the same scores as ``opik_run``);
 - model-comparison LLM spans: tokens_per_second and ms_per_output_token, from the span's own usage and duration;
-- model-comparison traces: planned, same_plans_as_reference, attempts, from the trace's own metadata.
+- model-comparison traces and their model call: planned, same_plans_as_reference, attempts, from the trace's
+  own metadata.
 
 ``dry-run`` writes the exact request bodies and sends nothing. ``create`` and ``scores`` need ``--i-authorize-send``.
 """
@@ -30,13 +31,11 @@ from mission_control.tracing.export import opik_sitl_series as series
 VERSION = 4                      # dashboard config version of the Opik web app
 SERIES = "TFG-Repeticions-SITL"
 BENCH = "tfg-multiagent-benchmarks"
-HERMES = "tfg-hermes-local-demo"
 RUNS = opik_run.DEFAULT_PROJECT
 REFERENCE_PLANS = {"drone_1.plan": "sha256:44210be1876e0394", "drone_2.plan": "sha256:5c605392f294404b",
                    "rover.plan": "sha256:89415a0e1caceca9"}   # the plans of the integrated demo (EXE-6a1dc260ad12)
 MODEL = {"field": "model"}
 NAME = {"field": "name"}
-TAGS = {"field": "tags"}
 
 
 def chart(title, project, metric, *, chart_type="line", breakdown=None, **config):
@@ -84,7 +83,6 @@ DASHBOARDS = [
             chart("Latència p50 per model", BENCH, "SPAN_DURATION", chart_type="bar", breakdown=MODEL, **p("p50")),
             chart("Latència p90 per model", BENCH, "SPAN_DURATION", chart_type="bar", breakdown=MODEL, **p("p90")),
             chart("Latència p99 per model", BENCH, "SPAN_DURATION", chart_type="bar", breakdown=MODEL, **p("p99")),
-            chart("Latència mitjana per model", BENCH, "SPAN_AVERAGE_DURATION", chart_type="bar", breakdown=MODEL),
             chart("Latència al llarg del temps", BENCH, "SPAN_DURATION", breakdown=MODEL, **p("p50"))])]),
     ("Models · Tokens", "Tokens d'entrada i de sortida de cada model.", [
         ("Per model", [
@@ -103,24 +101,15 @@ DASHBOARDS = [
                   breakdown=MODEL, **scores("ms_per_output_token")),
             chart("Tokens per segon al llarg del temps", BENCH, "SPAN_FEEDBACK_SCORES", breakdown=MODEL,
                   **scores("tokens_per_second"))])]),
-    ("Models · Qualitat i fiabilitat", "Si cada model planifica, si dona els mateixos plans i quants intents li calen.", [
+    ("Models · Qualitat", "Si cada model planifica, si dona els mateixos plans i quantes crides fa.", [
         ("Resultat", [
-            chart("Planifica la missió (1 = sí)", BENCH, "FEEDBACK_SCORES", chart_type="bar", breakdown=TAGS,
+            chart("Planifica la missió (1 = sí)", BENCH, "SPAN_FEEDBACK_SCORES", chart_type="bar", breakdown=MODEL,
                   **scores("planned")),
-            chart("Mateixos plans que la referència (1 = sí)", BENCH, "FEEDBACK_SCORES", chart_type="bar",
-                  breakdown=TAGS, **scores("same_plans_as_reference")),
-            chart("Intents per crida", BENCH, "FEEDBACK_SCORES", chart_type="bar", breakdown=TAGS,
-                  **scores("attempts"))]),
-        ("Errors", [
-            chart("Taxa d'error per model", BENCH, "SPAN_ERROR_RATE", chart_type="bar", breakdown=MODEL),
-            chart("Crides per model", BENCH, "SPAN_COUNT", chart_type="bar", breakdown=MODEL),
-            chart("Taxa d'error de les traces", BENCH, "TRACE_ERROR_RATE")])]),
-    ("Models · Cost", "Cost estimat per model (el model local no té cost per crida).", [
-        ("Cost", [
-            text("Opik només estima el cost dels proveïdors que coneix. El model local (Ollama) no té cost per crida; "
-                 "per a EETAC i AIDA el cost no es publica, així que pot sortir buit."),
-            chart("Cost per model", BENCH, "SPAN_COST", chart_type="bar", breakdown=MODEL),
-            chart("Cost al llarg del temps", BENCH, "COST")])]),
+            chart("Mateixos plans que la referència (1 = sí)", BENCH, "SPAN_FEEDBACK_SCORES", chart_type="bar",
+                  breakdown=MODEL, **scores("same_plans_as_reference")),
+            chart("Intents per petició", BENCH, "SPAN_FEEDBACK_SCORES", chart_type="bar", breakdown=MODEL,
+                  **scores("attempts")),
+            chart("Crides per model", BENCH, "SPAN_COUNT", chart_type="bar", breakdown=MODEL)])]),
     ("SITL · Resultats de les execucions", "Verificació, comprovacions i marges de cada execució a ArduPilot SITL.", [
         ("Verificació", [
             chart("Verificada (1 = sí)", SERIES, "FEEDBACK_SCORES", chart_type="bar", **scores("verified")),
@@ -135,20 +124,9 @@ DASHBOARDS = [
             card("Execucions", SERIES, "trace_count"), card("Durada p50", SERIES, "duration.p50"),
             card("Durada p99", SERIES, "duration.p99"),
             chart("Durada de l'execució completa", SERIES, "DURATION", **p("p50", "p90", "p99")),
-            chart("Durada mitjana per etapa", SERIES, "SPAN_AVERAGE_DURATION", chart_type="bar", breakdown=NAME),
-            chart("Durada p90 per etapa", SERIES, "SPAN_DURATION", chart_type="bar", breakdown=NAME, **p("p90"))])]),
-    ("SITL · El model dins la missió", "La crida al model de cada execució SITL: latència i tokens.", [
-        ("Model", [
-            chart("Latència del model", SERIES, "SPAN_DURATION", breakdown=MODEL, **p("p50", "p90")),
-            chart("Tokens del model", SERIES, "SPAN_TOKEN_USAGE", chart_type="bar", breakdown=MODEL,
-                  **tokens("prompt_tokens", "completion_tokens"))])]),
-    ("Hermes · Agent", "Proves de l'agent Hermes: ús correcte de les eines i validació de missions.", [
-        ("Avaluació", [
-            chart("Puntuacions de l'agent", HERMES, "FEEDBACK_SCORES", chart_type="bar",
-                  **scores("tool_call_correctness", "mission_validation_success", "error_recovery_success",
-                           "waypoint_accuracy")),
-            chart("Durada de les crides al model", HERMES, "SPAN_DURATION", **p("p50", "p90")),
-            chart("Traces", HERMES, "TRACE_COUNT", chart_type="bar")])]),
+            chart("Durada p90 per etapa", SERIES, "SPAN_DURATION", chart_type="bar", breakdown=NAME, **p("p90")),
+            chart("Tokens del model en cada execució", SERIES, "SPAN_TOKEN_USAGE", chart_type="bar",
+                  breakdown=MODEL, **tokens("prompt_tokens", "completion_tokens"))])]),
     ("Execucions individuals", "Cada vol enviat amb --opik: verificació, marges i latència.", [
         ("Resultats", [
             chart("Verificada i comprovacions", RUNS, "FEEDBACK_SCORES", chart_type="bar",
@@ -214,6 +192,10 @@ def benchmark_scores(traces: list[dict], spans: list[dict]) -> tuple[list[dict],
             {"id": t["id"], "name": "same_plans_as_reference",
              "value": 1.0 if result.get("plans") == REFERENCE_PLANS else 0.0, "reason": "plan hashes"},
             {"id": t["id"], "name": "attempts", "value": float(md.get("tfg_attempts") or 0), "reason": "provider chain"}]
+    llm_span = {s["trace_id"]: s["id"] for s in spans if s.get("type") == "llm" and s.get("trace_id")}
+    # the same three scores on the trace's model call, so the dashboards can split them by model
+    span_scores += [{**score, "id": llm_span[t["id"]]} for t in traces for score in trace_scores
+                    if score["id"] == t["id"] and t["id"] in llm_span]
     for s in spans:
         usage, duration_ms = s.get("usage") or {}, s.get("duration")
         out = usage.get("completion_tokens")
@@ -321,16 +303,15 @@ def main(argv=None) -> int:
                     ("span_scores", "/v1/private/spans/feedback-scores")) if plan[k]["scores"]}
         print(json.dumps({"http": results}, indent=1))
         return 0 if all(200 <= s < 300 for s in results.values()) else 1
-    existing = {d["name"] for d in _get_all("/v1/private/dashboards")}
-    created = {}
+    existing = {d["name"]: d["id"] for d in _get_all("/v1/private/dashboards")}
+    written = {}
     for body in dashboards:
         if body["name"] in existing:
-            created[body["name"]] = "ALREADY_EXISTS"
-            continue
-        status, _ = _call("POST", "/v1/private/dashboards", body)
-        created[body["name"]] = status
-    print(json.dumps({"created": created}, indent=1, ensure_ascii=False))
-    return 0 if all(v == "ALREADY_EXISTS" or 200 <= v < 300 for v in created.values()) else 1
+            written[body["name"]] = _call("PATCH", f"/v1/private/dashboards/{existing[body['name']]}", body)[0]
+        else:
+            written[body["name"]] = _call("POST", "/v1/private/dashboards", body)[0]
+    print(json.dumps({"written": written}, indent=1, ensure_ascii=False))
+    return 0 if all(200 <= v < 300 for v in written.values()) else 1
 
 
 if __name__ == "__main__":
