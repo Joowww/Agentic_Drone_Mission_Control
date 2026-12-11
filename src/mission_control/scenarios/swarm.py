@@ -12,6 +12,10 @@ as the 2+1 SITL scenario (sitl_joint_native_v1), so the homes of the .plan files
 * the rover starts where the 2+1 scenario's rover starts and visits three ground points chosen by the seed inside
   the drivable area, with legs <= 5.5 m and a route <= 20 m (the native ArduRover limits of that scenario).
 
+``--layout gazebo`` puts the pads where the Gazebo fleet profile (fleet_<N>d_1r) spawns the drones: on y = 0 from
+x = -2, every 4 m (the world origin is the same point). The rover keeps its start (0, -3) and its ground points stay
+south of the pad row, so it never drives into a landed drone.
+
 Nothing here is measured: every file says SYNTHETIC. The number of drones has no limit in the planner or in SITL;
 SafeFlight (the ground station) shows at most six, and ``plan-check`` / the SafeFlight export say so.
 """
@@ -40,6 +44,10 @@ MARGIN_M = 5.0
 ROVER_LEG_M = (3.0, 5.5)
 ROVER_POINTS = 3
 MAX_DRONES = 63            # SITL port range (mission_control.execution.sitl_fleet), not a planning limit
+# Gazebo fleet spawn (gazebo/ros2_gazebo/sim/launch/tfg_demo_2drones.launch.py: DRONE_SPACING_M, x from -2, y = 0).
+GAZEBO_PAD_X0_M, GAZEBO_PAD_SPACING_M, GAZEBO_PAD_Y_M = -2.0, 4.0, 0.0
+GAZEBO_ROVER_MAX_Y_M = -1.5  # rover points south of the pad row (pads are 2 m half-width at y = 0)
+LAYOUTS = ("sitl", "gazebo")
 
 
 def _load(rel: str) -> dict:
@@ -80,19 +88,25 @@ def rover_route(rng: random.Random, start: tuple[float, float], area) -> list[tu
     raise ValueError("no rover route fits the drivable area")
 
 
-def build(drones: int, *, points_per_drone: int = 2, seed: int = 0, out_dir: Path) -> dict[str, dict]:
+def build(drones: int, *, points_per_drone: int = 2, seed: int = 0, out_dir: Path,
+          layout: str = "sitl") -> dict[str, dict]:
+    if layout not in LAYOUTS:
+        raise ValueError(f"layout must be one of {LAYOUTS}")
     if not 1 <= drones <= MAX_DRONES:
         raise ValueError(f"between 1 and {MAX_DRONES} drones")
     if points_per_drone < 1:
         raise ValueError("at least one survey point per drone")
     rng = random.Random(seed)
-    tag = f"swarm_{drones}d_s{seed}"
+    tag = f"swarm_{drones}d_s{seed}" + ("_gazebo" if layout == "gazebo" else "")
+    gazebo = layout == "gazebo"
+    pad_xs = ([GAZEBO_PAD_X0_M + GAZEBO_PAD_SPACING_M * i for i in range(drones)] if gazebo else
+              [-PAD_SPACING_M * (drones - 1) / 2 + PAD_SPACING_M * i for i in range(drones)])
+    pad_y = GAZEBO_PAD_Y_M if gazebo else PAD_Y_M
     site, context, fleet, scenario = (_load(TEMPLATE_SITE), _load(TEMPLATE_CONTEXT), _load(TEMPLATE_FLEET),
                                       _load(TEMPLATE_SCENARIO))
 
     # --- site: pads, survey points, the rover as in the 2+1 scenario
-    span = PAD_SPACING_M * (drones - 1)
-    half_x = max(25.0, span / 2 + MARGIN_M + 5.0)
+    half_x = max(25.0, max(abs(x) for x in pad_xs) + MARGIN_M + 5.0)
     half_y = 25.0
     site = copy.deepcopy(site)
     site.update(site_id=tag, name=f"Synthetic swarm area: {drones} drones + rover (seed {seed})")
@@ -102,15 +116,19 @@ def build(drones: int, *, points_per_drone: int = 2, seed: int = 0, out_dir: Pat
     site["operation_perimeter"]["polygon"] = [[-half_x, -half_y], [half_x, -half_y], [half_x, half_y], [-half_x, half_y]]
     rover_start = next(p for p in site["points"] if p["point_id"] == "ROVER_START")
     area = site["rover_drivable_area"]["polygon"]
+    if gazebo:
+        area = [[x, min(y, GAZEBO_ROVER_MAX_Y_M)] for x, y in area]
+        site["rover_drivable_area"] = {**site["rover_drivable_area"], "polygon": area,
+                                       "description": "rover area south of the Gazebo drone pad row"}
     points = [p for p in site["points"] if p["kind"] in ("reference", "rover_start")]
     pads = []
-    for i in range(drones):
-        x = -span / 2 + PAD_SPACING_M * i
+    for i, x in enumerate(pad_xs):
         zid = f"PAD_{i + 1}"
-        pads.append({"zone_id": zid, "polygon": [[x - 2, PAD_Y_M - 2], [x + 2, PAD_Y_M - 2], [x + 2, PAD_Y_M + 2],
-                                                 [x - 2, PAD_Y_M + 2]],
-                     "verification": "SYNTHETIC", "uncertainty_m": None, "description": f"drone pad {i + 1}"})
-        points.append(_point(f"TAKEOFF_{i + 1}", "planned_takeoff", x, PAD_Y_M, zone_id=zid))
+        pads.append({"zone_id": zid, "polygon": [[x - 2, pad_y - 2], [x + 2, pad_y - 2], [x + 2, pad_y + 2],
+                                                 [x - 2, pad_y + 2]],
+                     "verification": "SYNTHETIC", "uncertainty_m": None,
+                     "description": f"drone pad {i + 1}" + (" (Gazebo spawn)" if gazebo else "")})
+        points.append(_point(f"TAKEOFF_{i + 1}", "planned_takeoff", x, pad_y, zone_id=zid))
     site["takeoff_landing_zones"] = pads
     n_survey = drones * points_per_drone
     width = 2 * (half_x - MARGIN_M)
@@ -147,8 +165,10 @@ def build(drones: int, *, points_per_drone: int = 2, seed: int = 0, out_dir: Pat
                "drones": [{**template_profile, "vehicle_id": f"drone_{i + 1:02d}", "takeoff_point": f"TAKEOFF_{i + 1}"}
                           for i in range(drones)]}
     scenario = {**scenario, "scenario_id": tag,
-                "description": (f"{drones} ArduCopter and one ArduRover on ArduPilot SITL (native physics), "
-                                f"{points_per_drone} survey points per drone, layout from seed {seed}. "
+                "description": (f"{drones} ArduCopter and one ArduRover on ArduPilot SITL "
+                                + ("in the Gazebo runway world (fleet_%dd_1r spawn), " % drones if gazebo
+                                   else "(native physics), ")
+                                + f"{points_per_drone} survey points per drone, layout from seed {seed}. "
                                 "Synthetic declarations."),
                 "context_path": _rel(paths["context"]), "evidence_path": EVIDENCE,
                 "parcel": {"parcel_id": f"SWARM_AREA_{drones}", "aerial_survey_points": survey,
@@ -163,9 +183,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--points-per-drone", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0, help="changes where the survey and ground points fall")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--layout", choices=LAYOUTS, default="sitl",
+                    help="gazebo: pads where the Gazebo fleet profile spawns the drones")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
-    files = build(a.drones, points_per_drone=a.points_per_drone, seed=a.seed, out_dir=a.out)
+    files = build(a.drones, points_per_drone=a.points_per_drone, seed=a.seed, out_dir=a.out, layout=a.layout)
     for name, doc in files.items():
         (a.out / name).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     scenario = next(a.out / n for n in files if n.endswith(".scenario.json"))
