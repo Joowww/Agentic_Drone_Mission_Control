@@ -50,6 +50,7 @@ ACCREDITED_BACKENDS = {"SIMULATED_ADAPTER": "DETERMINISTIC_ADAPTER_NO_SITL",
 DEFAULT_TIMEOUTS_S = {"SIMULATED_ADAPTER": dict(open_s=1.0, execute_s=5.0, close_s=1.0),
                       # admission waits for the autopilot boot, GPS and EKF; a flight lasts minutes
                       "REAL_SITL": dict(open_s=240.0, execute_s=600.0, close_s=10.0)}
+MAX_WALL_TIME_SCALE = 50
 TIMEOUT_CAPS_S = {"SIMULATED_ADAPTER": dict(open_s=60, execute_s=60, close_s=60),
                   "REAL_SITL": dict(open_s=300, execute_s=900, close_s=30)}
 
@@ -339,16 +340,20 @@ _USED_EXECUTIONS: set = set()
 
 def run_mission(mission_dir: Path, adapter, approvals: dict, *, execution_id: str, out_root: Path | None = None,
                 fleet: dict | None = None, analysis_config=None, cancel=None, cancel_vehicles=None, timeouts=None,
-                parallel_drones: bool = False, rover_profile: str = "ACCREDITED_GAZEBO") -> dict:
+                parallel_drones: bool = False, rover_profile: str = "ACCREDITED_GAZEBO", sitl_serial: int = 0) -> dict:
     mission_dir = Path(mission_dir)
     accreditation = _accredit(adapter)
     kind = adapter.data_kind
     if not re.fullmatch(r'EXE-[A-Za-z0-9_-]{1,100}',execution_id):raise RunRefused('EXECUTION_ID_FORMAT')
-    timeouts=dict(DEFAULT_TIMEOUTS_S[kind])|dict(timeouts or {})
-    fleet=copy.deepcopy(fleet) if fleet is not None else mission_fleet(mission_dir)
-    if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=TIMEOUT_CAPS_S[kind][k] for k,v in timeouts.items()):raise RunRefused('INVALID_TIMEOUTS')
+    # Phase limits are wall-clock. An adapter on a simulator slower than real time declares how much they stretch
+    # (1 / its slowest accepted real-time factor); its own waits run on the simulated clock.
+    scale=getattr(adapter,'wall_time_scale',1.0)
+    if type(scale)not in(int,float)or not 1<=scale<=MAX_WALL_TIME_SCALE:raise RunRefused('INVALID_WALL_TIME_SCALE')
+    timeouts={k:v*scale for k,v in DEFAULT_TIMEOUTS_S[kind].items()}|dict(timeouts or {})
+    fleet=copy.deepcopy(fleet) if fleet is not None else mission_fleet(mission_dir, serial=sitl_serial)
+    if set(timeouts)!={'open_s','execute_s','close_s'}or any(type(v)not in(int,float)or not math.isfinite(v)or not 0<v<=TIMEOUT_CAPS_S[kind][k]*scale for k,v in timeouts.items()):raise RunRefused('INVALID_TIMEOUTS')
     try:
-        expected = sitl_fleet(fleet)
+        expected = sitl_fleet(fleet, serial=sitl_serial)
     except ValueError:
         raise RunRefused('FLEET_IDENTITY_NOT_REGISTERED') from None
     for vid,binding in fleet.items():

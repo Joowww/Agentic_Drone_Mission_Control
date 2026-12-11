@@ -431,3 +431,89 @@ def test_accreditation_reports_the_visible_interfaces(monkeypatch, tmp_path):
     install_fake(monkeypatch, {})
     proof = MavlinkSitlAdapter(tmp_path).accreditation()
     assert proof["backend"] == "ARDUPILOT_SITL" and isinstance(proof["network_interfaces"], list)
+
+
+# ------------------------------------------------------------------------------------------------ simulated clock
+class SlowClockAutopilot(FakeAutopilot):
+    """Reports its boot time running at ``rtf`` times real time, as a simulator slower than real time does."""
+
+    def __init__(self, *a, rtf=0.25):
+        super().__init__(*a)
+        self.rtf, self.started = rtf, time.monotonic()
+
+    def recv_match(self, blocking=True, timeout=0.5):
+        m = super().recv_match(blocking, timeout)
+        if m is not None and m.get_type() == "GLOBAL_POSITION_INT":
+            m.time_boot_ms = int((time.monotonic() - self.started) * 1000 * self.rtf)
+        return m
+
+
+def _vehicle(monkeypatch, tmp_path, autopilot, **clock):
+    from mission_control.execution.backends import mavlink_sitl as sa
+    pkg = types.ModuleType("pymavlink")
+    pkg.mavutil = types.SimpleNamespace(mavlink_connection=lambda url, **kw: autopilot, mavlink=None)
+    monkeypatch.setitem(sys.modules, "pymavlink", pkg)
+    v = sa._Vehicle("drone_01", mv.BASELINE_FLEET["drone_01"], tmp_path, pkg.mavutil, **clock)
+    assert v.wait(lambda: v.hb is not None, 2)
+    return v
+
+
+def test_autopilot_clock_counts_simulated_seconds(monkeypatch, tmp_path):
+    v = _vehicle(monkeypatch, tmp_path, SlowClockAutopilot(1, 2, {}, rtf=0.25), clock="autopilot", min_rtf=0.03)
+    try:
+        assert v.wait(lambda: v.boot_s is not None, 2)
+        t0 = time.monotonic()
+        assert v.wait(lambda: False, 0.3, 0.02) is False
+        assert time.monotonic() - t0 >= 1.0           # 0.3 simulated seconds at a quarter of real time
+    finally:
+        v.close()
+
+
+def test_autopilot_clock_wait_still_ends_if_the_simulation_stalls(monkeypatch, tmp_path):
+    v = _vehicle(monkeypatch, tmp_path, FakeAutopilot(1, 2, {}), clock="autopilot", min_rtf=0.5)
+    try:
+        t0 = time.monotonic()
+        assert v.wait(lambda: False, 0.2, 0.02) is False     # no autopilot time at all: wall bound 0.2 / 0.5
+        assert 0.35 <= time.monotonic() - t0 < 2.0
+    finally:
+        v.close()
+
+
+def test_wall_clock_vehicle_keeps_real_time(monkeypatch, tmp_path):
+    v = _vehicle(monkeypatch, tmp_path, SlowClockAutopilot(1, 2, {}, rtf=0.25))
+    try:
+        t0 = time.monotonic()
+        assert v.wait(lambda: False, 0.3, 0.02) is False
+        assert time.monotonic() - t0 < 0.8
+    finally:
+        v.close()
+
+
+def test_unknown_clock_is_refused(tmp_path):
+    from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
+    with pytest.raises(ValueError):
+        MavlinkSitlAdapter(tmp_path, clock="gazebo")
+    with pytest.raises(ValueError):
+        MavlinkSitlAdapter(tmp_path, clock="autopilot", min_rtf=0)
+
+
+def test_copter_plan_completes_on_the_autopilot_clock(monkeypatch, tmp_path):
+    from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
+    binding = mv.BASELINE_FLEET["drone_01"]
+    made = {}
+
+    def connect(url, **kw):
+        made["ap"] = SlowClockAutopilot(1, 2, {"params": {"WP_SPD": 3.0}}, rtf=0.5)
+        return made["ap"]
+    install_fake(monkeypatch, {})
+    sys.modules["pymavlink"].mavutil.mavlink_connection = connect
+    ad = MavlinkSitlAdapter(tmp_path, takeoff_timeout_s=3, prearm_timeout_s=3, param_timeout_s=1,
+                            clock="autopilot", min_rtf=0.1)
+    assert ad.accreditation()["clock"] == "autopilot" and ad.wall_time_scale == 10.0
+    ad.bind_context("drone_01", mission_id="SUP-test", execution_id="EXE-test")
+    ad.open("drone_01", binding, "EXE-test")
+    try:
+        res = ad.execute("drone_01", binding, json.dumps(COPTER_PLAN).encode(), mv.Router(mv.BASELINE_FLEET))
+    finally:
+        ad.close("drone_01")
+    assert res["status"] == "COMPLETED", res["failure"]

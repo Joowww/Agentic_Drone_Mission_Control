@@ -176,6 +176,29 @@ def test_time_budgets_are_capped_per_backend(mission, kind, timeouts, ok):
             call()
 
 
+class SlowSimulatorLabel(AccreditedLabel):
+    def __init__(self, scale):
+        super().__init__()
+        self.wall_time_scale = scale
+
+
+@pytest.mark.parametrize("scale,timeouts,ok", [
+    (10.0, None, True),
+    (10.0, {"execute_s": 9000}, True),               # the cap stretches with the simulator
+    (10.0, {"execute_s": 9001}, False),
+    (0.5, None, False),                              # never shorter than real time
+    (51.0, None, False)])
+def test_phase_limits_stretch_with_a_slower_simulator(mission, scale, timeouts, ok):
+    ex = mv.new_execution_id()
+    call = lambda: mv.run_mission(mission, SlowSimulatorLabel(scale), approvals(mission, ex), execution_id=ex,
+                                  timeouts=timeouts, rover_profile="SITL_NATIVE")
+    if ok:
+        assert call()["timeouts_s"]["open_s"] == mv.DEFAULT_TIMEOUTS_S["REAL_SITL"]["open_s"] * scale
+    else:
+        with pytest.raises(mv.RunRefused, match="INVALID_(TIMEOUTS|WALL_TIME_SCALE)"):
+            call()
+
+
 # ------------------------------------------------------------------------------------- incremental persistence
 def test_a_supervisor_that_dies_leaves_its_decisions_and_no_final_record(mission, tmp_path):
     class Dies(mv.DeterministicSimAdapter):

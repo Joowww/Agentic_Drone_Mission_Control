@@ -11,6 +11,11 @@ Safety (refused before any command, see ``open``):
   * the autopilot's own pre-arm check (SYS_STATUS) must be healthy. Nothing is ever forced or bypassed.
 Every command goes through ``Router.send`` (target SYSID check) and is addressed to the bound SYSID.
 
+Time: every wait, deadline and link check runs on the vehicle clock. With ``clock="wall"`` that is this process'
+monotonic clock (native SITL, real time). With ``clock="autopilot"`` it is the autopilot's own boot time
+(time_boot_ms), so a simulator slower than real time (Gazebo) gets the same budgets in simulated seconds; a wall-clock
+bound of timeout / min_rtf still ends any wait if the simulation stalls.
+
 Completion is declared only from observations: each waypoint reached within the tolerance and within the plan's
 speed limit, and for a copter the landing at the plan's landing point and DISARM observed; for a rover the stop, HOLD
 and DISARM observed. An autopilot failsafe (RTL/LAND/HOLD by itself) is reported and never overridden.
@@ -32,6 +37,8 @@ ROVER_FAILSAFE_MODES = {4, 11, 12}
 MAV_TYPE = {"ArduCopter": 2, "ArduRover": 10}
 PREARM_BIT = 0x10000000
 GCS_SYSID, GCS_COMPID = 255, 190
+LINK_TIMEOUT_S = 3.0
+CLOCKS = ("wall", "autopilot")
 
 
 class AdapterRefused(PermissionError):
@@ -45,20 +52,25 @@ def _dist(lat1, lon1, lat2, lon2):
 class _Vehicle:
     """One MAVLink connection, its reader thread, its GCS heartbeat thread and its observation log."""
 
-    def __init__(self, vid, binding, out_dir: Path, mavutil):
+    def __init__(self, vid, binding, out_dir: Path, mavutil, *, clock="wall", min_rtf=1.0):
         host_port = binding["endpoint"].split(":", 1)[1] if binding["endpoint"].startswith("tcp:") else None
         host, port = (("127.0.0.1", host_port) if host_port and ":" not in host_port else host_port.rsplit(":", 1)) \
             if host_port else (None, None)
         if host not in ("127.0.0.1", "localhost") or port is None:
             raise AdapterRefused(f"{vid}: endpoint {binding['endpoint']} is not a loopback TCP port")
+        if clock not in CLOCKS or not 0 < min_rtf <= 1:
+            raise AdapterRefused(f"{vid}: clock {clock!r} / min_rtf {min_rtf} not supported")
         self.vid, self.binding, self.mavutil = vid, binding, mavutil
+        self.clock, self.min_rtf = clock, min_rtf
+        self.boot_s = self.boot_first_s = None   # autopilot time_boot_ms, latest and first seen
+        self.last_hb_wall = 0.0
         self.mav = mavutil.mavlink_connection(f"tcp:127.0.0.1:{port}", source_system=GCS_SYSID,
                                               source_component=GCS_COMPID, autoreconnect=False)
         out_dir.mkdir(parents=True, exist_ok=True)
         self.mav.setup_logfile(str(out_dir / f"{vid}.tlog"))
         self.events = open(out_dir / f"{vid}.events.jsonl", "w")
         self.lock = threading.Lock()
-        self.t0 = time.monotonic()
+        self.t0 = self.now()
         self.hb = None
         self.last_hb = 0.0
         self.sys_status = None
@@ -81,8 +93,21 @@ class _Vehicle:
         self.beater = threading.Thread(target=self._beat, daemon=True)
         self.beater.start()
 
+    def now(self) -> float:
+        """Seconds on the vehicle clock: monotonic, or autopilot time since the first message read."""
+        if self.clock == "wall":
+            return time.monotonic()
+        return 0.0 if self.boot_s is None else self.boot_s - self.boot_first_s
+
+    def expired(self, start: float, start_wall: float, timeout: float) -> bool:
+        return self.now() - start >= timeout or time.monotonic() - start_wall >= timeout / self.min_rtf
+
+    def link_lost(self) -> bool:
+        return bool(self.last_hb) and (self.now() - self.last_hb > LINK_TIMEOUT_S
+                                       or time.monotonic() - self.last_hb_wall > LINK_TIMEOUT_S / self.min_rtf)
+
     def log(self, kind, **data):
-        rec = {"t": round(time.monotonic() - self.t0, 3), "vehicle_id": self.vid, "event": kind, **data}
+        rec = {"t": round(self.now() - self.t0, 3), "vehicle_id": self.vid, "event": kind, **data}
         with self.lock:
             self.events.write(json.dumps(rec, default=str) + "\n")
             self.events.flush()
@@ -99,10 +124,15 @@ class _Vehicle:
             if m is None or m.get_srcSystem() != sysid:
                 continue
             ty = m.get_type()
-            now = time.monotonic()
+            boot_ms = getattr(m, "time_boot_ms", None)
+            if isinstance(boot_ms, int) and m.get_srcComponent() == 1 and (self.boot_s is None or boot_ms / 1000 > self.boot_s):
+                if self.boot_first_s is None:
+                    self.boot_first_s = boot_ms / 1000
+                self.boot_s = boot_ms / 1000
+            now = self.now()
             if ty == "HEARTBEAT" and m.get_srcComponent() == 1:
                 prev = self.hb
-                self.hb, self.last_hb = m, now
+                self.hb, self.last_hb, self.last_hb_wall = m, now, time.monotonic()
                 if prev is None or prev.custom_mode != m.custom_mode or (prev.base_mode & 128) != (m.base_mode & 128):
                     self.modes.append(self.log("MODE", custom_mode=m.custom_mode, armed=bool(m.base_mode & 128)))
             elif ty == "SYS_STATUS":
@@ -153,14 +183,14 @@ class _Vehicle:
 
     # ------------------------------------------------------------------ helpers
     def wait(self, pred, timeout, period=0.1):
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
+        start, start_wall = self.now(), time.monotonic()
+        while not self.expired(start, start_wall, timeout):
             if not self.running:
                 raise AdapterRefused(f"{self.vid}: connection closed")
             if pred():
                 return True
-            if time.monotonic() - self.last_hb > 3.0 and self.last_hb:
-                raise AdapterRefused(f"{self.vid}: LINK_LOST (no heartbeat for 3 s)")
+            if self.link_lost():
+                raise AdapterRefused(f"{self.vid}: LINK_LOST (no heartbeat for {LINK_TIMEOUT_S:g} s)")
             time.sleep(period)
         return False
 
@@ -173,7 +203,7 @@ class _Vehicle:
     def command(self, router, command, *params, label=""):
         params = list(params) + [0] * (7 - len(params))
         router.send(self.vid, {"target_sysid": self.binding["sysid"], "command": label or str(command), "params": params})
-        sent = time.monotonic()
+        sent = self.now()
         n_before = len(self.acks)
         self.mav.mav.command_long_send(self.binding["sysid"], 1, command, 0, *params)
         self.log("COMMAND", command=command, label=label, params=params)
@@ -209,13 +239,18 @@ class MavlinkSitlAdapter:
     data_kind = "REAL_SITL"
 
     def __init__(self, out_dir: Path, *, takeoff_timeout_s=40, arrival_m=(1.0, 0.6), prearm_timeout_s=120,
-                 param_timeout_s=10, landing_tolerance_m=2.0, hooks: dict | None = None):
+                 param_timeout_s=10, landing_tolerance_m=2.0, hooks: dict | None = None, clock="wall", min_rtf=1.0):
+        if clock not in CLOCKS or not 0 < min_rtf <= 1:
+            raise ValueError(f"clock {clock!r} / min_rtf {min_rtf} not supported")
         os.environ.setdefault("MAVLINK20", "1")   # ArduPilot speaks MAVLink 2 (AUTOPILOT_VERSION, extensions)
         from pymavlink import mavutil
         self.mavutil, self.out_dir = mavutil, Path(out_dir)
         self.takeoff_timeout_s, self.prearm_timeout_s = takeoff_timeout_s, prearm_timeout_s
         self.param_timeout_s, self.landing_tolerance_m = param_timeout_s, landing_tolerance_m
         self.arrival_copter_m, self.arrival_rover_m = arrival_m
+        self.clock, self.min_rtf = clock, min_rtf
+        # the coordinator's own phase limits are wall-clock: they stretch with the slowest accepted simulation
+        self.wall_time_scale = 1.0 / min_rtf
         self.vehicles: dict[str, _Vehicle] = {}
         self.hooks = dict(hooks or {})   # {vehicle_id: callable(vehicle, step_index)} test-only fault injection
         self.evidence_root = self.out_dir     # completion reports are written (and re-read by hash) under here
@@ -225,7 +260,8 @@ class MavlinkSitlAdapter:
     def accreditation(self) -> dict:
         """Proof the coordinator requires before admitting REAL_SITL: this process sees only loopback."""
         net = Path("/sys/class/net")
-        return {"backend": "ARDUPILOT_SITL", "network_interfaces": sorted(os.listdir(net)) if net.is_dir() else None}
+        return {"backend": "ARDUPILOT_SITL", "network_interfaces": sorted(os.listdir(net)) if net.is_dir() else None,
+                "clock": self.clock, "min_rtf": self.min_rtf}
 
     def bind_context(self, vid, *, mission_id, execution_id):
         self.context[vid] = {"mission_id": mission_id, "execution_id": execution_id}
@@ -256,13 +292,13 @@ class MavlinkSitlAdapter:
             raise pre["error"]
         v = self.vehicles[vid]
         # the admission is older than this call: it must still hold (link alive, still disarmed, same identity)
-        if time.monotonic() - v.last_hb > 3.0 or v.armed() or v.hb.get_srcSystem() != binding["sysid"]:
+        if v.link_lost() or v.armed() or v.hb.get_srcSystem() != binding["sysid"]:
             raise AdapterRefused(f"{vid}: pre-admission no longer valid (link, armed state or identity changed)")
-        v.log("ADMISSION_REUSED", admitted_s_ago=round(time.monotonic() - v.admitted_at, 1))
+        v.log("ADMISSION_REUSED", admitted_s_ago=round(v.now() - v.admitted_at, 1))
         return {"vehicle_id": vid, "sysid": binding["sysid"], "preadmitted": True}
 
     def _admit(self, vid, binding, execution_id):
-        v = _Vehicle(vid, binding, self.out_dir / execution_id, self.mavutil)
+        v = _Vehicle(vid, binding, self.out_dir / execution_id, self.mavutil, clock=self.clock, min_rtf=self.min_rtf)
         v.execution_id = execution_id
         self.vehicles[vid] = v
         try:
@@ -309,7 +345,7 @@ class MavlinkSitlAdapter:
             if not v.wait(ready_to_arm, self.prearm_timeout_s, 0.5):
                 raise AdapterRefused(f"{vid}: autopilot not ready to arm (pre-arm/GPS/home)")
             from mission_control.authorization import admission
-            now = time.monotonic()
+            now = v.now()
             obs = admission.observation(vid, binding, v, execution_id=execution_id, observed_monotonic=now)
             problems = admission.check(obs, vehicle_id=vid, binding=binding, execution_id=execution_id, now_monotonic=now)
             v.log("ADMISSION_OBSERVATION", **{k: x for k, x in obs.items() if k != "schema"}, problems=problems)
@@ -318,7 +354,7 @@ class MavlinkSitlAdapter:
             v.log("ADMITTED", sysid=binding["sysid"], type=v.hb.type, board=ids, sim_speedup=v.params["SIM_SPEEDUP"],
                   gps_fix=v.gps_fix, home=[v.home.latitude / 1e7, v.home.longitude / 1e7],
                   fs_gcs_enable=v.params.get("FS_GCS_ENABLE"))
-            v.admitted_at = time.monotonic()
+            v.admitted_at = v.now()
         except Exception:
             v.close()
             raise
@@ -333,12 +369,12 @@ class MavlinkSitlAdapter:
         failsafe_modes = ROVER_FAILSAFE_MODES if rover else COPTER_FAILSAFE_MODES
         route = plan_route(plan_bytes)
         mav = self.mavutil.mavlink
-        steps_out, latencies, t_start = [], [], time.monotonic()
+        steps_out, latencies, t_start = [], [], v.now()
 
         def fail(reason):
             v.log("FAILURE", reason=reason)
             recovery = None
-            link_alive = time.monotonic() - v.last_hb < 3.0
+            link_alive = not v.link_lost()
             if v.armed() and link_alive and v.mode() in failsafe_modes:
                 # The autopilot is already in its own failsafe/safe mode (e.g. GCS failsafe -> RTL): never override
                 # it; only observe until it disarms.
@@ -368,12 +404,12 @@ class MavlinkSitlAdapter:
             scale = {"WPNAV_SPEED": 0.01}
             done = (lambda: all(n in v.params for n in names)) if rover else \
                 (lambda: any(n in v.params for n in names))
-            deadline = time.monotonic() + self.param_timeout_s
-            while time.monotonic() < deadline and not done():
+            def requested():
                 for n in names:
                     if n not in v.params:
                         v.mav.mav.param_request_read_send(binding["sysid"], 1, n.encode(), -1)
-                time.sleep(1.0)
+                return done()
+            v.wait(requested, self.param_timeout_s, 1.0)
             out = {n: round(v.params[n] * scale.get(n, 1.0), 3) for n in names if n in v.params}
             if rover:
                 out = {"WP_SPEED": out.get("WP_SPEED")} if out.get("WP_SPEED") else {"CRUISE_SPEED": out.get("CRUISE_SPEED")}
@@ -389,11 +425,11 @@ class MavlinkSitlAdapter:
             tol = self.arrival_rover_m if rover else self.arrival_copter_m
             d0 = _dist(v.pos.lat / 1e7, v.pos.lon / 1e7, lat_t, lon_t)
             timeout = 30 + 4 * d0 / max(route["speed"], 0.05)
-            best, end, last_send = 1e9, time.monotonic() + timeout, 0.0
-            leg_t0 = round(time.monotonic() - v.t0, 3)
+            best, start, start_wall, last_send = 1e9, v.now(), time.monotonic(), 0.0
+            leg_t0 = round(v.now() - v.t0, 3)
             speed_ceiling = round(route["speed"] * SPEED_MARGIN + SPEED_SLACK_MPS, 2)
             failure = None
-            while time.monotonic() < end:
+            while not v.expired(start, start_wall, timeout):
                 if time.monotonic() - last_send > 0.5:
                     router.send(vid, {"target_sysid": binding["sysid"], "command": "POSITION",
                                       "lat": lat_t, "lon": lon_t, "alt": alt_t})
@@ -405,7 +441,7 @@ class MavlinkSitlAdapter:
                 best = min(best, d)
                 if d <= tol and (rover or abs(v.pos.relative_alt / 1000.0 - alt_t) <= 0.5):
                     break
-                if time.monotonic() - v.last_hb > 3.0:
+                if v.link_lost():
                     failure = "LINK_LOST"
                     break
                 if v.mode() != modes["GUIDED"]:
@@ -418,7 +454,7 @@ class MavlinkSitlAdapter:
             rec = {"step": i + 1, "kind": label, "target": [lat_t, lon_t, alt_t], "closest_m": round(best, 3),
                    "tolerance_m": tol, "reached": reached, "max_speed_mps": leg_vmax,
                    "speed_limit_mps": route["speed"], "within_absolute_limit": leg_vmax <= route["speed"],
-                   "t": round(time.monotonic() - v.t0, 2)}
+                   "t": round(v.now() - v.t0, 2)}
             v.log(label, index=i + 1, closest_m=round(best, 3), reached=reached)
             if failure is None and not reached:
                 failure = f"{label.lower().replace('_', ' ')} {i + 1} not reached (closest {best:.2f} m)"
@@ -450,7 +486,7 @@ class MavlinkSitlAdapter:
                 refusals.append({"attempt": attempt + 1, "ack": ack and ack["result"],
                                  "autopilot": [t["text"] for t in v.texts[-3:]]})
                 v.log("ARM_REFUSED", **refusals[-1])
-                time.sleep(10)
+                v.wait(lambda: False, 10, 0.5)
             else:
                 return fail(f"ARM refused by the autopilot 3 times: {refusals}")
             for i, (kind, lat_t, lon_t, alt_t) in enumerate(route["steps"]):
@@ -539,7 +575,7 @@ class MavlinkSitlAdapter:
         report = {"schema": "tfg.copter-completion-evidence/1", "data_kind": "REAL_SITL",
                   "mission_id": ctx.get("mission_id"), "vehicle_id": vid, "execution_id": ctx.get("execution_id"),
                   "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(), "events": events,
-                  "final_state": {"t_s": round(time.monotonic() - v.t0, 3), "on_ground": v.landed_state == 1,
+                  "final_state": {"t_s": round(v.now() - v.t0, 3), "on_ground": v.landed_state == 1,
                                   "armed": v.armed(), "mode": names.get(v.mode(), str(v.mode()))},
                   "source": "MAVLink HEARTBEAT, EXTENDED_SYS_STATE and position arrivals of this autopilot"}
         rel = Path(ctx.get("execution_id") or "unbound") / f"{vid}.completion.json"
@@ -555,7 +591,7 @@ class MavlinkSitlAdapter:
             s["x"], s["y"] = pd.to_gazebo(s["lat"], s["lon"])
         return {"status": status, "failure": failure, "steps": steps, "command_latency": latencies,
                 "trace": trace, "events": [m for m in v.modes] + v.texts[-20:],
-                "path_m": round(path, 1), "duration_s": round(time.monotonic() - t_start, 1),
+                "path_m": round(path, 1), "duration_s": round(v.now() - t_start, 1),
                 "max_alt_m": round(max((s["alt"] for s in trace), default=0.0), 2),
                 "max_speed_mps": round(max((s["speed"] for s in trace), default=0.0), 2),
                 "final_armed": v.armed(), "final_mode": v.mode(),
