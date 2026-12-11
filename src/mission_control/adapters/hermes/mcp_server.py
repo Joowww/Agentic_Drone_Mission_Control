@@ -118,7 +118,7 @@ def supervisor_registry() -> dict:
             "vehicle_id": v["vehicle_id"], "role": v["role"], "vehicle_class": v["vehicle_class"],
             "can_be_used_in_mission": usable,
             "use": (f"YES: {v['vehicle_id']} can be planned and assigned tasks; it runs as part of the joint mission, "
-                    "executed by the coordinator after the operator approves it."
+                    "executed by the coordinator only after the operator approves its plan."
                     if usable else f"NO: {v['vehicle_id']} is unavailable ({v['availability']['reason']})."),
             "availability": v["availability"]["status"], "availability_reason": v["availability"]["reason"],
             "actions_not_applicable": v["actions_forbidden"],
@@ -131,7 +131,8 @@ def supervisor_registry() -> dict:
                       "a live readiness check. actions_not_applicable lists actions that make no sense for that vehicle "
                       "(a ground rover does not take off or land); they do not make the vehicle unusable. "
                       "single_vehicle_executor describes only a separate executor for that one vehicle, not the joint "
-                      "mission. Answer in the operator's language."}
+                      "mission. Being usable is not an authorization: nothing runs until the operator approves each "
+                      "vehicle's plan. Answer in the operator's language."}
 
 
 MODEL_CALL_LOG = "model_calls.jsonl"   # tfg.multiagent.model-call/1 records of the supervisor's interpretation model
