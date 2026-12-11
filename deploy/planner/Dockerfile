@@ -45,12 +45,11 @@ RUN ln -s /opt/python/bin/python3 /usr/local/bin/python3 \
 
 # ---- deps: the project's verified versions (same as deploy/app) ----
 FROM base AS deps
-COPY requirements.txt requirements-observability.txt constraints-verified.txt /opt/tfg-build/
+COPY requirements.txt /opt/tfg-build/
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --disable-pip-version-check \
         --report /opt/tfg-build/pip-install-report.json \
-        -r /opt/tfg-build/requirements.txt -r /opt/tfg-build/requirements-observability.txt \
-        -c /opt/tfg-build/constraints-verified.txt \
+        -r /opt/tfg-build/requirements.txt \
     && /opt/venv/bin/pip freeze --all > /opt/tfg-build/pip-freeze.txt
 
 # ---- hermes: pinned checkout, uv and CPython from Hermes' own lock, environment from its uv.lock ----

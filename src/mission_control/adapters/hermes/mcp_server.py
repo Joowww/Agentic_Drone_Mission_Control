@@ -294,7 +294,7 @@ def supervisor_analyze_plan(mission_id: str, vehicle_id: str) -> dict:
         analyze_plan,
         registry_constraints,
     )
-    from experiments.agent_sandbox.pilot.local import read_copy
+    from mission_control.sandbox.local import read_copy
     from mission_control.tracing.trace import Tracer
     import uuid
     config = AnalysisConfig.from_env(os.environ)

@@ -9,8 +9,8 @@ import subprocess
 import tempfile
 import time
 import uuid
-from experiments.agent_sandbox.pilot.janitor import identity, reap
-from experiments.agent_sandbox.pilot.validator import MAX_BYTES, canonical, digest, strict_json
+from mission_control.sandbox.janitor import identity, reap
+from mission_control.sandbox.validator import MAX_BYTES, canonical, digest, strict_json
 
 ROOT=Path(__file__).parent
 

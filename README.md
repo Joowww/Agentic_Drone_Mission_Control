@@ -26,7 +26,7 @@ instancia i → SYSID i+1, TCP 5760+10·i, drones primero). SafeFlight, la estac
 
 ```bash
 python3.14 -m venv .venv     # Python 3.14 (p. ej. uv python install 3.14)
-.venv/bin/python -m pip install -r requirements-dev.txt -c constraints-verified.txt
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python -m pip install -e . --no-deps    # orden mission-control
 .venv/bin/mission-control viewer --port 8765          # http://127.0.0.1:8765/story.html

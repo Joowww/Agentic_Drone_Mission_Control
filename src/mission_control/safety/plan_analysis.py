@@ -45,8 +45,8 @@ def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
                   authorized_for_execution=False, advisory=True, backend=config.backend, constraints=constraints or {})
     if not config.enabled:
         return dict(common, status='DISABLED')
-    from experiments.agent_sandbox.pilot.contract import request_for
-    from experiments.agent_sandbox.pilot.validator import canonical, digest
+    from mission_control.sandbox.contract import request_for
+    from mission_control.sandbox.validator import canonical, digest
     from mission_control.tracing.trace import redact
     from datetime import datetime, timezone
     started_utc = datetime.now(timezone.utc).isoformat()
@@ -56,11 +56,11 @@ def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
     request = request_for(raw, mission_id, constraints, config.timeout_s)
     try:
         if config.backend == 'local':
-            from experiments.agent_sandbox.pilot.local import LocalExecutor
+            from mission_control.sandbox.local import LocalExecutor
             result = LocalExecutor(directory / 'workers').run(request)
         else:
             import asyncio
-            from experiments.agent_sandbox.pilot.opensandbox_executor import OpenSandboxExecutor
+            from mission_control.sandbox.opensandbox_executor import OpenSandboxExecutor
             result = asyncio.run(OpenSandboxExecutor(config.deployment).run(request))
         body = {k: v for k, v in result.items() if k != 'output_hash'}
         if (result.get('status') not in STATUSES or result.get('plan_hash') != sha
@@ -90,7 +90,7 @@ def analyze_plan(raw: bytes, *, config: AnalysisConfig, evidence_dir: Path,
 
 def analyze_mission(mission_dir: Path, *, config: AnalysisConfig, run_id: str, tracer=None, constraints_by_vehicle=None) -> list[dict]:
     """Only read manifest-owned bounded files through the existing no-symlink reader."""
-    from experiments.agent_sandbox.pilot.local import read_copy
+    from mission_control.sandbox.local import read_copy
     manifest = json.loads((Path(mission_dir) / 'manifest.json').read_bytes())
     results = []
     for vehicle in manifest['vehicles']:

@@ -8,7 +8,7 @@
 # Contents come ONLY from the build-context allowlist deploy/app/Dockerfile.dockerignore, generated from the
 # app_image set of tools/agri_scenario_distribution.py (static import closure + inputs + evidence). No ROS, Gazebo,
 # simulator, Docker socket or LLM provider. Python is CPython 3.14.7 (python-build-standalone 20260901, pinned by
-# sha256, the stripped asset of the build Hermes uses in deploy/planner), the version under which constraints-verified.txt was last verified.
+# sha256, the stripped asset of the build Hermes uses in deploy/planner), the version under which requirements.txt was last verified.
 
 ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:24737cef17f4e22b1977df7d9a05e77c4e28b7da5b8911f8d8ccda136bf3573c
 
@@ -40,14 +40,13 @@ COPY --from=python /opt/python /opt/python
 RUN ln -s /opt/python/bin/python3 /usr/local/bin/python3 \
     && python3 -c "import sys; assert sys.version_info[:3] == (3, 14, 7), sys.version"
 
-# ---- deps: the project's verified versions (requirements + constraints-verified.txt), from PyPI ----
+# ---- deps: the project's verified versions (requirements.txt), from PyPI ----
 FROM base AS deps
-COPY requirements.txt requirements-observability.txt constraints-verified.txt /opt/tfg-build/
+COPY requirements.txt /opt/tfg-build/
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --disable-pip-version-check \
         --report /opt/tfg-build/pip-install-report.json \
-        -r /opt/tfg-build/requirements.txt -r /opt/tfg-build/requirements-observability.txt \
-        -c /opt/tfg-build/constraints-verified.txt \
+        -r /opt/tfg-build/requirements.txt \
     && /opt/venv/bin/pip freeze --all > /opt/tfg-build/pip-freeze.txt
 
 # ---- runtime ----
@@ -62,7 +61,7 @@ LABEL org.opencontainers.image.title="tfg-app" \
       org.opencontainers.image.version="2026.12.09" \
       org.opencontainers.image.description="Offline agri_demo_001 scenario tools (no simulator, no LLM provider)" \
       tfg.apt.snapshot="20261024T000000Z" \
-      tfg.python.constraints="constraints-verified.txt" \
+      tfg.python.requirements="requirements.txt" \
       tfg.python.version="3.14.7"
 
 # HOME and caches go to tmpfs at run time (read-only root filesystem); no .pyc is written into /opt/tfg.

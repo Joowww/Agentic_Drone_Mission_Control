@@ -1,6 +1,6 @@
 """Build the observation-view fixtures for the SafeFlight side (tests/contract_fixtures/safeflight_observation_v1).
 
-    .venv/bin/python -m experiments.safeflight_observation_fixtures.build
+    .venv/bin/python -m tests.contract_fixtures.build_safeflight_observation
 
 Deterministic: rebuilding reproduces every file byte for byte.
   replay_real_sitl/observation.json      the sealed REAL_SITL flight EXE-240672bc97e8 re-read through the link layer
@@ -115,7 +115,7 @@ def build() -> dict[str, bytes]:
         index[name] = {"reader": "REJECT", "reason": reason}
     files["index.json"] = (json.dumps({
         "schema": "tfg.safeflight-observation-fixtures/1", "contract": "docs/contracts/live-observation-v1.md",
-        "builder": "experiments/safeflight_observation_fixtures/build.py", "fixtures": index, "pairs": pairs},
+        "builder": "tests/contract_fixtures/build_safeflight_observation.py", "fixtures": index, "pairs": pairs},
         indent=2, sort_keys=True) + "\n").encode()
     files["SHA256SUMS"] = ("\n".join(f"{hashlib.sha256(d).hexdigest()}  {n}" for n, d in sorted(files.items())) + "\n").encode()
     return files

@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import time
 from urllib.parse import urlsplit
-from experiments.agent_sandbox.pilot.validator import canonical, digest, MAX_BYTES
+from mission_control.sandbox.validator import canonical, digest, MAX_BYTES
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ class OpenSandboxExecutor:
                 result['metrics']['command_rpc_s']=time.perf_counter()-t
                 if execution.error or execution.exit_code!=0:
                     result.update(status='TOOL_ERROR',errors=['REMOTE_WORKER_FAILED']);return result
-                from experiments.agent_sandbox.pilot.validator import strict_json
+                from mission_control.sandbox.validator import strict_json
                 # Worker file size is bounded by RLIMIT_FSIZE; request still limits transfer to <=128 KiB.
                 raw=await sandbox.files.read_bytes(target+'result.json',limit=131072)
                 output=strict_json(raw)

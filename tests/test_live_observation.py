@@ -474,6 +474,6 @@ def test_committed_observation_fixtures():
         else:
             with pytest.raises((lo.NotObservable, sx.ExchangeRejected), match=expect["reason"]):
                 lo.parse_view(data)
-    from experiments.safeflight_observation_fixtures.build import build
+    from tests.contract_fixtures.build_safeflight_observation import build
     for name, data in build().items():
         assert (FIXTURES / name).read_bytes() == data, name

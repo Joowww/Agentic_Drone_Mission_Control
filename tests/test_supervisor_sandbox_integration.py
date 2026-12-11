@@ -15,7 +15,7 @@ from mission_control.tracing.trace import Tracer
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / 'multiagent/fixtures/supervisor/gazebo_joint_demo.scenario.json'
-PLAN = ROOT / 'experiments/agent_sandbox/fixtures/recorded_rover.plan'
+PLAN = ROOT / 'tests/contract_fixtures/sandbox/recorded_rover.plan'
 TEXT = ('Planifica una inspección de la zona con dos drones y un rover. Divide la zona en dos sectores aéreos y el '
         'rover visita tres puntos terrestres a 0,1 m/s como máximo, con tramos de 1 m como máximo, sin volver al origen.')
 
@@ -163,3 +163,10 @@ def test_optional_evidence_write_failure_preserves_main_planning(tmp_path,monkey
     assert r['experimental_analysis'][-1]['status']=='TOOL_ERROR'
     assert r['experimental_analysis'][-1]['authorized_for_execution']is False
     assert 'ANALYSIS_EVIDENCE_NOT_WRITTEN'in r['experimental_analysis'][-1]['errors']
+
+
+def test_local_worker_analyses_a_real_plan(tmp_path):
+    # The worker and its confinement are copied into each sandbox; without them every analysis is TOOL_ERROR.
+    result = analyze_plan(PLAN.read_bytes(), config=AnalysisConfig(True), evidence_dir=tmp_path,
+                          mission_id='M', vehicle_id='rover_01', run_id='r')
+    assert result['status'] == 'VALIDATED' and result['errors'] == [], result['errors']

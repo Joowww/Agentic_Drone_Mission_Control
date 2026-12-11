@@ -7,7 +7,7 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "mission_control"
-RANK = {"paths": 0, "resources": 0, "domain": 1, "safety": 2, "persistence": 2, "planning": 3, "multiagent": 3, "tracing": 3,
+RANK = {"paths": 0, "resources": 0, "domain": 1, "sandbox": 1, "safety": 2, "persistence": 2, "planning": 3, "multiagent": 3, "tracing": 3,
         "authorization": 3, "execution": 4, "observation": 5, "supervisor": 5, "adapters": 6, "scenarios": 6,
         "interactive": 6, "interfaces": 7}
 KNOWN = {
