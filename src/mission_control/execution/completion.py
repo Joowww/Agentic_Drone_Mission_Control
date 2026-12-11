@@ -55,7 +55,11 @@ def assess_observations(contract,report):
         except OverflowError:return False
     if len(times)!=len(events)or not all(finite(t)for t in times)or times!=sorted(times):
         errors.append('OBSERVATION_ORDER');events=[]
-    terminal=next((i for i,e in enumerate(events)if e.get('kind')=='MODE'and e.get('mode')in contract['terminal_modes']),None)
+    # the flight starts at its first ARM: a terminal mode before it (a vehicle left in LAND by an earlier flight in a
+    # simulator that keeps running) is not the end of this route
+    armed_at=next((i for i,e in enumerate(events)if e.get('kind')=='ARMED'and e.get('armed')is True),None)
+    terminal=next((i for i,e in enumerate(events)if armed_at is not None and i>armed_at and e.get('kind')=='MODE'
+                   and e.get('mode')in contract['terminal_modes']),None)
     reached=next((i for i,e in enumerate(events)if e.get('kind')=='WAYPOINTS_REACHED'and e.get('all_reached')is True
                   and type(e.get('count'))is int and e['count']==contract['waypoint_count']),None)
     landed=[i for i,e in enumerate(events)if e.get('kind')=='LANDED'and e.get('on_ground')is True]

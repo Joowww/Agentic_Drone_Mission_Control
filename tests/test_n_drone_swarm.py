@@ -134,3 +134,12 @@ def test_safeflight_shows_six_drones_and_refuses_more(tmp_path):
     plans = [pc.read_plan(p) for p in sorted((eight / "plans").glob("drone_*.plan"))]
     limit = next(c for c in pc.check_swarm(plans, pc.DEFAULTS) if "SafeFlight" in c["check"])
     assert limit["status"] == "FAIL"
+
+
+def test_second_serial_port_keeps_the_identity_and_moves_the_port():
+    first, second = sitl_fleet(["drone_01", "drone_02", "rover_01"]), sitl_fleet(["drone_01", "drone_02", "rover_01"], 1)
+    assert [b["endpoint"] for b in second.values()] == ["tcp:5762", "tcp:5772", "tcp:5782"]
+    assert all({k: v for k, v in second[vid].items() if k != "endpoint"} ==
+               {k: v for k, v in first[vid].items() if k != "endpoint"} for vid in first)
+    with pytest.raises(ValueError):
+        sitl_fleet(["drone_01"], 5)

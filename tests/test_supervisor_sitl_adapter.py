@@ -49,7 +49,7 @@ class FakeAutopilot:
 
     def __init__(self, sysid, mav_type, cfg):
         self.sysid, self.type, self.cfg = sysid, mav_type, cfg
-        self.mode, self.armed = 0, False
+        self.mode, self.armed = cfg.get("start_mode", 0), False
         self.lat, self.lon, self.alt = cfg.get("start", (-35.3634, 149.1651))[0], cfg.get("start", (-35.3634, 149.1651))[1], 0.0
         self.queue, self.sent, self.i, self.lock = [], [], 0, threading.Lock()
         self.params = {"SIM_SPEEDUP": 1.0, "MAV_SYSID": float(cfg.get("mav_sysid", sysid)), "FS_GCS_ENABLE": 1.0,
@@ -372,6 +372,26 @@ def test_without_the_autopilot_landed_state_completion_is_not_confirmed(monkeypa
                                                                          "no_landed_state": True})
     verdict = _verdict(res, COPTER_PLAN)
     assert verdict["status"] == "NOT_CONFIRMED" and "FINAL_LANDED_NOT_CONFIRMED" in verdict["errors"]
+
+
+def test_a_copter_left_in_land_by_an_earlier_flight_completes_this_one(monkeypatch, tmp_path):
+    res, *_ = run_one(monkeypatch, tmp_path, "drone_01", COPTER_PLAN, {"params": {"WP_SPD": 2.7}, "start_mode": 9})
+    assert res["status"] == "COMPLETED"
+    assert _verdict(res, COPTER_PLAN)["status"] == "CONFIRMED_OBSERVATIONS"
+
+
+def test_a_terminal_mode_only_before_arming_is_not_the_end_of_the_route():
+    from mission_control.execution.completion import assess_observations
+    contract = {"mission_id": "M", "vehicle_id": "drone_01", "execution_id": "E", "plan_sha256": "h",
+                "terminal_modes": ["LAND", "RTL"], "waypoint_count": 1}
+    events = [{"t_s": 0.0, "kind": "MODE", "mode": "LAND"}, {"t_s": 0.1, "kind": "LANDED", "on_ground": True},
+              {"t_s": 0.2, "kind": "ARMED", "armed": False}, {"t_s": 1.0, "kind": "ARMED", "armed": True},
+              {"t_s": 5.0, "kind": "WAYPOINTS_REACHED", "all_reached": True, "count": 1}]
+    report = {"schema": "tfg.copter-completion-evidence/1", "data_kind": "REAL_SITL", "mission_id": "M",
+              "vehicle_id": "drone_01", "execution_id": "E", "plan_sha256": "h", "events": events,
+              "final_state": {"t_s": 6.0, "on_ground": True, "armed": False, "mode": "LAND"}}
+    verdict = assess_observations(contract, report)
+    assert verdict["status"] == "NOT_CONFIRMED" and "TERMINAL_MODE_NOT_OBSERVED" in verdict["errors"]
 
 
 def test_a_modified_completion_report_is_rejected(monkeypatch, tmp_path):

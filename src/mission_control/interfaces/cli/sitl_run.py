@@ -2,8 +2,12 @@
 
     python3 -B -m mission_control.interfaces.cli.sitl_run --mission /mission --out /out --operator ID \\
         --approve "APPROVE SITL <mission_id>" --execution-id EXE-... [--vehicles drone_01,drone_02,rover_01]
-        [--parallel-drones]
+        [--parallel-drones] [--simulator native|gazebo]
         [--fault-gcs-silence drone_01:2]   (experiment only)
+
+--simulator gazebo: the autopilots are the ones the Gazebo fleet profile launched (same identity rule). The coordinator
+uses their second TCP port (the launch's MAVProxy holds the first), writes the plan's speed setpoint and FS_GCS_ENABLE
+as the native launcher does, and waits on the autopilots' own clock because Gazebo runs slower than real time.
 
 Refuses to start unless: the container has no network interface other than loopback, the operator typed the exact
 approval statement for this mission, every vehicle passes the adapter admission (live observations: identity, SITL
@@ -20,7 +24,12 @@ import sys
 
 from mission_control.execution import coordinator as mv
 from mission_control.execution.sitl_fleet import mission_fleet
-from mission_control.execution.backends.mavlink_sitl import MavlinkSitlAdapter
+from mission_control.execution.backends.mavlink_sitl import AdapterRefused, MavlinkSitlAdapter
+from mission_control.execution.backends import sitl_parameters
+
+# Per simulator: autopilot serial port, vehicle clock and the slowest real-time factor accepted.
+SIMULATORS = {"native": {"serial": 0, "clock": "wall", "min_rtf": 1.0},
+              "gazebo": {"serial": 1, "clock": "autopilot", "min_rtf": 0.03}}
 
 
 def network_isolated() -> tuple[bool, list[str]]:
@@ -46,6 +55,7 @@ def main(argv=None) -> int:
                     help="EXE-... chosen before approving: every operator approval record names it as its session")
     ap.add_argument("--vehicles", default="drone_01,drone_02,rover_01")
     ap.add_argument("--parallel-drones", action="store_true")
+    ap.add_argument("--simulator", choices=sorted(SIMULATORS), default="native")
     ap.add_argument("--rover-profile", choices=("ACCREDITED_GAZEBO", "SITL_NATIVE"), default="SITL_NATIVE",
                     help="validation profile of the rover plan for THIS executor (ArduRover native GUIDED in SITL)")
     ap.add_argument("--fault-gcs-silence", action="append", default=[], metavar="VEHICLE:STEP",
@@ -75,11 +85,29 @@ def main(argv=None) -> int:
     for spec in args.fault_gcs_silence:
         vid, step = spec.split(":")
         faults[vid] = int(step)
+    sim = SIMULATORS[args.simulator]
+    fleet = mission_fleet(mission, serial=sim["serial"])
+    parameters = {}
+    if args.simulator != "native":
+        # only for the approved vehicles: the others are never touched
+        try:
+            for vid, values in sitl_parameters.mission_parameters(mission, fleet).items():
+                if vid in approvals:
+                    parameters[vid] = sitl_parameters.write_parameters(fleet[vid], values)
+        except AdapterRefused as exc:
+            print(json.dumps({"status": "REFUSED", "reason": f"autopilot parameters: {exc}"}))
+            return 3
     adapter = MavlinkSitlAdapter(Path(args.out) / "telemetry", hooks={vid: gcs_silence_hook(step)
-                                                                      for vid, step in faults.items()})
+                                                                      for vid, step in faults.items()},
+                                 clock=sim["clock"], min_rtf=sim["min_rtf"])
     out = mv.run_mission(mission, adapter, approvals, execution_id=execution_id, out_root=Path(args.out) / "runs",
-                         parallel_drones=args.parallel_drones, rover_profile=args.rover_profile)
-    out["isolation"] = {"network_interfaces": interfaces, "endpoints": {k: v["endpoint"] for k, v in mission_fleet(mission).items()}}
+                         fleet=fleet, parallel_drones=args.parallel_drones, rover_profile=args.rover_profile,
+                         sitl_serial=sim["serial"])
+    out["simulator"] = {"name": args.simulator, **sim, "parameters_written": parameters}
+    if args.simulator == "gazebo":
+        out["simulator"]["note"] = ("the launch's MAVProxy also sends GCS heartbeats, so FS_GCS does not trigger if "
+                                    "this coordinator stops; the coordinator's own link checks still apply")
+    out["isolation"] = {"network_interfaces": interfaces, "endpoints": {k: v["endpoint"] for k, v in fleet.items()}}
     out["approved_vehicles"] = sorted(approvals)
     out["fault_injection"] = {vid: {"kind": "GCS_HEARTBEAT_SILENCE", "from_step": step} for vid, step in faults.items()}
     Path(out["run_dir"], "run.json").write_text(json.dumps(out, indent=2, default=str) + "\n")
