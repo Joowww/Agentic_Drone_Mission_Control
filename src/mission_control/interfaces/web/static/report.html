@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informe de misión · SafeFlight Monitor</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/i18n.js"></script><script src="/ui.js"></script>
+<link rel="stylesheet" href="/report.css">
+</head>
+<body>
+<div class="toolbar"><button id="print" type="button">Guardar como PDF</button></div>
+<article class="sheet">
+  <header class="head">
+    <div class="brand"><img src="/icon.svg" alt=""><span>SafeFlight <span class="thin">Monitor</span></span></div>
+    <div class="doc"><b>Informe de misión</b><span id="made"></span></div>
+  </header>
+  <section id="summary" class="summary"></section>
+  <h2>Petición</h2>
+  <p id="request" class="request"></p>
+  <h2>Mapa del plan y recorridos registrados</h2>
+  <svg id="map" class="map" viewBox="0 0 900 420"></svg>
+  <p class="note">Línea gris: plan. Línea verde: posiciones registradas por cada autopiloto. Discontinua: rover.</p>
+  <h2>Vehículos y autorizaciones</h2>
+  <table class="veh"><thead><tr><th>Vehículo</th><th>Plan</th><th>Validación</th><th>Autorización del operador</th></tr></thead>
+    <tbody id="vehicles"></tbody></table>
+  <h2>Altura y velocidad registradas</h2>
+  <div id="charts" class="charts"></div>
+  <footer class="foot">Simulación: los resultados son de ArduPilot en simulación, no de un vuelo físico.</footer>
+</article>
+<script src="/report.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d10">
+<title>Crear misión · SafeFlight Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/i18n.js"></script><script src="/ui.js"></script>
+<link rel="stylesheet" href="/monitor.css">
+<link rel="stylesheet" href="/mission.css">
+</head>
+<body class="app">
+
+<header class="top">
+  <a class="logo" href="/"><img src="/icon.svg" alt=""> SafeFlight <span class="thin">Monitor</span></a>
+  <div class="top-right">
+    <button id="modelchip" class="chip-model" type="button" hidden></button>
+    <a id="viewerlink" class="ghost" href="/index.html" hidden>Visor de misión</a>
+    <a class="ghost" href="/review.html">Misiones</a>
+    <button id="newmission" class="ghost" type="button">Nueva misión</button>
+  </div>
+</header>
+
+<div class="work">
+  <aside class="side">
+    <div class="side-head"><span>Supervisor <span id="jobstate" class="muted"></span></span>
+      <select id="scenario" class="zone" title="Zona y flota sobre las que planifica el supervisor"></select></div>
+    <ol id="chat" class="chat"></ol>
+    <div id="steps" class="steps" hidden></div>
+    <div class="composer">
+      <div id="presets" class="presets"></div>
+      <textarea id="text" rows="3" placeholder="Describe la misión…"></textarea>
+      <div class="composer-row">
+        <button id="plandirect" class="linkish" type="button" title="Planifica directamente con el modelo elegido, sin la conversación">Planificar sin conversación</button>
+        <button id="send" class="primary" type="button">Enviar</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <svg id="map" class="map" role="img" aria-label="Mapa del plan"></svg>
+    <div id="mapempty" class="mapempty">El plan aparecerá aquí cuando el supervisor lo genere.</div>
+    <div class="legend">
+      <span><i class="st pending"></i>Pendiente de autorizar</span>
+      <span><i class="st armed"></i>Autorizado</span>
+      <span><i class="st flying"></i>En vuelo</span>
+    </div>
+    <div id="fleet" class="fleet"></div>
+  </section>
+</div>
+
+<!-- model choice -->
+<div id="picker" class="veil" hidden>
+  <div class="sheet wide">
+    <h2>¿Con qué modelo quieres planificar?</h2>
+    <p class="muted">El modelo interpreta tu petición. Las validaciones de seguridad y la autorización de cada vehículo no dependen de él.</p>
+    <div class="models" id="models"></div>
+  </div>
+</div>
+
+<!-- model notice -->
+<div id="notice" class="veil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ntitle">
+    <h2 id="ntitle"></h2>
+    <div id="nbody"></div>
+    <div class="sheet-actions">
+      <button id="nclose" class="ghost" type="button">Cerrar</button>
+      <button id="naccept" class="primary" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/mission.js"></script>
+</body>
+</html>

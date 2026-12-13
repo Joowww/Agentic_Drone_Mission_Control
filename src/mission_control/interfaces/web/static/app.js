@@ -55,7 +55,6 @@ function title(r) {
 }
 const ref = (id) => id.split('__').pop();
 const planOf = (r) => { const p = rows.find(x => x.id === r.id.split('__')[0]); return p?.created_at ? T('del plan del {d}', {d: fmtShort(p.created_at)}) : ''; };
-const missionTag = (id) => (id.split('__')[0].split('-').pop() || id).slice(0, 10);
 const runsOf = (id) => rows.filter(r => r.kind === 'MULTI_VEHICLE_RUN' && r.id.startsWith(id + '__'));
 
 function renderList() {
@@ -89,7 +88,7 @@ function renderList() {
   });
 }
 
-function go(id) { history.pushState({}, '', id ? '?mission=' + encodeURIComponent(id) : '/'); route(); }
+function go(id) { history.pushState({}, '', id ? '?mission=' + encodeURIComponent(id) : '/index.html'); route(); }
 window.onpopstate = () => route();
 
 /* ---------------- detail ---------------- */
@@ -321,7 +320,7 @@ async function openMission(id) {
   const rep = d.report || {};
   $('list').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0);
   $('title').textContent = row.kind ? title(row) : id;
-  $('pills').innerHTML = `<span class="pill outline">${KIND[row.kind] || 'Registro'}</span>${pill(STATE, row.state || rep.global)}${pill(EVIDENCE, d.evidence || row.evidence)}${d.annotation ? pill(NOTE, d.annotation.validity) : ''}`;
+  $('pills').innerHTML = `<span class="pill outline">${KIND[row.kind] || 'Registro'}</span>${pill(STATE, row.state || rep.global)}${pill(EVIDENCE, d.evidence || row.evidence)}${(d.simulator || row.simulator) === 'gazebo' ? `<span class="pill outline">Gazebo</span>` : ''}${d.annotation ? pill(NOTE, d.annotation.validity) : ''}`;
   $('ids').innerHTML = `${T('ref.')} ${esc(ref(id))}<br>${fmtDate(row.created_at)}`;
   // The report summary opens with internal identifiers and raw states; the header and the strips already say that.
   $('summary').textContent = (rep.summary_es || '').split(/(?<=\.)\s+/).filter(x => !/EXE-|SUP-|\b\w+_0\d: /.test(x)).join(' ');

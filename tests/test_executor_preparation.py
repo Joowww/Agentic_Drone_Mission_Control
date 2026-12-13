@@ -285,22 +285,13 @@ def test_adapter_has_no_effectful_calls_or_hidden_network(demonstration, tmp_pat
     with pytest.raises(FileExistsError): ep.prepare(source, tmp_path / 'read-only', execution_id='EXE-offline')
 
 
-def test_conversation_and_trace_integrity_and_viewer_keep_stages_separate(demonstration, monkeypatch):
-    from mission_control.interfaces.web import data
-    monkeypatch.setattr(data, 'PIPELINES', demonstration)
+def test_conversation_and_trace_integrity(demonstration):
     for case in ('success', 'failure', 'replanned', 'stale-approval'):
-        view = data.pipeline_view(case)
-        p = view['preparation']
-        assert p['execution_authorized'] is False
-        assert verify_messages(view['preparation_messages'], mission_id=p['mission_id'], planning_run_id=p['preparation_id'])
-        assert not any(v['executed'] for v in view['vehicles'])
-        assert all(v['state'] == 'NOT_EXECUTED' for v in view['vehicles'])
         anchor = load(demonstration / case / 'preparation/events-integrity.json')
         chain = [json.loads(l) for l in (demonstration / case / 'preparation/events.jsonl').read_text().splitlines()]
         assert events.verify(chain, expected_head=anchor['head'], expected_count=anchor['events'])
         assert VerifiedBundle(demonstration / case).verify() > 0
         assert (demonstration / case / 'preparation/opik_dry_run.json').exists()
-    assert any(m['type'] == 'REPLAN_PROPOSAL' for m in data.pipeline_view('replanned')['agent_messages'])
 
 
 def test_native_and_gazebo_envelopes_are_distinct_and_unchanged(demonstration):
@@ -337,29 +328,3 @@ def test_approval_mode_follows_the_accredited_backend_and_fixtures_never_reach_r
     assert any(r.startswith('TAMPERED') for r in candidate.check_approval(forged, backend='REAL_SITL', **args))
     for backend in ('REPLAY', 'OFFLINE_VALIDATION', 'REAL_SITL_UNACCREDITED'):
         assert candidate.check_approval(record, backend=backend, **args)[0].startswith('BACKEND_NOT_ADMITTED_FOR_APPROVAL')
-
-
-def test_viewer_http_api_exposes_offline_stages_and_cannot_execute(demonstration, monkeypatch):
-    import threading
-    import urllib.request
-    import urllib.error
-    from http.server import ThreadingHTTPServer
-    from mission_control.interfaces.web import data
-    from mission_control.interfaces.web import server
-    monkeypatch.setattr(data, 'PIPELINES', demonstration)
-    srv = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
-    thread = threading.Thread(target=srv.serve_forever, daemon=True); thread.start()
-    base = f'http://127.0.0.1:{srv.server_address[1]}'
-    try:
-        with urllib.request.urlopen(base + '/api/experiments/replanned/view', timeout=10) as response:
-            view = json.load(response)
-        assert view['preparation']['status'] == 'PREPARED_OFFLINE_ONLY'
-        assert len(view['preparation_messages']) == 6
-        assert any(m['type'] == 'REVISION_REQUEST' for m in view['agent_messages'])
-        with urllib.request.urlopen(base + '/experiments.html', timeout=10) as response:
-            assert 'Las aprobaciones de prueba no autorizan SITL' in response.read().decode()
-        with pytest.raises(urllib.error.HTTPError) as error:
-            urllib.request.urlopen(urllib.request.Request(base + '/api/experiments/replanned/execute', data=b'{}'), timeout=10)
-        assert error.value.code == 405
-    finally:
-        srv.shutdown(); srv.server_close(); thread.join(timeout=5)

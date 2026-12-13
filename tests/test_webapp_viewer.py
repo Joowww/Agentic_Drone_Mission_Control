@@ -59,7 +59,11 @@ def test_api_detail_routes_plan_download_and_static_page(base):
         code, plan = get(base, f"/api/missions/{H01}/plan/rover.plan")
         assert code == 200 and json.loads(plan)["mission"]["vehicleType"] == 10
     code, page = get(base, "/")
-    assert code == 200 and b"Misiones" in page
+    assert code == 200 and b"SafeFlight Monitor" in page
+    for name, ctype in (("/icon.svg", "image/svg+xml"),
+                        ("/manifest.webmanifest", "application/manifest+json")):
+        with urllib.request.urlopen(base + name, timeout=10) as r:
+            assert r.status == 200 and r.headers["Content-Type"].startswith(ctype)
 
 
 def test_api_is_read_only_and_rejects_traversal(base):
@@ -144,3 +148,10 @@ def test_multi_vehicle_runs_are_listed_with_their_true_state(base, tmp_path, mon
     assert {v["vehicle_id"]: v["state"] for v in d["report"]["vehicles"]}["rover_01"] == "BLOCKED_DEPENDENCY"
     assert len(d["planned_routes"]) == 3 and "no es una ejecución en SITL" in d["report"]["summary_es"]
     assert data.plan_bytes(failed["id"], "rover.plan")
+    done = next(r for r in rows if r["state"] != "FAILED")
+    run_file = next((tmp_path / "multi_vehicle_runs" / done["id"]).glob("run.json"))
+    run = json.loads(run_file.read_text())
+    for name, words in (("gazebo", "mundo de Gazebo"), ("native", "sin Gazebo")):   # the summary follows the recorded simulator
+        run_file.write_text(json.dumps({**run, "data_kind": "REAL_SITL", "simulator": {"name": name}}))
+        d = data.mission_detail(done["id"])
+        assert words in d["report"]["summary_es"] and d["simulator"] == name

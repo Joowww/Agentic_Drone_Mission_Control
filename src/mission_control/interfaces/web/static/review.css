@@ -1,0 +1,26 @@
+/* Missions list: one row per mission, its executions underneath. */
+.review{width:min(1100px,94vw);margin:0 auto;padding:28px 0 60px}
+.review-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.review-head h2{margin:0;font-size:24px;font-weight:400}
+.filters{display:flex;border:1px solid var(--line)}
+.filters button{background:none;border:0;color:var(--muted);padding:5px 14px;cursor:pointer;font-size:13px}
+.filters button.on{background:var(--card);color:var(--fg)}
+.list{display:flex;flex-direction:column;gap:10px}
+.mrow{border:1px solid var(--line);background:var(--card);padding:16px 18px}
+.mrow-top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.mrow .when{font:12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.mrow .req{margin:4px 0 8px;font-size:15px}
+.mrow .req.none{color:var(--muted);font-style:italic}
+.mrow .fleet-mini{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+.mrow .fleet-mini svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px;stroke:var(--muted);fill:none;stroke-width:1.6}
+.mrow .acts{display:flex;gap:8px}
+.mrow .acts a{white-space:nowrap}
+.exes{margin:12px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.exes li{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13px}
+.exes li:last-child{border-bottom:0}
+.exes .res{display:flex;align-items:center;gap:8px}
+.exes .dot{width:8px;height:8px;border-radius:50%;background:var(--pending)}
+.exes .dot.ok{background:var(--flying)}.exes .dot.bad{background:var(--bad)}.exes .dot.armed{background:var(--armed)}
+.exes a{font-size:12px;color:var(--muted);text-decoration:none;margin-left:12px}
+.exes a:hover{color:var(--fg)}
+.empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line)}

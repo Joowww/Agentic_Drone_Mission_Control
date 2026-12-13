@@ -666,7 +666,7 @@ def hold_story(folder: Path) -> dict:
 def stories() -> list[dict]:
     rows = [{"id": f"real-sitl-{FLIGHT_ID}", "mode": "REAL_SITL", "presentation": "RECORDED_EVIDENCE_REPLAY",
              "title": "Primera misión de los agentes en ArduPilot SITL (EXE-240672bc97e8)", "status": "COMPLETED"}]
-    for f in sorted(p for p in INTEGRATION.iterdir() if (p / "integrated-result.json").exists()):
+    for f in sorted(p for p in (INTEGRATION.iterdir() if INTEGRATION.is_dir() else []) if (p / "integrated-result.json").exists()):
         d = _load(f / "integrated-result.json")
         rows.append({"id": f.name, "mode": d["mode"], "presentation": "RECORDED_INTEGRATED_RUN",
                      "title": f"{d['mode']} · {d['scenario']}", "status": d["status"]})

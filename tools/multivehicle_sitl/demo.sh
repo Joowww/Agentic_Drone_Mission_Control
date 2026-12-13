@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Reproducible demo: 2 ArduCopter + 1 ArduRover on isolated ArduPilot SITL (native physics, no Gazebo).
+# Reproducible demo: 2 ArduCopter + 1 ArduRover on isolated ArduPilot SITL (native physics), or the Gazebo fleet.
 #   EXECUTION_ID=EXE-<12 hex> tools/multivehicle_sitl/demo.sh [mission_dir] [operator]
+#   SIMULATOR=gazebo|gazebo-gui: the same steps on the Gazebo fleet (4 drones + rover, profile fleet_4d_1r) in the
+#   running tfg-ardupilot-gazebo container, headless or with its window; the simulator is stopped at the end.
 # Defaults: the versioned mission evaluation/multivehicle_sitl_runs/missions/SUP-20261127T190007Z-6ce40de7ee and
 # operator joelm. Output goes OUTSIDE the repository (OUT, default ~/tfg-multivehicle-demo-runs) so a demo never mixes
 # with the versioned evidence. Steps: start the isolated SITL, run the joint mission (drones in parallel, rover
@@ -36,14 +38,30 @@ done
 [[ $missing == 0 ]] || { echo "NOT STARTED: the operator must approve the vehicles above, then rerun with the same EXECUTION_ID" >&2; exit 4; }
 MISSION="$WORK"
 before=$(ls "$OUT/runs" 2>/dev/null | sort || true)
-bash "$ROOT/tools/multivehicle_sitl/start_sitl.sh" "$MISSION"
-trap 'docker stop tfg-multivehicle-sitl >/dev/null 2>&1 || true' EXIT
-sleep 30                                   # autopilot boot; admission then waits for GPS, home and EKF itself
 status=0
-bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" "${VEHICLES// /,}" --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
+case "${SIMULATOR:-sitl}" in
+sitl)
+  bash "$ROOT/tools/multivehicle_sitl/start_sitl.sh" "$MISSION"
+  trap 'docker stop tfg-multivehicle-sitl >/dev/null 2>&1 || true' EXIT
+  sleep 30                                 # autopilot boot; admission then waits for GPS, home and EKF itself
+  bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" "${VEHICLES// /,}" --parallel-drones --execution-id "$EXECUTION_ID" || status=$?
+  ;;
+gazebo|gazebo-gui)
+  GZ=tfg-ardupilot-gazebo
+  for _ in $(seq 1 24); do                 # sockets of the previous run must leave TIME_WAIT before the ports are reused
+    n=$(docker exec "$GZ" sh -c "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '\$4==\"06\"' | wc -l")
+    [[ "$n" == 0 ]] && break; sleep 5
+  done
+  headless=(); [[ "$SIMULATOR" == gazebo ]] && headless=(--headless)
+  "$PY" -m ros2_gazebo.simulation_lifecycle start "${headless[@]}" --profile fleet_4d_1r
+  trap '"$PY" -m ros2_gazebo.simulation_lifecycle stop >/dev/null 2>&1 || true' EXIT
+  SITL=$GZ LIMIT_S=7200 RUN_NAME=tfg-gazebo-coordinator bash "$ROOT/tools/multivehicle_sitl/run_mission.sh" "$MISSION" "$OPERATOR" "${VEHICLES// /,}" --parallel-drones --simulator gazebo --execution-id "$EXECUTION_ID" || status=$?
+  ;;
+*) echo "SIMULATOR must be sitl, gazebo or gazebo-gui" >&2; exit 2 ;;
+esac
 new=$(comm -13 <(echo "$before") <(ls "$OUT/runs" | sort) | grep '__EXE-' | head -1)
 echo "run: $OUT/runs/$new"
 PYTHONPATH="$ROOT:$ROOT/src:$ROOT/gazebo" "$PY" -m mission_control.execution.sitl_verify "$OUT/runs/$new" --mission "$MISSION" > "$OUT/runs/$new.verify.json" || status=$?
-python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('verify:',d['global'],'verified' if d['verified'] else 'NOT VERIFIED',sum(c['ok'] for c in d['checks']),'/',len(d['checks']),'checks',[c['check'] for c in d['checks'] if not c['ok']])" "$OUT/runs/$new.verify.json"
+python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('verify:',d['global'],'verified' if d['verified'] else 'NOT VERIFIED',sum(c['ok'] for c in d['checks']),'/',len(d['checks']),'checks',*(['failed:',', '.join(c['check'] for c in d['checks'] if not c['ok'])] if not d['verified'] else []))" "$OUT/runs/$new.verify.json"
 echo "viewer: cd $ROOT && TFG_MULTI_VEHICLE_RUNS=$OUT/runs:$ROOT/evaluation/multivehicle_sitl_runs/runs $PY -m mission_control viewer --port 8765"
 exit $status

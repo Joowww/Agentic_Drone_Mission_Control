@@ -1,4 +1,4 @@
-// Shared by the three viewer pages: language (es, ca, en) and light or dark theme, both kept in localStorage.
+// Shared by the viewer and SafeFlight Monitor pages: language (es, ca, en) and light or dark theme, both kept in localStorage.
 // Loaded in <head> before the page script, so the theme is set before the first paint.
 // Spanish is the source language. Fixed labels are translated by exact text (dictionary in i18n.js);
 // sentences that carry values call T('… {n} …', {n}). Recorded content (notes, reports, codes) is never translated.
@@ -8,7 +8,8 @@
   const pick = (k, ok, dflt) => { const v = q.get(k) || localStorage.getItem('mc.' + k); return ok(v) ? v : dflt; };
   const lang = pick('lang', v => v in LANGS, 'es');
   const dark = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-  const theme = pick('theme', v => v === 'light' || v === 'dark', dark ? 'dark' : 'light');
+  const preset = document.documentElement.dataset.theme;     // a page may set its own default (the Monitor is dark)
+  const theme = pick('theme', v => v === 'light' || v === 'dark', preset || (dark ? 'dark' : 'light'));
   if (q.get('lang') === lang) localStorage.setItem('mc.lang', lang);
   if (q.get('theme') === theme) localStorage.setItem('mc.theme', theme);
   document.documentElement.lang = lang;
@@ -34,7 +35,7 @@
       return;
     }
     if (root.nodeType !== 1 || SKIP.has(root.tagName)) return;
-    for (const a of ['title', 'aria-label', 'label']) {
+    for (const a of ['title', 'aria-label', 'label', 'placeholder']) {
       const v = root.getAttribute(a); const tr = v && lookup(norm(v)); if (tr != null) root.setAttribute(a, tr);
     }
     root.childNodes.forEach(translateNode);
@@ -52,7 +53,9 @@
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'themebtn';
     btn.textContent = theme === 'dark' ? T('Tema claro') : T('Tema oscuro');
     btn.onclick = () => { localStorage.setItem('mc.theme', theme === 'dark' ? 'light' : 'dark'); const u = new URL(location.href); u.searchParams.delete('theme'); location.replace(u); };
-    box.append(sel, btn); top.append(box);
+    box.append(sel, btn);
+    const slot = top.querySelector('.top-right');            // SafeFlight Monitor pages keep their own right-hand group
+    if (slot) slot.prepend(box); else top.append(box);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

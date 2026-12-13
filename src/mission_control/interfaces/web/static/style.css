@@ -15,8 +15,8 @@
   --mono:ui-monospace,"SF Mono","Cascadia Mono","DejaVu Sans Mono",Menlo,monospace;
 }
 html[data-theme=dark]{
-  --bg:#111417;--card:#191d21;--fg:#e2e5e8;--muted:#99a3ac;--line:#3a4248;--line-soft:#2a3036;--soft:#22272c;--head:#1f2428;
-  --bar:#0a0c0e;--bar-fg:#e2e5e8;--bar-muted:#8d97a0;
+  --bg:#0b0d10;--card:#11141a;--fg:#e8eaed;--muted:#8b949e;--line:#23272e;--line-soft:#1a1e24;--soft:#161a20;--head:#14181e;
+  --bar:#0b0d10;--bar-fg:#e2e5e8;--bar-muted:#8d97a0;
   --accent:#7fb0e0;--accent-soft:#1c2834;
   --ok:#74c98e;--ok-soft:#152b1d;--ok-line:#2e6440;
   --warn:#e2b45e;--warn-soft:#33270f;--warn-line:#6b521f;
@@ -38,13 +38,14 @@ main>section{display:grid;gap:12px}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;gap:24px;padding:0 20px;height:46px;background:var(--bar);color:var(--bar-fg)}
-.brand{display:flex;align-items:center;gap:10px}.logo{width:22px;height:22px;color:var(--bar-fg)}
-.brand-name{font-weight:600;font-size:13px}.brand-sub{font-size:11px;color:var(--bar-muted)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--bar-fg)}.brand:hover{text-decoration:none}.logo{width:22px;height:22px}
+.brand-name{font-weight:600;font-size:13px}.brand-name .thin{font-weight:400;color:var(--bar-muted)}
+.top{border-bottom:1px solid #23272e}.brand-sub{font-size:11px;color:var(--bar-muted)}
 .tabs{display:flex;gap:0;flex:1}
 .tab{display:flex;align-items:center;padding:0 14px;color:var(--bar-muted);border-bottom:2px solid transparent}
 .tab:hover{color:var(--bar-fg);text-decoration:none}.tab.active{color:var(--bar-fg);border-bottom-color:var(--bar-fg)}
 .readonly{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--bar-muted);font-family:var(--mono);cursor:help}
-.readonly .dot{width:7px;height:7px;background:#4fbf6a}
+.readonly .dot{width:7px;height:7px;border-radius:50%;background:#3fb950}
 .prefs{display:flex;align-items:center;gap:6px;margin-left:12px}
 .prefs select,.prefs button{background:transparent;color:var(--bar-fg);border:1px solid #3d454d;font-size:11px;padding:3px 6px;font-family:var(--mono)}
 .prefs select option{background:var(--bar);color:var(--bar-fg)}
@@ -162,12 +163,12 @@ details.tech{margin-top:12px}details.tech summary{cursor:pointer;color:var(--mut
 details.tech table{margin-top:8px}details.tech th{width:34%;background:none;font-weight:400}
 details.tech td{overflow-wrap:anywhere}
 
-/* tables (also used by the story and experiments pages) */
+/* tables (also used by the story page) */
 table{width:100%;border-collapse:collapse}
 td,th{padding:5px 8px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
 th{font-size:11px;color:var(--muted);font-weight:600;background:var(--head)}
 
-/* shared with the story and experiments pages */
+/* shared with the story page */
 .card{background:var(--card);border:1px solid var(--line);padding:12px}
 section.card>h2:first-child,section.card>h3:first-child{margin:-12px -12px 10px;padding:7px 12px;background:var(--head);border-bottom:1px solid var(--line);font-size:12px;font-weight:600}
 .card p{margin:6px 0}.card .card{background:var(--soft);border-color:var(--line-soft)}
