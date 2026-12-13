@@ -178,6 +178,19 @@ def test_model_intent_is_parsed_and_reconciled_by_the_supervisor(tmp_path):
     assert out["status"] == "NEEDS_CLARIFICATION"
 
 
+def test_rover_without_a_point_count_visits_the_declared_ground_points(tmp_path):
+    text = "Inspecciona la parcel·la amb dos drons i que el rover visiti els punts de terra."
+    zero = json.dumps({"drones_requested": 2, "rovers_requested": 1, "ground_point_count": 0})
+    intent, prov = pv.model_intent(client({"TFG_LLM_PROVIDER": "ollama-local"}, FakeTransport(reply(zero))), text)
+    out = Supervisor(SCENARIO, out_root=tmp_path).plan(text, model_intent=intent, intent_provenance=prov)
+    assert out["status"] == "PLANNED", out["reasons"]
+    mdir = Path(out["mission_dir"])
+    vehicles = [v["vehicle_id"] for v in json.loads((mdir / "manifest.json").read_text())["vehicles"]]
+    assert vehicles == ["drone_01", "drone_02", "rover_01"]
+    decisions = json.loads((mdir / "decisions.json").read_text())
+    assert any(d["decision"] == "MODEL_VALUE_IGNORED" and d["field"] == "ground_point_count" for d in decisions)
+
+
 @pytest.mark.parametrize("text", ["no json here", '{"drones_requested": "two"}', '{"return_to_start": "yes"}',
                                   '{"drones_requested": 99}', "[1, 2]"])
 def test_invalid_model_intent_falls_back_to_the_deterministic_reading_and_is_recorded(text):

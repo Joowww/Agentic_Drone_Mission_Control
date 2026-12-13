@@ -302,6 +302,10 @@ class Supervisor:
             ground = list(parcel.ground_visit_points)[:count]
         elif ground and count and len(ground) != count:
             reasons.append(f"GROUND_POINT_COUNT_MISMATCH: {count} stated, {len(ground)} named")
+        elif not ground and state.get("rover"):
+            # a rover asked for without a number or names visits the declared ground points, as a drone asked to
+            # cover the parcel flies its declared survey points
+            ground = list(parcel.ground_visit_points)
         lim = self.scenario.rover_limits
         for field, declared, label in (("ground_speed_mps", lim.max_speed_mps, "speed"),
                                        ("ground_leg_max_m", lim.max_leg_length_m, "leg length")):

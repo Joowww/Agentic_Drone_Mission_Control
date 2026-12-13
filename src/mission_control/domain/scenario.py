@@ -191,6 +191,11 @@ def reconcile(text: str, model_intent: dict | None, scenario: Scenario) -> tuple
         stated, proposed = getattr(det, field), getattr(model, field)
         if proposed is None or proposed == stated:
             continue
+        if field == "ground_point_count" and proposed == 0 and (det.rovers_requested or model.rovers_requested):
+            # zero ground points for a requested rover is an unknown filled in, not a reading of the text
+            decisions.append({"decision": "MODEL_VALUE_IGNORED", "field": field, "value": proposed,
+                              "note": "a rover is requested, so zero ground points is not a reading of the text"})
+            continue
         if stated is not None:
             clarifications.append(f"MODEL_DISAGREES_WITH_STATED_FACT: {field} text={stated!r} model={proposed!r}")
         else:
