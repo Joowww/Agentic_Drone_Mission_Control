@@ -1,0 +1,132 @@
+{
+  "schema": "tfg.site/1",
+  "site_id": "dronelab",
+  "version": 1,
+  "name": "DroneLab UPC Castelldefels (zona de vuelo: valla del dron, 25.8 x 65.5 m)",
+  "status": "MEASURED_UNVERIFIED",
+  "provenance": {
+    "kind": "MEASURED",
+    "source": "valla guardada en el dron del DroneLab, descargada con QGroundControl el 15/12/2026",
+    "measured_by": "Joel Moreno",
+    "measured_on": "2026-12-15",
+    "method": "four corners; readings with the inclusion fence stored in the DroneLab drone, downloaded with QGroundControl; how it was drawn is unknown",
+    "notes": "esquina A: falta fix_type, satellites, hdop (calidad no comprobada); esquina B: falta fix_type, satellites, hdop (calidad no comprobada); esquina C: falta fix_type, satellites, hdop (calidad no comprobada); esquina D: falta fix_type, satellites, hdop (calidad no comprobada)"
+  },
+  "units": {
+    "length": "m",
+    "angle": "deg"
+  },
+  "local_frame": {
+    "frame_id": "dronelab_local",
+    "convention": "ENU_ROTATED",
+    "origin_point_id": "ORIGIN",
+    "y_axis_bearing_deg": 70.783,
+    "orientation_verification": "MEASURED_UNVERIFIED",
+    "orientation_source": "valla guardada en el dron del DroneLab, descargada con QGroundControl el 15/12/2026"
+  },
+  "geo_reference": {
+    "latitude": 41.276398,
+    "longitude": 1.9882315,
+    "horizontal_datum": "WGS84",
+    "source": "valla guardada en el dron del DroneLab, descargada con QGroundControl el 15/12/2026",
+    "uncertainty_m": 5.0,
+    "verification": "MEASURED_UNVERIFIED"
+  },
+  "vertical_reference": {
+    "origin_ground_amsl_m": null,
+    "vertical_datum": null,
+    "terrain": "DECLARED_FLAT",
+    "source": null,
+    "uncertainty_m": null,
+    "verification": "PENDING_MEASUREMENT"
+  },
+  "vertical_limits": {
+    "max_altitude_m": 10.0,
+    "reference": "above_site_origin_ground",
+    "source": "FENCE_ALT_MAX del dron 10 m; la red mide unos 15 m"
+  },
+  "operation_perimeter": {
+    "zone_id": "PERIMETER",
+    "polygon": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        25.18,
+        1.02
+      ],
+      [
+        26.32,
+        66.0
+      ],
+      [
+        -0.0,
+        65.92
+      ]
+    ],
+    "verification": "MEASURED_UNVERIFIED",
+    "uncertainty_m": 5.0,
+    "description": "valla del dron, no la red: la red queda entre 3 y 6 m más afuera"
+  },
+  "exclusions": [],
+  "takeoff_landing_zones": [
+    {
+      "zone_id": "PAD_1",
+      "polygon": [
+        [
+          3.0,
+          4.02
+        ],
+        [
+          22.18,
+          4.02
+        ],
+        [
+          22.18,
+          11.02
+        ],
+        [
+          3.0,
+          11.02
+        ]
+      ],
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "franja de despegue propuesta junto al lado corto de A: confirmar en el laboratorio"
+    }
+  ],
+  "rover_start_zones": [],
+  "rover_drivable_area": null,
+  "points": [
+    {
+      "point_id": "ORIGIN",
+      "kind": "reference",
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "local origin: a marked, re-findable point"
+    },
+    {
+      "point_id": "TAKEOFF_A",
+      "kind": "planned_takeoff",
+      "x_m": 7.29,
+      "y_m": 7.02,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "planned takeoff",
+      "zone_id": "PAD_1"
+    },
+    {
+      "point_id": "TAKEOFF_B",
+      "kind": "planned_takeoff",
+      "x_m": 17.88,
+      "y_m": 7.02,
+      "verification": "MEASURED_UNVERIFIED",
+      "uncertainty_m": 5.0,
+      "description": "planned takeoff",
+      "zone_id": "PAD_1"
+    }
+  ]
+}
