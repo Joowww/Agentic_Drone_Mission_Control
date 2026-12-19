@@ -59,7 +59,7 @@ def test_api_detail_routes_plan_download_and_static_page(base):
         code, plan = get(base, f"/api/missions/{H01}/plan/rover.plan")
         assert code == 200 and json.loads(plan)["mission"]["vehicleType"] == 10
     code, page = get(base, "/")
-    assert code == 200 and b"SafeFlight Monitor" in page
+    assert code == 200 and b"SafeFlight Planner" in page
     for name, ctype in (("/icon.svg", "image/svg+xml"),
                         ("/manifest.webmanifest", "application/manifest+json")):
         with urllib.request.urlopen(base + name, timeout=10) as r:

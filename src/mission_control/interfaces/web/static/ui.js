@@ -1,4 +1,4 @@
-// Shared by the viewer and SafeFlight Monitor pages: language (es, ca, en) and light or dark theme, both kept in localStorage.
+// Shared by the viewer and SafeFlight Planner pages: language (es, ca, en) and light or dark theme, both kept in localStorage.
 // Loaded in <head> before the page script, so the theme is set before the first paint.
 // Spanish is the source language. Fixed labels are translated by exact text (dictionary in i18n.js);
 // sentences that carry values call T('… {n} …', {n}). Recorded content (notes, reports, codes) is never translated.
@@ -54,7 +54,7 @@
     btn.textContent = theme === 'dark' ? T('Tema claro') : T('Tema oscuro');
     btn.onclick = () => { localStorage.setItem('mc.theme', theme === 'dark' ? 'light' : 'dark'); const u = new URL(location.href); u.searchParams.delete('theme'); location.replace(u); };
     box.append(sel, btn);
-    const slot = top.querySelector('.top-right');            // SafeFlight Monitor pages keep their own right-hand group
+    const slot = top.querySelector('.top-right');            // SafeFlight Planner pages keep their own right-hand group
     if (slot) slot.prepend(box); else top.append(box);
   }
 

@@ -1,4 +1,4 @@
-// SafeFlight Monitor start screen: intro (a drone flies across, the name grows behind its wake), then the
+// SafeFlight Planner start screen: intro (a drone flies across, the name grows behind its wake), then the
 // three entry points. The intro plays once per browser session; "Saltar" or any key ends it.
 (function () {
   const intro = document.getElementById("intro");
@@ -9,7 +9,7 @@
   function finish() {
     if (done) return;
     done = true;
-    sessionStorage.setItem("sfm-intro", "1");
+    sessionStorage.setItem("sfp-intro", "1");
     start.hidden = false;
     intro.classList.add("out");
     setTimeout(() => intro.remove(), 800);
@@ -41,7 +41,7 @@
     requestAnimationFrame(frame);
   }
 
-  if (sessionStorage.getItem("sfm-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (sessionStorage.getItem("sfp-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.remove();
     start.hidden = false;
     done = true;
@@ -57,6 +57,17 @@
     link.textContent = T(s.enabled ? "consola local activa" : "solo lectura");
     link.classList.toggle("ok", !!s.enabled);
   }).catch(() => { link.textContent = T("sin conexión con el servidor"); });
+
+  // saved planner missions
+  fetch("/api/console/planner/missions").then((r) => r.ok ? r.json() : []).then((list) => {
+    if (!Array.isArray(list) || !list.length) return;
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+    document.getElementById("savedlist").innerHTML = list.slice(0, 12).map((m) => {
+      const when = m.saved_at ? new Date(m.saved_at).toLocaleString(window.LOCALE || "es-ES", {dateStyle: "short", timeStyle: "short"}) : "";
+      return `<a class="item" href="/planner.html?id=${encodeURIComponent(m.id)}"><span>${esc(m.name || m.place)}<small>${esc(when)} · ${m.vehicles.length} ${T("vehículos")} · ${T("versión {n}", {n: m.version})}</small></span><span class="open">${T("Abrir")}</span></a>`;
+    }).join("");
+    document.getElementById("saved").hidden = false;
+  }).catch(() => {});
 
   // installable app
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

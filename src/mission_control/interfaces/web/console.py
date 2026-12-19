@@ -28,6 +28,8 @@ import time
 import urllib.request
 
 from mission_control.interfaces.web.live import Telemetry
+from mission_control.planner import agents as planner_agents, geocode, mission as planner_mission
+from mission_control.planner import separation as planner_separation, store as planner_store
 from mission_control.tracing.export.opik_bridge import WORKSPACE as OPIK_WORKSPACE
 from mission_control.paths import PROJECT_ROOT
 
@@ -343,6 +345,77 @@ class Console:
         reasons = [r if isinstance(r, str) else (r.get("detail") or r.get("kind") or str(r))
                    for r in (out.get("reasons") or []) + (out.get("findings") or [])]
         job.result.update(status=out.get("status"), reasons=reasons[:8])
+
+    # --------------------------------------------------------------- planner
+    @staticmethod
+    def planner_place(text: str) -> list[dict]:
+        try:
+            return geocode.search(text)
+        except ValueError as exc:
+            raise ConsoleError(str(exc)) from None
+        except OSError:
+            raise ConsoleError("No se puede buscar el lugar sin internet: escribe sus coordenadas (lat, lon).", 503) from None
+
+    @staticmethod
+    def planner_check(mission) -> dict:
+        """Routes, times, warnings and separation of a mission as it is drawn; nothing is saved."""
+        try:
+            summary = planner_mission.summary(mission)
+            routes = {v["id"]: [list(p) for p in planner_mission.geo_route(mission, v)] for v in mission["vehicles"]}
+            times = {v["id"]: [round(t[0], 1) for t in planner_mission.timeline(v, planner_mission.route(mission, v))]
+                     for v in mission["vehicles"]}
+            return {"ok": True, "summary": summary, "routes": routes, "times": times,
+                    "separation": planner_separation.check(mission), "steps": planner_agents.steps("", mission)}
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    @staticmethod
+    def planner_save(mission, mission_id: str | None = None) -> dict:
+        """Saves a new version and its .plan files; refused while two vehicles meet at the same moment."""
+        check = Console.planner_check(mission)
+        if not check["ok"]:
+            raise ConsoleError(check["error"])
+        if check["separation"]["conflicts"]:
+            raise ConsoleError("Hay vehículos que coinciden en el mismo sitio a la vez: corrígelo antes de exportar.", 409)
+        try:
+            mission_id, version = planner_store.save(mission, mission_id)
+            folder, files = planner_store.write_plans(mission_id, version)
+        except (ValueError, FileNotFoundError) as exc:
+            raise ConsoleError(str(exc)) from None
+        return {"id": mission_id, "version": version, "folder": str(folder), "files": files}
+
+    @staticmethod
+    def planner_missions() -> list[dict]:
+        return planner_store.listing()
+
+    @staticmethod
+    def planner_mission(mission_id: str, version: int | None = None) -> dict:
+        try:
+            mission, version = planner_store.load(mission_id, version)
+        except (ValueError, FileNotFoundError):
+            raise ConsoleError("No existe esa misión.", 404) from None
+        return {"id": mission_id, "version": version, "versions": planner_store.versions(mission_id),
+                "mission": mission}
+
+    def planner_chat(self, text: str, model: str, vpn: bool, mission) -> dict:
+        """One model call in its own process; the result is the edited mission and the agents' steps."""
+        text = _text(text)
+        if not isinstance(mission, dict):
+            raise ConsoleError("Falta la misión.")
+        work = SUP_OUT.parent / "planner-chat"
+        work.mkdir(parents=True, exist_ok=True)
+        path = work / f"{secrets.token_hex(6)}.json"
+        path.write_text(json.dumps(mission, ensure_ascii=False))
+        argv = [PY, "-m", "mission_control.planner", "chat", "--mission", str(path), "--text", text]
+
+        def finish(job):
+            path.unlink(missing_ok=True)
+            out = next((ln for ln in reversed(job.lines) if ln.startswith("{")), "{}")
+            try:
+                job.result.update(json.loads(out))
+            except ValueError:
+                job.result.update(ok=False, error="respuesta ilegible")
+        return self._start("planner_chat", "Supervisor del Planner", argv, env=self._model_env(model, vpn), finish=finish)
 
     # --------------------------------------------------------------- helpers
     def _running(self) -> Job | None:

@@ -93,6 +93,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(c.telemetry(parts[1]))
             if len(parts) == 2 and parts[0] == "opik-export":
                 return self._send(200, c.opik_file(parts[1]), filename=f"opik-{parts[1]}.json")
+            if parts == ["planner", "missions"]:
+                return self._json(c.planner_missions())
+            if len(parts) == 3 and parts[:2] == ["planner", "missions"]:
+                version = (query.get("version") or [None])[0]
+                return self._json(c.planner_mission(parts[2], int(version) if version and version.isdigit() else None))
             if parts == ["execution-id"]:
                 return self._json({"execution_id": c.new_execution_id()})
         except console_mod.ConsoleError as exc:
@@ -130,6 +135,10 @@ class Handler(BaseHTTPRequestHandler):
             "import-check": lambda: c.import_check(g("files")),
             "import": lambda: c.import_plans(g("upload"), g("scenario")),
             "opik-export": lambda: c.opik_export(g("mission_id"), g("execution_id")),
+            "planner-place": lambda: c.planner_place(g("text")),
+            "planner-check": lambda: c.planner_check(g("mission")),
+            "planner-save": lambda: c.planner_save(g("mission"), g("id")),
+            "planner-chat": lambda: c.planner_chat(g("text"), g("model"), bool(g("vpn")), g("mission")),
         }
         if len(parts) != 3 or parts[:2] != ["api", "console"] or parts[2] not in actions:
             return self._json({"error": "not found"}, 404)

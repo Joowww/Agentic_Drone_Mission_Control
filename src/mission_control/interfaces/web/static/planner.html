@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101215">
+<title>SafeFlight Planner</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/i18n.js"></script><script src="/ui.js"></script>
+<link rel="stylesheet" href="/planner.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">SafeFlight <span>Planner</span></a>
+  <nav class="top-right"><a href="/">Misiones</a><a href="/planner.html" class="on">Nueva misión</a></nav>
+</header>
+<main>
+  <aside id="side">
+    <div id="edit">
+      <section>
+        <h3>1 · Lugar</h3>
+        <form id="placeform"><input id="place" autocomplete="off" placeholder="Pueblo, dirección o coordenadas (lat, lon)"></form>
+        <div id="results" class="res" hidden></div>
+        <div id="placehint" class="hint">Busca en OpenStreetMap. Sin internet, escribe coordenadas.</div>
+      </section>
+      <section>
+        <h3>2 · Tareas</h3>
+        <div id="tasks"></div>
+        <div class="add" id="addtask">
+          <button type="button" data-tool="goto">+ Punto</button>
+          <button type="button" data-tool="inspect">+ Inspección</button>
+          <button type="button" data-tool="orbit">+ Órbita</button>
+        </div>
+        <div class="add">
+          <button type="button" id="adddrone">+ Dron</button>
+          <button type="button" id="addrover">+ Rover</button>
+          <button type="button" id="chatopen">Pedirlo con texto</button>
+        </div>
+        <div id="toolhint" class="hint" hidden></div>
+      </section>
+      <section id="detail" hidden></section>
+      <section>
+        <h3>3 · Comprobación</h3>
+        <div id="check" class="check">Añade un vehículo y sus tareas.</div>
+      </section>
+      <section class="actions">
+        <button type="button" id="export" class="btn" disabled>Exportar .plan</button>
+        <button type="button" id="simulate" class="btn alt" disabled>Probar en simulación</button>
+      </section>
+    </div>
+    <div id="chat" hidden>
+      <h3>Pedirlo con texto</h3>
+      <div id="msgs" class="msgs"></div>
+      <textarea id="ask" rows="3" placeholder="Por ejemplo: el dron 1 pasa por A y B y luego inspecciona en S 60 × 40 m en C"></textarea>
+      <div class="chatrow"><select id="model"></select><button type="button" id="send" class="btn sm">Enviar</button></div>
+      <label class="hint vpn" hidden><input type="checkbox" id="vpn"> Estoy conectado a la VPN de la UPC</label>
+      <button type="button" id="chatclose" class="btn alt">Volver a las tareas</button>
+    </div>
+  </aside>
+  <div id="map" class="map">
+    <div id="tiles"></div>
+    <svg id="draw"></svg>
+    <div class="tools">
+      <div class="seg"><button type="button" id="vsat" class="on">Satélite</button><button type="button" id="vesq">Esquema</button></div>
+      <button type="button" id="play">Reproducir</button>
+      <button type="button" id="agents">Pasos de los agentes</button>
+      <button type="button" id="gazebo">Ver en Gazebo</button>
+    </div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Acercar">+</button><button type="button" id="zout" aria-label="Alejar">−</button></div>
+    <div id="legend" class="legend"></div>
+    <div id="bar" class="bar" hidden><button type="button" id="pause" class="btn sm">Pausa</button><span id="clock"></span><input id="seek" type="range" min="0" max="1000" value="0"><select id="speed"><option value="4">×4</option><option value="10" selected>×10</option><option value="30">×30</option></select><button type="button" id="stop" class="btn alt sm">Cerrar</button></div>
+    <div id="drawer" class="drawer" hidden></div>
+    <div id="dialog" class="float" hidden></div>
+    <div id="attr" class="attr"></div>
+  </div>
+</main>
+<script src="/planner.js"></script>
+</body>
+</html>

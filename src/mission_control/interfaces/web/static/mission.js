@@ -232,7 +232,7 @@ function askNotify() {
 }
 function notifyEnd(ok, verify) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  new Notification("SafeFlight Monitor", {icon: "/icon.svg", tag: "flight",
+  new Notification("SafeFlight Planner", {icon: "/icon.svg", tag: "flight",
     body: T(ok ? "Ejecución completada." : "La ejecución no ha terminado bien.") + (verify ? " " + verify : "")});
 }
 
@@ -352,6 +352,9 @@ function renderSteps() {
     $("check").onclick = planCheck;
     $("fly").disabled = !!S.job;
     $("fly").onclick = async () => {
+      const drones = v.vehicles.filter((x) => x.vehicle_id.startsWith("drone")).length;
+      if (S.simulator.startsWith("gazebo") && drones > 2
+          && !confirm(T("Este plan tiene {n} drones. Gazebo simula cada dron en 3D: con 4 drones y el rover ya iba unas 4 veces más lento que la realidad. ¿Abrirlo igualmente?", {n: drones}))) return;
       try {
         say("", T("Vuelo lanzado en {s}. Arrancando el simulador…", {s: S.status.simulators[S.simulator]}), "sys");
         askNotify();
