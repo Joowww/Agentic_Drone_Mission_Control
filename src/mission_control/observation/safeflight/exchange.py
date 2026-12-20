@@ -32,7 +32,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.safeflight import mission as sm
 
 SCHEMA = "tfg.safeflight-exchange/1"
 CURRENT = "current.json"
@@ -205,7 +205,7 @@ def publish(directory, snapshot: dict, *, access: str | None = None) -> dict:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="python -m mission_control.adapters.safeflight.exchange")
+    p = argparse.ArgumentParser(prog="python -m mission_control.observation.safeflight.exchange")
     sub = p.add_subparsers(dest="cmd", required=True)
     pub = sub.add_parser("publish", help="export a mission snapshot and publish it as <exchange dir>/current.json")
     pub.add_argument("--exchange-dir", help=f"existing directory SafeFlight reads (or {ENV})")

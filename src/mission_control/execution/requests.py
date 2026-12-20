@@ -13,7 +13,7 @@ Adapters:
   RoverPlanAdapter         ArduRover. No executor accepts a multi-waypoint .plan today: the request is prepared in
                            the contract ROVER_PLAN_EXECUTOR_CONTRACT below and the vehicle stays BLOCKED with
                            EXECUTOR_NOT_AVAILABLE. A ONE-goal route (no return) is ALSO mapped to the existing
-                           single-goal rover request (mission_control.execution.rover_request, GUIDED one-goal controller),
+                           single-goal rover request (mission_control.authorization.rover_request, GUIDED one-goal controller),
                            which is PENDING_CONTROLLER. A single-goal GUIDED trial never stands for a .plan mission.
 
 Observations from real runs: ``observe_preflight_report`` reads a protected-entry report (schema 1.1, as written by
@@ -195,7 +195,7 @@ class RoverPlanAdapter:
                "plan_request": request, "admission_check": admission, "contract": ROVER_PLAN_EXECUTOR_CONTRACT}
         seq = ground.get("point_sequence") or []
         if len(seq) == 1 and not ground.get("return_to_start"):
-            from mission_control.execution import rover_request as rb
+            from mission_control.authorization import rover_request as rb
             task = {"task_id": vehicle["task_id"], "vehicle_id": vehicle["vehicle_id"], "target_point": seq[0],
                     "start_point": ground.get("start_point")}
             out["single_goal_request"] = rb.execution_request(

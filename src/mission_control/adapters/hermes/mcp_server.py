@@ -78,7 +78,7 @@ def _logged(name):
                               interpretation=((out or {}).get("interpretation") or {}).get("provider"))
                 return out
             except Exception as exc:
-                from mission_control.tracing.trace import redact
+                from mission_control.persistence.redaction import redact
                 record.update(status="ERROR", error=redact(f"{type(exc).__name__}: {str(exc)[:200]}"))
                 raise
             finally:

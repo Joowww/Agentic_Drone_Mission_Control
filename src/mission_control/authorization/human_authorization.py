@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 
-from mission_control.execution import rover_request as rb
+from mission_control.authorization import rover_request as rb
 
 SCHEMA = "tfg.multiagent.human-authorization/1"
 ACCEPTED_SOURCES = {"OFFLINE_TEST": ("TEST_FIXTURE",),  # tests and offline demos only

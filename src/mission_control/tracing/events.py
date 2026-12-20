@@ -9,7 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from mission_control.tracing.trace import redact
+from mission_control.persistence.redaction import redact
 
 
 def _digest(value):

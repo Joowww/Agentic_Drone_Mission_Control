@@ -1,6 +1,6 @@
 from typing import Literal
 
-from mission_control.interactive.waypoint_state import (
+from mission_control.safety.waypoint_state import (
     WaypointMissionState,
 )
 

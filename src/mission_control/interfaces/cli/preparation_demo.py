@@ -12,8 +12,8 @@ import uuid
 
 from mission_control.authorization import approval
 from mission_control.domain import plans
-from mission_control.domain import scenario
-from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.planning import scenario
+from mission_control.planning.agent_exchange import CoordinationConfig
 from mission_control.supervisor.executor_preparation import prepare, refresh_artifacts, save
 from mission_control.supervisor.graph import Supervisor
 

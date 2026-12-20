@@ -1,9 +1,9 @@
 """One QGroundControl ``.plan`` per vehicle of a planner mission.
 
-Drones use the items of the project's ArduCopter profile (``adapters.qgc.plan_export``): take-off to the
+Drones use the items of the project's ArduCopter profile (``domain.qgc.plan_export``): take-off to the
 first height, the ground speed, the waypoints, and LAND at home (or at the last point when it does not
 return). Every item is checked with that profile's independent verifier before it is written. Rovers go
-through ``adapters.qgc.rover_plan_export`` unchanged.
+through ``domain.qgc.rover_plan_export`` unchanged.
 
 A drone's ``.plan`` also carries the mission's emergency landing points as QGroundControl rally points, at the
 drone's highest planned height so that flying to one never takes it lower than the mission did. Rovers get none.
@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import json
 
-from mission_control.adapters.qgc import plan_export as qgc
-from mission_control.adapters.qgc.rover_plan_export import build_rover_plan
+from mission_control.domain.qgc import plan_export as qgc
+from mission_control.domain.qgc.rover_plan_export import build_rover_plan
 from mission_control.planner import mission as pm
 
 

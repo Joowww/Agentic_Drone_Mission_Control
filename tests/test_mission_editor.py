@@ -3,7 +3,7 @@ import pytest
 from mission_control.interactive.update_parser import (
     parse_deterministic_mission_update,
 )
-from mission_control.interactive.update_service import (
+from mission_control.planning.update_service import (
     apply_mission_update,
 )
 

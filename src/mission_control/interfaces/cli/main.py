@@ -21,7 +21,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "verify": ("mission_control.execution.sitl_verify", "re-verify a recorded SITL run against its mission"),
     "observe": ("mission_control.observation.live", "publish live observation.json for SafeFlight"),
     "replay": ("mission_control.observation.replay", "paced replay of a sealed SITL execution into observation.json"),
-    "safeflight": ("mission_control.adapters.safeflight.exchange", "publish or read the SafeFlight exchange file"),
+    "safeflight": ("mission_control.observation.safeflight.exchange", "publish or read the SafeFlight exchange file"),
     "console": ("mission_control.interfaces.cli.operator_console", "operator console: review and approve a plan"),
     "viewer": ("mission_control.interfaces.web.server", "local web viewer of missions and runs"),
     "plan-check": ("mission_control.safety.swarm_plan_check", "offline check of .plan files for a real drone swarm"),

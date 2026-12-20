@@ -1,7 +1,7 @@
 """Deterministic reading of a request: negated returns and conflicting vehicle counts."""
 import pytest
 
-from mission_control.domain.scenario import parse_intent
+from mission_control.planning.scenario import parse_intent
 
 
 @pytest.mark.parametrize("text,expected", [

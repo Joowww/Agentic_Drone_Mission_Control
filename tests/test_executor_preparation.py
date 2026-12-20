@@ -14,7 +14,7 @@ import pytest
 
 from mission_control.authorization import approval
 from mission_control.domain import plans
-from mission_control.supervisor.agent_exchange import digest, verify_messages
+from mission_control.planning.agent_exchange import digest, verify_messages
 from mission_control.observation.evidence_bundle import VerifiedBundle
 from mission_control.supervisor import executor_preparation as ep
 from mission_control.interfaces.cli.preparation_demo import fixture_records, planning_bundle, run

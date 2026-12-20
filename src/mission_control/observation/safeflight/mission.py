@@ -396,7 +396,7 @@ def read(snapshot: dict, *, now: datetime | None = None) -> dict:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="python -m mission_control.adapters.safeflight.mission")
+    p = argparse.ArgumentParser(prog="python -m mission_control.observation.safeflight.mission")
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export", help="write one snapshot of a mission directory (read-only on the mission)")
     e.add_argument("--mission", required=True)
@@ -417,7 +417,7 @@ def main(argv=None) -> int:
         except (ExportRefused, SnapshotRejected) as exc:
             print(json.dumps({"status": "REFUSED", "reason": str(exc)}, indent=2))
             return 3
-        from mission_control.adapters.safeflight.view import write_atomic
+        from mission_control.observation.safeflight.view import write_atomic
         write_atomic(args.out, snap)
         print(json.dumps({"status": "WRITTEN", "path": args.out, "mission_state": snap["mission"]["state"],
                           "vehicles": {v["vehicle_id"]: v["state"] for v in snap["mission"]["vehicles"]}}, indent=2))

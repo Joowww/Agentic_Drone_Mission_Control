@@ -5,7 +5,8 @@ import pytest
 
 from mission_control.planning.inference import model_adapters as models
 from mission_control.planning.inference.interpreters import BriefRejected, ModelInterpreter, extract_json
-from mission_control.tracing.trace import Tracer, opik_dry_run, opik_plan, redact
+from mission_control.persistence.redaction import redact
+from mission_control.tracing.trace import Tracer, opik_dry_run, opik_plan
 from mission_control.tracing.export.langsmith import ExportError
 
 SECRET = "sk-test-NEVER-LOGGED-0123456789"

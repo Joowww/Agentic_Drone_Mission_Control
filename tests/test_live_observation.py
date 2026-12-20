@@ -15,7 +15,7 @@ import pytest
 from mission_control.supervisor import adaptation_bridge
 from mission_control.observation import adapter as observation_adapter
 from mission_control.observation import live as lo
-from mission_control.adapters.safeflight import exchange as sx
+from mission_control.observation.safeflight import exchange as sx
 from mission_control.observation import task_observer as to
 from mission_control.observation.mission_story import tlog_frames
 from mission_control.observation.adapter import Sequencer

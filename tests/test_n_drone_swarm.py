@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from mission_control.adapters.safeflight import mission as sf
-from mission_control.domain.scenario import parse_intent
+from mission_control.observation.safeflight import mission as sf
+from mission_control.planning.scenario import parse_intent
 from mission_control.domain.vehicle_binding import VehicleSelectionError, resolve_vehicle
 from mission_control.execution import coordinator
 from mission_control.execution.sitl_fleet import launch_lines, sitl_fleet

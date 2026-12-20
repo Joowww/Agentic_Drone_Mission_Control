@@ -31,7 +31,8 @@ import re
 import copy
 import time
 
-from mission_control.tracing.trace import Tracer, opik_dry_run, redact
+from mission_control.persistence.redaction import redact
+from mission_control.tracing.trace import Tracer, opik_dry_run
 
 from mission_control.execution import dispatch as pd
 from mission_control.authorization import plan_hold

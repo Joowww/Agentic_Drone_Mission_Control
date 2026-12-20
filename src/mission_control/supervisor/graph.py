@@ -10,8 +10,8 @@ EXECUTION  load -> gate -> dispatch (loop over the execution order, honouring de
 
 It reuses, rather than duplicates: the brief/rules interpreter and unsafe-phrase screen (mission_control.planning.inference.interpreters),
 the Drone Agent and its deconfliction (mission_control.planning.agents.drone), the strict ArduCopter exporter and verifier
-(mission_control.adapters.qgc.plan_export), the Hermes mission validation + SITL binding (mission_control.planning.mission_adapter), the H2
-request boundary (mission_control.execution.drone_request), the rover request bridge (mission_control.execution.rover_request),
+(mission_control.domain.qgc.plan_export), the Hermes mission validation + SITL binding (mission_control.planning.mission_adapter), the H2
+request boundary (mission_control.execution.drone_request), the rover request bridge (mission_control.authorization.rover_request),
 the tracer and the Opik dry run (mission_control.tracing.trace). The Mission Orchestrator graph (mission_control.multiagent.orchestrator) stays
 the single-target planner for the earlier prototypes; this graph is the multi-vehicle supervisor over the same agents.
 
@@ -29,8 +29,8 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from mission_control.adapters.qgc import plan_export as copter_export
-from mission_control.adapters.qgc import rover_plan_export as rover_export
+from mission_control.domain.qgc import plan_export as copter_export
+from mission_control.domain.qgc import rover_plan_export as rover_export
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
 from mission_control.planning.scenario_instance import mission_bytes
@@ -42,10 +42,10 @@ from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl
 from mission_control.domain import registry as reg
 from mission_control.execution import results as res
-from mission_control.domain import scenario as sc
+from mission_control.planning import scenario as sc
 from mission_control.supervisor import validation as val
 from mission_control.supervisor.agents import DroneAgent, RoverAgent, joint_aerial_plan, split_sectors
-from mission_control.supervisor.agent_exchange import AgentExchange, CoordinationConfig, digest as agent_digest
+from mission_control.planning.agent_exchange import AgentExchange, CoordinationConfig, digest as agent_digest
 from mission_control.tracing.trace import Tracer, opik_dry_run
 
 SUPERVISOR = "hermes_supervisor"
@@ -833,13 +833,13 @@ class Supervisor:
                                            run_id=self.tracer.run_id, tracer=self.tracer,
                                            constraints_by_vehicle=registry_constraints(self.registry, self.scenario.rover_limits))
             except Exception as exc:
-                from mission_control.tracing.trace import redact
+                from mission_control.persistence.redaction import redact
                 analysis = [{"status": "TOOL_ERROR", "errors": [redact(str(exc))],
                              "authorized_for_execution": False, "advisory": True}]
             try:
                 pl.write_json(self.mission_dir / "analysis" / "summary.json", analysis)
             except OSError as exc:
-                from mission_control.tracing.trace import redact
+                from mission_control.persistence.redaction import redact
                 error = redact(f"{type(exc).__name__}: {exc}")
                 self.tracer.validation(SUPERVISOR, 'analysis_evidence_write', 'TOOL_ERROR', {'error': error})
                 analysis.append({'status': 'TOOL_ERROR', 'errors': ['ANALYSIS_EVIDENCE_NOT_WRITTEN', error],

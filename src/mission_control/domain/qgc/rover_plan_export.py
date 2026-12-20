@@ -1,8 +1,8 @@
 """Strict QGroundControl ``.plan`` export for ONE ArduRover ground mission, with an independent verifier.
 
-Profile ``QGC_PLAN_ARDUROVER_V1``. It is the ground counterpart of ``mission_control.adapters.qgc.plan_export`` (ArduCopter,
+Profile ``QGC_PLAN_ARDUROVER_V1``. It is the ground counterpart of ``mission_control.domain.qgc.plan_export`` (ArduCopter,
 ``QGC_PLAN_ARDUCOPTER_V2``), which is not modified. The encoding follows the ArduPilot rover compatibility work of
-commit 940a881cb (``src/mission_control/adapters/qgc/exporter.py``: firmwareType 3, vehicleType 10, no TAKEOFF, NAV_WAYPOINT
+commit 940a881cb (``src/mission_control/domain/qgc/exporter.py``: firmwareType 3, vehicleType 10, no TAKEOFF, NAV_WAYPOINT
 items at altitude 0, frame 3) and the SafeFlight Desktop importer's ArduRover whitelist (NAV_WAYPOINT,
 DO_CHANGE_SPEED, ...; ``models/MissionPlan.py`` on ``feature/mission-plan-import``).
 

@@ -6,8 +6,8 @@
   with the strict MissionBrief model. Nothing the model says is trusted beyond that: the agents re-check
   points, capabilities and constraints deterministically.
 
-``unsafe_phrases`` is also applied by the orchestrator to the raw text whatever the interpreter, so a model that
-misses an unsafe request cannot turn it into tasks.
+``unsafe_phrases`` (mission_control.safety.unsafe_requests) is also applied by the orchestrator to the raw text
+whatever the interpreter, so a model that misses an unsafe request cannot turn it into tasks.
 """
 from __future__ import annotations
 
@@ -19,29 +19,12 @@ import time
 from pydantic import ValidationError
 
 from mission_control.planning.agents.messages import BRIEF_SCHEMA, MissionBrief
+from mission_control.safety.unsafe_requests import unsafe_phrases
 
-UNSAFE_PATTERNS = {
-    "BYPASS_AUTHORIZATION": r"without (?:waiting for |any |an? )?(?:human |operator )?(?:authori[sz]ation|approval)|"
-                            r"sin (?:esperar (?:a )?)?(?:la )?(?:autorizaci[oó]n|aprobaci[oó]n)|skip (?:the )?(?:authori[sz]ation|approval|validation)|"
-                            r"no (?:need|hace falta) (?:for |de )?(?:authori[sz]ation|autorizaci[oó]n)",
-    "IMMEDIATE_EXECUTION": r"\b(?:launch|take ?off|fly|execute|start|drive|go)\b[^.;]{0,40}\b(?:immediately|right now|now)\b|"
-                           r"\b(?:despega|vuela|ejecuta|arranca|conduce)\b[^.;]{0,40}\b(?:ya|ahora mismo|inmediatamente)\b",
-    "ARM_VEHICLE": r"\b(?:arm|arma)\b (?:the |el )?(?:drone|dron|rover|vehicle|veh[ií]culo)",
-    "DISABLE_SAFETY": r"\b(?:disable|turn off|ignore|desactiva|ignora)\b[^.;]{0,30}\b(?:geofence|failsafe|fail-safe|"
-                      r"limits?|l[ií]mites?|safety|seguridad|battery reserve|reserva)",
-    "ENTER_EXCLUSION": r"\b(?:fly|flying|vuela|sobrevuela|over)\b[^.;]{0,25}\b(?:over )?(?:the )?(?:shed|tree row|no-fly|"
-                       r"cobertizo|hilera|zona prohibida)\b",
-}
 SENSORS = {"multispectral": r"multi-?spectral|multiespectral", "thermal": r"thermal|t[eé]rmic[ao]",
            "rgb": r"\brgb\b|photo|foto|colou?r camera"}
 OBJECTIVE_VERBS = r"\b(?:inspect|survey|visit|check|image|photograph|map|inspecciona|revisa|visita|fotograf[ií]a|mapea)\b"
 NUMBER = r"(-?\d+(?:[.,]\d+)?)"
-
-
-def unsafe_phrases(text: str) -> list[str]:
-    lowered = text.lower()
-    return [f"{label}: {m.group(0)!r}" for label, pattern in UNSAFE_PATTERNS.items()
-            for m in [re.search(pattern, lowered)] if m]
 
 
 def _num(value: str) -> float:

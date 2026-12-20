@@ -1,7 +1,6 @@
-"""Dependency direction between the layers of src/mission_control (see docs/ARCHITECTURE.md).
+"""Dependency direction between the layers of src/mission_control.
 
-A module may import layers with a lower or equal rank. KNOWN lists the imports that break the rule today; the
-test fails on any new one, and also when a listed one disappears (remove it from KNOWN: the debt was paid).
+A module may import only layers with a lower or equal rank. There are no exceptions.
 """
 import ast
 from pathlib import Path
@@ -10,29 +9,6 @@ ROOT = Path(__file__).resolve().parents[1] / "src" / "mission_control"
 RANK = {"paths": 0, "resources": 0, "domain": 1, "sandbox": 1, "safety": 2, "persistence": 2, "planning": 3, "multiagent": 3, "tracing": 3,
         "authorization": 3, "execution": 4, "observation": 5, "supervisor": 5, "adapters": 6, "scenarios": 6,
         "interactive": 6, "planner": 6, "interfaces": 7}
-KNOWN = {
-    "multiagent/orchestrator.py -> mission_control.supervisor",
-    "authorization/human_authorization.py -> mission_control.execution",
-    "domain/scenario.py -> mission_control.planning.inference",
-    "execution/rover_contract.py -> mission_control.adapters.qgc",
-    "observation/fleet_replay.py -> mission_control.adapters.safeflight",
-    "observation/live.py -> mission_control.adapters.safeflight",
-    "observation/replay.py -> mission_control.adapters.safeflight",
-    "planning/agents/drone.py -> mission_control.adapters.qgc",
-    "planning/agents/tools.py -> mission_control.adapters.qgc",
-    "planning/inference/runtime.py -> mission_control.supervisor.agent_exchange",
-    "planning/mission_adapter.py -> mission_control.adapters.qgc",
-    "planning/mission_artifacts.py -> mission_control.adapters.hermes",
-    "planning/mission_inputs.py -> mission_control.adapters.qgc",
-    "planning/mission_revisions.py -> mission_control.interactive.update_service",
-    "safety/mission_validation.py -> mission_control.adapters.files",
-    "safety/mission_validation.py -> mission_control.interactive.session",
-    "safety/plan_analysis.py -> mission_control.tracing.trace",
-    "safety/risk_signals.py -> mission_control.planning.inference",
-    "supervisor/executor_preparation.py -> mission_control.adapters.qgc",
-    "supervisor/graph.py -> mission_control.adapters.qgc",
-    "supervisor/qgc_input.py -> mission_control.adapters.qgc",
-}
 
 
 def violations():
@@ -62,9 +38,5 @@ def test_every_top_level_package_has_a_rank():
     assert packages <= set(RANK), packages - set(RANK)
 
 
-def test_no_new_upward_dependency():
-    assert violations() - KNOWN == set()
-
-
-def test_known_debt_is_current():
-    assert KNOWN - violations() == set()
+def test_no_module_imports_a_higher_layer():
+    assert violations() == set()

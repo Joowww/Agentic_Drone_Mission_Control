@@ -1,4 +1,4 @@
-"""Local file exchange of mission snapshots (mission_control.adapters.safeflight.exchange, tfg.safeflight-exchange/1)."""
+"""Local file exchange of mission snapshots (mission_control.observation.safeflight.exchange, tfg.safeflight-exchange/1)."""
 from __future__ import annotations
 
 import copy
@@ -13,8 +13,8 @@ import threading
 
 import pytest
 
-from mission_control.adapters.safeflight import exchange as sx
-from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.safeflight import exchange as sx
+from mission_control.observation.safeflight import mission as sm
 from tests import test_safeflight_mission_snapshot as base
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -200,7 +200,7 @@ def test_readers_never_see_a_partial_document_while_publishing(tmp_path):
 
 def test_cross_process_publish_and_pinned_consumer(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    cmd = [sys.executable, "-m", "mission_control.adapters.safeflight.exchange", "publish", "--exchange-dir", str(tmp_path),
+    cmd = [sys.executable, "-m", "mission_control.observation.safeflight.exchange", "publish", "--exchange-dir", str(tmp_path),
            "--mission", str(base.MISSION)]
     first = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
     assert first.returncode == 0, first.stdout + first.stderr
@@ -265,8 +265,8 @@ def test_an_exchanged_approved_snapshot_is_not_an_approval(tmp_path):
                                          plan_sha256=v["plan"]["sha256"], execution_id=document["mission"]["execution_id"],
                                          manifest=man, backend="REAL_SITL")
             assert problems, candidate
-    exchange = ROOT / "src/mission_control/adapters/safeflight/exchange.py"
-    users = re.compile(r"adapters\.safeflight\.exchange|adapters\.safeflight import exchange")
+    exchange = ROOT / "src/mission_control/observation/safeflight/exchange.py"
+    users = re.compile(r"observation\.safeflight\.exchange|observation\.safeflight import exchange")
     importers = {p.name: p.read_text(encoding="utf-8") for p in [*(ROOT / "multiagent").rglob("*.py"),
                                                                 *(ROOT / "src/mission_control").rglob("*.py")]
                  if users.search(p.read_text(encoding="utf-8")) and p not in (exchange, ROOT / "src/mission_control/interfaces/cli/main.py")}

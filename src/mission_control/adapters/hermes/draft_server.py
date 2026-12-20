@@ -114,7 +114,7 @@ def configure_draft_root(environ=os.environ) -> Path:
     resolved.mkdir(mode=0o700, parents=True, exist_ok=True)
     if resolved.stat().st_mode & 0o077:
         raise SystemExit(f"{DRAFT_ROOT_ENV} must not be accessible by group or others (chmod 700)")
-    planning.DRAFT_ROOT = resolved
+    planning.drafts.ROOT = resolved
     return resolved
 
 

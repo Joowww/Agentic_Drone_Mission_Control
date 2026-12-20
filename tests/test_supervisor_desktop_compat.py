@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from mission_control.adapters.qgc import rover_plan_export as rx
+from mission_control.domain.qgc import rover_plan_export as rx
 from mission_control.authorization import approval as appr
 from mission_control.execution import requests as ex
 from mission_control.domain import plans as pl

@@ -41,8 +41,8 @@ import sys
 import time
 
 from mission_control.observation import mission_observation as mo
-from mission_control.adapters.safeflight import exchange as sx
-from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.safeflight import exchange as sx
+from mission_control.observation.safeflight import mission as sm
 from mission_control.observation import task_observer as to
 from mission_control.observation.adapter import COPTER_MODES, ROVER_MODES
 

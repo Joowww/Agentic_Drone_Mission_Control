@@ -15,7 +15,7 @@ from ros2_gazebo import active_simulation
 from ros2_gazebo.active_simulation import TargetNotCurrent, flight_target, flight_target_scope
 from mission_control.domain.vehicle_binding import resolve_mission_vehicle, logical_vehicle_for_interface as resolve_vehicle_id
 
-from mission_control.adapters.files.json_loader import load_mission_json
+from mission_control.persistence.json_loader import load_mission_json
 from ros2_gazebo.mission_execution_gate import (
     check_mission_execution_ready,
 )

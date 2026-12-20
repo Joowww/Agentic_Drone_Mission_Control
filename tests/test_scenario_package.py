@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes, verify_plan
-from mission_control.adapters.files.json_loader import load_mission_json
+from mission_control.domain.qgc.plan_export import ExportRefused, build_plan, plan_bytes, verify_plan
+from mission_control.persistence.json_loader import load_mission_json
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.scenario_template import ScenarioTemplate
 from mission_control.planning.scenario_instance import (
@@ -172,7 +172,7 @@ def test_no_return_lands_at_the_last_waypoint_like_the_executor(tmp_path):
     (4, "command", 20, "not part of"),
 ])
 def test_mavlink_expectations_catch_shared_mistakes(tmp_path, index, field, value, fragment):
-    from mission_control.adapters.qgc.plan_export import check_mavlink_item
+    from mission_control.domain.qgc.plan_export import check_mavlink_item
     mission = load_mission_json("missions/examples/agri_demo_001_sector_a.json")
     plan, _ = build_plan(mission, planned_home_amsl_m=100.0)
     plan["mission"]["items"][index][field] = value

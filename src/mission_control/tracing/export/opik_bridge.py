@@ -33,7 +33,7 @@ import urllib.request
 from mission_control.tracing.export import opik
 from mission_control.tracing.export.langsmith import ExportError
 
-from mission_control.tracing.trace import SECRET_KEY, SECRET_VALUE, redact
+from mission_control.persistence.redaction import SECRET_KEY, SECRET_VALUE, redact
 
 WORKSPACE = "joowww"
 PROJECT = "tfg-multiagent-benchmarks"

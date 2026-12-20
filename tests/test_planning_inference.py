@@ -9,7 +9,7 @@ import socket
 import pytest
 
 from mission_control.planning.inference.model_adapters import ModelResponse
-from mission_control.supervisor.agent_exchange import CoordinationConfig, verify_messages
+from mission_control.planning.agent_exchange import CoordinationConfig, verify_messages
 from mission_control.supervisor.graph import Supervisor
 from mission_control.planning.inference.planning_inference import PlanningInference, InferenceConfig, InferenceRejected
 from mission_control.interfaces.cli.preparation_demo import SCENARIO, TEXT

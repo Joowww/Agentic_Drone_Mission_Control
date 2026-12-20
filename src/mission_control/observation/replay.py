@@ -39,8 +39,8 @@ import threading
 import time
 
 from mission_control.observation import live as lo
-from mission_control.adapters.safeflight import exchange as sx
-from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.safeflight import exchange as sx
+from mission_control.observation.safeflight import mission as sm
 from mission_control.observation import task_observer as to
 from mission_control.observation.adapter import Sequencer
 

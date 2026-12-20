@@ -16,7 +16,7 @@ from pathlib import Path
 from langgraph.graph import END, START, StateGraph
 
 from ros2_gazebo.preflight_graph.virtual_preflight_state import VirtualPreflightState
-from mission_control.adapters.files.json_loader import load_mission_json
+from mission_control.persistence.json_loader import load_mission_json
 from mission_control.planning.mission_artifacts import artifact_for_input
 from ros2_gazebo.preflight_graph.virtual_preflight_analysis import analyze_executor_result
 from mission_control.safety.mission_validation import validate_mission_file

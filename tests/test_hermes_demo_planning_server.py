@@ -91,7 +91,7 @@ def test_source_imports_only_the_planning_backend():
 
 
 def test_draft_root_is_required_absolute_private_and_outside_repo(tmp_path, monkeypatch):
-    monkeypatch.setattr(planning, "DRAFT_ROOT", planning.DRAFT_ROOT)
+    monkeypatch.setattr(planning.drafts, "ROOT", planning.drafts.ROOT)
     with pytest.raises(SystemExit, match="required"):
         demo.configure_draft_root({})
     with pytest.raises(SystemExit, match="absolute"):
@@ -105,13 +105,13 @@ def test_draft_root_is_required_absolute_private_and_outside_repo(tmp_path, monk
         demo.configure_draft_root({demo.DRAFT_ROOT_ENV: str(shared)})
     private = tmp_path / "private" / "drafts"
     assert demo.configure_draft_root({demo.DRAFT_ROOT_ENV: str(private)}) == private.resolve()
-    assert planning.DRAFT_ROOT == private.resolve()
+    assert planning.drafts.ROOT == private.resolve()
     assert private.stat().st_mode & 0o777 == 0o700
 
 
 def test_planning_round_trip_writes_only_inside_the_private_root(tmp_path, monkeypatch):
     """Real backend, no model: an incomplete draft asks for fields; nothing is written in the repo."""
-    monkeypatch.setattr(planning, "DRAFT_ROOT", planning.DRAFT_ROOT)
+    monkeypatch.setattr(planning.drafts, "ROOT", planning.drafts.ROOT)
     root = demo.configure_draft_root({demo.DRAFT_ROOT_ENV: str(tmp_path / "drafts")})
     before = sorted(p for p in (ROOT / "missions").rglob("*")) if (ROOT / "missions").exists() else []
     result = demo.update_mission_draft(demo.MissionPlanDraft(name="demo", mission_id="demo_mission"))

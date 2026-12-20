@@ -12,8 +12,8 @@ from pathlib import Path, PurePosixPath
 import re
 import uuid
 
-from mission_control.adapters.qgc import rover_plan_export as rover_export
-from mission_control.adapters.qgc import plan_export as copter_export
+from mission_control.domain.qgc import rover_plan_export as rover_export
+from mission_control.domain.qgc import plan_export as copter_export
 from mission_control.domain.fleet import Fleet
 from mission_control.domain.site import Site
 from mission_control.planning.agents.messages import OperatingContext
@@ -24,8 +24,8 @@ from mission_control.supervisor import validation
 from mission_control.authorization import approval
 from mission_control.domain import plans
 from mission_control.domain import registry
-from mission_control.domain import scenario
-from mission_control.supervisor.agent_exchange import (
+from mission_control.planning import scenario
+from mission_control.planning.agent_exchange import (
     AgentExchange,
     CoordinationConfig,
     digest,

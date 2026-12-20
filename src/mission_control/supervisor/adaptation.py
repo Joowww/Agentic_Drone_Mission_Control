@@ -22,9 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from mission_control.execution import coordinator as multi_vehicle
 from mission_control.execution import completion
 from mission_control.domain import plans
-from mission_control.domain import scenario as sc
+from mission_control.planning import scenario as sc
 from mission_control.supervisor.agents import RoverAgent
-from mission_control.supervisor.agent_exchange import CoordinationConfig
+from mission_control.planning.agent_exchange import CoordinationConfig
 from mission_control.supervisor.graph import Supervisor
 
 STRATEGIES = ('HIERARCHICAL', 'LLM_REPAIR', 'SELECTIVE_HYBRID')

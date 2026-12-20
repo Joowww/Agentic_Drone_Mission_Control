@@ -4,7 +4,7 @@ from datetime import datetime,timezone
 import json
 from pathlib import Path
 import pytest
-from mission_control.adapters.safeflight.fleet_exchange import FleetReader,envelope
+from mission_control.observation.safeflight.fleet_exchange import FleetReader,envelope
 from mission_control.observation.fleet_replay import from_pipeline,from_telemetry,reconstruct
 
 ROOT=Path(__file__).resolve().parents[1]

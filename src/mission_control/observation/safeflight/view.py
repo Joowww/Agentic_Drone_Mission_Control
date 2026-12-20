@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from mission_control.adapters.safeflight.fleet_exchange import seconds
+from mission_control.observation.safeflight.fleet_exchange import seconds
 
 MODES={'GUIDED','LAND','RTL','AUTO','LOITER','STABILIZE','UNKNOWN'}
 

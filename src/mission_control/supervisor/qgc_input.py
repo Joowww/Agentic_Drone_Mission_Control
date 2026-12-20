@@ -2,7 +2,7 @@
 
 Alternative to the operator's text, never a second planner. The chain reuses what already exists:
 
-  .plan bytes -> mission_control.adapters.qgc.plan_import.load_qgroundcontrol_plan   (structure, versions, frames, altitudes)
+  .plan bytes -> mission_control.domain.qgc.plan_import.load_qgroundcontrol_plan   (structure, versions, frames, altitudes)
               -> mission_control.planning.mission_inputs.from_mission_definition         (WGS84 -> site frame, return endpoint)
               -> mission_control.planning.site_points.resolve_point                      (the one coordinate -> declared point rule)
               -> supervisor intent (tfg.multiagent.supervisor-intent/1, source QGC_PLAN_FILE)
@@ -19,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from mission_control.adapters.qgc.plan_import import (
+from mission_control.domain.qgc.plan_import import (
     MAV_CMD_DO_CHANGE_SPEED,
     MAV_CMD_NAV_LAND,
     MAV_CMD_NAV_RETURN_TO_LAUNCH,
@@ -28,12 +28,12 @@ from mission_control.adapters.qgc.plan_import import (
     MULTIROTOR_TYPES,
     load_qgroundcontrol_plan,
 )
-from mission_control.adapters.qgc.import_context import QGroundControlImportContext
+from mission_control.domain.qgc.import_context import QGroundControlImportContext
 from mission_control.planning import mission_inputs as mi
 from mission_control.planning.site_points import resolve_point
 
 from mission_control.domain import plans as pl
-from mission_control.domain.scenario import INTENT_SCHEMA, Intent
+from mission_control.planning.scenario import INTENT_SCHEMA, Intent
 
 SCHEMA = "tfg.supervisor-qgc-input/1"
 SOURCE = "QGC_PLAN_FILE"

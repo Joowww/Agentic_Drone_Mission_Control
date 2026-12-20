@@ -336,8 +336,8 @@ def verify_plan(path: Path, mission: MissionDefinition, *, planned_home_amsl_m: 
 
 def _readback(path: Path, mission: MissionDefinition) -> dict:
     """What the project importer recovers. It drops TAKEOFF and reduces LAND to a waypoint: reported, never hidden."""
-    from mission_control.adapters.qgc.plan_import import load_qgroundcontrol_plan
-    from mission_control.adapters.qgc.import_context import QGroundControlImportContext
+    from mission_control.domain.qgc.plan_import import load_qgroundcontrol_plan
+    from mission_control.domain.qgc.import_context import QGroundControlImportContext
     context = QGroundControlImportContext(
         battery_percent=mission.vehicle.battery_percent,
         battery_consumption_percent_per_minute=mission.vehicle.battery_consumption_percent_per_minute,

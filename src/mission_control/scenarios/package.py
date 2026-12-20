@@ -35,7 +35,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from mission_control.adapters.qgc.plan_export import (
+from mission_control.domain.qgc.plan_export import (
     PROFILE, SUPERSEDED_PROFILES, ExportRefused, build_plan, plan_bytes, verify_plan,
 )
 from mission_control.domain.fleet import QGC_PROFILE, Fleet

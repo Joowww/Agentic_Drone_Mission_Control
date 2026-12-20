@@ -13,7 +13,7 @@ from mission_control.domain.mission import (
     VehicleDefinition,
     Waypoint,
 )
-from mission_control.adapters.qgc.import_context import (
+from mission_control.domain.qgc.import_context import (
     QGroundControlImportContext,
     QGroundControlImportResult,
 )
@@ -727,7 +727,7 @@ def load_qgroundcontrol_plan(
         )
 
     if fence_polygons:
-        from mission_control.adapters.qgc.plan_export import (
+        from mission_control.domain.qgc.plan_export import (
             fence_problems,
         )
 

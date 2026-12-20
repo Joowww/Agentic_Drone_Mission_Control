@@ -22,7 +22,7 @@ from pathlib import Path
 import sys
 import time
 
-from mission_control.domain.scenario import load_scenario, reconcile
+from mission_control.planning.scenario import load_scenario, reconcile
 from mission_control.paths import PROJECT_ROOT as ROOT
 from mission_control.planning.inference import providers
 from mission_control.supervisor.graph import Supervisor

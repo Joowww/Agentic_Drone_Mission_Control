@@ -34,7 +34,7 @@ PACED_ORIGIN = 1_800_003_600.0                           # 2027-01-15T09:00:00Z
 
 def build() -> dict[str, bytes]:
     from mission_control.observation import live as lo
-    from mission_control.adapters.safeflight import exchange as sx
+    from mission_control.observation.safeflight import exchange as sx
     from mission_control.observation import task_observer as to
     from mission_control.observation.adapter import Sequencer
     from tests import test_safeflight_mission_snapshot as base

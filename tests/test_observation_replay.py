@@ -14,8 +14,8 @@ import pytest
 
 from mission_control.observation import live as lo
 from mission_control.observation import replay as orp
-from mission_control.adapters.safeflight import exchange as sx
-from mission_control.adapters.safeflight import mission as sm
+from mission_control.observation.safeflight import exchange as sx
+from mission_control.observation.safeflight import mission as sm
 from mission_control.observation.adapter import Sequencer
 from tests import test_safeflight_mission_snapshot as base
 

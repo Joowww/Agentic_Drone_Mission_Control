@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from mission_control.adapters.qgc import plan_export as qgc
+from mission_control.domain.qgc import plan_export as qgc
 from mission_control.planner import export, geocode, mission as pm, patterns, separation, store
 
 PLACE = {"name": "Parc Agrari", "lat": 41.3172, "lon": 2.0632}

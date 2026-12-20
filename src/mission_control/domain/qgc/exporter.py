@@ -5,13 +5,13 @@ NAV_WAYPOINT, the mission's relative home altitude (0 m) was written as the AMSL
 waypoint speeds were dropped and the mission ended with RTL. Those files remain readable (and historical ones are
 kept), but the same user could otherwise get a strict result from packages and a semantically different one here.
 
-Now both entries share ``mission_control.adapters.qgc.plan_export.build_plan``. Missions from the session, Hermes or a QGC import carry
+Now both entries share ``mission_control.domain.qgc.plan_export.build_plan``. Missions from the session, Hermes or a QGC import carry
 no real AMSL for the planned home, so without ``planned_home_amsl_m`` the export is REFUSED with its reasons
 (``ExportRefused``); nothing is invented. Geographic export with an AMSL source goes through ``mission_control.scenarios.package``.
 """
 from pathlib import Path
 
-from mission_control.adapters.qgc.plan_export import ExportRefused, build_plan, plan_bytes
+from mission_control.domain.qgc.plan_export import ExportRefused, build_plan, plan_bytes
 from mission_control.domain.mission import MissionDefinition
 
 __all__ = ["ExportRefused", "build_qgroundcontrol_plan", "export_qgroundcontrol_plan"]

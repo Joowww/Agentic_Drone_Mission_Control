@@ -1,15 +1,15 @@
 """Versioned planning boundary; Hermes interprets, services preserve explicit input."""
 from __future__ import annotations
-from mission_control.paths import PROJECT_ROOT
 
 from pathlib import Path
 from uuid import uuid4
 
 from mission_control.domain.mission_draft import MissionPlanDraft
 from mission_control.persistence.artifact_store import (
-    Conflict, atomic_json, boundary, child, file_mutex, fingerprint, read_object,
+    Conflict, atomic_json, boundary, file_mutex, fingerprint, read_object,
     safe_mission_id, sha256, utc_now,
 )
+from mission_control.planning import drafts
 from mission_control.planning.draft_provenance import (
     InputAttribution, SHARED_MISSION_FIELDS, facts, provenance_view, record_sources,
 )
@@ -19,20 +19,13 @@ from mission_control.planning.mission_service import (
 from mission_control.domain.relative_routes import RelativeRouteRequest, generate_relative_route
 from mission_control.safety.mission_validation import validate_mission_file
 
-DRAFT_ROOT = PROJECT_ROOT / "missions/generated/drafts"
-
-
-def _directory(draft_id: str) -> Path:
-    return child(DRAFT_ROOT, draft_id)
-
-
 def _geometry_digest(draft):
     return fingerprint(draft.geometry_intent.model_dump(mode="json") if draft.geometry_intent else None)
 
 
 def read_draft_record(draft_id: str) -> tuple[MissionPlanDraft, dict]:
     """Verify without migration/writes. A concurrent edit may cause a retryable read error."""
-    directory = _directory(draft_id)
+    directory = drafts.directory(draft_id)
     content = (directory / "draft.json").read_bytes()
     draft = MissionPlanDraft.model_validate_json(content)
     state_path = directory / "draft_state.json"
@@ -108,7 +101,7 @@ def _check_revision(state, expected_revision):
 def _save(draft_id, current, draft, previous, route_provenance, sources):
     if not draft_result(draft_id, draft, previous)["missing_fields"]:
         build_mission_from_draft(draft)
-    directory = _directory(draft_id)
+    directory = drafts.directory(draft_id)
     directory.mkdir(parents=True, exist_ok=True)
     content = draft.model_dump_json(indent=2).encode()
     state = {"schema_version": 2, "draft_id": draft_id,
@@ -184,7 +177,7 @@ def update_mission_draft(updates: MissionPlanDraft, draft_id: str | None = None,
     """
     creating = draft_id is None
     draft_id = draft_id or str(uuid4())
-    directory = _directory(draft_id)
+    directory = drafts.directory(draft_id)
     if not creating and not (directory / "draft.json").is_file():
         raise ValueError("Draft not found")
     with file_mutex(directory / "draft.lock"):
@@ -222,7 +215,7 @@ def generate_draft_route(draft_id: str, expected_revision: int, request: Relativ
 @boundary
 def finalize_mission_draft(draft_id: str, expected_revision: int | None = None) -> dict:
     """Snapshot one coherent version; validation/export once, with effective defaults shown."""
-    directory = _directory(draft_id)
+    directory = drafts.directory(draft_id)
     if not (directory / "draft.json").is_file():
         raise ValueError("Draft not found")
     with file_mutex(directory / "draft.lock"):

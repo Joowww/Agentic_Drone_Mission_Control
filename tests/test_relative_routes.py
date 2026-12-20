@@ -121,7 +121,7 @@ def test_invalid_offsets(points):
 
 @pytest.fixture
 def drafts(tmp_path, monkeypatch):
-    monkeypatch.setattr(planning, "DRAFT_ROOT", tmp_path)
+    monkeypatch.setattr(planning.drafts, "ROOT", tmp_path)
     return tmp_path
 
 
@@ -166,7 +166,7 @@ def test_serialized_legacy_merges_and_metadata_integrity(drafts, monkeypatch):
     assert all(result["status"] != "ERROR" for result in results)
     # Reload is process-independent disk recovery, without recreating the draft.
     importlib.reload(planning)
-    monkeypatch.setattr(planning, "DRAFT_ROOT", drafts)
+    monkeypatch.setattr(planning.drafts, "ROOT", drafts)
     saved = planning.update_mission_draft(MissionPlanDraft(), draft_id)
     assert saved["draft"]["battery_percent"] == 80 and saved["draft"]["wind_speed_kmh"] == 5
     assert saved["draft_revision"] == 3

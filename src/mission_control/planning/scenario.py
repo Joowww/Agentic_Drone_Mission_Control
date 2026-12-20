@@ -22,7 +22,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mission_control.planning.inference.interpreters import RulesInterpreter, unsafe_phrases
+from mission_control.planning.inference.interpreters import RulesInterpreter
+from mission_control.safety.unsafe_requests import unsafe_phrases
 
 ROOT = PROJECT_ROOT
 SCENARIO_SCHEMA = "tfg.multiagent.supervisor-scenario/1"
