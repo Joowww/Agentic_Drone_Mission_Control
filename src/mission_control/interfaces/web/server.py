@@ -138,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
             "planner-place": lambda: c.planner_place(g("text")),
             "planner-check": lambda: c.planner_check(g("mission")),
             "planner-terrain": lambda: c.planner_terrain(g("mission")),
+            "planner-airspace": lambda: c.planner_airspace(g("mission")),
             "planner-save": lambda: c.planner_save(g("mission"), g("id")),
             "planner-chat": lambda: c.planner_chat(g("text"), g("model"), bool(g("vpn")), g("mission")),
         }

@@ -329,9 +329,10 @@
       html += `<br><span class="warn">${T("¿Quieres añadir un punto de aterrizaje por si un dron se queda sin batería o tiene que bajar en otro sitio?")}</span>`
         + `<br><button type="button" id="askland" class="btn alt sm" style="margin:6px 0">${T("Añadir punto de aterrizaje")}</button>`;
     } else if (drones) html += `<br>${landing === 1 ? T("1 punto de aterrizaje") : T("{n} puntos de aterrizaje", {n: landing})}`;
-    html += terrainHtml(m);
+    html += terrainHtml(m) + airspaceHtml(m);
     box.innerHTML = html;
     box.querySelectorAll(".raise").forEach((b) => { b.onclick = () => raiseTo(byId[b.dataset.v], Number(b.dataset.alt)); });
+    box.querySelectorAll(".lower").forEach((b) => { b.onclick = () => lowerTo(byId[b.dataset.v], Number(b.dataset.alt)); });
     if ($("askland")) $("askland").onclick = () => setTool("land");
     if ($("fix")) $("fix").onclick = () => {
       byId[sep.suggestion.vehicle].start_delay_s = sep.suggestion.start_delay_s;
@@ -365,7 +366,7 @@
     try {
       const out = await post("planner-check", {mission: payload});
       if (mine === seq) { S.check = out; if (S.fitNext) { S.fitNext = false; fit(); } refresh(); }
-      if (mine === seq && out.ok) runTerrain(payload, mine);
+      if (mine === seq && out.ok) { runTerrain(payload, mine); runAirspace(payload, mine); }
     } catch (e) { S.check = {ok: false, error: e.message}; refresh(); }
   }
 
@@ -381,6 +382,23 @@
     } catch (e) { if (mine === seq) { S.terrain = {ok: false, error: e.message}; refresh(); } }
   }
 
+  // ENAIRE UAS zones crossed by the drone routes, also after the check.
+  async function runAirspace(payload, mine) {
+    const key = JSON.stringify(payload);
+    if (S.airspaceKey === key) return;
+    S.airspace = {loading: true};
+    refresh();
+    try {
+      const out = await post("planner-airspace", {mission: payload});
+      if (mine === seq) { S.airspace = out; S.airspaceKey = out.ok ? key : null; refresh(); }
+    } catch (e) { if (mine === seq) { S.airspace = {ok: false, error: e.message}; refresh(); } }
+  }
+
+  function lowerTo(v, alt) {
+    for (const t of v.tasks) if (t.alt_m !== undefined && t.alt_m > alt) t.alt_m = alt;
+    changed();
+  }
+
   function raiseTo(v, alt) {
     for (const t of v.tasks) if (t.alt_m !== undefined && t.alt_m < alt) t.alt_m = alt;
     changed();
@@ -390,23 +408,50 @@
     const tr = S.terrain, drones = m.vehicles.filter((v) => !isRover(v) && v.tasks.length);
     if (!tr || !drones.length) return "";
     let html = `<br><b>${T("Terreno y obstáculos")}</b><br>`;
-    if (tr.loading) return html + `<span class="muted">${T("Consultando el ICGC…")}</span>`;
+    if (tr.loading) return html + `<span class="muted">${T("Consultando el terreno…")}</span>`;
     if (!tr.ok) return html + `<span class="muted">${T("Sin datos del terreno: {e}", {e: esc(tr.error)})}</span>`;
     html += drones.map((v) => {
       const d = tr.drones[v.id];
       if (!d) return "";
-      if (!d.data) return `${esc(vname(v))} · <span class="muted">${T("el ICGC no tiene datos aquí")}</span>`;
+      if (!d.data) return `${esc(vname(v))} · <span class="muted">${T("no hay datos del terreno aquí")}</span>`;
       const what = d.lowest_clearance_m < 0
         ? T("{v} atraviesa un obstáculo de {h} m: vuela al menos a {s} m", {v: esc(vname(v)), h: num(d.obstacle_m), s: d.safe_alt_m})
         : T("{v} pasa solo {c} m por encima de un obstáculo de {h} m: vuela al menos a {s} m", {v: esc(vname(v)), c: num(d.lowest_clearance_m), h: num(d.obstacle_m), s: d.safe_alt_m});
       let line = d.low
         ? `<span class="warn">${what}</span>`
           + `<br><button type="button" class="btn alt sm raise" data-v="${v.id}" data-alt="${d.safe_alt_m}" style="margin:6px 0">${T("Subir {v} a {s} m", {v: esc(vname(v)), s: d.safe_alt_m})}</button>`
-        : `${esc(vname(v))} · ${T("{c} m por encima de edificios y árboles como mínimo", {c: num(d.lowest_clearance_m)})}`;
+        : d.obstacles
+          ? `${esc(vname(v))} · ${T("{c} m por encima de edificios y árboles como mínimo", {c: num(d.lowest_clearance_m)})}`
+          : `${esc(vname(v))} · ${T("{c} m por encima del suelo como mínimo; sin datos de edificios ni árboles", {c: num(d.lowest_clearance_m)})}`;
       if (d.too_high) line += `<br><span class="bad">${T("{v} llega a {a} m sobre el suelo; el máximo es {m} m", {v: esc(vname(v)), a: num(d.max_agl_m), m: tr.max_agl_m})}</span>`;
       return line;
     }).filter(Boolean).join("<br>");
     return html + `<br><span class="muted">${T("Fuente: {s}. Lo construido después, grúas y cables no aparecen.", {s: tr.source})}</span>`;
+  }
+
+  function airspaceHtml(m) {
+    const as = S.airspace, drones = m.vehicles.filter((v) => !isRover(v) && v.tasks.length);
+    if (!as || !drones.length) return "";
+    let html = `<br><b>${T("Espacio aéreo")}</b><br>`;
+    if (as.loading) return html + `<span class="muted">${T("Consultando ENAIRE…")}</span>`;
+    if (!as.ok) return html + `<span class="muted">${T("Sin datos de ENAIRE: {e}", {e: esc(as.error)})}</span>`;
+    html += drones.map((v) => {
+      const d = as.drones[v.id];
+      if (!d) return "";
+      const name = esc(vname(v)), zone = esc(d.limit_zone || "");
+      let line;
+      if (d.limit_m === null) line = `${name} · ${T("fuera de zonas UAS con límite de altura")}`;
+      else if (d.from_ground) line = `<span class="bad">${T("{v} está en la zona {z}, que empieza en el suelo: hay que coordinar o pedir autorización antes de volar", {v: name, z: zone})}</span>`;
+      else if (d.over) {
+        const alt = Math.floor(d.limit_m);
+        line = `<span class="warn">${T("{v} sube a {p} m y la zona {z} empieza a {l} m: bájalo o pide autorización", {v: name, p: num(d.planned_max_m), z: zone, l: num(d.limit_m)})}</span>`
+          + `<br><button type="button" class="btn alt sm lower" data-v="${v.id}" data-alt="${alt}" style="margin:6px 0">${T("Bajar {v} a {s} m", {v: name, s: alt})}</button>`;
+      } else line = `${name} · ${T("por debajo de {l} m, donde empieza {z}", {l: num(d.limit_m), z: zone})}`;
+      if (d.unknown_limit.length) line += `<br><span class="muted">${T("No se sabe a qué altura empieza: {z}", {z: esc(d.unknown_limit.join(", "))})}</span>`;
+      return line;
+    }).filter(Boolean).join("<br>");
+    if (drones.some((v) => as.drones[v.id]?.urban)) html += `<br><span class="muted">${T("ENAIRE pide comprobar si el sitio es entorno urbano.")}</span>`;
+    return html + `<br><span class="muted">${T("Fuente: {s}. Es orientativo: el mapa oficial es {u}.", {s: as.source, u: as.official_map})}</span>`;
   }
 
   function dropUnusedMarks() {

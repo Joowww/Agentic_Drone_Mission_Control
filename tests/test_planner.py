@@ -392,3 +392,62 @@ def test_long_routes_are_sampled_more_sparsely():
     seen = set()
     terrain.check(m, lambda layer, lat, lon: seen.add((layer, lat, lon)) or 0.0)
     assert len({(lat, lon) for _, lat, lon in seen}) <= terrain.MAX_SAMPLES + 5
+
+
+def test_outside_catalonia_the_ign_ground_is_used_and_obstacles_are_not_checked():
+    def ign_only(layer, lat, lon):
+        return 450.0 if layer == terrain.IGN_TERRAIN else None
+    out = terrain.check(_terrain_mission(5.0), ign_only)
+    d = out["drones"]["drone_01"]
+    assert d["data"] and not d["obstacles"] and d["source"] == terrain.IGN_SOURCE and out["source"] == terrain.IGN_SOURCE
+    assert d["lowest_clearance_m"] == 5.0 and not d["low"]  # level ground, nothing known on it
+
+
+def test_an_arcgrid_answer_is_averaged_without_its_no_data_cells():
+    text = "--wcs\nncols 2\nnrows 2\nxllcorner 1\nyllcorner 41\ncellsize 0.00005\nNODATA_value -9999\n" \
+           " 5.5 -9999\n 6.5 6.0\n\n--wcs\n<PAMDataset>"
+    assert terrain.grid_mean(text) == 6.0
+    assert terrain.grid_mean("ncols 1\nnrows 1\ndx 5616.9\ndy 6065.1\n 0.000\n") is None  # no cellsize: not a grid
+
+
+# ---------------------------------------------------------------- airspace (ENAIRE UAS zones)
+from mission_control.planner import airspace  # noqa: E402
+
+
+def _zones(*zones):
+    def query(layer, path):
+        assert len(path) >= 2
+        return [z for lay, z in zones if lay == layer]
+    return query
+
+
+def test_the_lowest_zone_crossed_sets_the_height_and_a_higher_route_is_flagged():
+    aero = {"identifier": "LEBL45", "name": "Aeropuerto", "type": "REQ_AUTHORIZATION", "lower": 45, "lowerReference": "AGL"}
+    ctr = {"identifier": "CTR", "name": "CTR", "type": "REQ_AUTHORIZATION", "lower": 60, "lowerReference": "AGL"}
+    town = {"identifier": "NPLONA", "name": "NPLONA", "type": "REQ_AUTHORIZATION", "lower": 0}
+    out = airspace.check(_terrain_mission(50.0), _zones((2, aero), (2, ctr), (3, town)), lambda *a: 5.0)
+    d = out["drones"]["drone_01"]
+    assert out["ok"] and d["limit_m"] == 45 and d["limit_zone"] == "Aeropuerto" and d["over"] and d["urban"]
+    assert not d["from_ground"]                     # the urban zone only asks to check, it sets no height
+    assert not airspace.check(_terrain_mission(40.0), _zones((2, aero)), lambda *a: 5.0)["drones"]["drone_01"]["over"]
+
+
+def test_a_zone_from_the_ground_or_given_above_sea_level():
+    ground_zone = {"identifier": "LEBL0", "name": "Aeropuerto", "lower": 0, "lowerReference": "AGL"}
+    d = airspace.check(_terrain_mission(10.0), _zones((2, ground_zone)), lambda *a: 5.0)["drones"]["drone_01"]
+    assert d["from_ground"] and d["limit_m"] == 0
+    amsl = {"identifier": "CTA", "name": "CTA", "lower": 500, "lowerReference": "AMSL"}
+    d = airspace.check(_terrain_mission(10.0), _zones((2, amsl)), lambda *a: 450.0)["drones"]["drone_01"]
+    assert d["limit_m"] == 50.0                    # 500 m above the sea over ground at 450 m
+    d = airspace.check(_terrain_mission(10.0), _zones((2, amsl)), lambda *a: None)["drones"]["drone_01"]
+    assert d["limit_m"] is None and d["unknown_limit"] == ["CTA"]
+
+
+def test_no_zone_or_no_connection_is_said_not_guessed():
+    d = airspace.check(_terrain_mission(), _zones(), lambda *a: 5.0)["drones"]["drone_01"]
+    assert d["limit_m"] is None and d["zones"] == [] and not d["over"]
+
+    def offline(layer, path):
+        raise OSError("timed out")
+    out = airspace.check(_terrain_mission(), offline, lambda *a: 5.0)
+    assert out == {"ok": False, "error": "sin conexión con ENAIRE: timed out"}

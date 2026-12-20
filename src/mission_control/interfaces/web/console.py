@@ -30,6 +30,7 @@ import urllib.request
 from mission_control.interfaces.web.live import Telemetry
 from mission_control.planner import agents as planner_agents, geocode, mission as planner_mission
 from mission_control.planner import separation as planner_separation, store as planner_store
+from mission_control.planner import airspace as planner_airspace
 from mission_control.planner import terrain as planner_terrain
 from mission_control.tracing.export.opik_bridge import WORKSPACE as OPIK_WORKSPACE
 from mission_control.paths import PROJECT_ROOT
@@ -375,6 +376,14 @@ class Console:
         """Ground and obstacles under each drone route (ICGC); needs internet, nothing is saved."""
         try:
             return planner_terrain.check(mission)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    @staticmethod
+    def planner_airspace(mission) -> dict:
+        """ENAIRE UAS zones crossed by each drone route; needs internet, nothing is saved."""
+        try:
+            return planner_airspace.check(mission)
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             return {"ok": False, "error": str(exc)}
 
