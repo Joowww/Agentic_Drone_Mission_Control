@@ -129,6 +129,11 @@ def parse_intent(text: str) -> Intent:
     contradictions = list(rules.contradictions)
     drones = _first_count(r"(?:drones?|drons?|multirrotores|multirotors?|uavs?)\b", lowered)
     rovers = _first_count(r"(?:rovers?|veh[ií]culos? terrestres?|ugvs?)\b", lowered)
+    for kind, noun in (("drones", r"(?:drones?|drons?|multirrotores|multirotors?|uavs?)\b"),
+                       ("rovers", r"(?:rovers?|veh[ií]culos? terrestres?|ugvs?)\b")):
+        counts = {_count(w) for w in re.findall(_N + r"\s+" + noun, lowered) if w not in ("a", "an")}
+        if len(counts) > 1:
+            contradictions.append(f"{kind}: the text gives {sorted(counts)}")
     # a vehicle named only in a battery statement is described, not requested (same rule as RulesInterpreter)
     named = sorted({n for sentence in re.split(r"\.(?=\s|$)|[;\n]", lowered)
                     if not re.search(r"batter|bater[ií]a", sentence)
@@ -153,7 +158,7 @@ def parse_intent(text: str) -> Intent:
     ret = True if re.search(r"regres\w*|vuelv\w*|retorn\w*|return\w*|come back|back to (?:their|its) (?:start|initial)"
                             r"|posici[oó]n(?:es)? inicial(?:es)?|\btorn(?:ar|i|in|en)\b|posici(?:ó|ons) inicials?",
                             lowered) else None
-    if re.search(r"(?:no|sin|sense|without|do not|don't)\s+(?:\w+\s+){0,2}(?:regres|volver|return|tornar|torni|tornin)",
+    if re.search(r"(?:no|sin|sense|without|do not|don't)\s+(?:\w+\s+){0,2}(?:regres|volver|vuelv|return|tornar|torni|tornin)",
                  lowered):
         ret = False
     speed = re.search(r"(\d+(?:[.,]\d+)?)\s*m/s\b", lowered)

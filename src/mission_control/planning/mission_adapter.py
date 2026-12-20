@@ -206,7 +206,9 @@ def _drone_record(t: dict, problem, site) -> dict:
                                         f"{v.get('execution_status')}: {(v.get('failure_reasons') or v.get('errors'))}",
                                         "REJECTED", task))
     try:
-        plan, _log = build_plan(mission, planned_home_amsl_m=_home_amsl(site))
+        from mission_control.planning.agents.drone import sector_fence
+        plan, _log = build_plan(mission, planned_home_amsl_m=_home_amsl(site),
+                                fence=sector_fence(site, cand["route_local"], problem.context.plan_geofence_margin_m))
         rec["qgc_plan"] = {"status": "GENERATED", "sha256": hashlib.sha256(plan_bytes(plan)).hexdigest(),
                            "items": len(plan["mission"]["items"])}
     except ExportRefused as exc:  # e.g. no declared home AMSL: the .plan is refused, the mission is still valid

@@ -314,3 +314,19 @@ def test_committed_example_plans(tmp_path):
     mdir = Path(out["mission_dir"])
     for (_, path), name in zip(specs, ("drone_1", "drone_2", "rover")):
         assert (mdir / "plans" / f"{name}.plan").read_bytes() == path.read_bytes()
+
+
+def test_a_plan_whose_route_leaves_its_own_fence_is_rejected(tmp_path, source):
+    moved = copy.deepcopy(source["drone_1"])
+    m = moved["mission"]
+    pts = [m["plannedHomePosition"][:2]] + [i["params"][4:6] for i in m["items"] if i["command"] in (16, 21)]
+    la, lo = [q[0] for q in pts], [q[1] for q in pts]
+    box = [[min(la) - 2e-5, min(lo) - 2e-5], [max(la) + 2e-5, min(lo) - 2e-5],
+           [max(la) + 2e-5, max(lo) + 2e-5], [min(la) - 2e-5, max(lo) + 2e-5]]
+    moved["geoFence"]["polygons"] = [{"inclusion": True, "polygon": box, "version": 1}]
+    m["items"] = [it if it["command"] in (22, 178, 21) else oth
+                  for it, oth in zip(m["items"], source["drone_2"]["mission"]["items"])]
+    specs = files(tmp_path, source)
+    specs[0] = (None, write(tmp_path, "moved", moved))
+    with pytest.raises(qi.QgcInputRejected, match="outside the inclusion polygon"):
+        qi.plan_from_files(sup(tmp_path), specs)

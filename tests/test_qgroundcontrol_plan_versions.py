@@ -102,9 +102,33 @@ def test_a_section_of_another_version_is_rejected(tmp_path, qgc_plan_path, qgc_c
         load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
 
 
+def test_an_inclusion_fence_must_contain_the_route(tmp_path, qgc_plan_path, qgc_context):
+    far = [{"inclusion": True, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]], "version": 1}]
+    plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: d["geoFence"].update(polygons=far))
+    with pytest.raises(ValueError, match="outside the inclusion polygon"):
+        load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+
+def test_an_inclusion_fence_around_the_route_is_accepted(tmp_path, qgc_plan_path, qgc_context):
+    def around(d):
+        m = d["mission"]
+        pts = [m["plannedHomePosition"][:2]] + [i["params"][4:6] for i in m["items"] if i["command"] in (16, 21)]
+        la, lo = [p[0] for p in pts], [p[1] for p in pts]
+        box = [[min(la) - 1e-4, min(lo) - 1e-4], [max(la) + 1e-4, min(lo) - 1e-4],
+               [max(la) + 1e-4, max(lo) + 1e-4], [min(la) - 1e-4, max(lo) + 1e-4]]
+        d["geoFence"]["polygons"] = [{"inclusion": True, "polygon": box, "version": 1}]
+    result = load_qgroundcontrol_plan(file_path=str(_plan_variant(tmp_path, qgc_plan_path, around)), context=qgc_context)
+    assert any(w.startswith("geoFence: 1 inclusion polygon") for w in result.warnings)
+
+
+def test_an_exclusion_fence_is_refused(tmp_path, qgc_plan_path, qgc_context):
+    zone = [{"inclusion": False, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]], "version": 1}]
+    plan = _plan_variant(tmp_path, qgc_plan_path, lambda d: d["geoFence"].update(polygons=zone))
+    with pytest.raises(ValueError, match="only inclusion polygons"):
+        load_qgroundcontrol_plan(file_path=str(plan), context=qgc_context)
+
+
 @pytest.mark.parametrize("section,key,content", [
-    ("geoFence", "polygons", [{"inclusion": True, "polygon": [[41.27, 1.98], [41.28, 1.98], [41.28, 1.99]],
-                               "version": 1}]),
     ("geoFence", "circles", [{"circle": {"center": [41.27, 1.98], "radius": 50}, "inclusion": True, "version": 1}]),
     ("rallyPoints", "points", [[41.276, 1.99, 30.0]])])
 def test_fence_or_rally_content_is_not_silently_dropped(tmp_path, qgc_plan_path, qgc_context, section, key, content):

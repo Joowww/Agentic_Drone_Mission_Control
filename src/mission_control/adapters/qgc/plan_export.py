@@ -153,9 +153,14 @@ def semantics(mission: MissionDefinition, *, return_coordinate_is_observed_launc
 
 
 def build_plan(mission: MissionDefinition, *, planned_home_amsl_m: float, mav_type: int = MAV_TYPE_QUADROTOR,
-               return_coordinate_is_observed_launch: bool = False) -> tuple[dict, dict]:
-    """Return (plan, conversion log). Deterministic: the same mission and home AMSL give the same dict."""
+               return_coordinate_is_observed_launch: bool = False, fence=None) -> tuple[dict, dict]:
+    """Return (plan, conversion log). Deterministic: the same mission and home AMSL give the same dict.
+
+    ``fence``: optional inclusion polygon [(lat, lon), ...] written as the plan's geofence. The whole route must be
+    inside it. Whether the autopilot enforces it depends on FENCE_ENABLE and FENCE_ACTION, not on the file."""
     reasons = refusal_reasons(mission, planned_home_amsl_m)
+    if fence is not None:
+        reasons += fence_problems([list(v) for v in fence], route_points(mission))
     if reasons:
         raise ExportRefused(reasons)
     home, waypoints = mission.route.home, mission.route.waypoints
@@ -188,7 +193,9 @@ def build_plan(mission: MissionDefinition, *, planned_home_amsl_m: float, mav_ty
     cruise = round(mission.vehicle.cruise_speed_kmh / 3.6, SPEED_DECIMALS)
     plan = {
         "fileType": "Plan",
-        "geoFence": {"circles": [], "polygons": [], "version": 2},
+        "geoFence": {"circles": [], "polygons": [] if fence is None else [
+            {"inclusion": True, "polygon": [[ll(lat), ll(lon)] for lat, lon in fence], "version": 1}],
+            "version": 2},
         "groundStation": "QGroundControl",
         "mission": {"cruiseSpeed": cruise, "firmwareType": MAV_AUTOPILOT_ARDUPILOTMEGA,
                     "globalPlanAltitudeMode": ALTITUDE_MODE_RELATIVE, "hoverSpeed": cruise, "items": items,
@@ -203,7 +210,26 @@ def build_plan(mission: MissionDefinition, *, planned_home_amsl_m: float, mav_ty
                                    "meaning": "QGC planning fields; not converted into a commanded speed"},
                   "precision": {"latlon_decimals": LATLON_DECIMALS, "altitude_decimals": ALT_DECIMALS,
                                 "transport": "MISSION_ITEM_INT carries degE7 (~1.1 cm); see verifier"},
-                  "geofence": "empty: site perimeter/exclusions are NOT exported as a fence (FENCE_* not verified)"}
+                  "geofence": "empty: no fence was given" if fence is None else
+                  f"one inclusion polygon ({len(fence)} vertices) around the drone's sector; enforced only if the "
+                  "autopilot has FENCE_ENABLE=1 with polygon fences in FENCE_TYPE (not set by the .plan)"}
+
+
+def route_points(mission: MissionDefinition) -> list[tuple[float, float]]:
+    """(lat, lon) of the planned home and every waypoint."""
+    home = mission.route.home
+    return [(home.latitude, home.longitude)] + [(w.latitude, w.longitude) for w in mission.route.waypoints]
+
+
+def fence_problems(polygon, points) -> list[str]:
+    """Why an inclusion polygon [[lat, lon], ...] is not a valid fence for these (lat, lon) route points."""
+    from mission_control.domain.geometry import OUTSIDE, finite, point_location
+    if not isinstance(polygon, list) or len(polygon) < 3 or not all(
+            isinstance(v, list) and len(v) == 2 and finite(*v) for v in polygon):
+        return ["geofence: an inclusion polygon needs at least 3 [lat, lon] vertices"]
+    ring = [(v[1], v[0]) for v in polygon]
+    outside = [i for i, (lat, lon) in enumerate(points) if point_location((lon, lat), ring) == OUTSIDE]
+    return [f"geofence: route point {i} is outside the inclusion polygon" for i in outside]
 
 
 def plan_bytes(plan: dict) -> bytes:
@@ -260,6 +286,12 @@ def verify_plan(path: Path, mission: MissionDefinition, *, planned_home_amsl_m: 
     m = plan.get("mission") or {}
     add("top level", plan.get("fileType") == "Plan" and plan.get("version") == 1
         and (plan.get("geoFence") or {}).get("version") == 2 and (plan.get("rallyPoints") or {}).get("version") == 2)
+    polygons = (plan.get("geoFence") or {}).get("polygons") or []
+    if polygons or (plan.get("geoFence") or {}).get("circles"):
+        problems = [p for f in polygons for p in ([] if f.get("inclusion") is True else ["not an inclusion polygon"])
+                    + fence_problems(f.get("polygon"), route_points(mission))]
+        add("geofence contains the route", not problems and not (plan.get("geoFence") or {}).get("circles"),
+            "; ".join(problems) or f"{len(polygons)} inclusion polygon(s)")
     add("mission header", m.get("version") == 2 and m.get("firmwareType") == MAV_AUTOPILOT_ARDUPILOTMEGA
         and m.get("globalPlanAltitudeMode") == ALTITUDE_MODE_RELATIVE)
     home = mission.route.home

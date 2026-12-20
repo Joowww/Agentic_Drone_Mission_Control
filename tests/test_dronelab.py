@@ -171,8 +171,19 @@ def test_the_supervisor_scenario_plans_one_half_per_drone_and_keeps_the_site_sta
     assert [p.name for p in plans] == ["drone_1.plan", "drone_2.plan"]
     rep = spc.run(plans, site=site)
     warned = {c["check"] for c in rep["checks"] if c["status"] != "PASS"}
-    # the supervisor's export carries no geofence yet; the site stays unverified: nothing else may fail
-    assert warned <= {"emplazamiento medido", "geovalla en el .plan"} and "emplazamiento medido" in warned
+    # each drone's .plan carries its sector fence; the site stays unverified: nothing else may fail
+    assert warned == {"emplazamiento medido"}
+    from mission_control.domain.geometry import OUTSIDE, edges, geo_to_local, point_location, segment_distance
+    ref = dict(origin_latitude=site["geo_reference"]["latitude"], origin_longitude=site["geo_reference"]["longitude"],
+               y_axis_bearing_deg=site["local_frame"]["y_axis_bearing_deg"])
+    perimeter = [tuple(p) for p in site["operation_perimeter"]["polygon"]]
+    for plan in plans:
+        fence = json.loads(plan.read_bytes())["geoFence"]["polygons"]
+        assert len(fence) == 1 and fence[0]["inclusion"] is True
+        corners = [geo_to_local(lat, lon, **ref) for lat, lon in fence[0]["polygon"]]
+        # the fence never reaches beyond the cage (1 cm for the lat/lon rounding)
+        assert all(point_location(c, perimeter) != OUTSIDE
+                   or min(segment_distance(c, c, a, b) for a, b in edges(perimeter)) < 0.01 for c in corners)
     assert rep["verdict"] == "REVIEW_REQUIRED"
 
 

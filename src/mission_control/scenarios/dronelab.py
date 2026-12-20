@@ -52,6 +52,7 @@ UNCERTAINTY = {"drone": 2.0, "satellite": 5.0}
 M_PER_DEG = 111_320.0
 DRONES = ("drone_1", "drone_2")
 NET_CLEARANCE_M = 3.0       # sectors, routes and take-off strip stay this far inside the measured net
+PLAN_FENCE_MARGIN_M = 5.0    # supervisor .plan: geofence this far around each drone's route, cut to the cage
 SECTOR_GAP_M = 2.0          # gap between the two drones' sectors (each geofence ends 1 m from the middle line)
 GOOD_FIX = {"3D", "DGPS", "RTK_FLOAT", "RTK_FIXED"}
 MIN_SATELLITES, MAX_HDOP = 8, 1.5
@@ -350,7 +351,7 @@ def supervisor_scenario(site: dict, out_dir: Path, *, alt_m: float = 5.0) -> dic
                               "takeoff_climb_s": 10.0, "landing_s": 15.0, "start_delay_step_s": 5.0,
                               "max_start_delay_s": 300.0, "max_mission_duration_s": 900.0,
                               "provenance": "SYNTHETIC"},
-        "export_policy": "FLEET_PROFILE_REQUIRED"}
+        "export_policy": "FLEET_PROFILE_REQUIRED", "plan_geofence_margin_m": PLAN_FENCE_MARGIN_M}
     scenario = {
         "schema": "tfg.multiagent.supervisor-scenario/1", "scenario_id": f"dronelab_{status.lower()}",
         "provenance": status,

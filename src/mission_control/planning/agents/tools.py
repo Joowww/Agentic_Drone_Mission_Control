@@ -145,7 +145,10 @@ def drone_tools(problem) -> list[Tool]:
             return {"status": candidate["status"], "reasons": candidate.get("reasons")}
         amsl = site.vertical_reference.origin_ground_amsl_m if site.vertical_reference else None
         try:
-            plan, _ = build_plan(candidate["mission"], planned_home_amsl_m=amsl)
+            from mission_control.planning.agents.drone import sector_fence
+            plan, _ = build_plan(candidate["mission"], planned_home_amsl_m=amsl,
+                                 fence=sector_fence(site, candidate["route_local"],
+                                                    problem.context.plan_geofence_margin_m))
         except (ExportRefused, TypeError) as exc:
             return {"status": "EXPORT_REFUSED", "reasons": [str(exc)[:200]]}
         content = plan_bytes(plan)

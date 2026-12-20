@@ -395,11 +395,25 @@ def load_qgroundcontrol_plan(
             "(supported: file 1, mission 2; JSON integers)."
         )
 
-    # geoFence and rallyPoints are not imported. When present they must
-    # be the version the exporter writes (2) and empty: a fence or rally
-    # point would otherwise be dropped without notice.
+    # geoFence and rallyPoints are not imported into the mission model.
+    # When present they must be the version the exporter writes (2).
+    # Inclusion polygons are accepted only if the whole route lies inside
+    # them (checked below); circles, exclusions and rally points are
+    # refused, since they would otherwise be dropped without notice.
+    fence_polygons = []
+    fence = data.get("geoFence")
+    if isinstance(fence, dict) and _is_version(fence.get("version"), 2):
+        fence_polygons = fence.get("polygons") or []
+        if not isinstance(fence_polygons, list) or not all(
+            isinstance(f, dict) and f.get("inclusion") is True
+            for f in fence_polygons
+        ):
+            raise ValueError(
+                "QGroundControl geoFence: only inclusion polygons "
+                "are supported."
+            )
     for section, content_keys in (
-        ("geoFence", ("polygons", "circles")),
+        ("geoFence", ("circles",)),
         ("rallyPoints", ("points",)),
     ):
         if section not in data:
@@ -710,6 +724,28 @@ def load_qgroundcontrol_plan(
         raise ValueError(
             "No supported positional mission "
             "items could be imported."
+        )
+
+    if fence_polygons:
+        from mission_control.adapters.qgc.plan_export import (
+            fence_problems,
+        )
+
+        route = [(home_latitude, home_longitude)] + [
+            (w.latitude, w.longitude) for w in waypoints
+        ]
+        for fence_polygon in fence_polygons:
+            problems = fence_problems(
+                fence_polygon.get("polygon"), route
+            )
+            if problems:
+                raise ValueError(
+                    "QGroundControl " + "; ".join(problems) + "."
+                )
+        warnings.append(
+            f"geoFence: {len(fence_polygons)} inclusion polygon(s) "
+            "contain the route; the fence is not part of the "
+            "mission model."
         )
 
     for takeoff_altitude in takeoff_altitudes:

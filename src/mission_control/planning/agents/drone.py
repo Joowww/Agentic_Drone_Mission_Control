@@ -30,6 +30,24 @@ def _quiet(fn, *args, **kw):
         return fn(*args, **kw)
 
 
+def sector_fence(site, route_local, margin_m: float | None):
+    """Inclusion fence of one drone's sector: the rectangle around its route (take-off and return included) plus
+    ``margin_m``, cut to the site's operation perimeter when that is convex. [(lat, lon), ...], or None when no
+    margin is given or the site has no geographic reference."""
+    from mission_control.domain.geometry import clip_convex, is_convex, local_to_geo
+    geo, frame = site.geo_reference, site.local_frame
+    if margin_m is None or geo is None or geo.latitude is None or geo.longitude is None or frame.y_axis_bearing_deg is None:
+        return None
+    xs, ys = [p[0] for p in route_local], [p[1] for p in route_local]
+    x0, x1, y0, y1 = min(xs) - margin_m, max(xs) + margin_m, min(ys) - margin_m, max(ys) + margin_m
+    ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    perimeter = [tuple(p) for p in (site.operation_perimeter.polygon or [])]
+    if len(perimeter) >= 3 and is_convex(perimeter):
+        ring = clip_convex(ring, perimeter) or ring
+    return [local_to_geo(x, y, origin_latitude=geo.latitude, origin_longitude=geo.longitude,
+                         y_axis_bearing_deg=frame.y_axis_bearing_deg) for x, y in ring]
+
+
 def plan_aerial(objectives: list[AerialObjective], *, context: OperatingContext, site, fleet, wind_speed_kmh: float,
                 battery_percent: dict, altitude_m: float | None, requested_drones: list[str], tracer=None,
                 allocator=None) -> tuple[AgentResult, dict]:
@@ -141,11 +159,12 @@ def plan_aerial(objectives: list[AerialObjective], *, context: OperatingContext,
                 f"COMPATIBILITY_PENDING: {vehicle_id} has no export profile ({vehicle.provenance}); planned only"]}
         elif amsl is not None:
             try:
-                plan, _ = build_plan(mission, planned_home_amsl_m=amsl)
+                fence = sector_fence(site, entry["route_local"], context.plan_geofence_margin_m)
+                plan, _ = build_plan(mission, planned_home_amsl_m=amsl, fence=fence)
                 content = plan_bytes(plan)
                 plans[vehicle_id] = content
                 export = {"status": "GENERATED", "profile": "QGC_PLAN_ARDUCOPTER_V2", "plan_sha256": sha256(content),
-                          "items": len(plan["mission"]["items"])}
+                          "items": len(plan["mission"]["items"]), "geofence_vertices": len(fence or [])}
             except ExportRefused as exc:
                 export = {"status": "REFUSED", "reasons": [str(r) for r in exc.args[0]]}
         missions[vehicle_id] = mission

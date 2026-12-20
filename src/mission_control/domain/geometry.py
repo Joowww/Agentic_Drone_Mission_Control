@@ -153,6 +153,37 @@ def segment_clearance(a, b, polygon) -> float:
     return min(segment_distance(a, b, c, d) for c, d in edges(polygon))
 
 
+def is_convex(polygon) -> bool:
+    signs = {_cross(a, b, c) > 0 for a, b, c in zip(polygon, polygon[1:] + polygon[:1], polygon[2:] + polygon[:2])
+             if abs(_cross(a, b, c)) > EPS}
+    return len(signs) == 1
+
+
+def clip_convex(polygon, clip):
+    """The part of ``polygon`` inside the convex polygon ``clip`` (Sutherland-Hodgman); [] when they do not meet."""
+    out = list(polygon)
+    orientation = 1 if polygon_area(clip) > 0 else -1
+    for c, d in edges(clip):
+        inside = lambda p: orientation * _cross(c, d, p) >= -EPS  # noqa: E731
+        points, out = out, []
+        for p, q in zip(points, points[1:] + points[:1]):
+            if inside(q):
+                if not inside(p):
+                    out.append(_line_cross(p, q, c, d))
+                out.append(q)
+            elif inside(p):
+                out.append(_line_cross(p, q, c, d))
+        if not out:
+            return []
+    return out
+
+
+def _line_cross(p, q, c, d):
+    r, s = (q[0] - p[0], q[1] - p[1]), (d[0] - c[0], d[1] - c[1])
+    t = ((c[0] - p[0]) * s[1] - (c[1] - p[1]) * s[0]) / (r[0] * s[1] - r[1] * s[0])
+    return p[0] + t * r[0], p[1] + t * r[1]
+
+
 def local_to_north_east(x_m: float, y_m: float, y_axis_bearing_deg: float) -> tuple[float, float]:
     beta = math.radians(y_axis_bearing_deg)
     east = x_m * math.cos(beta) + y_m * math.sin(beta)

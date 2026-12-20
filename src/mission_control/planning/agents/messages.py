@@ -127,6 +127,9 @@ class OperatingContext(_Strict):
     # FLEET_PROFILE_REQUIRED: only drones with a fleet export profile are planned (default).
     # SYNTHETIC_PLANNING_ONLY: synthetic placeholders without export profile may be planned; no .plan is produced.
     export_policy: Literal["FLEET_PROFILE_REQUIRED", "SYNTHETIC_PLANNING_ONLY"] = "FLEET_PROFILE_REQUIRED"
+    # Each drone's .plan carries an inclusion geofence this far around its route (cut to the site perimeter).
+    # None: no geofence, as in the plans of the flights already recorded.
+    plan_geofence_margin_m: float | None = Field(None, ge=1)
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, populate_by_name=True)
 
