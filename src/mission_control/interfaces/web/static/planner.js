@@ -11,7 +11,7 @@
   const REAL_MAX_ALT = 10;
 
   const S = {
-    mission: {name: "", place: null, marks: {}, vehicles: []},
+    mission: {name: "", place: null, marks: {}, vehicles: [], landing: []},
     id: null, version: null,
     sel: {v: 0, t: null}, tool: null, view: "sat",
     check: null, steps: null, model: null,
@@ -166,11 +166,24 @@
       g.append(el("circle", {cx: x, cy: y, r: 12, fill: "transparent"}));
       draw.append(g);
     }
+    (m.landing || []).forEach((p, i) => {
+      const [x, y] = px(...p), g = el("g", {class: "handle", "data-land": i});
+      g.append(el("circle", {cx: x, cy: y, r: 9, fill: "#101215", stroke: "#e4e6e9", "stroke-width": 1.5}));
+      g.append(el("text", {x, y: y + 4, fill: "#e4e6e9", "font-size": 11, "font-weight": 700, "text-anchor": "middle"}, "H"));
+      g.append(el("text", {x: x + 13, y: y + 4, fill: "#e4e6e9", "font-size": 11, stroke: "#101215", "stroke-width": 3, "paint-order": "stroke"}, `H${i + 1}`));
+      g.append(el("circle", {cx: x, cy: y, r: 14, fill: "transparent"}));
+      draw.append(g);
+    });
     m.vehicles.forEach((v, i) => draw.append(homeIcon(v, i)));
     const conflict = S.check?.ok && S.check.separation.conflicts[0];
     if (conflict && m.place) {
       const [x, y] = px(...offset([m.place.lat, m.place.lon], conflict.point[0], conflict.point[1]));
       draw.append(el("circle", {cx: x, cy: y, r: 16, fill: "none", stroke: WARN, "stroke-width": 2}));
+    }
+    for (const [id, d] of Object.entries(S.terrain?.ok ? S.terrain.drones : {})) {
+      if (!d.low || !m.vehicles.some((v) => v.id === id)) continue;
+      const [x, y] = px(...d.at);
+      draw.append(el("circle", {cx: x, cy: y, r: 10, fill: "none", stroke: WARN, "stroke-width": 2, "stroke-dasharray": "3 2"}));
     }
     if (S.replay) drawReplay();
     draw.append(scale());
@@ -178,7 +191,7 @@
   }
 
   function fit() {             // the zoom and centre that show every home, mark and route
-    const pts = [...S.mission.vehicles.map((v) => v.home), ...Object.values(S.mission.marks)];
+    const pts = [...S.mission.vehicles.map((v) => v.home), ...Object.values(S.mission.marks), ...(S.mission.landing || [])];
     for (const r of Object.values(S.check?.ok ? S.check.routes : {})) pts.push(...r);
     if (!pts.length) return;
     const lats = pts.map((p) => p[0]), lons = pts.map((p) => p[1]);
@@ -211,7 +224,7 @@
       }).join("");
       const back = v.tasks.length && v.return_home !== false ? `<div class="task muted" data-v="${i}"><i>${v.tasks.length + 1}</i><span>${T("Volver a casa")}</span></div>` : "";
       return head + rows + back;
-    }).join("");
+    }).join("") + landingRows();
     box.querySelectorAll("[data-v]").forEach((r) => r.onclick = (e) => {
       if (e.target.closest(".x")) return;
       S.sel = {v: +r.dataset.v, t: r.dataset.t != null ? +r.dataset.t : null};
@@ -223,6 +236,10 @@
       S.sel = {v: i, t: null};
       dropUnusedMarks(); changed();
     });
+    box.querySelectorAll("[data-delland]").forEach((b) => b.onclick = () => {
+      S.mission.landing.splice(+b.dataset.delland, 1);
+      changed();
+    });
     box.querySelectorAll("[data-delv]").forEach((b) => b.onclick = () => {
       S.mission.vehicles.splice(+b.dataset.delv, 1);
       S.sel = {v: 0, t: null};
@@ -233,6 +250,14 @@
       b.disabled = !v || (isRover(v) && b.dataset.tool !== "goto");
       b.classList.toggle("on", S.tool === b.dataset.tool);
     });
+  }
+
+  function landingRows() {
+    const pts = S.mission.landing || [];
+    if (!pts.length) return "";
+    return `<div class="veh-h"><b style="background:#e4e6e9"></b>${T("Puntos de aterrizaje")}</div>` + pts.map((p, k) =>
+      `<div class="task"><i>H${k + 1}</i><span>${p[0].toFixed(5)}, ${p[1].toFixed(5)}</span>`
+      + `<button class="x" data-delland="${k}" title="${T("Quitar punto de aterrizaje")}">×</button></div>`).join("");
   }
 
   function field(label, key, value, attrs = "") {
@@ -299,7 +324,15 @@
       if (!s) return `${esc(vname(v))} · <span class="muted">${T("sin tareas")}</span>`;
       return `${esc(vname(v))} · ${fmtMin(s.flight_s)} min · ${num(s.length_m / 1000)} km` + s.warnings.map((w) => `<br><span class="warn">${esc(w)}</span>`).join("");
     }).join("<br>");
+    const drones = m.vehicles.some((v) => !isRover(v)), landing = (m.landing || []).length;
+    if (drones && !landing) {
+      html += `<br><span class="warn">${T("¿Quieres añadir un punto de aterrizaje por si un dron se queda sin batería o tiene que bajar en otro sitio?")}</span>`
+        + `<br><button type="button" id="askland" class="btn alt sm" style="margin:6px 0">${T("Añadir punto de aterrizaje")}</button>`;
+    } else if (drones) html += `<br>${landing === 1 ? T("1 punto de aterrizaje") : T("{n} puntos de aterrizaje", {n: landing})}`;
+    html += terrainHtml(m);
     box.innerHTML = html;
+    box.querySelectorAll(".raise").forEach((b) => { b.onclick = () => raiseTo(byId[b.dataset.v], Number(b.dataset.alt)); });
+    if ($("askland")) $("askland").onclick = () => setTool("land");
     if ($("fix")) $("fix").onclick = () => {
       byId[sep.suggestion.vehicle].start_delay_s = sep.suggestion.start_delay_s;
       changed();
@@ -332,7 +365,48 @@
     try {
       const out = await post("planner-check", {mission: payload});
       if (mine === seq) { S.check = out; if (S.fitNext) { S.fitNext = false; fit(); } refresh(); }
+      if (mine === seq && out.ok) runTerrain(payload, mine);
     } catch (e) { S.check = {ok: false, error: e.message}; refresh(); }
+  }
+
+  // Ground and obstacles under the drone routes (ICGC): slower, so after the check.
+  async function runTerrain(payload, mine) {
+    const key = JSON.stringify(payload);
+    if (S.terrainKey === key) return;
+    S.terrain = {loading: true};
+    refresh();
+    try {
+      const out = await post("planner-terrain", {mission: payload});
+      if (mine === seq) { S.terrain = out; S.terrainKey = out.ok ? key : null; refresh(); }
+    } catch (e) { if (mine === seq) { S.terrain = {ok: false, error: e.message}; refresh(); } }
+  }
+
+  function raiseTo(v, alt) {
+    for (const t of v.tasks) if (t.alt_m !== undefined && t.alt_m < alt) t.alt_m = alt;
+    changed();
+  }
+
+  function terrainHtml(m) {
+    const tr = S.terrain, drones = m.vehicles.filter((v) => !isRover(v) && v.tasks.length);
+    if (!tr || !drones.length) return "";
+    let html = `<br><b>${T("Terreno y obstáculos")}</b><br>`;
+    if (tr.loading) return html + `<span class="muted">${T("Consultando el ICGC…")}</span>`;
+    if (!tr.ok) return html + `<span class="muted">${T("Sin datos del terreno: {e}", {e: esc(tr.error)})}</span>`;
+    html += drones.map((v) => {
+      const d = tr.drones[v.id];
+      if (!d) return "";
+      if (!d.data) return `${esc(vname(v))} · <span class="muted">${T("el ICGC no tiene datos aquí")}</span>`;
+      const what = d.lowest_clearance_m < 0
+        ? T("{v} atraviesa un obstáculo de {h} m: vuela al menos a {s} m", {v: esc(vname(v)), h: num(d.obstacle_m), s: d.safe_alt_m})
+        : T("{v} pasa solo {c} m por encima de un obstáculo de {h} m: vuela al menos a {s} m", {v: esc(vname(v)), c: num(d.lowest_clearance_m), h: num(d.obstacle_m), s: d.safe_alt_m});
+      let line = d.low
+        ? `<span class="warn">${what}</span>`
+          + `<br><button type="button" class="btn alt sm raise" data-v="${v.id}" data-alt="${d.safe_alt_m}" style="margin:6px 0">${T("Subir {v} a {s} m", {v: esc(vname(v)), s: d.safe_alt_m})}</button>`
+        : `${esc(vname(v))} · ${T("{c} m por encima de edificios y árboles como mínimo", {c: num(d.lowest_clearance_m)})}`;
+      if (d.too_high) line += `<br><span class="bad">${T("{v} llega a {a} m sobre el suelo; el máximo es {m} m", {v: esc(vname(v)), a: num(d.max_agl_m), m: tr.max_agl_m})}</span>`;
+      return line;
+    }).filter(Boolean).join("<br>");
+    return html + `<br><span class="muted">${T("Fuente: {s}. Lo construido después, grúas y cables no aparecen.", {s: tr.source})}</span>`;
   }
 
   function dropUnusedMarks() {
@@ -399,10 +473,11 @@
     map.classList.toggle("tool", !!S.tool);
     const v = S.mission.vehicles[S.sel.v];
     const hints = {goto: "Haz clic en el mapa donde debe ir {v}.", inspect: "Haz clic en el centro de la zona que inspeccionará {v}.",
-                   orbit: "Haz clic en el punto que rodeará {v}.", mark: "Haz clic para marcar puntos; luego nómbralos en el texto."};
+                   orbit: "Haz clic en el punto que rodeará {v}.", land: "Haz clic donde un dron pueda aterrizar si se queda sin batería.", mark: "Haz clic para marcar puntos; luego nómbralos en el texto."};
     $("toolhint").hidden = !S.tool;
     if (S.tool) $("toolhint").textContent = T(hints[S.tool], {v: v ? vname(v) : ""});
     renderTasks();
+    $("addland").classList.toggle("on", S.tool === "land");
   }
 
   // ------------------------------------------------------------------ map interaction
@@ -411,6 +486,7 @@
     if (e.target.closest(".tools,.zoom,.bar,.drawer,.float,.legend")) return;
     const handle = e.target.closest(".handle");
     drag = {x: e.clientX, y: e.clientY, moved: false, handle: handle && (handle.dataset.mark ?? null), home: handle && handle.dataset.home,
+            land: handle && handle.dataset.land,
             c: {...S.center}};
     map.setPointerCapture(e.pointerId);
   });
@@ -422,6 +498,7 @@
     const r = map.getBoundingClientRect(), at = geo(e.clientX - r.left, e.clientY - r.top);
     if (drag.handle != null) { moveMark(drag.handle, at); render(); return; }
     if (drag.home != null) { S.mission.vehicles[+drag.home].home = at; render(); return; }
+    if (drag.land != null) { S.mission.landing[+drag.land] = at; render(); return; }
     const [cx, cy] = world(drag.c.lat, drag.c.lon), [lat, lon] = unworld(cx - dx, cy - dy);
     S.center = {lat, lon};
     render();
@@ -429,10 +506,14 @@
   map.addEventListener("pointerup", (e) => {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.moved && (d.handle != null || d.home != null)) { changed(); return; }
+    if (d.moved && (d.handle != null || d.home != null || d.land != null)) { changed(); return; }
     if (d.moved || !S.tool || !S.mission.place) return;
-    const r = map.getBoundingClientRect();
-    placeTask(S.tool, geo(e.clientX - r.left, e.clientY - r.top));
+    const r = map.getBoundingClientRect(), at = geo(e.clientX - r.left, e.clientY - r.top);
+    if (S.tool === "land") {
+      if ((S.mission.landing ||= []).length < 8) S.mission.landing.push(at);
+      setTool(null); changed(); return;
+    }
+    placeTask(S.tool, at);
     if (S.tool !== "mark") setTool(null);
   });
   map.addEventListener("wheel", (e) => {
@@ -628,6 +709,7 @@
   $("vsat").onclick = () => { S.view = "sat"; $("vsat").classList.add("on"); $("vesq").classList.remove("on"); render(); };
   $("vesq").onclick = () => { S.view = "esq"; $("vesq").classList.add("on"); $("vsat").classList.remove("on"); render(); };
   document.querySelectorAll("#addtask button").forEach((b) => b.onclick = () => setTool(b.dataset.tool));
+  $("addland").onclick = () => setTool("land");
   $("adddrone").onclick = () => addVehicle("drone");
   $("addrover").onclick = () => addVehicle("rover");
   addEventListener("keydown", (e) => { if (e.key === "Escape") { if (S.tool) setTool(null); $("dialog").hidden = true; } });
@@ -644,7 +726,7 @@
         const out = await get(`/api/console/planner/missions/${encodeURIComponent(id)}`);
         S.id = out.id; S.version = out.version;
         const {saved_at, schema, ...mission} = out.mission;
-        S.mission = {marks: {}, ...mission};
+        S.mission = {marks: {}, landing: [], ...mission};
         $("place").value = mission.place?.name || "";
         S.center = {lat: mission.place.lat, lon: mission.place.lon}; S.z = 18;
         S.fitNext = true;

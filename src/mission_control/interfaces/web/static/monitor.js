@@ -64,7 +64,7 @@
     const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
     document.getElementById("savedlist").innerHTML = list.slice(0, 12).map((m) => {
       const when = m.saved_at ? new Date(m.saved_at).toLocaleString(window.LOCALE || "es-ES", {dateStyle: "short", timeStyle: "short"}) : "";
-      return `<a class="item" href="/planner.html?id=${encodeURIComponent(m.id)}"><span>${esc(m.name || m.place)}<small>${esc(when)} · ${m.vehicles.length} ${T("vehículos")} · ${T("versión {n}", {n: m.version})}</small></span><span class="open">${T("Abrir")}</span></a>`;
+      return `<a class="item" href="/planner.html?id=${encodeURIComponent(m.id)}"><span>${esc(m.name || m.place)}<small>${esc(when)} · ${m.vehicles.length === 1 ? T("1 vehículo") : T("{n} vehículos", {n: m.vehicles.length})} · ${T("versión {n}", {n: m.version})}</small></span><span class="open">${T("Abrir")}</span></a>`;
     }).join("");
     document.getElementById("saved").hidden = false;
   }).catch(() => {});

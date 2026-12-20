@@ -26,7 +26,10 @@ REPLY_FORMAT = """Responde SOLO con un objeto JSON, sin texto alrededor. Ejemplo
     {"type": "inspect", "at": "C", "pattern": "sweep", "width_m": 60, "length_m": 40, "alt_m": 10}]},
   {"id": "drone_02", "tasks": [{"type": "orbit", "at": "D", "radius_m": 25, "alt_m": 12}]},
   {"id": "rover_01", "tasks": [{"type": "ground", "at": ["1", "2", "3"]}]}],
+ "landing": ["E"],
  "questions": []}
+"landing" (opcional): puntos marcados donde un dron puede aterrizar si se queda sin batería; solo si la petición
+lo pide.
 Tipos de tarea: goto (ir a un punto), inspect (inspeccionar una zona centrada en un punto), orbit (rodear un punto),
 corridor (recorrer de un punto "from" a otro "to" con "width_m"), ground (puntos del rover).
 Patrones de inspect: "sweep" (barrido en S, el normal), "crosshatch" (doble rejilla, más detalle) o "spiral" (espiral).
@@ -117,6 +120,15 @@ def apply(reply, mission, notes=None):
             by_id[vid]["tasks"] = tasks
             _fill_heights(by_id[vid], notes)
     out["vehicles"] = [v for v in out["vehicles"] if v.get("tasks")]
+    names = reply.get("landing") or []
+    if not isinstance(names, list):
+        raise ValueError("los puntos de aterrizaje deben ser una lista de puntos marcados")
+    landing = out.setdefault("landing", [])
+    for name in names:
+        point = _mark(marks, name)
+        if point not in landing:
+            landing.append(point)
+            notes.append(f"punto de aterrizaje en {name}")
     pm.validate(out)
     return out
 
@@ -166,6 +178,8 @@ def steps(text, mission, model=None, questions=()):
         result = "las rutas se cruzan en el mapa pero no a la vez"
     else:
         result = "sin cruces"
+    landing = len(mission.get("landing") or [])
+    result += f"; {landing} puntos de aterrizaje" if landing else "; sin puntos de aterrizaje"
     out.append({"title": "Validación", "by": "cálculo", "detail": f"límites, batería y separación: {result}"})
     out.append({"title": "Aprobación", "by": "operador", "detail": "pendiente: cada vehículo se autoriza por separado"})
     return out

@@ -142,6 +142,51 @@ def test_a_drone_that_does_not_return_lands_at_its_last_point():
     assert items[-1]["params"][4:6] == pytest.approx([41.3185, 2.0640])
 
 
+def test_landing_points_go_into_every_drone_plan_as_rally_points_at_its_highest_height():
+    m = mixed()
+    m["landing"] = [[41.3170, 2.0610], [41.3150, 2.0650]]
+    files = {name: json.loads(text) for name, text in export.plans(m).items()}
+    assert files["drone_01.plan"]["rallyPoints"]["points"] == [[41.317, 2.061, 10], [41.315, 2.065, 10]]
+    assert files["drone_02.plan"]["rallyPoints"]["points"][0] == [41.317, 2.061, 12]
+    assert files["rover_01.plan"]["rallyPoints"]["points"] == []
+
+
+def test_a_mission_without_landing_points_exports_none():
+    files = export.plans(mixed())
+    assert json.loads(files["drone_01.plan"])["rallyPoints"] == {"points": [], "version": 2}
+
+
+@pytest.mark.parametrize("landing", [[[41.3, 2.06]] * 9, [[41.3]], "A"])
+def test_wrong_landing_points_are_refused(landing):
+    m = mixed()
+    m["landing"] = landing
+    with pytest.raises(ValueError, match="landing point"):
+        pm.validate(m)
+
+
+def test_a_landing_point_too_far_from_every_drone_route_is_refused():
+    m = mixed()
+    m["landing"] = [[41.3170, 2.0610], [41.3500, 2.0630]]
+    with pytest.raises(ValueError, match="H2 está a 3.5 km de la ruta de los drones; el máximo es 1 km"):
+        pm.validate(m)
+
+
+def test_the_distance_counts_from_the_middle_of_a_leg_not_only_its_ends():
+    m = crossing()
+    middle = [41.3172, 2.06325]
+    assert pm.landing_distance_m(m, middle, m["vehicles"]) < 1.0
+    assert pm.landing_distance_m(m, middle, []) == 0.0
+
+
+def test_the_landing_limit_is_one_constant(monkeypatch):
+    m = mixed()
+    m["landing"] = [[41.3170, 2.0610]]
+    pm.validate(m)
+    monkeypatch.setattr(pm, "LANDING_MAX_FROM_ROUTE_M", 5.0)
+    with pytest.raises(ValueError, match="el máximo es 5 m"):
+        pm.validate(m)
+
+
 def test_typed_coordinates_need_no_internet():
     def offline(*_a, **_k):
         raise OSError("no network")
@@ -216,6 +261,24 @@ def test_a_reply_with_marked_points_becomes_routes():
     assert "puntos_marcados" in client.messages[1]["content"]
 
 
+def test_the_model_can_turn_a_marked_point_into_a_landing_point():
+    reply = {"vehicles": [{"id": "drone_01", "tasks": [{"type": "goto", "at": "A", "alt_m": 10}]}],
+             "landing": ["B"]}
+    notes = []
+    new = agents.apply(reply, marked(), notes)
+    assert new["landing"] == [marked()["marks"]["B"]]
+    assert "punto de aterrizaje en B" in notes
+    with pytest.raises(ValueError, match="no está marcado"):
+        agents.apply(reply | {"landing": ["Z"]}, marked())
+
+
+def test_the_validation_step_says_whether_there_are_landing_points():
+    m = mixed()
+    assert "sin puntos de aterrizaje" in agents.steps("x", m)[-2]["detail"]
+    m["landing"] = [[41.3170, 2.0610]]
+    assert "1 puntos de aterrizaje" in agents.steps("x", m)[-2]["detail"]
+
+
 def test_a_point_that_is_not_marked_is_refused_not_invented():
     with pytest.raises(ValueError, match="no está marcado"):
         agents.apply({"vehicles": [{"id": "drone_01", "tasks": [{"type": "goto", "at": "Z", "alt_m": 10}]}]}, marked())
@@ -267,3 +330,65 @@ def test_the_console_refuses_to_export_vehicles_that_meet(tmp_path, monkeypatch)
     out = console_mod.Console.planner_save(mixed())
     assert out["version"] == 1 and set(out["files"]) == {"drone_01.plan", "drone_02.plan", "rover_01.plan"}
     assert console_mod.Console.planner_mission(out["id"])["mission"]["name"] == "mixta"
+
+
+# ---------------------------------------------------------------- terrain and obstacles (ICGC)
+from mission_control.planner import terrain  # noqa: E402
+
+
+def _terrain_mission(alt=5.0):
+    return {"place": {"lat": 41.2756, "lon": 1.9866}, "landing": [],
+            "vehicles": [{"id": "drone_01", "kind": "drone", "home": [41.2750, 1.9866], "speed_mps": 3,
+                          "tasks": [{"type": "goto", "point": [41.2770, 1.9866], "alt_m": alt, "label": "A"}]}]}
+
+
+def _ground(slope_per_m=0.0, building=None):
+    """Fake ICGC: ground rising northwards, and a building between two latitudes."""
+    def value(layer, lat, lon):
+        north = (lat - 41.2750) * 111_195
+        if layer == terrain.TERRAIN:
+            return 10.0 + slope_per_m * north
+        if building and building[0] <= lat <= building[1]:
+            return building[2]
+        return 0.0
+    return value
+
+
+def test_a_building_under_the_route_asks_for_a_safe_height():
+    out = terrain.check(_terrain_mission(5.0), _ground(building=(41.2759, 41.2761, 19.3)))
+    d = out["drones"]["drone_01"]
+    assert out["ok"] and d["low"] and d["obstacle_m"] == 19.3
+    assert d["lowest_clearance_m"] == -14.3 and d["safe_alt_m"] == 25  # 19.3 + 5 m of margin
+    assert 41.2759 <= d["at"][0] <= 41.2761
+    assert not terrain.check(_terrain_mission(25.0), _ground(building=(41.2759, 41.2761, 19.3)))["drones"]["drone_01"]["low"]
+
+
+def test_heights_are_relative_to_the_take_off_so_a_hill_comes_closer():
+    # 222 m north the ground is 22 m higher: at 20 m over the take-off the drone would hit it.
+    d = terrain.check(_terrain_mission(20.0), _ground(slope_per_m=0.1))["drones"]["drone_01"]
+    assert d["low"] and d["lowest_clearance_m"] < 0 and d["safe_alt_m"] >= 27
+    # Going down a valley the drone gets far above the ground: over 120 m is flagged.
+    d = terrain.check(_terrain_mission(110.0), _ground(slope_per_m=-0.1))["drones"]["drone_01"]
+    assert d["too_high"] and d["max_agl_m"] > 120
+
+
+def test_no_icgc_data_or_no_connection_is_said_not_guessed():
+    out = terrain.check(_terrain_mission(), lambda layer, lat, lon: None)
+    assert out["drones"]["drone_01"] == {"data": False}
+
+    def offline(layer, lat, lon):
+        raise OSError("sin red")
+
+    out = terrain.check(_terrain_mission(), offline)
+    assert not out["ok"] and "ICGC" in out["error"]
+
+
+def test_long_routes_are_sampled_more_sparsely():
+    m = _terrain_mission()
+    m["vehicles"][0]["tasks"] = [  # back and forth: almost 4 km of route
+        {"type": "goto", "point": p, "alt_m": 5.0, "label": "A"}
+        for p in [[41.2830, 1.9866], [41.2700, 1.9866]] * 3
+    ]
+    seen = set()
+    terrain.check(m, lambda layer, lat, lon: seen.add((layer, lat, lon)) or 0.0)
+    assert len({(lat, lon) for _, lat, lon in seen}) <= terrain.MAX_SAMPLES + 5

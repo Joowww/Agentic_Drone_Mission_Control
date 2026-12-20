@@ -5,6 +5,9 @@ first height, the ground speed, the waypoints, and LAND at home (or at the last 
 return). Every item is checked with that profile's independent verifier before it is written. Rovers go
 through ``adapters.qgc.rover_plan_export`` unchanged.
 
+A drone's ``.plan`` also carries the mission's emergency landing points as QGroundControl rally points, at the
+drone's highest planned height so that flying to one never takes it lower than the mission did. Rovers get none.
+
 ``home_amsl_m`` is the ground height of the place above sea level when known; the planner does not look it
 up, and 0 is written unless the mission gives it.
 """
@@ -47,7 +50,14 @@ def drone_plan(mission, vehicle):
                         "globalPlanAltitudeMode": qgc.ALTITUDE_MODE_RELATIVE, "hoverSpeed": speed, "items": items,
                         "plannedHomePosition": [ll(home[0]), ll(home[1]), alt(mission.get("home_amsl_m", 0.0))],
                         "vehicleType": qgc.MAV_TYPE_QUADROTOR, "version": 2},
-            "rallyPoints": {"points": [], "version": 2}, "version": 1}
+            "rallyPoints": {"points": rally_points(mission, max(p[2] for p in airborne)), "version": 2},
+            "version": 1}
+
+
+def rally_points(mission, alt_m):
+    """The mission's landing points as QGroundControl rally points ``[lat, lon, alt]``."""
+    return [[round(lat, qgc.LATLON_DECIMALS), round(lon, qgc.LATLON_DECIMALS), round(alt_m, qgc.ALT_DECIMALS)]
+            for lat, lon in pm.landing_points(mission)]
 
 
 def rover_plan(mission, vehicle):

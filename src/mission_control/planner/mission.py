@@ -6,7 +6,12 @@ Mission (``tfg.planner-mission/1``), plain JSON:
      "vehicles": [{"id": "drone_01", "kind": "drone", "home": [lat, lon], "speed_mps": 3,
                    "start_delay_s": 0, "return_home": true, "endurance_min": 15, "tasks": [...]},
                   {"id": "rover_01", "kind": "rover", "home": [lat, lon], "speed_mps": 0.5,
-                   "tasks": [{"type": "ground", "points": [[lat, lon], ...]}]}]}
+                   "tasks": [{"type": "ground", "points": [[lat, lon], ...]}]}],
+     "landing": [[lat, lon], ...]}
+
+``landing`` holds the emergency landing points shared by every drone: where one can come down if its battery
+runs low or it has to land away from home. They are optional; the planner only asks for them. Each one must lie
+within LANDING_MAX_FROM_ROUTE_M of some drone route.
 
 Drone tasks: ``goto`` (point, alt_m), ``inspect`` (pattern, center, width_m, length_m, rotation_deg,
 alt_m, overlap), ``orbit`` (center, radius_m, alt_m) and ``corridor`` (start, end, width_m, alt_m,
@@ -30,6 +35,8 @@ DRONE_TASKS = ("goto", "inspect", "orbit", "corridor")
 MAX_ALT_M = 120.0  # EU open category
 REAL_DRONE_MAX_ALT_M = 10.0  # DroneLab drone: fence ceiling
 MAX_VEHICLES = 8
+MAX_LANDING_POINTS = 8
+LANDING_MAX_FROM_ROUTE_M = 1000.0  # how far a landing point may be from the nearest drone route
 VERTICAL_SPEED_MPS = 1.5
 TAKEOFF_S, LANDING_S = 10.0, 15.0
 DEFAULT_OVERLAP = 0.6
@@ -158,6 +165,11 @@ def validate(mission):
     vehicles = mission.get("vehicles")
     if not isinstance(vehicles, list) or not 0 < len(vehicles) <= MAX_VEHICLES:
         raise ValueError(f"between 1 and {MAX_VEHICLES} vehicles")
+    landing = mission.get("landing", [])
+    if not isinstance(landing, list) or len(landing) > MAX_LANDING_POINTS:
+        raise ValueError(f"at most {MAX_LANDING_POINTS} landing points")
+    for point in landing:
+        _point(point, "landing point")
     seen = set()
     for vehicle in vehicles:
         vid = vehicle.get("id")
@@ -172,6 +184,34 @@ def validate(mission):
         if not isinstance(delay, (int, float)) or not 0 <= delay <= 3600:
             raise ValueError(f"{vid}: start delay between 0 and 3600 s")
         route(mission, vehicle)
+    drones = [v for v in vehicles if v["kind"] == "drone"]
+    for n, point in enumerate(landing, start=1):
+        far = landing_distance_m(mission, point, drones)
+        if far > LANDING_MAX_FROM_ROUTE_M:
+            raise ValueError(f"el punto de aterrizaje H{n} está a {_meters(far)} de la ruta de los drones; "
+                             f"el máximo es {_meters(LANDING_MAX_FROM_ROUTE_M)}")
+
+
+def _meters(value):
+    return f"{round(value / 1000, 1):g} km" if value >= 1000 else f"{value:.0f} m"
+
+
+def _segment_distance(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length2 = dx * dx + dy * dy
+    k = 0.0 if length2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2))
+    return math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy)
+
+
+def landing_distance_m(mission, point, drones):
+    """Horizontal distance from a landing point to the nearest stretch of the given drones' routes (0 with none)."""
+    p = _local(mission, _point(point, "landing point"))
+    distances = []
+    for drone in drones:
+        points = route(mission, drone)
+        legs = list(zip(points, points[1:])) or [(points[0], points[0])]
+        distances += [_segment_distance(p, a, b) for a, b in legs]
+    return min(distances, default=0.0)
 
 
 def split_inspection(task, count):
@@ -190,6 +230,11 @@ def split_inspection(task, count):
                                            lon + east / (111320.0 * math.cos(math.radians(lat)))])
         parts.append(part)
     return parts
+
+
+def landing_points(mission):
+    """The emergency landing points as (lat, lon)."""
+    return [_point(p, "landing point") for p in mission.get("landing") or []]
 
 
 def geo_route(mission, vehicle):
