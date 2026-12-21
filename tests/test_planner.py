@@ -32,6 +32,25 @@ def crossing():
         drone("b", [41.3159, 2.0640], [{"type": "goto", "point": [41.3185, 2.0625], "alt_m": 10}])]}
 
 
+
+def test_a_mission_without_a_site_is_a_dronelab_one_and_warns_above_ten_metres():
+    warnings = pm.summary(mixed())["drone_02"]["warnings"]
+    assert any("DroneLab" in w for w in warnings)
+
+
+def test_an_open_field_warns_only_above_its_declared_ceiling():
+    m = mixed() | {"site": {"kind": "field", "ceiling_m": 60}}
+    assert not any(pm.summary(m)[v]["warnings"] for v in ("drone_01", "drone_02"))
+    m["site"]["ceiling_m"] = 11
+    assert any("11 m declarado" in w for w in pm.summary(m)["drone_02"]["warnings"])
+
+
+@pytest.mark.parametrize("site", [{"kind": "field"}, {"kind": "field", "ceiling_m": 121},
+                                  {"kind": "field", "ceiling_m": 0}, {"kind": "moon"}, "field"])
+def test_a_site_must_be_dronelab_or_a_field_with_a_ceiling_up_to_120_m(site):
+    with pytest.raises(ValueError):
+        pm.validate(mixed() | {"site": site})
+
 def test_the_pass_spacing_follows_the_camera_footprint_and_the_overlap():
     assert patterns.ground_width(10) == pytest.approx(14.0, abs=0.05)
     assert patterns.pass_spacing(10, 0.6) == pytest.approx(5.6, abs=0.05)
@@ -305,6 +324,42 @@ def test_a_missing_height_takes_another_task_height_and_is_reported():
     assert notes and "15 m" in notes[0]
 
 
+
+def empty_mission():
+    return {"name": "", "place": PLACE, "marks": {}, "vehicles": [], "landing": []}
+
+
+def test_a_reply_without_tasks_keeps_the_mission_and_passes_on_the_model_questions():
+    before = empty_mission()
+    client = FakeClient({"vehicles": [], "questions": ["¿Sobre qué punto hago el barrido?"]})
+    new, steps, questions = agents.interpret("escanea el pueblo", before, client)
+    assert new == before and steps is None
+    assert questions == ["¿Sobre qué punto hago el barrido?"]
+    new, steps, questions = agents.interpret("hola", before, FakeClient({"vehicles": []}))
+    assert steps is None and "ninguna tarea" in questions[0]
+
+
+def test_the_place_is_a_point_a_new_drone_is_created_and_a_missing_size_is_reported():
+    notes = []
+    reply = {"vehicles": [{"id": "drone_01", "tasks": [{"type": "inspect", "at": "LUGAR", "alt_m": 20}]}]}
+    new = agents.apply(reply, empty_mission(), notes)
+    task = new["vehicles"][0]["tasks"][0]
+    assert task["center"] == [PLACE["lat"], PLACE["lon"]] and task["pattern"] == "sweep"
+    assert task["label"] == PLACE["name"]
+    assert task["width_m"] == task["length_m"] == agents.DEFAULT_AREA_M
+    assert any("sin tamaño" in n for n in notes)
+    assert new["vehicles"][0]["home"][0] < PLACE["lat"]
+
+
+def test_the_model_is_told_about_the_place_point_but_a_mark_with_that_name_wins():
+    client = FakeClient({"vehicles": []})
+    agents.interpret("x", empty_mission(), client)
+    assert '"LUGAR"' in client.messages[1]["content"]
+    m = marked() | {"marks": {"LUGAR": [41.3170, 2.0615]}}
+    new = agents.apply({"vehicles": [{"id": "drone_01", "tasks": [{"type": "goto", "at": "LUGAR", "alt_m": 10}]}]}, m)
+    assert new["vehicles"][0]["tasks"][0]["point"] == [41.3170, 2.0615]
+
+
 # ------------------------------------------------------------------ console
 from mission_control.interfaces.web import console as console_mod  # noqa: E402
 
@@ -451,3 +506,9 @@ def test_no_zone_or_no_connection_is_said_not_guessed():
         raise OSError("timed out")
     out = airspace.check(_terrain_mission(), offline, lambda *a: 5.0)
     assert out == {"ok": False, "error": "sin conexión con ENAIRE: timed out"}
+
+
+def test_the_planner_chat_says_when_the_local_model_is_stopped(monkeypatch):
+    monkeypatch.setattr(console_mod, "_ollama", lambda: {"up": False, "models": []})
+    with pytest.raises(console_mod.ConsoleError, match="Ollama parado"):
+        console_mod.Console.planner_chat(object(), "escanea el pueblo", "ollama-local", False, empty_mission())

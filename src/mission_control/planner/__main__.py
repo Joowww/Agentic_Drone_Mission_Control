@@ -24,7 +24,8 @@ def main(argv=None):
     except Exception as exc:  # noqa: BLE001 - the console shows the reason
         print(json.dumps({"ok": False, "error": str(exc)[:300]}, ensure_ascii=False))
         return 1
-    print(json.dumps({"ok": True, "mission": new, "steps": steps, "questions": questions}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "mission": new, "steps": steps or [], "questions": questions,
+                      "changed": steps is not None}, ensure_ascii=False))
     return 0
 
 

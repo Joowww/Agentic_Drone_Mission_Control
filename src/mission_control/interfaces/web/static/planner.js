@@ -53,11 +53,17 @@
   const num = (v) => Number(v).toLocaleString(window.LOCALE || "es-ES", {maximumFractionDigits: 1});
 
   // Same checks as planner/mission.py summary(), written here so they show in the page's language.
-  const REAL_DRONE_MAX_ALT_M = 10;
+  const REAL_DRONE_MAX_ALT_M = 10, MAX_ALT_M = 120;
+  // Near the EETAC a new mission is a DroneLab one; anywhere else, an open field with the legal ceiling.
+  const DRONELAB_RADIUS_M = 1000;
+  const site = () => S.mission.site || {kind: "dronelab"};
+  const siteCeiling = () => site().kind === "dronelab" ? REAL_DRONE_MAX_ALT_M : site().ceiling_m;
   function summaryWarnings(v, s) {
     if (isRover(v)) return [];
-    const out = [];
-    if (s.max_alt_m > REAL_DRONE_MAX_ALT_M) out.push(T("sube a {a} m: el dron real del DroneLab solo vuela hasta {m} m", {a: num(s.max_alt_m), m: REAL_DRONE_MAX_ALT_M}));
+    const out = [], c = siteCeiling();
+    if (s.max_alt_m > c) out.push(site().kind === "dronelab"
+      ? T("sube a {a} m: el dron real del DroneLab solo vuela hasta {m} m", {a: num(s.max_alt_m), m: c})
+      : T("sube a {a} m: más que el techo de {m} m declarado para este sitio", {a: num(s.max_alt_m), m: num(c)}));
     if (v.endurance_min && s.flight_s > v.endurance_min * 60) out.push(T("{f} min de vuelo: más que los {e} min declarados de batería", {f: Math.round(s.flight_s / 60), e: num(v.endurance_min)}));
     return out;
   }
@@ -603,10 +609,40 @@
       box.querySelectorAll("button").forEach((b) => b.onclick = () => choosePlace(found[+b.dataset.i]));
     } catch (err) { box.innerHTML = `<button type="button" disabled class="bad">${esc(err.message)}</button>`; }
   };
+  function showSite() {
+    const s = site();
+    $("sitekind").value = s.kind;
+    $("ceilbox").hidden = s.kind !== "field";
+    if (s.kind === "field") $("ceiling").value = s.ceiling_m;
+  }
+  $("sitekind").onchange = () => {
+    S.siteChosen = true;
+    S.mission.site = $("sitekind").value === "dronelab" ? {kind: "dronelab"} : {kind: "field", ceiling_m: MAX_ALT_M};
+    showSite(); changed();
+  };
+  $("ceiling").onchange = () => {
+    S.siteChosen = true;
+    const c = Number($("ceiling").value);
+    if (Number.isFinite(c) && c >= 1 && c <= MAX_ALT_M) S.mission.site = {kind: "field", ceiling_m: c};
+    showSite(); changed();
+  };
+  // Another place far from the current one moves the drones that have nothing to do yet, keeping how they stand
+  // around the place, and sets the site again unless the operator chose it; drawn work is never moved.
   function choosePlace(p) {
     $("results").hidden = true;
     $("place").value = p.name;
-    const first = !S.mission.place;
+    const old = S.mission.place, first = !old;
+    const far = !old || Math.hypot(...meters([old.lat, old.lon], [p.lat, p.lon])) > DRONELAB_RADIUS_M;
+    if (!S.mission.site || (far && !S.siteChosen)) {
+      const [dx, dy] = meters([EETAC.lat, EETAC.lon], [p.lat, p.lon]);
+      S.mission.site = Math.hypot(dx, dy) <= DRONELAB_RADIUS_M ? {kind: "dronelab"} : {kind: "field", ceiling_m: MAX_ALT_M};
+      showSite();
+    }
+    const drawn = S.mission.vehicles.some((v) => v.tasks.length) || Object.keys(S.mission.marks || {}).length;
+    if (old && far && !drawn) {
+      S.mission.vehicles.forEach((v) => { v.home = offset([p.lat, p.lon], ...meters([old.lat, old.lon], v.home)); });
+    }
+    if (old && S.mission.name === old.name) S.mission.name = p.name;
     S.mission.place = {name: p.name, lat: p.lat, lon: p.lon};
     S.mission.name ||= p.name;
     S.center = {lat: p.lat, lon: p.lon}; S.z = 18;
@@ -700,6 +736,7 @@
       while (job.running) { await new Promise((r) => setTimeout(r, 900)); job = await get(`/api/console/jobs/${job.id}`); }
       const res = job.result || {};
       if (!res.ok) { say(T("No lo he podido aplicar: {e}", {e: res.error || T("sin respuesta del modelo")}), "bot", "err"); return; }
+      if (res.changed === false) { say(`${T("Necesito más datos para planificar:")}\n· ${res.questions.join("\n· ")}`, "bot"); return; }
       S.mission = {...res.mission, marks: S.mission.marks};
       S.steps = res.steps; S.model = res.steps.find((s) => s.title === "Supervisor")?.by;
       const summary = S.mission.vehicles.map((v) => `${vname(v)}: ${v.tasks.map((t) => describe(t)[0]).join(", ")}`).join("\n");
@@ -782,7 +819,9 @@
         S.id = out.id; S.version = out.version;
         const {saved_at, schema, ...mission} = out.mission;
         S.mission = {marks: {}, landing: [], ...mission};
+        S.siteChosen = !!mission.site;
         $("place").value = mission.place?.name || "";
+        showSite();
         S.center = {lat: mission.place.lat, lon: mission.place.lon}; S.z = 18;
         S.fitNext = true;
         changed();

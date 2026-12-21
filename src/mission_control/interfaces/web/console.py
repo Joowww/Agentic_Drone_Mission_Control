@@ -420,6 +420,9 @@ class Console:
         text = _text(text)
         if not isinstance(mission, dict):
             raise ConsoleError("Falta la misión.")
+        if model == "ollama-local" and not _ollama()["up"]:
+            raise ConsoleError("El modelo local no está en marcha (Ollama parado). Arráncalo con el botón "
+                               "«Arrancar» de «Misiones en simulación» o elige AIDA o EETAC.", 409)
         work = SUP_OUT.parent / "planner-chat"
         work.mkdir(parents=True, exist_ok=True)
         path = work / f"{secrets.token_hex(6)}.json"

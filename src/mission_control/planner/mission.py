@@ -7,7 +7,11 @@ Mission (``tfg.planner-mission/1``), plain JSON:
                    "start_delay_s": 0, "return_home": true, "endurance_min": 15, "tasks": [...]},
                   {"id": "rover_01", "kind": "rover", "home": [lat, lon], "speed_mps": 0.5,
                    "tasks": [{"type": "ground", "points": [[lat, lon], ...]}]}],
-     "landing": [[lat, lon], ...]}
+     "landing": [[lat, lon], ...], "site": {"kind": "field", "ceiling_m": 60}}
+
+``site`` says where it is flown and so how high: ``dronelab`` (the EETAC net, 10 m, the default when absent) or
+``field`` with the ceiling the operator declares, at most MAX_ALT_M. SafeFlight Desktop has the same choice and
+refuses a .plan above it; here going above it is a warning.
 
 ``landing`` holds the emergency landing points shared by every drone: where one can come down if its battery
 runs low or it has to land away from home. They are optional; the planner only asks for them. Each one must lie
@@ -34,6 +38,7 @@ KINDS = ("drone", "rover")
 DRONE_TASKS = ("goto", "inspect", "orbit", "corridor")
 MAX_ALT_M = 120.0  # EU open category
 REAL_DRONE_MAX_ALT_M = 10.0  # DroneLab drone: fence ceiling
+DRONELAB, FIELD = "dronelab", "field"
 MAX_VEHICLES = 8
 MAX_LANDING_POINTS = 8
 LANDING_MAX_FROM_ROUTE_M = 1000.0  # how far a landing point may be from the nearest drone route
@@ -146,8 +151,10 @@ def summary(mission):
         flight = times[-1][0] - times[0][0]
         top = max(p[2] for p in points)
         warnings = []
-        if vehicle["kind"] == "drone" and top > REAL_DRONE_MAX_ALT_M:
-            warnings.append(f"sube a {top:g} m: el dron real del DroneLab solo vuela hasta {REAL_DRONE_MAX_ALT_M:g} m")
+        kind, ceiling = site(mission)
+        if vehicle["kind"] == "drone" and top > ceiling:
+            warnings.append(f"sube a {top:g} m: el dron real del DroneLab solo vuela hasta {ceiling:g} m" if kind == DRONELAB
+                            else f"sube a {top:g} m: más que el techo de {ceiling:g} m declarado para este sitio")
         endurance = vehicle.get("endurance_min")
         if vehicle["kind"] == "drone" and endurance and flight > endurance * 60:
             warnings.append(f"{flight / 60:.0f} min de vuelo: más que los {endurance:g} min declarados de batería")
@@ -156,10 +163,24 @@ def summary(mission):
     return result
 
 
+def site(mission):
+    """(kind, ceiling in metres) of the place the mission is flown at."""
+    raw = mission.get("site") or {"kind": DRONELAB}
+    if not isinstance(raw, dict) or raw.get("kind") not in (DRONELAB, FIELD):
+        raise ValueError("site must be dronelab or field")
+    if raw["kind"] == DRONELAB:
+        return DRONELAB, REAL_DRONE_MAX_ALT_M
+    ceiling = raw.get("ceiling_m")
+    if isinstance(ceiling, bool) or not isinstance(ceiling, (int, float)) or not 1 <= ceiling <= MAX_ALT_M:
+        raise ValueError(f"el techo del sitio va de 1 a {MAX_ALT_M:g} m")
+    return FIELD, float(ceiling)
+
+
 def validate(mission):
     """Raises ValueError with the first problem; the mission is never repaired silently."""
     if mission.get("schema") not in (None, SCHEMA):
         raise ValueError("not a planner mission")
+    site(mission)
     place = mission.get("place") or {}
     _point([place.get("lat"), place.get("lon")], "place")
     vehicles = mission.get("vehicles")

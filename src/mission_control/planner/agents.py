@@ -34,19 +34,28 @@ Tipos de tarea: goto (ir a un punto), inspect (inspeccionar una zona centrada en
 corridor (recorrer de un punto "from" a otro "to" con "width_m"), ground (puntos del rover).
 Patrones de inspect: "sweep" (barrido en S, el normal), "crosshatch" (doble rejilla, más detalle) o "spiral" (espiral).
 Opcionales de inspect: "rotation_deg" (giro de la zona) y "overlap" (solape, 0.6 por defecto).
-Reglas: usa solo los puntos marcados y los vehículos de la lista; un dron nuevo se llama drone_03, drone_04...
+"LUGAR" es el centro del lugar elegido (el pueblo, la parcela o la dirección buscada): úsalo cuando la petición
+hable del lugar entero, por ejemplo «escanea el pueblo» = inspect en "LUGAR".
+"Zigzag", "escaneo" o "barrido" = inspect con "sweep". Si una inspección no dice tamaño, no pongas width_m ni
+length_m: el planificador pone uno por defecto y lo avisa.
+Reglas: usa solo los puntos marcados, "LUGAR" y los vehículos de la lista. Si no hay vehículos, crea los que pida
+la petición (drone_01, drone_02... y rover_01; uno si no dice cuántos); un dron nuevo se llama drone_03, drone_04...
 Si falta un dato que no puedas deducir (un punto que no está marcado, un tamaño), no lo inventes: escríbelo en
 "questions" y deja ese vehículo sin esa tarea. Los vehículos que la petición no nombra no aparecen en la respuesta.
 Altura máxima 120 m; el rover solo va a puntos de suelo."""
 
 SPACING_M = 20.0
 DEFAULT_ALT_M = 10.0
+PLACE_POINT = "LUGAR"      # the centre of the chosen place, usable as a point without marking it
+DEFAULT_AREA_M = 100.0     # side of an inspection whose size the request does not give
+DEFAULT_CORRIDOR_M = 20.0  # width of a corridor whose width the request does not give
 
 
 def prompt(text, mission):
     marks = mission.get("marks") or {}
     vehicles = [{"id": v["id"], "kind": v["kind"], "tasks": v.get("tasks") or []} for v in mission.get("vehicles", [])]
-    context = {"lugar": (mission.get("place") or {}).get("name"), "puntos_marcados": sorted(marks),
+    names = sorted(marks) + ([PLACE_POINT] if mission.get("place") and PLACE_POINT not in marks else [])
+    context = {"lugar": (mission.get("place") or {}).get("name"), "puntos_marcados": names,
                "vehiculos": vehicles}
     return [{"role": "system", "content": "Planificas misiones de drones y rovers. " + REPLY_FORMAT},
             {"role": "user", "content": f"Situación: {json.dumps(context, ensure_ascii=False)}\nPetición: {text}"}]
@@ -59,13 +68,25 @@ def _mark(marks, name):
     return list(point)
 
 
+def _points(mission):
+    """The marked points, plus the place centre as PLACE_POINT unless a mark already has that name."""
+    marks = dict(mission.get("marks") or {})
+    place = mission.get("place")
+    if place and PLACE_POINT not in marks:
+        marks[PLACE_POINT] = [place["lat"], place["lon"]]
+    return marks
+
+
 def _task(raw, marks):
     kind = raw.get("type")
     keep = {k: raw[k] for k in ("alt_m", "pattern", "width_m", "length_m", "rotation_deg", "overlap", "radius_m",
                                 "label") if k in raw}
     if kind == "goto":
         return {"type": "goto", "point": _mark(marks, raw.get("at")), "label": str(raw.get("at")), **keep}
-    if kind in ("inspect", "orbit"):
+    if kind == "inspect":
+        return {"type": kind, "center": _mark(marks, raw.get("at")), "label": str(raw.get("at")),
+                "pattern": "sweep", **keep}
+    if kind == "orbit":
         return {"type": kind, "center": _mark(marks, raw.get("at")), "label": str(raw.get("at")), **keep}
     if kind == "corridor":
         return {"type": "corridor", "start": _mark(marks, raw.get("from")), "end": _mark(marks, raw.get("to")),
@@ -94,6 +115,25 @@ def _fill_heights(vehicle, notes):
             notes.append(f"{vehicle['id']}: sin altura para {t.get('label')}, he puesto {t['alt_m']:g} m")
 
 
+def _fill_sizes(vehicle, notes):
+    """An inspection without size gets DEFAULT_AREA_M per side, a corridor without width DEFAULT_CORRIDOR_M;
+    every filled size is reported so the operator sees it."""
+    for t in vehicle["tasks"]:
+        if t["type"] == "inspect" and not all(isinstance(t.get(k), (int, float)) for k in ("width_m", "length_m")):
+            t["width_m"] = t["length_m"] = DEFAULT_AREA_M
+            notes.append(f"{vehicle['id']}: sin tamaño para {t.get('label')}, he puesto "
+                         f"{DEFAULT_AREA_M:g} × {DEFAULT_AREA_M:g} m")
+        if t["type"] == "corridor" and not isinstance(t.get("width_m"), (int, float)):
+            t["width_m"] = DEFAULT_CORRIDOR_M
+            notes.append(f"{vehicle['id']}: sin anchura para {t.get('label')}, he puesto {DEFAULT_CORRIDOR_M:g} m")
+
+
+def has_tasks(reply):
+    """Whether a model reply gives at least one vehicle something to do."""
+    return isinstance(reply, dict) and isinstance(reply.get("vehicles"), list) and any(
+        isinstance(v, dict) and v.get("tasks") for v in reply["vehicles"])
+
+
 def apply(reply, mission, notes=None):
     """A new mission with the reply's tasks; the given one is not changed. Raises ValueError with the reason.
     Heights filled in are appended to ``notes``."""
@@ -101,7 +141,7 @@ def apply(reply, mission, notes=None):
     if not isinstance(reply, dict) or not isinstance(reply.get("vehicles"), list):
         raise ValueError("la respuesta no tiene la lista de vehículos")
     out = copy.deepcopy(mission)
-    marks = out.get("marks") or {}
+    marks = _points(out)
     by_id = {v["id"]: v for v in out["vehicles"]}
     for raw in reply["vehicles"]:
         match = re.fullmatch(r"(drone|rover)_*0*(\d{1,2})", str(raw.get("id") or "").strip().lower())
@@ -116,9 +156,14 @@ def apply(reply, mission, notes=None):
                           "speed_mps": 0.5 if kind == "rover" else 3.0, "tasks": []}
             out["vehicles"].append(by_id[vid])
         tasks = [_task(t, marks) for t in raw.get("tasks") or []]
+        place_name = (out.get("place") or {}).get("name")
+        for t in tasks:
+            if t.get("label") == PLACE_POINT and PLACE_POINT not in (out.get("marks") or {}) and place_name:
+                t["label"] = place_name
         if tasks:
             by_id[vid]["tasks"] = tasks
             _fill_heights(by_id[vid], notes)
+            _fill_sizes(by_id[vid], notes)
     out["vehicles"] = [v for v in out["vehicles"] if v.get("tasks")]
     names = reply.get("landing") or []
     if not isinstance(names, list):
@@ -186,12 +231,17 @@ def steps(text, mission, model=None, questions=()):
 
 
 def interpret(text, mission, client):
-    """(new mission, steps, questions) from the model's reply; raises ValueError when the reply is unusable."""
+    """(new mission, steps, questions) from the model's reply; raises ValueError when the reply is unusable.
+    A reply that gives no vehicle any task leaves the mission as it was: steps is None and the questions say
+    what the model needs."""
     from mission_control.planning.inference.interpreters import extract_json
     response, record = client.complete(prompt(text, mission), purpose="planner_mission")
     reply = extract_json(response.text)
     if not isinstance(reply, dict):
         raise ValueError("el modelo no ha devuelto un JSON")
     questions = [str(q) for q in reply.get("questions") or []][:5]
+    if not has_tasks(reply):
+        return mission, None, questions or ["no he encontrado ninguna tarea en la petición: di qué vehículo, "
+                                            "qué hace y dónde (un punto marcado o el lugar)"]
     new = apply(reply, mission, questions)
     return new, steps(text, new, f"{record['provider']} · {record['model']}", questions), questions
