@@ -52,6 +52,16 @@
   const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   const num = (v) => Number(v).toLocaleString(window.LOCALE || "es-ES", {maximumFractionDigits: 1});
 
+  // Same checks as planner/mission.py summary(), written here so they show in the page's language.
+  const REAL_DRONE_MAX_ALT_M = 10;
+  function summaryWarnings(v, s) {
+    if (isRover(v)) return [];
+    const out = [];
+    if (s.max_alt_m > REAL_DRONE_MAX_ALT_M) out.push(T("sube a {a} m: el dron real del DroneLab solo vuela hasta {m} m", {a: num(s.max_alt_m), m: REAL_DRONE_MAX_ALT_M}));
+    if (v.endurance_min && s.flight_s > v.endurance_min * 60) out.push(T("{f} min de vuelo: más que los {e} min declarados de batería", {f: Math.round(s.flight_s / 60), e: num(v.endurance_min)}));
+    return out;
+  }
+
   // ------------------------------------------------------------------ map projection
   const map = $("map"), tiles = $("tiles"), draw = $("draw");
   const world = (lat, lon, z = S.z) => {
@@ -322,7 +332,7 @@
     html += m.vehicles.map((v) => {
       const s = c.summary[v.id];
       if (!s) return `${esc(vname(v))} · <span class="muted">${T("sin tareas")}</span>`;
-      return `${esc(vname(v))} · ${fmtMin(s.flight_s)} min · ${num(s.length_m / 1000)} km` + s.warnings.map((w) => `<br><span class="warn">${esc(w)}</span>`).join("");
+      return `${esc(vname(v))} · ${fmtMin(s.flight_s)} min · ${num(s.length_m / 1000)} km` + summaryWarnings(v, s).map((w) => `<br><span class="warn">${w}</span>`).join("");
     }).join("<br>");
     const drones = m.vehicles.some((v) => !isRover(v)), landing = (m.landing || []).length;
     if (drones && !landing) {

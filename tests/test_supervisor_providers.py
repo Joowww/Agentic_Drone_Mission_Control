@@ -191,6 +191,16 @@ def test_rover_without_a_point_count_visits_the_declared_ground_points(tmp_path)
     assert any(d["decision"] == "MODEL_VALUE_IGNORED" and d["field"] == "ground_point_count" for d in decisions)
 
 
+def test_a_ground_only_reply_with_zero_aerial_sectors_is_planned(tmp_path):
+    text = "Solo el rover: visita tres puntos terrestres sin volver al origen."
+    zero = json.dumps({"drones_requested": 0, "rovers_requested": 1, "aerial_sectors": 0, "ground_point_count": 3,
+                       "return_to_start": False})
+    intent, prov = pv.model_intent(client({"TFG_LLM_PROVIDER": "ollama-local"}, FakeTransport(reply(zero))), text)
+    assert prov["status"] == "MODEL_INTENT" and "aerial_sectors" not in intent
+    out = Supervisor(SCENARIO, out_root=tmp_path).plan(text, model_intent=intent, intent_provenance=prov)
+    assert out["status"] == "PLANNED", out["reasons"]
+
+
 @pytest.mark.parametrize("text", ["no json here", '{"drones_requested": "two"}', '{"return_to_start": "yes"}',
                                   '{"drones_requested": 99}', "[1, 2]"])
 def test_invalid_model_intent_falls_back_to_the_deterministic_reading_and_is_recorded(text):

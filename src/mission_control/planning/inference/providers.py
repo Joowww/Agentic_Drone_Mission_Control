@@ -306,6 +306,8 @@ def parse_intent_reply(text: str) -> dict:
                 raise m.AdapterSchemaError(f"intent field {key} is not a small integer")
             if typ is bool and not isinstance(value, bool):
                 raise m.AdapterSchemaError(f"intent field {key} is not a boolean")
+            if key == "aerial_sectors" and value == 0:
+                continue  # no aerial sectors (a ground-only request) reads as not said: there is nothing to split
             out[key] = value
     return out
 

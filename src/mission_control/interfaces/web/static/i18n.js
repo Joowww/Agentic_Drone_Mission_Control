@@ -733,6 +733,8 @@ window.I18N = {
   'se queda': ['es queda', 'stays'],
   'Batería (min)': ['Bateria (min)', 'Battery (min)'],
   'Arrastra su casa en el mapa para moverla.': ['Arrossega la seva casa al mapa per moure-la.', 'Drag its home on the map to move it.'],
+  'sube a {a} m: el dron real del DroneLab solo vuela hasta {m} m': ['puja a {a} m: el dron real del DroneLab només vola fins a {m} m', 'climbs to {a} m: the real DroneLab drone only flies up to {m} m'],
+  '{f} min de vuelo: más que los {e} min declarados de batería': ['{f} min de vol: més que els {e} min de bateria declarats', '{f} min of flight: more than the {e} min of battery declared'],
   'Sin cruces entre vehículos': ['Sense creuaments entre vehicles', 'No crossings between vehicles'],
   'Terreno y obstáculos': ['Terreny i obstacles', 'Terrain and obstacles'],
   'Consultando el terreno…': ['Consultant el terreny…', 'Looking up the terrain…'],
