@@ -157,10 +157,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--console", action="store_true", help="let the home page run the demo steps on this computer")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="address to listen on; 0.0.0.0 only inside a container published on 127.0.0.1")
     args = ap.parse_args(argv)
     if args.console:
         Handler.console = console_mod.Console()
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Mission viewer on http://127.0.0.1:{args.port}" + (" (consola activa)" if args.console else ""))
     srv.serve_forever()
 

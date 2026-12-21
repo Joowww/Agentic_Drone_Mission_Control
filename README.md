@@ -55,6 +55,14 @@ traza con puntuaciones: verificación, comprobaciones superadas, margen mínimo 
 del modelo. Sin `--opik` no sale nada del ordenador; `python -m mission_control.tracing.export.opik_run dry-run
 <mission> <EXE-…>` muestra lo que se enviaría.
 
+## SafeFlight Planner en tu ordenador
+
+```bash
+docker compose up -d      # y abrir http://127.0.0.1:8765
+```
+
+Las misiones y sus `.plan` quedan en `planner_missions/`. La guía, también sin Docker: [deploy/web/README.md](deploy/web/README.md).
+
 ## Órdenes
 
 `mission-control --help` lista las órdenes: `supervisor`, `agents-sitl`, `sitl-run`, `verify`, `observe`, `replay`,

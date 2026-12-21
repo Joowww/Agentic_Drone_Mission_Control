@@ -1,0 +1,20 @@
+# SafeFlight Planner: `docker compose up` and open http://127.0.0.1:8765
+# Missions and their .plan files are saved in planner_missions/ next to this file.
+name: safeflight-planner
+
+services:
+  planner:
+    image: safeflight/planner-web:2026.12.21
+    build:
+      context: .
+      dockerfile: deploy/web/Dockerfile
+    ports:
+      - "127.0.0.1:8765:8765"   # only this computer can open it
+    volumes:
+      - ./planner_missions:/data
+    user: "${UID:-1000}:${GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
